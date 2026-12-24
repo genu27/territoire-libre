@@ -2,6 +2,7 @@
 <resources>
     <string name="nom_app">Territoire Libre</string>
     <string name="retour">Retour</string>
+    <string name="fermer">Fermer</string>
 
     <string name="carte_vide">Aucune carte installée</string>
     <string name="carte_choisir">Choisir les cartes</string>
@@ -10,6 +11,17 @@
     <string name="mention_mrnf">MRNF</string>
     <string name="mention_satellite">Earth Genome, Copernicus Sentinel</string>
     <string name="statut_non_installe">Données non installées</string>
+
+    <string name="position_centrer">Centrer sur ma position</string>
+    <string name="position_non_autorisee">L\'application n\'a pas accès à votre position. Autorisez l\'accès pour la voir sur la carte.</string>
+    <string name="position_approximative">Position approximative, à quelques kilomètres près. Autorisez la position exacte pour savoir où vous êtes.</string>
+    <string name="position_desactivee">La localisation est désactivée sur l\'appareil. Activez-la pour voir votre position.</string>
+    <string name="position_sans_gps">Cet appareil n\'a pas de récepteur GPS. Votre position ne peut pas être affichée.</string>
+    <string name="position_recherche">Recherche du signal GPS… À ciel ouvert, elle peut prendre quelques minutes.</string>
+    <string name="position_perimee">Signal GPS perdu. La dernière position connue date de %1$d\u00A0min.</string>
+    <string name="position_autoriser">Autoriser</string>
+    <string name="position_ouvrir_parametres">Ouvrir les paramètres</string>
+    <string name="position_activer">Activer</string>
 
     <string name="couches_titre">Couches et légende</string>
     <string name="couches_type">Type de carte</string>
@@ -86,7 +98,7 @@
     <string name="apropos_version">Version\u00A0%1$s</string>
     <string name="apropos_independance">Application indépendante, non affiliée au gouvernement du Québec.</string>
     <string name="apropos_avertissement">Les renseignements affichés sont fournis à titre indicatif et n\'ont aucune valeur légale. Vérifiez les limites et les règles applicables auprès des autorités.</string>
-    <string name="apropos_confidentialite">L\'application ne contient ni publicité, ni compte, ni collecte de données.</string>
+    <string name="apropos_confidentialite">L\'application ne contient ni publicité, ni compte, ni collecte de données. Votre position reste sur l\'appareil.</string>
     <string name="apropos_sources">Carte de base\u00A0: © les contributeurs d\'OpenStreetMap (licence ODbL), tuiles Protomaps. Territoire public, zecs, pourvoiries, réserves et parcs\u00A0: ministère des Ressources naturelles et des Forêts du Québec (licence CC\u00A0BY\u00A04.0), données adaptées. Imagerie satellite\u00A0: Earth Genome (licence CC\u00A0BY\u00A04.0), contient des données Copernicus Sentinel modifiées de 2023. Affichage\u00A0: MapLibre. Police\u00A0: Noto Sans.</string>
     <string name="apropos_licence">Code source distribué sous licence Apache\u00A02.0.</string>
 </resources>

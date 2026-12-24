@@ -94,7 +94,7 @@ Add dated entries here when a choice is settled.
 - **2026-12-24, `CustomVectorSource`:** give the source a new name at every `setStyle`, otherwise MapLibre 13.8 keeps the old tiles and never requests new ones. Decompress tiles before returning them, and cancel pending reads on the main thread before replacing the style or destroying the map.
 - **2026-12-24, SQLite:** Android 8 to 10 has no `UPSERT`, and `ATTACH` turns off reading during a write (WAL).
 - **2026-12-24, MapLibre artifact:** `android-sdk-opengl`. The default artifact needs Vulkan, which some Android 8 phones lack.
-- **2026-12-24, permissions:** the manifest removes those MapLibre adds. Restore location in step 7. The network permissions were restored in step 5.
+- **2026-12-24, permissions:** the manifest removes those MapLibre adds. The network permissions were restored in step 5 and location in step 7. `ACCESS_WIFI_STATE` stays removed.
 - **2026-12-24, fonts:** three Noto Sans styles, limited to Latin and punctuation glyphs. Syllabics are not included: nearly all northern places also have a Latin name, and the packs keep one name per place, French first.
 - **2026-12-24, tests:** JUnit 4, for unit tests only. It is not included in the app.
 - **2026-12-24, backups:** cloud backup and phone-to-phone transfer are both disabled. Waypoints move to a new phone only through a GPX export.
@@ -110,6 +110,8 @@ Add dated entries here when a choice is settled.
 - **2026-12-24, territory layers:** built in Kotlin (`CouchesTerritoire.kt`), not in `style.json`, so the map and the legend share the same codes, colours and patterns. TRQ categories are drawn in six groups, each with its own hatching so they can be told apart without colour.
 - **2026-12-24, layer order:** imagery, then PATP, then TRQ, all under the `limites` layer of `style.json`. Imagery covers the standard map, which stays visible where imagery is missing. It uses its own palette in both themes.
 - **2026-12-24, preferences:** DataStore, in `parametres/Reglages.kt`. The map type and visible layers are kept between uses.
+- **2026-12-24, position:** `suivrePosition()` (`position/Position.kt`) reads only the platform `GPS_PROVIDER`, never the network or fused provider, which may contact Google. GPS runs only while the map is on screen. A position older than 30 seconds is shown in grey with its age, and dropped after one hour. With approximate permission, Android updates it only every 10 minutes, so the limit is 15 minutes.
+- **2026-12-24, position display:** drawn with our own GeoJSON layers (`CouchesPosition.kt`), not MapLibre's `LocationComponent`. The permission is requested only when the user taps the position button.
 
 ## The user
 

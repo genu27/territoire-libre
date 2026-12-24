@@ -1,0 +1,117 @@
+package ca.territoirelibre.app.position
+
+import android.Manifest.permission.ACCESS_COARSE_LOCATION
+import android.Manifest.permission.ACCESS_FINE_LOCATION
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.location.LocationManager.GPS_PROVIDER
+import android.os.Bundle
+import android.os.Looper
+import android.os.SystemClock
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.nanoseconds
+import kotlin.time.Duration.Companion.seconds
+
+/** [precision] : rayon en mètres, nul si l'appareil ne le donne pas. [instant] : temps écoulé depuis le démarrage. */
+data class Position(val latitude: Double, val longitude: Double, val precision: Float?, val instant: Duration)
+
+sealed interface EtatPosition {
+    data object NonAutorisee : EtatPosition
+    data object SansGps : EtatPosition
+    data object Desactivee : EtatPosition
+    data object Recherche : EtatPosition
+
+    /**
+     * [minutes] : âge d'une position qui n'est plus à jour, nul si elle l'est.
+     * [exacte] : faux si l'utilisateur n'a autorisé que la position approximative.
+     */
+    data class Connue(val position: Position, val minutes: Int?, val exacte: Boolean) : EtatPosition
+}
+
+val AUTORISATIONS_POSITION = arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
+
+private const val INTERVALLE_MS = 2_000L
+private val DELAI_PERIMEE = 30.seconds
+
+/** Android ne donne une position approximative qu'aux dix minutes. */
+private val DELAI_PERIMEE_APPROXIMATIVE = 15.minutes
+
+/** Au-delà, une ancienne position induirait en erreur plus qu'elle n'aiderait. */
+private val AGE_MAXIMAL = 1.hours
+
+internal fun etatSelonAge(derniere: Position?, maintenant: Duration, exacte: Boolean): EtatPosition {
+    val age = derniere?.let { maintenant - it.instant }
+    if (age == null || age > AGE_MAXIMAL) return EtatPosition.Recherche
+    val perimee = age > if (exacte) DELAI_PERIMEE else DELAI_PERIMEE_APPROXIMATIVE
+    return EtatPosition.Connue(derniere, if (perimee) age.inWholeMinutes.toInt().coerceAtLeast(1) else null, exacte)
+}
+
+/**
+ * Position donnée par le GPS de l'appareil, sans les services Google ni le réseau.
+ * Le GPS s'arrête avec la collecte. À collecter sur le fil principal.
+ */
+@SuppressLint("MissingPermission") // Vérifiée au début de chaque collecte.
+fun Context.suivrePosition(): Flow<EtatPosition> = callbackFlow {
+    fun permise(autorisation: String) = checkSelfPermission(autorisation) == PERMISSION_GRANTED
+    val exacte = permise(ACCESS_FINE_LOCATION)
+    val gestionnaire = getSystemService(LocationManager::class.java)
+    if (!exacte && !permise(ACCESS_COARSE_LOCATION)) {
+        send(EtatPosition.NonAutorisee)
+    } else if (GPS_PROVIDER !in gestionnaire.allProviders) {
+        send(EtatPosition.SansGps)
+    } else {
+        var derniere = gestionnaire.getLastKnownLocation(GPS_PROVIDER)?.versPosition()
+        var actif = gestionnaire.isProviderEnabled(GPS_PROVIDER)
+        fun publier() {
+            val maintenant = SystemClock.elapsedRealtimeNanos().nanoseconds
+            trySend(if (actif) etatSelonAge(derniere, maintenant, exacte) else EtatPosition.Desactivee)
+        }
+        val ecouteur = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                derniere = location.versPosition()
+                actif = true
+                publier()
+            }
+
+            override fun onProviderEnabled(provider: String) {
+                actif = true
+                publier()
+            }
+
+            override fun onProviderDisabled(provider: String) {
+                actif = false
+                publier()
+            }
+
+            // Sans ces trois méthodes, Android 10 et les versions antérieures arrêtent l'application.
+            @Deprecated("Appelée seulement par Android 9 et les versions antérieures")
+            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+        }
+        gestionnaire.requestLocationUpdates(GPS_PROVIDER, INTERVALLE_MS, 0f, ecouteur, Looper.getMainLooper())
+        // Sous un couvert dense, le GPS se tait sans prévenir : l'âge de la position doit quand même avancer.
+        launch {
+            while (true) {
+                publier()
+                delay(5.seconds)
+            }
+        }
+        awaitClose { gestionnaire.removeUpdates(ecouteur) }
+    }
+    awaitClose()
+}.conflate().distinctUntilChanged()
+
+private fun Location.versPosition() =
+    Position(latitude, longitude, if (hasAccuracy()) accuracy else null, elapsedRealtimeNanos.nanoseconds)

@@ -1,0 +1,40 @@
+package ca.territoirelibre.app.position
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+class PositionTest {
+    private val position = Position(47.6, -73.9, 8f, 100.minutes)
+
+    private fun etat(age: Duration, exacte: Boolean = true) = etatSelonAge(position, position.instant + age, exacte)
+
+    @Test
+    fun `sans position, la recherche continue`() {
+        assertEquals(EtatPosition.Recherche, etatSelonAge(null, 5.minutes, true))
+    }
+
+    @Test
+    fun `une position recente est a jour`() {
+        assertEquals(EtatPosition.Connue(position, null, true), etat(2.seconds))
+    }
+
+    @Test
+    fun `une position sans nouvelles est signalee avec son age`() {
+        assertEquals(EtatPosition.Connue(position, 1, true), etat(31.seconds))
+        assertEquals(EtatPosition.Connue(position, 12, true), etat(12.minutes + 40.seconds))
+    }
+
+    @Test
+    fun `une position approximative reste a jour plus longtemps`() {
+        assertEquals(EtatPosition.Connue(position, null, false), etat(11.minutes, exacte = false))
+        assertEquals(EtatPosition.Connue(position, 16, false), etat(16.minutes, exacte = false))
+    }
+
+    @Test
+    fun `une position trop ancienne est oubliee`() {
+        assertEquals(EtatPosition.Recherche, etat(61.minutes))
+    }
+}

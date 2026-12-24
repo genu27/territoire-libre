@@ -21,12 +21,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.donnees.MagasinTuiles
 import ca.territoirelibre.app.parametres.Affichage
+import ca.territoirelibre.app.position.EtatPosition
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
@@ -50,12 +52,19 @@ private const val ZOOM_COMPLET = 13
 
 private const val ZOOM_MIN_TERRITOIRE = 4
 
+private const val ZOOM_POSITION = 14.0
+
+/** Pour une position approximative, dont le cercle couvre quelques kilomètres. */
+private const val ZOOM_POSITION_IMPRECISE = 11.0
+private const val PRECISION_FAIBLE = 500f
+
 /** Taille d'une image de `outils/paquets/satellite.py`. */
 private const val COTE_IMAGE = 256
 
 /**
  * Carte MapLibre, sans aucun accès au réseau : tuiles, polices et icônes sont sur l'appareil.
  * [images] contient les fichiers satellites à afficher; vide pour la carte standard.
+ * Tant que [centrer] est vrai, la carte se centre sur [position] dès qu'elle est connue, puis appelle [apresCentrage].
  */
 @Composable
 fun VueCarte(
@@ -64,6 +73,10 @@ fun VueCarte(
     images: List<File>,
     affichage: Affichage,
     sombre: Boolean,
+    position: EtatPosition.Connue?,
+    centrer: Boolean,
+    apresCentrage: () -> Unit,
+    auDeplacement: () -> Unit,
     description: String,
     modifier: Modifier = Modifier,
 ) {
@@ -75,17 +88,22 @@ fun VueCarte(
     val vue = remember { creerVue(contexte, camera) }
 
     CycleDeVie(vue, avantDestruction = { carte?.let { camera = it.cameraPosition } })
+    val auDeplacementActuel by rememberUpdatedState(auDeplacement)
     LaunchedEffect(vue) {
         vue.getMapAsync { prete ->
             prete.uiSettings.isRotateGesturesEnabled = false
             prete.uiSettings.isTiltGesturesEnabled = false
             prete.addOnCameraIdleListener { camera = prete.cameraPosition }
+            prete.addOnCameraMoveStartedListener { raison ->
+                if (raison == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) auDeplacementActuel()
+            }
             carte = prete
         }
     }
     val regions by base.regions.collectAsState()
     val regionsTerritoire by territoire.regions.collectAsState()
     val affichageActuel by rememberUpdatedState(affichage)
+    val positionActuelle by rememberUpdatedState(position)
     val numeroStyle = remember { AtomicInteger() }
     LaunchedEffect(carte, regions, regionsTerritoire, images, sombre) {
         val prete = carte ?: return@LaunchedEffect
@@ -119,11 +137,26 @@ fun VueCarte(
                 style.withLayerBelow(RasterLayer(nom, nom), COUCHE_AU_DESSUS)
             }
             style.avecTerritoire(sourceTerritoire, satellite, sombre || satellite, ressources.displayMetrics)
-            prete.setStyle(style) { it.appliquer(affichageActuel) }
+            style.avecPosition()
+            prete.setStyle(style) {
+                it.appliquer(affichageActuel)
+                it.montrerPosition(positionActuelle)
+            }
             awaitCancellation()
         }
     }
     LaunchedEffect(carte, affichage) { carte?.style?.appliquer(affichage) }
+    LaunchedEffect(carte, position) { carte?.style?.montrerPosition(position) }
+    LaunchedEffect(carte, position, centrer) {
+        val prete = carte
+        if (!centrer || prete == null || position == null) return@LaunchedEffect
+        val (latitude, longitude, precision) = position.position
+        val zoom = if ((precision ?: 0f) > PRECISION_FAIBLE) ZOOM_POSITION_IMPRECISE else ZOOM_POSITION
+        prete.animateCamera(
+            CameraUpdateFactory.newLatLngZoom(LatLng(latitude, longitude), maxOf(zoom, prete.cameraPosition.zoom)),
+        )
+        apresCentrage()
+    }
 
     AndroidView(factory = { vue }, modifier = modifier, update = { it.contentDescription = description })
 }
