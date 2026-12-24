@@ -137,12 +137,15 @@ class MagasinTuiles(private val fichier: File) {
     }
 
     companion object {
-        @Volatile
-        private var carteDeBase: MagasinTuiles? = null
+        private val magasins = mutableMapOf<String, MagasinTuiles>()
 
         /** Une seule instance par fichier : elle coordonne les lectures et les écritures. */
-        fun carteDeBase(contexte: Context): MagasinTuiles = carteDeBase ?: synchronized(this) {
-            carteDeBase ?: MagasinTuiles(File(contexte.filesDir, "cartes/base.mbtiles")).also { carteDeBase = it }
+        private fun magasin(contexte: Context, nom: String): MagasinTuiles = synchronized(magasins) {
+            magasins.getOrPut(nom) { MagasinTuiles(File(contexte.filesDir, "cartes/$nom.mbtiles")) }
         }
+
+        fun carteDeBase(contexte: Context): MagasinTuiles = magasin(contexte, "base")
+
+        fun territoire(contexte: Context): MagasinTuiles = magasin(contexte, "territoire")
     }
 }

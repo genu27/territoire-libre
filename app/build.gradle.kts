@@ -13,12 +13,21 @@ android {
         applicationId = "ca.territoirelibre.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
     }
 
     buildTypes {
+        debug {
+            // Paquets servis par outils/servir-paquets.py, après « adb reverse tcp:8765 tcp:8765 ».
+            buildConfigField("String", "ADRESSE_MANIFESTE", "\"http://localhost:8765/manifest.json\"")
+        }
         release {
+            buildConfigField(
+                "String",
+                "ADRESSE_MANIFESTE",
+                "\"https://github.com/genu27/territoire-libre/releases/download/donnees/manifest.json\"",
+            )
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
@@ -51,6 +60,8 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
     implementation(libs.maplibre)
+    implementation(libs.work.runtime)
+    implementation(libs.xz)
 
     testImplementation(libs.junit)
 }

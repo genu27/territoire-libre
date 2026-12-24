@@ -1,5 +1,6 @@
 package ca.territoirelibre.app.parametres
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -16,17 +17,23 @@ import ca.territoirelibre.app.R
 import ca.territoirelibre.app.ui.PageSecondaire
 
 @Composable
-fun EcranParametres(retour: () -> Unit, ouvrirAPropos: () -> Unit) {
+fun EcranParametres(retour: () -> Unit, ouvrirInstallation: () -> Unit, ouvrirAPropos: () -> Unit) {
     PageSecondaire(stringResource(R.string.parametres_titre), retour) {
-        Text(
-            text = stringResource(R.string.apropos_titre),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .clickable(role = Role.Button, onClick = ouvrirAPropos)
-                .padding(16.dp),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        HorizontalDivider()
+        Ligne(R.string.installation_titre, ouvrirInstallation)
+        Ligne(R.string.apropos_titre, ouvrirAPropos)
     }
+}
+
+@Composable
+private fun Ligne(@StringRes titre: Int, action: () -> Unit) {
+    Text(
+        text = stringResource(titre),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(role = Role.Button, onClick = action)
+            .padding(16.dp),
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    HorizontalDivider()
 }

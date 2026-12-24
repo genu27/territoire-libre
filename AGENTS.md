@@ -65,7 +65,7 @@ outils/emulateur.sh              # start the emulator
 outils/construire-paquets.py     # build and check the map packs (regions 4, 14 and 16 by default)
 outils/paquets/test_paquets.py   # tests of the pack-building code
 outils/servir-paquets.py         # serve donnees/paquets on this Mac, with resumable downloads
-outils/carte-essai.sh            # load a sample map into the debug app (until step 5)
+adb reverse tcp:8765 tcp:8765    # let the debug app download those packs (repeat after a reconnection)
 ./gradlew testDebugUnitTest      # unit tests
 ./gradlew lintDebug              # static checks
 ./gradlew lintAnalyzeDebug --rerun lintDebug   # before a push: plain lintDebug missed a manifest change
@@ -94,7 +94,7 @@ Add dated entries here when a choice is settled.
 - **2026-12-24, `CustomVectorSource`:** give the source a new name at every `setStyle`, otherwise MapLibre 13.8 keeps the old tiles and never requests new ones. Decompress tiles before returning them, and cancel pending reads on the main thread before replacing the style or destroying the map.
 - **2026-12-24, SQLite:** Android 8 to 10 has no `UPSERT`, and `ATTACH` turns off reading during a write (WAL).
 - **2026-12-24, MapLibre artifact:** `android-sdk-opengl`. The default artifact needs Vulkan, which some Android 8 phones lack.
-- **2026-12-24, permissions:** the manifest removes those MapLibre adds. Restore `INTERNET` in step 5 and location in step 7.
+- **2026-12-24, permissions:** the manifest removes those MapLibre adds. Restore location in step 7. The network permissions were restored in step 5.
 - **2026-12-24, fonts:** three Noto Sans styles, limited to Latin and punctuation glyphs. Syllabics are not included: nearly all northern places also have a Latin name, and the packs keep one name per place, French first.
 - **2026-12-24, tests:** JUnit 4, for unit tests only. It is not included in the app.
 - **2026-12-24, backups:** cloud backup and phone-to-phone transfer are both disabled. Waypoints move to a new phone only through a GPX export.
@@ -102,6 +102,10 @@ Add dated entries here when a choice is settled.
 - **2026-12-24, base map packs:** `COUCHES` in `outils/paquets/base.py` lists what `style.json` reads. Change both together (a test checks it), then rebuild the packs.
 - **2026-12-24, tile codes:** vocation, category, rights and tenure are numbers, listed in `docs/DONNEES.md`. Never renumber them: installed packs would become wrong.
 - **2026-12-24, map pack zooms:** base to 15, but 13 for region 10; territory and satellite to 13.
+- **2026-12-24, downloads:** one unique WorkManager job, `TravailInstallation`, handles packs one at a time: download, SHA-256, `xz`, merge. The requested packs are its tags, because the screen can read tags but not input data. Installed packs are skipped, so any interruption is resumed by running the job again.
+- **2026-12-24, mobile data:** a download started on Wi-Fi requires an unmetered network, so it never moves to mobile data by itself. The user must choose mobile data explicitly.
+- **2026-12-24, manifest address:** `BuildConfig.ADRESSE_MANIFESTE` is GitHub in release and `localhost:8765` in debug. Only the debug build allows unencrypted HTTP, and only to `localhost`.
+- **2026-12-24, manifest tests:** `org.json` is a stub in JVM tests, so unit tests cover the validation rules but not the JSON reading itself.
 
 ## The user
 

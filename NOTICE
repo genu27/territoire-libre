@@ -36,6 +36,8 @@ Composants intégrés à l'application
 - MapLibre Native, licence BSD à 2 clauses.
   https://github.com/maplibre/maplibre-native
 
+- XZ for Java, licence 0BSD. https://tukaani.org/xz/java.html
+
 - Police Noto Sans, © The Noto Project Authors. SIL Open Font License 1.1, dont
   le texte se trouve dans app/src/main/assets/polices/OFL.txt. Glyphes préparés
   par Protomaps : https://github.com/protomaps/basemaps-assets

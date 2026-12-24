@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -35,7 +36,12 @@ import ca.territoirelibre.app.R
 import ca.territoirelibre.app.donnees.MagasinTuiles
 
 @Composable
-fun EcranCarte(ouvrirPoints: () -> Unit, ouvrirParametres: () -> Unit, ouvrirAPropos: () -> Unit) {
+fun EcranCarte(
+    ouvrirPoints: () -> Unit,
+    ouvrirParametres: () -> Unit,
+    ouvrirAPropos: () -> Unit,
+    ouvrirInstallation: () -> Unit,
+) {
     val contexte = LocalContext.current
     val magasin = remember { MagasinTuiles.carteDeBase(contexte) }
     // Nul tant que le fichier n'a pas été lu, pour ne pas annoncer à tort une carte absente.
@@ -47,19 +53,25 @@ fun EcranCarte(ouvrirPoints: () -> Unit, ouvrirParametres: () -> Unit, ouvrirAPr
             VueCarte(magasin, isSystemInDarkTheme(), stringResource(R.string.carte_description), Modifier.fillMaxSize())
         }
         Box(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
-            BandeauStatut(
-                texte = stringResource(R.string.statut_non_installe),
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
             if (!regions.isNullOrEmpty()) {
                 MentionSource(ouvrirAPropos, Modifier.align(Alignment.BottomStart))
             } else if (regions != null) {
-                Text(
-                    text = stringResource(R.string.carte_vide),
-                    modifier = Modifier.align(Alignment.Center),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                BandeauStatut(
+                    texte = stringResource(R.string.statut_non_installe),
+                    modifier = Modifier.align(Alignment.TopCenter),
                 )
+                Column(
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.carte_vide),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Button(onClick = ouvrirInstallation) { Text(stringResource(R.string.carte_choisir)) }
+                }
             }
             Column(
                 modifier = Modifier.align(Alignment.BottomEnd),

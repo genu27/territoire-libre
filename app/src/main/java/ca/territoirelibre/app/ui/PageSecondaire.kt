@@ -21,12 +21,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import ca.territoirelibre.app.R
 
-/** Gabarit des écrans autres que la carte : titre, retour et contenu défilant. */
+/** Gabarit des écrans autres que la carte : titre, retour et contenu défilant. [bas] reste toujours visible. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PageSecondaire(
     titre: String,
     retour: () -> Unit,
+    bas: @Composable () -> Unit = {},
     contenu: @Composable ColumnScope.() -> Unit,
 ) {
     Scaffold(
@@ -44,6 +45,7 @@ fun PageSecondaire(
                 HorizontalDivider()
             }
         },
+        bottomBar = bas,
     ) { marges ->
         Column(
             modifier = Modifier

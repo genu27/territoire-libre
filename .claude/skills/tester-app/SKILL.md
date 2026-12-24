@@ -17,7 +17,13 @@ adb devices
 adb shell monkey -p ca.territoirelibre.app -c android.intent.category.LAUNCHER 1
 ```
 
-`outils/carte-essai.sh` loads a sample map around Shawinigan into the debug app, until step 5 provides real downloads.
+The debug app downloads its maps from this Mac. In another terminal, run `outils/servir-paquets.py` (`--debit 2` slows it down to test interruptions), then:
+
+```sh
+adb reverse tcp:8765 tcp:8765
+```
+
+The packs must exist in `donnees/paquets`: see `construire-paquets`.
 
 With several devices connected, add `-s <serial>` to each `adb` command.
 

@@ -1,0 +1,62 @@
+package ca.territoirelibre.app.donnees
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+private const val SHA = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+
+private fun paquet(
+    couche: Couche,
+    region: Int = 4,
+    version: String = "1",
+    fichier: String = "a.mbtiles.xz",
+    taille: Long = 10,
+    contenu: Long = 30,
+    installe: Long = 20,
+    sha256: String = SHA,
+) = Paquet(ClePaquet(region, couche), version, fichier, taille, contenu, installe, sha256)
+
+class ManifesteTest {
+    private val base = paquet(Couche.BASE)
+    private val territoire = paquet(Couche.TERRITOIRE, contenu = 5, installe = 4, taille = 3)
+    private val satellite = paquet(Couche.SATELLITE, fichier = "a.pmtiles", taille = 50, contenu = 50, installe = 50)
+    private val region = Region(4, "Mauricie", listOf(base, territoire, satellite))
+
+    @Test
+    fun `un nom qui sortirait du dossier est refuse`() {
+        for (nom in listOf("../a", "a/b", ".cache", "", "a\\b", "a b")) {
+            assertThrows(IllegalArgumentException::class.java) { paquet(Couche.BASE, fichier = nom) }
+            assertThrows(IllegalArgumentException::class.java) { paquet(Couche.BASE, version = nom) }
+        }
+    }
+
+    @Test
+    fun `une fiche incoherente est refusee`() {
+        assertThrows(IllegalArgumentException::class.java) { paquet(Couche.BASE, taille = 0) }
+        assertThrows(IllegalArgumentException::class.java) { paquet(Couche.BASE, region = 18) }
+        assertThrows(IllegalArgumentException::class.java) { paquet(Couche.BASE, sha256 = "abc") }
+    }
+
+    @Test
+    fun `seuls les paquets absents ou d'une autre version sont telecharges`() {
+        assertEquals(listOf(base, territoire, satellite), region.aTelecharger(emptyMap(), satellite = true))
+        assertEquals(listOf(base, territoire), region.aTelecharger(emptyMap(), satellite = false))
+        val installes = mapOf(base.cle to "1", territoire.cle to "0")
+        assertEquals(listOf(territoire), region.aTelecharger(installes, satellite = false))
+    }
+
+    @Test
+    fun `l'espace requis comprend un seul paquet temporaire`() {
+        assertEquals(0, espaceRequis(emptyList()))
+        // Installés : 20 + 4 + 50. Temporaire le plus grand : 30 + 20.
+        assertEquals(100_000_000L + 74 + 50, espaceRequis(region.paquets))
+        assertEquals(100_000_000L + 50, espaceRequis(listOf(satellite)))
+    }
+
+    @Test
+    fun `les etiquettes redonnent les memes paquets`() {
+        val voulus = setOf(ClePaquet(4, Couche.BASE), ClePaquet(16, Couche.SATELLITE))
+        assertEquals(voulus, cles(voulus.map(::etiquette).toSet() + "ca.territoirelibre.app.Autre"))
+    }
+}
