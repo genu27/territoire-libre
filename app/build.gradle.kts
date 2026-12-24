@@ -13,8 +13,8 @@ android {
         applicationId = "ca.territoirelibre.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.1.2"
     }
 
     buildTypes {
@@ -61,6 +61,7 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.maplibre)
     implementation(libs.work.runtime)
+    implementation(libs.datastore.preferences)
     implementation(libs.xz)
 
     testImplementation(libs.junit)

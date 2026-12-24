@@ -106,6 +106,10 @@ Add dated entries here when a choice is settled.
 - **2026-12-24, mobile data:** a download started on Wi-Fi requires an unmetered network, so it never moves to mobile data by itself. The user must choose mobile data explicitly.
 - **2026-12-24, manifest address:** `BuildConfig.ADRESSE_MANIFESTE` is GitHub in release and `localhost:8765` in debug. Only the debug build allows unencrypted HTTP, and only to `localhost`.
 - **2026-12-24, manifest tests:** `org.json` is a stub in JVM tests, so unit tests cover the validation rules but not the JSON reading itself.
+- **2026-12-24, zooms 14 and 15 in region 10:** `CustomVectorSource` draws nothing for an empty tile. Above zoom 13, the tile provider throws when a tile is missing, and MapLibre then enlarges the zoom 13 tile. MapLibre logs "Failed to load tile" for each one: this is expected.
+- **2026-12-24, territory layers:** built in Kotlin (`CouchesTerritoire.kt`), not in `style.json`, so the map and the legend share the same codes, colours and patterns. TRQ categories are drawn in six groups, each with its own hatching so they can be told apart without colour.
+- **2026-12-24, layer order:** imagery, then PATP, then TRQ, all under the `limites` layer of `style.json`. Imagery covers the standard map, which stays visible where imagery is missing. It uses its own palette in both themes.
+- **2026-12-24, preferences:** DataStore, in `parametres/Reglages.kt`. The map type and visible layers are kept between uses.
 
 ## The user
 

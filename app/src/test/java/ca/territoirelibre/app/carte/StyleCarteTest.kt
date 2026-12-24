@@ -2,7 +2,6 @@ package ca.territoirelibre.app.carte
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -12,18 +11,23 @@ class StyleCarteTest {
 
     @Test
     fun `chaque couleur est definie dans les deux themes`() {
-        val clair = construireStyle(modele, sombre = false, source = "base-1")
-        val sombre = construireStyle(modele, sombre = true, source = "base-1")
-        assertFalse(clair.contains("\"@"))
-        assertFalse(sombre.contains("\"@"))
-        assertNotEquals(clair, sombre)
+        val clair = construireStyle(modele, sombre = false, satellite = false, source = "base-1")
+        val sombre = construireStyle(modele, sombre = true, satellite = false, source = "base-1")
+        val satellite = construireStyle(modele, sombre = false, satellite = true, source = "base-1")
+        for (style in listOf(clair, sombre, satellite)) assertFalse(style.contains("\"@"))
+        assertEquals(3, setOf(clair, sombre, satellite).size)
     }
 
     @Test
     fun `les couches lisent la source demandee`() {
-        val style = construireStyle(modele, sombre = false, source = "base-7")
+        val style = construireStyle(modele, sombre = false, satellite = false, source = "base-7")
         assertEquals(modele.split("\"@source\"").size, style.split("\"source\": \"base-7\"").size)
         assertTrue(style.contains("base-7"))
+    }
+
+    @Test
+    fun `le territoire se place sous une couche qui existe`() {
+        assertTrue(modele.contains("\"id\": \"$COUCHE_AU_DESSUS\""))
     }
 
     @Test

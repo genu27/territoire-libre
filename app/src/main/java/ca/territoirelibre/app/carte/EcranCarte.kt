@@ -25,7 +25,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -33,7 +37,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.donnees.MagasinSatellite
 import ca.territoirelibre.app.donnees.MagasinTuiles
+import ca.territoirelibre.app.parametres.changerAffichage
+import ca.territoirelibre.app.parametres.lireAffichage
+import kotlinx.coroutines.launch
 
 @Composable
 fun EcranCarte(
@@ -43,18 +51,42 @@ fun EcranCarte(
     ouvrirInstallation: () -> Unit,
 ) {
     val contexte = LocalContext.current
-    val magasin = remember { MagasinTuiles.carteDeBase(contexte) }
+    val base = remember { MagasinTuiles.carteDeBase(contexte) }
+    val territoire = remember { MagasinTuiles.territoire(contexte) }
+    val satellite = remember { MagasinSatellite.instance(contexte) }
     // Nul tant que le fichier n'a pas été lu, pour ne pas annoncer à tort une carte absente.
-    val regions by magasin.regions.collectAsState()
-    LaunchedEffect(magasin) { magasin.ouvrir() }
+    val regions by base.regions.collectAsState()
+    val regionsTerritoire by territoire.regions.collectAsState()
+    val regionsSatellite by satellite.regions.collectAsState()
+    LaunchedEffect(base, territoire, satellite) {
+        territoire.ouvrir()
+        satellite.ouvrir()
+        base.ouvrir()
+    }
+    val affichage by remember { contexte.lireAffichage() }.collectAsState(null)
+    val images = remember(regionsSatellite, affichage?.satellite) {
+        if (affichage?.satellite == true) satellite.images(regionsSatellite.orEmpty()) else emptyList()
+    }
+    val sombre = isSystemInDarkTheme()
+    val portee = rememberCoroutineScope()
+    var panneauOuvert by rememberSaveable { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) {
-        if (!regions.isNullOrEmpty()) {
-            VueCarte(magasin, isSystemInDarkTheme(), stringResource(R.string.carte_description), Modifier.fillMaxSize())
+        val choix = affichage
+        if (!regions.isNullOrEmpty() && regionsTerritoire != null && regionsSatellite != null && choix != null) {
+            VueCarte(
+                base, territoire, images, choix, sombre, stringResource(R.string.carte_description), Modifier.fillMaxSize(),
+            )
         }
         Box(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
             if (!regions.isNullOrEmpty()) {
-                MentionSource(ouvrirAPropos, Modifier.align(Alignment.BottomStart))
+                MentionSource(
+                    territoire = affichage?.let { it.affectation || it.territoires } == true,
+                    satellite = images.isNotEmpty(),
+                    ouvrirAPropos = ouvrirAPropos,
+                    // Laisse la place aux boutons.
+                    modifier = Modifier.align(Alignment.BottomStart).padding(end = 64.dp),
+                )
             } else if (regions != null) {
                 BandeauStatut(
                     texte = stringResource(R.string.statut_non_installe),
@@ -77,16 +109,36 @@ fun EcranCarte(
                 modifier = Modifier.align(Alignment.BottomEnd),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (!regions.isNullOrEmpty()) {
+                    BoutonCarte(R.drawable.ic_couches, R.string.couches_titre) { panneauOuvert = true }
+                }
                 BoutonCarte(R.drawable.ic_points, R.string.points_titre, ouvrirPoints)
                 BoutonCarte(R.drawable.ic_parametres, R.string.parametres_titre, ouvrirParametres)
             }
         }
     }
+
+    val choix = affichage
+    if (panneauOuvert && choix != null && !regions.isNullOrEmpty()) {
+        PanneauCouches(
+            affichage = choix,
+            satelliteInstalle = !regionsSatellite.isNullOrEmpty(),
+            sombre = sombre,
+            changer = { portee.launch { contexte.changerAffichage(it) } },
+            ouvrirInstallation = ouvrirInstallation,
+            fermer = { panneauOuvert = false },
+        )
+    }
 }
 
-/** Mention exigée par la licence ODbL. Elle ouvre la liste complète des sources. */
+/** Mentions exigées par les licences des données affichées. Elles ouvrent la liste complète des sources. */
 @Composable
-private fun MentionSource(ouvrirAPropos: () -> Unit, modifier: Modifier = Modifier) {
+private fun MentionSource(
+    territoire: Boolean,
+    satellite: Boolean,
+    ouvrirAPropos: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Box(
         modifier = modifier
             .clickable(onClickLabel = stringResource(R.string.apropos_titre), onClick = ouvrirAPropos)
@@ -94,7 +146,11 @@ private fun MentionSource(ouvrirAPropos: () -> Unit, modifier: Modifier = Modifi
         contentAlignment = Alignment.BottomStart,
     ) {
         Text(
-            text = stringResource(R.string.carte_mention),
+            text = listOfNotNull(
+                stringResource(R.string.mention_osm),
+                if (territoire) stringResource(R.string.mention_mrnf) else null,
+                if (satellite) stringResource(R.string.mention_satellite) else null,
+            ).joinToString(" · "),
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), RoundedCornerShape(4.dp))
                 .padding(horizontal = 6.dp, vertical = 2.dp),

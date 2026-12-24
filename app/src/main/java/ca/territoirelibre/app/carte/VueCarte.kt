@@ -8,6 +8,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -19,6 +20,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.donnees.MagasinTuiles
+import ca.territoirelibre.app.parametres.Affichage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
@@ -30,9 +32,12 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.RasterLayer
 import org.maplibre.android.style.sources.CustomVectorSource
 import org.maplibre.android.style.sources.CustomVectorTileProvider
+import org.maplibre.android.style.sources.RasterSource
 import org.maplibre.android.style.sources.TileData
+import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Tout le Québec habité, au premier affichage. */
@@ -40,9 +45,28 @@ private val CAMERA_INITIALE = CameraPosition.Builder().target(LatLng(47.5, -72.5
 
 private const val ZOOM_MAX_TUILES = 15
 
-/** Carte MapLibre, sans aucun accès au réseau : tuiles, polices et icônes sont sur l'appareil. */
+/** La carte de base du Nord-du-Québec s'arrête à ce zoom, comme le territoire et l'imagerie. */
+private const val ZOOM_COMPLET = 13
+
+private const val ZOOM_MIN_TERRITOIRE = 4
+
+/** Taille d'une image de `outils/paquets/satellite.py`. */
+private const val COTE_IMAGE = 256
+
+/**
+ * Carte MapLibre, sans aucun accès au réseau : tuiles, polices et icônes sont sur l'appareil.
+ * [images] contient les fichiers satellites à afficher; vide pour la carte standard.
+ */
 @Composable
-fun VueCarte(magasin: MagasinTuiles, sombre: Boolean, description: String, modifier: Modifier = Modifier) {
+fun VueCarte(
+    base: MagasinTuiles,
+    territoire: MagasinTuiles,
+    images: List<File>,
+    affichage: Affichage,
+    sombre: Boolean,
+    description: String,
+    modifier: Modifier = Modifier,
+) {
     val contexte = LocalContext.current
     val ressources = LocalResources.current
     // Conservée pendant une rotation et quand un autre écran remplace la carte.
@@ -59,36 +83,64 @@ fun VueCarte(magasin: MagasinTuiles, sombre: Boolean, description: String, modif
             carte = prete
         }
     }
-    val regions by magasin.regions.collectAsState()
+    val regions by base.regions.collectAsState()
+    val regionsTerritoire by territoire.regions.collectAsState()
+    val affichageActuel by rememberUpdatedState(affichage)
     val numeroStyle = remember { AtomicInteger() }
-    LaunchedEffect(carte, regions, sombre) {
+    LaunchedEffect(carte, regions, regionsTerritoire, images, sombre) {
         val prete = carte ?: return@LaunchedEffect
         // Nom unique à chaque style : MapLibre 13.8 confond deux sources du même nom et garderait
         // les tuiles de la précédente, sans jamais en demander à la nouvelle.
-        val source = "base-${numeroStyle.incrementAndGet()}"
+        val numero = numeroStyle.incrementAndGet()
+        val source = "base-$numero"
+        val sourceTerritoire = "territoire-$numero"
+        val satellite = images.isNotEmpty()
         val json = withContext(Dispatchers.IO) {
-            construireStyle(contexte.assets.open("style.json").bufferedReader().use { it.readText() }, sombre, source)
+            val modele = contexte.assets.open("style.json").bufferedReader().use { it.readText() }
+            construireStyle(modele, sombre, satellite, source)
         }
         // Les lectures se terminent sur le fil principal et s'arrêtent avec cet effet : une tuile
         // en retard n'atteint donc jamais une source que MapLibre a déjà détruite.
         coroutineScope {
-            val tuiles = object : CustomVectorTileProvider {
-                override suspend fun fetchTile(z: Int, x: Int, y: Int) =
-                    TileData.Mvt(magasin.lire(z, x, y) ?: ByteArray(0))
+            val style = Style.Builder()
+                .fromJson(json)
+                .withSource(CustomVectorSource(source, Fournisseur(base), this, 0, ZOOM_MAX_TUILES))
+                .withSource(
+                    CustomVectorSource(
+                        sourceTerritoire, Fournisseur(territoire), this, ZOOM_MIN_TERRITOIRE, ZOOM_COMPLET,
+                    ),
+                )
+                .withImage("sommet", ressources.getDrawable(R.drawable.ic_carte_sommet, null))
+                .withImage("camping", ressources.getDrawable(R.drawable.ic_carte_camping, null))
+            // L'imagerie couvre les surfaces de la carte standard, qui reste visible là où elle manque.
+            for (image in images) {
+                val nom = "${image.name}-$numero"
+                style.withSource(RasterSource(nom, "pmtiles://file://${image.path}", COTE_IMAGE))
+                style.withLayerBelow(RasterLayer(nom, nom), COUCHE_AU_DESSUS)
             }
-            prete.setStyle(
-                Style.Builder()
-                    .fromJson(json)
-                    .withSource(CustomVectorSource(source, tuiles, this, 0, ZOOM_MAX_TUILES))
-                    .withImage("sommet", ressources.getDrawable(R.drawable.ic_carte_sommet, null))
-                    .withImage("camping", ressources.getDrawable(R.drawable.ic_carte_camping, null)),
-            )
+            style.avecTerritoire(sourceTerritoire, satellite, sombre || satellite, ressources.displayMetrics)
+            prete.setStyle(style) { it.appliquer(affichageActuel) }
             awaitCancellation()
         }
     }
+    LaunchedEffect(carte, affichage) { carte?.style?.appliquer(affichage) }
 
     AndroidView(factory = { vue }, modifier = modifier, update = { it.contentDescription = description })
 }
+
+private class Fournisseur(private val magasin: MagasinTuiles) : CustomVectorTileProvider {
+    /**
+     * Une erreur, contrairement à une tuile vide, amène MapLibre à agrandir la tuile d'un zoom inférieur.
+     * C'est ce qui affiche le Nord-du-Québec aux zooms 14 et 15.
+     */
+    override suspend fun fetchTile(z: Int, x: Int, y: Int): TileData {
+        val tuile = magasin.lire(z, x, y)
+        if (tuile == null && z > ZOOM_COMPLET) throw TuileAbsente()
+        return TileData.Mvt(tuile ?: ByteArray(0))
+    }
+}
+
+private class TuileAbsente : Exception("Tuile absente")
 
 private fun creerVue(contexte: Context, camera: CameraPosition): MapView {
     MapLibre.getInstance(contexte)

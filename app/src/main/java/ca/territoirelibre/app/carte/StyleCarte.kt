@@ -1,5 +1,8 @@
 package ca.territoirelibre.app.carte
 
+import androidx.compose.ui.graphics.Color
+import androidx.core.graphics.toColorInt
+
 private val PALETTE_CLAIRE = mapOf(
     // Zones sans carte installée : ni terre ni eau, pour ne pas induire en erreur.
     "fond" to "#E3E5E7",
@@ -47,12 +50,29 @@ private val PALETTE_SOMBRE = mapOf(
     "halo" to "#101214",
 )
 
+/** Chemins clairs sur l'imagerie, qui est sombre. Là où elle manque, le fond sombre garde les hachures lisibles. */
+private val PALETTE_SATELLITE = PALETTE_SOMBRE + mapOf(
+    "sentier" to "#E8CFA0",
+    "chemin" to "#E8CFA0",
+    "rue" to "#FFFFFF",
+    "route" to "#FFF1C2",
+    "autoroute" to "#F5C97B",
+)
+
+/** Fond des échantillons de la légende. */
+fun couleurTerre(sombre: Boolean) =
+    Color((if (sombre) PALETTE_SOMBRE else PALETTE_CLAIRE).getValue("terre").toColorInt())
+
 /**
- * Prépare le modèle `style.json` : chaque `@couleur` prend la valeur du thème et les couches
- * lisent les tuiles de [source].
+ * Prépare le modèle `style.json` : chaque `@couleur` prend la valeur du thème, ou celle prévue
+ * pour l'imagerie, et les couches lisent les tuiles de [source].
  */
-fun construireStyle(modele: String, sombre: Boolean, source: String): String {
-    val palette = if (sombre) PALETTE_SOMBRE else PALETTE_CLAIRE
+fun construireStyle(modele: String, sombre: Boolean, satellite: Boolean, source: String): String {
+    val palette = when {
+        satellite -> PALETTE_SATELLITE
+        sombre -> PALETTE_SOMBRE
+        else -> PALETTE_CLAIRE
+    }
     return Regex("\"@(\\w+)\"").replace(modele) {
         val nom = it.groupValues[1]
         "\"${if (nom == "source") source else palette.getValue(nom)}\""

@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.util.Locale
 
 /**
  * Imagerie satellite : un fichier PMTiles par région. La version fait partie du nom, car MapLibre
@@ -25,12 +26,18 @@ class MagasinSatellite(private val dossier: File) {
     /** Déplace [paquet], déjà vérifié, puis supprime l'ancienne version. */
     suspend fun ajouter(region: Int, version: String, paquet: File) = withContext(Dispatchers.IO) {
         dossier.mkdirs()
-        val destination = File(dossier, "satellite-%02d-%s.pmtiles".format(region, version))
+        val destination = fichier(region, version)
         if (!paquet.renameTo(destination)) throw IOException("Déplacement impossible")
         fichiers().filter { (fichier, numero) -> numero == region && fichier != destination }
             .forEach { (fichier) -> fichier.delete() }
         actualiserRegions()
     }
+
+    /** Fichiers à afficher pour les [regions] installées. */
+    fun images(regions: Map<Int, String>): List<File> = regions.map { (region, version) -> fichier(region, version) }
+
+    private fun fichier(region: Int, version: String) =
+        File(dossier, "satellite-%02d-%s.pmtiles".format(Locale.ROOT, region, version))
 
     private fun fichiers(): List<Triple<File, Int, String>> = dossier.listFiles().orEmpty().mapNotNull { fichier ->
         NOM.matchEntire(fichier.name)?.let { Triple(fichier, it.groupValues[1].toInt(), it.groupValues[2]) }

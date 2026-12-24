@@ -6,8 +6,36 @@
     <string name="carte_vide">Aucune carte installée</string>
     <string name="carte_choisir">Choisir les cartes</string>
     <string name="carte_description">Carte</string>
-    <string name="carte_mention">© OpenStreetMap</string>
+    <string name="mention_osm">© OpenStreetMap</string>
+    <string name="mention_mrnf">MRNF</string>
+    <string name="mention_satellite">Earth Genome, Copernicus Sentinel</string>
     <string name="statut_non_installe">Données non installées</string>
+
+    <string name="couches_titre">Couches et légende</string>
+    <string name="couches_type">Type de carte</string>
+    <string name="couches_standard">Carte standard</string>
+    <string name="couches_satellite">Imagerie satellite</string>
+    <string name="couches_satellite_absent">Aucune imagerie installée</string>
+    <string name="affectation_titre">Affectation du territoire public</string>
+    <string name="affectation_detail">Vocations prévues par les plans d\'affectation (PATP)</string>
+    <string name="affectation_projetee">Contour tireté\u00A0: vocation projetée</string>
+    <string name="affectation_point">Cercle\u00A0: site ponctuel</string>
+    <string name="affectation_avertissement">Une zone sans couleur n\'est pas nécessairement privée. Ces plans ne couvrent pas tout le territoire public.</string>
+    <string name="vocation_multiple">Utilisation multiple</string>
+    <string name="vocation_multiple_modulee">Utilisation multiple modulée</string>
+    <string name="vocation_prioritaire">Utilisation prioritaire</string>
+    <string name="vocation_specifique">Utilisation spécifique</string>
+    <string name="vocation_protection">Protection</string>
+    <string name="vocation_protection_stricte">Protection stricte</string>
+    <string name="vocation_differee">Affectation différée</string>
+    <string name="territoires_titre">Territoires récréatifs et protégés</string>
+    <string name="territoires_detail">Zecs, pourvoiries, réserves et parcs</string>
+    <string name="territoires_zec">Zec</string>
+    <string name="territoires_pourvoirie">Pourvoirie à droits exclusifs</string>
+    <string name="territoires_reserve_faunique">Réserve faunique</string>
+    <string name="territoires_parc">Parc national, régional ou marin</string>
+    <string name="territoires_conservation">Réserve écologique, réserve nationale de faune ou refuge</string>
+    <string name="territoires_autre">Autre territoire</string>
 
     <string name="installation_titre">Cartes hors ligne</string>
     <string name="installation_canal">Téléchargement des cartes</string>
@@ -59,6 +87,6 @@
     <string name="apropos_independance">Application indépendante, non affiliée au gouvernement du Québec.</string>
     <string name="apropos_avertissement">Les renseignements affichés sont fournis à titre indicatif et n\'ont aucune valeur légale. Vérifiez les limites et les règles applicables auprès des autorités.</string>
     <string name="apropos_confidentialite">L\'application ne contient ni publicité, ni compte, ni collecte de données.</string>
-    <string name="apropos_sources">Carte de base\u00A0: © les contributeurs d\'OpenStreetMap (licence ODbL), tuiles Protomaps. Affichage\u00A0: MapLibre. Police\u00A0: Noto Sans.</string>
+    <string name="apropos_sources">Carte de base\u00A0: © les contributeurs d\'OpenStreetMap (licence ODbL), tuiles Protomaps. Territoire public, zecs, pourvoiries, réserves et parcs\u00A0: ministère des Ressources naturelles et des Forêts du Québec (licence CC\u00A0BY\u00A04.0), données adaptées. Imagerie satellite\u00A0: Earth Genome (licence CC\u00A0BY\u00A04.0), contient des données Copernicus Sentinel modifiées de 2023. Affichage\u00A0: MapLibre. Police\u00A0: Noto Sans.</string>
     <string name="apropos_licence">Code source distribué sous licence Apache\u00A02.0.</string>
 </resources>
