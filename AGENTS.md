@@ -51,6 +51,7 @@ outils/installer-env.sh          # install the SDK, emulator and data tools
 outils/emulateur.sh              # start the emulator
 ./gradlew assembleDebug          # build
 ./gradlew installDebug           # install on emulator or phone
+outils/carte-essai.sh            # load a sample map into the debug app (until step 5)
 ./gradlew testDebugUnitTest      # unit tests
 ./gradlew lintDebug              # static checks
 ./gradlew lintAnalyzeDebug --rerun lintDebug   # before a push: plain lintDebug missed a manifest change
@@ -67,13 +68,20 @@ outils/emulateur.sh              # start the emulator
 
 ## Decisions recorded during development
 
-Add dated entries here when a choice is settled, such as MBTiles or PMTiles in step 3.
+Add dated entries here when a choice is settled.
 
 - **2026-12-24, SDK tools:** `sdkmanager` is deprecated and only wraps the new `android` CLI. Use `android --no-metrics --sdk=<sdk> sdk install <package>` with `/` in package names. `--no-metrics` turns off Google usage statistics.
 - **2026-12-24, SDK location:** `/opt/homebrew/share/android-commandlinetools`, written to the untracked `local.properties`. The virtual phone is named `territoire-libre` (Android 17, API 37.0, arm64).
 - **2026-12-24, Android versions:** `minSdk 26` (Android 8.0), about 99.2% of devices. The libraries need at least 24, which would add only 0.3 points. `compileSdk 37.2`, because Compose 1.13 requires at least 37.1.
 - **2026-12-24, Kotlin:** AGP 9 compiles Kotlin itself. The compiler version is set by the `classpath` line in the root `build.gradle.kts`. Do not add the `org.jetbrains.kotlin.android` plugin.
 - **2026-12-24, navigation:** an `Ecran` enum with a parent per screen (`ui/Navigation.kt`), no navigation library.
+- **2026-12-24, map storage:** vector tiles live in one local MBTiles file per layer, read and written only by `MagasinTuiles` and passed to MapLibre through `CustomVectorSource`. Satellite will use one PMTiles file per region. Never use MapLibre's `mbtiles://` source: it bundles a second SQLite, ignores Android's locks and aborts the app on any SQLite error. Tests are in `docs/DONNEES.md`.
+- **2026-12-24, `CustomVectorSource`:** give the source a new name at every `setStyle`, otherwise MapLibre 13.8 keeps the old tiles and never requests new ones. Decompress tiles before returning them, and cancel pending reads on the main thread before replacing the style or destroying the map.
+- **2026-12-24, SQLite:** Android 8 to 10 has no `UPSERT`, and `ATTACH` turns off reading during a write (WAL).
+- **2026-12-24, MapLibre artifact:** `android-sdk-opengl`. The default artifact needs Vulkan, which some Android 8 phones lack.
+- **2026-12-24, permissions:** the manifest removes those MapLibre adds. Restore `INTERNET` in step 5 and location in step 7.
+- **2026-12-24, fonts:** three Noto Sans styles, limited to Latin and punctuation glyphs. Inuktitut syllabics are not included: decide in step 4, from the names present in the Nunavik data.
+- **2026-12-24, tests:** JUnit 4, for unit tests only. It is not included in the app.
 - **2026-12-24, backups:** cloud backup and phone-to-phone transfer are both disabled. Waypoints move to a new phone only through a GPX export.
 
 ## The user

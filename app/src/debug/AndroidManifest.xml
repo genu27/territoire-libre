@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Version de débogage seulement. DUMP limite l'accès à adb. -->
+        <receiver
+            android:name=".InstallationEssai"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

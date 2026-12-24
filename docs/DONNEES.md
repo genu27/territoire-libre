@@ -67,6 +67,35 @@ Sources écartées :
 | EOX 2017 | Vide au Québec |
 | EOX 2018 et suivantes | Utilisation commerciale interdite |
 
+## Stockage des tuiles : essais du 24 décembre 2026
+
+Essais faits avec MapLibre 13.8.1 dans l'émulateur (Android 17), en mode avion et sans l'autorisation `INTERNET`. Les valeurs servent à comparer les solutions : un téléphone sera plus lent.
+
+Ajout de tuiles pendant que la carte lit le même fichier :
+
+| Lecture | Écriture | Résultat |
+|---|---|---|
+| `mbtiles://` de MapLibre | Même processus, journal `DELETE` | Arrêt de l'application |
+| `mbtiles://` de MapLibre | Processus séparé, journal `DELETE` | Arrêt de l'application (`database is locked`) |
+| `mbtiles://` de MapLibre | Même processus, journal `WAL` | Arrêt de l'application (`malformed`) |
+| `mbtiles://` de MapLibre | Processus séparé, journal `WAL` | Aucun arrêt en 12 s, mais la recherche du statut devrait ouvrir le fichier dans le processus de la carte |
+| `CustomVectorSource` et SQLite d'Android | Même processus, journal `WAL` | Aucun arrêt après 40 ajouts et retraits |
+
+Québec jusqu'au zoom 10, déplacement animé de 6 s :
+
+| Solution | Couches | Temps par image, médiane et 95e centile | Mémoire |
+|---|---|---|---|
+| 17 fichiers PMTiles | 427 | 12 ms et 79 à 104 ms | 422 Mo |
+| 1 fichier PMTiles | 27 | 8 ms et 22 à 23 ms | 173 à 182 Mo |
+| `CustomVectorSource` (solution retenue) | 27 | 8 ms et 24 à 26 ms | 191 à 193 Mo |
+
+Autres résultats avec la solution retenue :
+
+- Ajout d'une région de 8 Mo : moins de 0,1 s. Ajout de 135 Mo : environ 1,6 s.
+- Application arrêtée de force pendant un ajout : l'ajout est annulé, les autres régions restent intactes.
+- Fichier endommagé : Android le supprime, l'application reste ouverte et affiche « Aucune carte installée ».
+- Satellite : 13 fichiers PMTiles régionaux valides s'affichent ensemble; un quatorzième, endommagé, est ignoré sans arrêt.
+
 ## Tailles
 
 Estimations à remplacer par les mesures réelles lors de la construction des paquets.

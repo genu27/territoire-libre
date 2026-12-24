@@ -30,5 +30,17 @@ sa propre licence, que toute redistribution doit respecter.
   Sentinel modifiées.
   https://source.coop/earthgenome/sentinel2-temporal-mosaics
 
+------------------------------------------------------------------------------
+Composants intégrés à l'application
+
+- MapLibre Native, licence BSD à 2 clauses.
+  https://github.com/maplibre/maplibre-native
+
+- Police Noto Sans, © The Noto Project Authors. SIL Open Font License 1.1, dont
+  le texte se trouve dans app/src/main/assets/polices/OFL.txt. Glyphes préparés
+  par Protomaps : https://github.com/protomaps/basemaps-assets
+
+------------------------------------------------------------------------------
+
 Territoire Libre est une application indépendante, non affiliée au
 gouvernement du Québec.

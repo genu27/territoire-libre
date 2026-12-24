@@ -28,6 +28,7 @@ fun EcranAPropos(retour: () -> Unit) {
             Text(stringResource(R.string.apropos_independance), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.apropos_avertissement))
             Text(stringResource(R.string.apropos_confidentialite))
+            Text(stringResource(R.string.apropos_sources))
             Text(stringResource(R.string.apropos_licence))
         }
     }

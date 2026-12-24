@@ -31,6 +31,7 @@ fun Navigation() {
         Ecran.CARTE -> EcranCarte(
             ouvrirPoints = { ecran = Ecran.POINTS },
             ouvrirParametres = { ecran = Ecran.PARAMETRES },
+            ouvrirAPropos = { ecran = Ecran.A_PROPOS },
         )
         Ecran.POINTS -> EcranPoints(retour)
         Ecran.PARAMETRES -> EcranParametres(retour, ouvrirAPropos = { ecran = Ecran.A_PROPOS })

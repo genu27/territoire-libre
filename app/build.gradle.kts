@@ -39,10 +39,18 @@ android {
         // Écarte les traductions inutilisées des bibliothèques.
         localeFilters += listOf("fr", "fr-rCA")
     }
+
+    lint {
+        // Timber n'est présent que parce que MapLibre en dépend.
+        disable += "LogNotTimber"
+    }
 }
 
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+    implementation(libs.maplibre)
+
+    testImplementation(libs.junit)
 }

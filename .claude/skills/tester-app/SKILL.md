@@ -17,6 +17,8 @@ adb devices
 adb shell monkey -p ca.territoirelibre.app -c android.intent.category.LAUNCHER 1
 ```
 
+`outils/carte-essai.sh` loads a sample map around Shawinigan into the debug app, until step 5 provides real downloads.
+
 With several devices connected, add `-s <serial>` to each `adb` command.
 
 **USB phone:** the user opens Settings, About phone, taps "Build number" seven times, then enables USB debugging in Developer options and accepts the prompt on the phone.

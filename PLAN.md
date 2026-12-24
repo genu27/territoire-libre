@@ -13,7 +13,7 @@ Step 0 (project documents and git setup) is done. Tick each step here in the sam
 - [x] Step 0
 - [x] Step 1
 - [x] Step 2
-- [ ] Step 3
+- [x] Step 3
 - [ ] Step 4
 - [ ] Step 5
 - [ ] Step 6
@@ -95,16 +95,20 @@ app/src/main/java/ca/territoirelibre/app/
 outils/        pack-building scripts (Python and shell)
 ```
 
-### Map storage: three local MBTiles files
+### Map storage
 
-`base.mbtiles`, `satellite.mbtiles`, `territoire.mbtiles`. Each downloaded region pack is a small MBTiles file whose tiles are merged into the matching file, then deleted.
+Settled in step 3; measurements and reasons are in `docs/DONNEES.md`.
 
-- Three map sources whatever the number of regions, so few style layers and good performance.
+**Vector layers: local MBTiles files read by the app.** `base.mbtiles` and `territoire.mbtiles`. Each downloaded region pack is a small MBTiles file whose tiles are merged into the matching file, then deleted. `MagasinTuiles` reads and writes them, and MapLibre receives the tiles through `CustomVectorSource`.
+
+- One source per file whatever the number of regions, so few style layers and good performance.
 - A border tile is stored once, so there are no seams or double-drawn transparent fills.
 - An extra column holds a region bitmask. Removing a region clears its bit and deletes tiles with no bits left, then frees the space.
 - MBTiles rows are TMS (Y is flipped).
 
-**Prove this first (step 3).** If MapLibre's `mbtiles://` source does not work reliably, fall back to one PMTiles file per region (`pmtiles://file://`, documented), with style layers ordered by type and then region, and territory data clipped to each region to avoid double drawing.
+- Never open these files with MapLibre's `mbtiles://` source: it stopped the app in three of four tests when a region was added while the map was displayed.
+
+**Satellite: one PMTiles file per region** (`pmtiles://file://`), because `CustomVectorSource` only accepts vector tiles. Installing means renaming a verified file, and removing means deleting it. Each region adds a single raster layer. Put the version in the file name, because MapLibre remembers the header of a path it has already opened.
 
 ### Pack building (`outils/`)
 
@@ -127,7 +131,7 @@ Applies to every file downloaded from GitHub, and to the app itself.
 | Base map | Keep only the layers, attributes and languages the style uses (`name`, `name:fr`). Measured gain: 4 to 18%. `landuse` was 65% of the raw bytes in the sample, so simplify it further and check the result |
 | Base and territory packs | Store tiles **uncompressed** in the pack and compress the whole file with `xz -9`. On samples this was 15 to 43% smaller than normal per-tile gzip. The app decompresses, then stores each tile with gzip, so the installed size stays small too |
 | Territory data | Short numeric codes for vocation, category and tenure, with text labels in the app. No unused attributes |
-| Identical tiles | Store once per file (open water, uniform forest), if the proof in step 3 confirms it works with region removal |
+| Identical tiles | Vector: not deduplicated, the gain was only 0.2% in the step 3 sample. Satellite: PMTiles does it by itself |
 | `manifest.json` | Minified |
 | APK | R8 full mode, resource shrinking, separate arm64 and armv7 APKs, vector icons, only the font glyphs needed |
 | Repository | SVG sources, optimized PNG screenshots, no data packs or raw data in git |

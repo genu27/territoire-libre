@@ -2,4 +2,5 @@
 <resources>
     <color name="fond">#FFFFFF</color>
     <color name="icone_fond">#1B4B8F</color>
+    <color name="icone_repere">#5A4632</color>
 </resources>
