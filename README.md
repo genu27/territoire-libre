@@ -22,7 +22,14 @@ Territoire Libre est une **application indépendante, non affiliée au gouvernem
 
 ## Développement
 
-Les directives d'installation seront ajoutées avec l'environnement de développement.
+Sur un Mac Apple Silicon avec [Homebrew](https://brew.sh) :
+
+```sh
+outils/installer-env.sh   # outils de données, SDK Android et téléphone virtuel (environ 8 Go)
+outils/emulateur.sh       # démarrer le téléphone virtuel
+```
+
+L'installation du SDK suppose l'acceptation des [conditions de Google](https://developer.android.com/studio/terms).
 
 | Document | Contenu |
 |---|---|

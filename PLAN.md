@@ -11,7 +11,7 @@ The user has never built an Android app and tests on a Mac (emulator and USB pho
 Step 0 (project documents and git setup) is done. Tick each step here in the same commit that completes it.
 
 - [x] Step 0
-- [ ] Step 1
+- [x] Step 1
 - [ ] Step 2
 - [ ] Step 3
 - [ ] Step 4

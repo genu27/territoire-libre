@@ -43,7 +43,7 @@ If a secret or personal detail is found, stop and tell the user before changing 
 
 ## Commands
 
-These exist once steps 1 and 2 of `PLAN.md` are done. Keep this list accurate.
+The `outils/` scripts exist. The `./gradlew` commands exist once step 2 of `PLAN.md` is done. Keep this list accurate.
 
 ```sh
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
@@ -67,6 +67,9 @@ outils/emulateur.sh              # start the emulator
 ## Decisions recorded during development
 
 Add dated entries here when a choice is settled, such as MBTiles or PMTiles in step 3.
+
+- **2026-12-24, SDK tools:** `sdkmanager` is deprecated and only wraps the new `android` CLI. Use `android --no-metrics --sdk=<sdk> sdk install <package>` with `/` in package names. `--no-metrics` turns off Google usage statistics.
+- **2026-12-24, SDK location:** `/opt/homebrew/share/android-commandlinetools`, written to the untracked `local.properties`. The virtual phone is named `territoire-libre` (Android 17, API 37.0, arm64).
 
 ## The user
 
