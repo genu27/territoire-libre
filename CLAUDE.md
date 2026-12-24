@@ -8,4 +8,5 @@
   - `tester-app`: build, run on emulator or phone, simulate GPS, take screenshots.
   - `construire-paquets`: build and check map packs.
   - `textes-quebecois`: before writing or changing user-facing text.
+- Versions go up in very small steps (0.1.0, 0.1.1), and every release needs a `CHANGELOG.md` entry: see "Versions and changelog" in `AGENTS.md`.
 - Commit and pull request attribution is disabled in `.claude/settings.json`. Do not add it by hand.

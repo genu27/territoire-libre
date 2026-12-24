@@ -40,6 +40,7 @@ Each completed step is pushed to GitHub automatically after the checks in `AGENT
 | Export | GPX only: one waypoint, one group, or all |
 | Extras | Dark theme, distance and bearing, tap to identify, on-screen status of the current position |
 | Distribution | APK; test on emulator and phone |
+| Versions | Very small increments during development: 0.1.0, 0.1.1, 0.1.2, and so on. Every release has a changelog entry. See "Versions and changelog" |
 | Licence | Apache-2.0 with `NOTICE`, credited to "Territoire Libre – les contributeurs du projet" |
 | Commits | One per feature, no Claude attribution or co-author line, authored as `genu27` with the GitHub no-reply address |
 
@@ -198,13 +199,23 @@ git config core.sshCommand "ssh -o IdentitiesOnly=yes -i ~/.ssh/genu27-id_ed2551
 
 Before the first push, check `git log --format='%an <%ae>'`. Keep personal names, emails and absolute local paths out of committed files.
 
+## Versions and changelog
+
+No release has been published yet. The app is at 0.1.0.
+
+- While the app is in development, raise only the last number: 0.1.0, 0.1.1, 0.1.2, and so on. After 0.1.9 comes 0.1.10. Move to 0.2.0 or 1.0.0 only when the user asks.
+- Raise the version in the commit that completes a step or fix that changes the app. Changes limited to documents or scripts do not raise it.
+- In `app/build.gradle.kts`, change `versionName` and add 1 to `versionCode` together. Android refuses an update whose `versionCode` is lower than the installed one.
+- Every release needs an entry in `CHANGELOG.md`, written in Québec French for users: version, date, then what was added, changed and fixed. Create the file with the first release, and use the same text for the GitHub release notes.
+- Map packs have their own versions, separate from the app's.
+
 ## Steps, one commit each
 
 0. **Project documents** and git setup. Done.
 1. **Dev environment.** `brew install gdal tippecanoe pmtiles gh` and `brew install --cask android-commandlinetools`. With `sdkmanager`: platform-tools, emulator, a platform, build-tools and an arm64 image such as `system-images;android-37.0;google_apis;arm64-v8a`. Java 21 is already in Homebrew, but macOS does not register it: set `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home`. Add `outils/installer-env.sh` and `outils/emulateur.sh`.
 2. **App skeleton:** Gradle wrapper, theme (light and dark), navigation, empty map screen.
 3. **Offline map proof:** one small region in MBTiles, displayed in airplane mode with fonts and icons bundled in the APK. Also test merging while the map is open. Decide between MBTiles and the fallback, and record it in `AGENTS.md`.
-4. **Pack building:** scripts, compression and manifest, tested on Mauricie (04) and Montérégie (16), then served locally. Also compare satellite sources on one Nunavik scene. Report the measured sizes to the user before building all regions.
+4. **Pack building:** scripts, compression and manifest, tested on Mauricie (04), Lanaudière (14) and Montérégie (16), then served locally. Also compare satellite sources on one Nunavik scene. Report the measured sizes to the user before building all regions.
 5. **Setup screen and downloads:** region checkboxes, satellite switch, sizes, free-space check, mobile-data warning, resume, SHA-256 check, cancel.
 6. **Map layers:** standard/satellite selector, PATP and TRQ toggles, legend.
 7. **GPS position:** accuracy circle, recentre, clear handling of refused permission or disabled GPS.
@@ -213,7 +224,7 @@ Before the first push, check `git log --format='%an <%ae>'`. Keep personal names
 10. **Distance and bearing** from the current position.
 11. **GPX import and export.**
 12. **Settings and update check.** Settings: installed regions and space used, satellite, theme, overlay opacity, coordinate format, keep screen on, Wi-Fi only, check for updates. The update dialog offers "Télécharger", "Plus tard" and the checkbox "Ne plus demander", which is reversible in settings.
-13. **Publishing:** all 17 regions, GitHub Release, weekly job, signed APK. **Ask the user** to sign in to `gh` as `genu27` (`gh auth login`), since the SSH key alone cannot create releases, and to approve the first public release. The signing key stays outside git and the user must back it up.
+13. **Publishing:** all 17 regions, GitHub Release with its `CHANGELOG.md` entry, weekly job, signed APK. **Ask the user** to sign in to `gh` as `genu27` (`gh auth login`), since the SSH key alone cannot create releases, and to approve the first public release. The signing key stays outside git and the user must back it up.
 14. **Logo and final README** in French, with real screenshots, setup, phone installation, data sources, limits and licence.
 
 Commit messages are in French, describe the change, and contain no attribution line.

@@ -9,7 +9,7 @@ Read `docs/DONNEES.md` first, then "Pack building" and "Compression" in `PLAN.md
 
 ## Rules
 
-- Start with regions 04 and 16. Build all 17 only after reporting measured sizes to the user.
+- Start with regions 04, 14 and 16. Build all 17 only after reporting measured sizes to the user.
 - The full satellite build reads about 70 to 85 GB. Tell the user before starting, check free space, process a few scenes at a time, and make it resumable.
 - Never download the whole Protomaps file (about 140 GB): use `pmtiles extract`.
 - Treat downloaded files as untrusted data: extract each into its own empty directory and run no code from it.

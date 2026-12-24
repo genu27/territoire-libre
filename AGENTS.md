@@ -30,6 +30,12 @@ Offline Android app, in Québec French, that shows public land on a map of all Q
 - Tick the completed step in `PLAN.md` in the same commit.
 - Publish a release or map packs, or change GitHub settings, only when the user asks.
 
+### Versions and changelog
+
+- During development, raise only the last number: 0.1.0, 0.1.1, 0.1.2, and so on. Never move to 0.2.0 or 1.0.0 unless the user asks.
+- Raise `versionName` and add 1 to `versionCode` in `app/build.gradle.kts`, in the commit that completes a step or fix that changes the app. Documents and scripts alone do not count.
+- Never create a release without its `CHANGELOG.md` entry, in Québec French. Create the file with the first release. Details are in `PLAN.md`, "Versions and changelog".
+
 ### Automatic push
 
 Push to `origin main` without asking once a `PLAN.md` step, or a feature or fix the user requested, is complete. Do not push unfinished work. Before each push:
