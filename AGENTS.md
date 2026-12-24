@@ -28,7 +28,18 @@ Offline Android app, in Québec French, that shows public land on a map of all Q
 - **No AI attribution:** no `Co-Authored-By`, no "Generated with".
 - Identity is `genu27` with the GitHub no-reply address, set locally. Check with `git config user.email` before committing; setup is in `PLAN.md`.
 - Tick the completed step in `PLAN.md` in the same commit.
-- Push, publish a release or change GitHub settings only when the user asks.
+- Publish a release or map packs, or change GitHub settings, only when the user asks.
+
+### Automatic push
+
+Push to `origin main` without asking once a `PLAN.md` step, or a feature or fix the user requested, is complete. Do not push unfinished work. Before each push:
+
+1. Unit tests and lint pass, once they exist. If a check fails or could not be run, do not push: tell the user.
+2. Review everything about to be published with `git log -p origin/main..HEAD`: no keys, passwords, personal names or emails, absolute local paths, raw data, map packs or unexpectedly large files. Check every commit, since a later deletion does not remove content from history.
+3. Every author and committer is `genu27` with the no-reply address: `git log --format='%an <%ae> | %cn <%ce>' origin/main..HEAD`.
+4. Use a plain `git push origin main`. Never force-push or bypass a hook. If the push is rejected, stop and explain.
+
+If a secret or personal detail is found, stop and tell the user before changing history. After pushing, tell the user what was published.
 
 ## Commands
 

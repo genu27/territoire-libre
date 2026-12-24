@@ -26,7 +26,7 @@ Step 0 (project documents and git setup) is done. Tick each step here in the sam
 - [ ] Step 13
 - [ ] Step 14
 
-Nothing is pushed to GitHub until the user asks.
+Each completed step is pushed to GitHub automatically after the checks in `AGENTS.md`, section "Automatic push". Releases and map packs still need the user's approval.
 
 ## Decisions made with the user
 
