@@ -1,0 +1,34 @@
+Territoire Libre
+Copyright 2026 Territoire Libre – les contributeurs du projet
+https://github.com/genu27/territoire-libre
+
+Ce produit comprend un logiciel développé par le projet Territoire Libre.
+This product includes software developed by the Territoire Libre project.
+
+Le code source est distribué sous licence Apache 2.0 (voir LICENSE). En vertu
+de l'article 4 de cette licence, toute redistribution du projet ou d'une oeuvre
+dérivée doit conserver les mentions d'attribution du présent fichier.
+
+------------------------------------------------------------------------------
+Données cartographiques
+
+Les données ne sont pas couvertes par la licence Apache 2.0. Chacune conserve
+sa propre licence, que toute redistribution doit respecter.
+
+- Plans d'affectation du territoire public (PATP), subdivisions territoriales
+  forestières (STF), territoires récréatifs du Québec (TRQ) et découpages
+  administratifs (SDA) : © Gouvernement du Québec, ministère des Ressources
+  naturelles et des Forêts. Licence CC BY 4.0. Données modifiées.
+  https://creativecommons.org/licenses/by/4.0/deed.fr
+
+- Carte de base : © les contributeurs d'OpenStreetMap. Licence ODbL 1.0.
+  https://www.openstreetmap.org/copyright
+  Tuiles produites à partir de Protomaps : https://protomaps.com
+
+- Imagerie satellite : Earth Genome, Sentinel-2 Cloud Free Temporal Mosaics.
+  Licence CC BY 4.0. Images modifiées. Contient des données Copernicus
+  Sentinel modifiées.
+  https://source.coop/earthgenome/sentinel2-temporal-mosaics
+
+Territoire Libre est une application indépendante, non affiliée au
+gouvernement du Québec.

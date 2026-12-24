@@ -1,0 +1,238 @@
+# Territoire Libre: plan
+
+## Context
+
+Build a small, professional Android app in Québec French. It shows public land on an offline map of all Québec, locates the user by GPS, tells them what kind of land they are on, and manages waypoints (points d'intérêt). The network is used only to download map packs and, optionally, to check for new data.
+
+The user has never built an Android app and tests on a Mac (emulator and USB phone). **This plan is meant to be executed by a separate AI session, starting at step 1.**
+
+### Progress
+
+Step 0 (project documents and git setup) is done. Tick each step here in the same commit that completes it.
+
+- [x] Step 0
+- [ ] Step 1
+- [ ] Step 2
+- [ ] Step 3
+- [ ] Step 4
+- [ ] Step 5
+- [ ] Step 6
+- [ ] Step 7
+- [ ] Step 8
+- [ ] Step 9
+- [ ] Step 10
+- [ ] Step 11
+- [ ] Step 12
+- [ ] Step 13
+- [ ] Step 14
+
+Nothing is pushed to GitHub until the user asks.
+
+## Decisions made with the user
+
+| Topic | Decision |
+|---|---|
+| Satellite | Open Sentinel-2 imagery, never the government files (404 GB, false-colour infrared) |
+| Overlay | PATP coloured by vocation, plus a separate TRQ layer (zecs, pourvoiries, réserves, parcs) |
+| Hosting | GitHub Releases on `github.com/genu27/territoire-libre` (public, exists, empty, branch `main`) |
+| Setup screen | One checkbox per region, all checked, one "Imagerie satellite" switch, live sizes and total |
+| Base map | No contour lines |
+| Export | GPX only: one waypoint, one group, or all |
+| Extras | Dark theme, distance and bearing, tap to identify, on-screen status of the current position |
+| Distribution | APK; test on emulator and phone |
+| Licence | Apache-2.0 with `NOTICE`, credited to "Territoire Libre – les contributeurs du projet" |
+| Commits | One per feature, no Claude attribution or co-author line, authored as `genu27` with the GitHub no-reply address |
+
+## Data: verified facts
+
+| Source | Use | Facts |
+|---|---|---|
+| **PATP** (MRNF, CC BY 4.0) `https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Local/PATP/SHP/PATP_Affectation.zip` | Coloured overlay | 100 MB, dated 2024-03-27. 7,874 polygons and 590 points. EPSG:32198. Server returns `ETag` and `Last-Modified` |
+| **STF** (MRNF, CC BY) `https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/LIM_TERRITOIRE_FOREST_PUBLIC/STF/STF_GPKG.zip` | Public/private status | 264 MB, dated 2026-12-09. `DOMANIALIT` is `PU` (public), `PR` (private) or `PP` (mixed lot). 11 of 12 test points across Québec returned a value |
+| **TRQ** (MRNF) `https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Regional/TRQ/FGDB/TRQ.gdb.zip` | Zecs, pourvoiries, réserves, parcs | 34 MB, dated 2026-10-15. 17 categories |
+| **SDA 1/100 000** (CC BY 4.0) `https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Regional/SDA_100k/FGDB/BDAT(adm).gdb.zip` | Outlines of the 17 regions | 29 MB |
+| **Protomaps** daily build `https://build.protomaps.com/AAAAMMJJ.pmtiles` | Vector base map | OpenStreetMap, ODbL. Extracted by range requests, never downloaded whole |
+| **Earth Genome Sentinel-2 mosaics** `https://data.source.coop/earthgenome/sentinel2-temporal-mosaics/{MGRS}_2023-01-01_2024-01-01/TCI.tif`, catalogue `https://stac.earthgenome.org` | Satellite | CC BY 4.0, natural colour, 10 m source, cloud-optimized GeoTIFF in EPSG:3857. 343 scenes cover Québec for each of 2022 and 2023, about 200 to 370 MB each |
+| **ESA WorldCover 2021 Sentinel-2 composite** `https://esa-worldcover-s2.s3.eu-central-1.amazonaws.com/rgbnir/2021/` | Satellite fallback | Public bucket, 1° GeoTIFFs of about 0.6 GB. Image quality and licence not yet checked |
+
+### Traps
+
+- **PATP text is CP850**, not Latin-1 or UTF-8 (LDID `0x1d`, no `.cpg`). Confirm that `résiduelle` and `forêt` decode correctly.
+- **PATP is not a public/private map.** Nord-du-Québec is almost absent, and private land is marked only in region 01. Regions 06, 13 and 16 have no records. Never infer "private" from missing PATP. Use STF.
+- PATP `SUPERFICIE` is 0 for 964 polygons: compute area from geometry. One `UUID` is duplicated: do not use it as a key. Draw the 590 points too, and exclude `VOCATION = 'Privé'` from the public overlay.
+- The Nord-du-Québec PATP web services are consultation drafts. Do not use them.
+- **Do not use EOX Sentinel-2 cloudless.** The 2016 layer has thick cloud streaks over Outaouais, Mauricie and the north, 2017 is blank over Québec, and 2018 onward is non-commercial.
+- **Earth Genome is a yearly median.** Samples in Outaouais and further north in the forest zone were clear, with forest roads visible, but a Nunavik scene had snow and ice, and some scenes show colour seams. For each scene choose the better of 2022, 2023 and WorldCover, then review a contact sheet of all Québec by eye before publishing.
+- Confirm TRQ and STF field names with `ogrinfo`: the names above for STF and TRQ come from the web service.
+
+### Estimated sizes (all Québec, from sampled tiles)
+
+- Satellite to zoom 13 as WebP: **roughly 0.6 to 0.9 GB**. A clear Outaouais sample averaged 4.0 KB per tile at quality 60, 3.4 KB at 50 and 2.9 KB at 40. Zoom 14 only adds blur.
+- Base map: roughly 0.6 to 1 GB before the compression below. Mauricie about 38 MB. Cap Nord-du-Québec at zoom 13.
+- Territory layers: not measured.
+
+The app always shows exact sizes from the manifest, never these estimates.
+
+## Architecture
+
+### App
+
+Kotlin, Jetpack Compose, one Gradle module, `minSdk 26`, package `ca.territoirelibre.app`.
+
+Versions current on 2026-12-24: MapLibre Android 13.8.1, AGP 9.5.3, Kotlin 2.5.0, Gradle 9.9.4, Compose BOM 2026.12.00, Room 2.8.5, WorkManager 2.12.0, DataStore 1.3.0, KSP 2.3.16. Check mutual compatibility, then pin them in `gradle/libs.versions.toml`.
+
+**Allowed dependencies:** those above plus AndroidX core and activity, and `org.tukaani:xz`. Use platform `LocationManager` (not Play Services), `HttpURLConnection`, `XmlPullParser` and `org.json`. No dependency injection framework, analytics, crash reporting or accounts.
+
+```
+app/src/main/java/ca/territoirelibre/app/
+  carte/       map, layers, style, attribution
+  position/    GPS, distance and bearing
+  statut/      tile lookup, MVT decoding, status rules
+  points/      Room entities, list, groups, GPX
+  donnees/     manifest, download, installation, update check
+  parametres/  DataStore and screen
+  ui/          theme, shared components
+outils/        pack-building scripts (Python and shell)
+```
+
+### Map storage: three local MBTiles files
+
+`base.mbtiles`, `satellite.mbtiles`, `territoire.mbtiles`. Each downloaded region pack is a small MBTiles file whose tiles are merged into the matching file, then deleted.
+
+- Three map sources whatever the number of regions, so few style layers and good performance.
+- A border tile is stored once, so there are no seams or double-drawn transparent fills.
+- An extra column holds a region bitmask. Removing a region clears its bit and deletes tiles with no bits left, then frees the space.
+- MBTiles rows are TMS (Y is flipped).
+
+**Prove this first (step 3).** If MapLibre's `mbtiles://` source does not work reliably, fall back to one PMTiles file per region (`pmtiles://file://`, documented), with style layers ordered by type and then region, and territory data clipped to each region to avoid double drawing.
+
+### Pack building (`outils/`)
+
+1. Convert SDA, PATP, TRQ and STF to EPSG:4326 with GDAL; keep only the needed attributes; repair invalid geometry.
+2. Build all-Québec territory tiles with tippecanoe to zoom 13: layers `patp`, `patp_points`, `trq`, `tenure`. Disable feature dropping and simplification at the maximum zoom, because the status lookup uses those tiles.
+3. Extract the base map with `pmtiles extract --region`, then `tile-join` to drop unused layers and write MBTiles.
+4. Build satellite tiles from the GeoTIFFs with GDAL, a few scenes at a time, deleting each source after use. This reads roughly 70 to 85 GB **once, on the build Mac only**; users never download it. Make it resumable and keep the finished packs.
+5. Cut each layer by region: keep tiles that intersect the region's land outline, not its offshore area.
+6. Compress as described below, then write `manifest.json`: schema version; per pack URL, download size, installed size, SHA-256 and version; per source date and SHA-256.
+
+Publish to a fixed release tag `donnees`. Pack names include their version; only `manifest.json` is overwritten. Each file must stay under 2 GiB. App APKs use separate `vX.Y.Z` releases.
+
+### Compression
+
+Applies to every file downloaded from GitHub, and to the app itself.
+
+| File | Method |
+|---|---|
+| Satellite | WebP, `method=6`. Start at quality 50; compare 40, 50 and 60 on a phone and keep the lowest without visible loss. No outer compression: `xz` gained nothing in testing |
+| Base map | Keep only the layers, attributes and languages the style uses (`name`, `name:fr`). Measured gain: 4 to 18%. `landuse` was 65% of the raw bytes in the sample, so simplify it further and check the result |
+| Base and territory packs | Store tiles **uncompressed** in the pack and compress the whole file with `xz -9`. On samples this was 15 to 43% smaller than normal per-tile gzip. The app decompresses, then stores each tile with gzip, so the installed size stays small too |
+| Territory data | Short numeric codes for vocation, category and tenure, with text labels in the app. No unused attributes |
+| Identical tiles | Store once per file (open water, uniform forest), if the proof in step 3 confirms it works with region removal |
+| `manifest.json` | Minified |
+| APK | R8 full mode, resource shrinking, separate arm64 and armv7 APKs, vector icons, only the font glyphs needed |
+| Repository | SVG sources, optimized PNG screenshots, no data packs or raw data in git |
+
+- Compression must never degrade what the status lookup relies on: no extra simplification of territory boundaries at zoom 13.
+- `xz` needs one small extra dependency, `org.tukaani:xz` 1.13 (about 170 KB, pure Java). Decompress as a stream with a memory limit, and verify the SHA-256 first.
+- The setup screen shows both download size and space used once installed. Free-space checks include the temporary file.
+- Record the before and after size of each stage in `docs/DONNEES.md`.
+
+### Detecting government updates
+
+A weekly GitHub Actions job compares `ETag`/`Last-Modified` for PATP, TRQ and STF. If they changed, it downloads the file and compares SHA-256. If the content really changed, it rebuilds only the territory packs and updates the manifest. The app compares the manifest with its installed version.
+
+The phone does not check the government file itself, because it could not use the raw file until packs are rebuilt. GitHub disables scheduled jobs after 60 days without repository activity: document this and how to re-enable it.
+
+### Status of the current position
+
+Read the zoom 13 territory tile at the position directly from SQLite, decode it and test point in polygon. The same code serves tap-to-identify. It must not depend on what is drawn on screen.
+
+| Condition, in order | Text shown |
+|---|---|
+| Region not installed | Données non installées |
+| Outside Québec | Hors Québec |
+| In a TRQ area | Category and name, e.g. "Zec du Lac-au-Sable" |
+| STF `PR`, modes 26 or 36 | Terre de catégorie I |
+| STF `PR` otherwise | Terrain privé |
+| STF `PP` | Statut indéterminé (lot mixte) |
+| STF `PU`, water (mode 52) | Plan d'eau public |
+| STF `PU`, park or protected area | Territoire public protégé |
+| STF `PU` otherwise | Territoire public libre |
+| No match | Statut inconnu |
+
+- Build the protected-mode list from the STF domain-value file.
+- If TRQ and private land overlap, show both. Show the PATP vocation as a second line, and highlight "Protection stricte".
+- If a boundary lies within the GPS accuracy radius, add "Limite à proximité".
+- State in the app that the information is indicative and has no legal value.
+
+### Waypoints
+
+- `groupe(id, nom, couleur, visible)` and `point(id, nom, note, latitude, longitude, altitude?, creeLe, groupeId?)`. Deleting a group asks whether to delete its points or move them to "Sans groupe".
+- Create by long-press on the map or from the current position.
+- GPX 1.1: name in `<name>`, note in `<desc>`, group in `<type>`. Import one or many through the system file picker or "Ouvrir avec"; preview the count; skip exact duplicates. Reject malformed files with a clear message, and disable external entities.
+- Export to a file or the share sheet.
+
+## Design
+
+- Sober institutional style: white or near-black surfaces, one deep blue accent, system font, thin dividers, no gradients or decorative motion. Contrast at least 4.5:1, touch targets at least 48 dp, TalkBack labels, usable at 200% font size.
+- The map fills the screen. Status banner on top; buttons for position, layers, points and settings.
+- PATP colours follow the government legend: Utilisation multiple `#FBDD7A`, multiple modulée `#CFB7A6`, prioritaire `#C085DB`, spécifique `#ED6262`, Protection `#FFAA00`, Protection stricte `#B3C77E`, différée `#7CBDDE`. "Projetée" variants use the same colour with a dashed outline. TRQ uses outlines and hatching so both layers stay readable.
+- **Logo:** "TL" monogram, a simplified fleur-de-lys and a black spruce silhouette, in one or two flat colours. Deer and moose outlines appear only on the setup and "À propos" screens, since they are unreadable at icon size. Draw original SVG, convert to vector drawables, and provide adaptive and monochrome icons.
+- **Not official:** never use the Québec government logo or signature. "À propos" and the README state "Application indépendante, non affiliée au gouvernement du Québec".
+- **Progress:** real percentage, bytes and current region; steps "Téléchargement", "Vérification", "Installation". No fake progress.
+- **Language:** Québec French following OQLF usage. All text in `strings.xml`. Always credit MRNF, OpenStreetMap, Protomaps, Earth Genome and Copernicus Sentinel (plus ESA WorldCover if used).
+
+## Git setup
+
+Already applied in the original working copy. Repeat it in any new clone, because git does not copy these settings. The global git identity of the build machine must not reach this public repository.
+
+```sh
+git config user.name "genu27"
+git config user.email "373296425+genu27@users.noreply.github.com"
+git config core.sshCommand "ssh -o IdentitiesOnly=yes -i ~/.ssh/genu27-id_ed25519"
+```
+
+Before the first push, check `git log --format='%an <%ae>'`. Keep personal names, emails and absolute local paths out of committed files.
+
+## Steps, one commit each
+
+0. **Project documents** and git setup. Done.
+1. **Dev environment.** `brew install gdal tippecanoe pmtiles gh` and `brew install --cask android-commandlinetools`. With `sdkmanager`: platform-tools, emulator, a platform, build-tools and an arm64 image such as `system-images;android-37.0;google_apis;arm64-v8a`. Java 21 is already in Homebrew, but macOS does not register it: set `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home`. Add `outils/installer-env.sh` and `outils/emulateur.sh`.
+2. **App skeleton:** Gradle wrapper, theme (light and dark), navigation, empty map screen.
+3. **Offline map proof:** one small region in MBTiles, displayed in airplane mode with fonts and icons bundled in the APK. Also test merging while the map is open. Decide between MBTiles and the fallback, and record it in `AGENTS.md`.
+4. **Pack building:** scripts, compression and manifest, tested on Mauricie (04) and Montérégie (16), then served locally. Also compare satellite sources on one Nunavik scene. Report the measured sizes to the user before building all regions.
+5. **Setup screen and downloads:** region checkboxes, satellite switch, sizes, free-space check, mobile-data warning, resume, SHA-256 check, cancel.
+6. **Map layers:** standard/satellite selector, PATP and TRQ toggles, legend.
+7. **GPS position:** accuracy circle, recentre, clear handling of refused permission or disabled GPS.
+8. **Status banner and tap to identify.**
+9. **Waypoints and groups:** create, edit, delete, show/hide by group.
+10. **Distance and bearing** from the current position.
+11. **GPX import and export.**
+12. **Settings and update check.** Settings: installed regions and space used, satellite, theme, overlay opacity, coordinate format, keep screen on, Wi-Fi only, check for updates. The update dialog offers "Télécharger", "Plus tard" and the checkbox "Ne plus demander", which is reversible in settings.
+13. **Publishing:** all 17 regions, GitHub Release, weekly job, signed APK. **Ask the user** to sign in to `gh` as `genu27` (`gh auth login`), since the SSH key alone cannot create releases, and to approve the first public release. The signing key stays outside git and the user must back it up.
+14. **Logo and final README** in French, with real screenshots, setup, phone installation, data sources, limits and licence.
+
+Commit messages are in French, describe the change, and contain no attribution line.
+
+## Files written in step 0
+
+- `AGENTS.md`: single source for any AI tool: purpose, commands, architecture, conventions, data traps, allowed dependencies, commit rules.
+- `CLAUDE.md`: imports `@AGENTS.md`, plus Claude-only notes.
+- `.claude/settings.json`: empty commit and pull request attribution, and safe permissions for Gradle, `adb` and read-only git.
+- `.claude/skills/`: `tester-app` (build, emulator, simulated GPS, screenshots), `construire-paquets` (data pipeline), `textes-quebecois` (OQLF terms and typography), `nouvelle-fonction` (checklist from code to commit).
+- `docs/DONNEES.md`: sources, fields, licences and traps above.
+- `LICENSE`, `NOTICE`: code is Apache-2.0. `NOTICE` lists data licences separately, because Apache-2.0 does not cover CC BY and ODbL data.
+
+## Verification
+
+- **Unit tests:** GPX round trip and malformed files, MVT decoding and point in polygon with holes, status table, distance and bearing, manifest parsing, region removal by bitmask.
+- **Data checks:** accents correct, no empty, cloudy or snow-covered satellite tiles where a better source exists, each region readable. Every pack decompresses to its declared size. Compare at least 50 points with the STF web service `identify` results.
+- **Emulator:** fresh install, download two regions, enable airplane mode, restart. Map, satellite, overlay, status and waypoints must all work. Simulate positions with `adb emu geo fix <longitude> <latitude>` on private land, public land, in a zec and outside Québec.
+- **Failures:** cut the network mid-download, corrupt a pack, fill storage, kill the app during installation. The app must recover without reinstalling.
+- **Updates:** publish a changed local manifest; check the prompt, "Ne plus demander" and the settings toggle.
+- **Phone:** GPS outdoors in airplane mode, with all regions installed. Targets: map visible within 2 seconds, smooth panning, arm64 APK under 20 MB. Measure and report actual values.
+- **Privacy:** no network traffic after setup when update checks are off. Set `allowBackup="false"` so waypoints never leave the phone without an export.
+
+## Recommended later, not in this version
+
+Go to coordinates, contour lines as an optional pack, GPS track recording, hunting zones.

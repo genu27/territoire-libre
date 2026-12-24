@@ -1,0 +1,62 @@
+# Territoire Libre: guide for AI agents
+
+Offline Android app, in Québec French, that shows public land on a map of all Québec, locates the user by GPS, states what kind of land they are on, and manages waypoints. The overlay sits on a full map: the app stays useful off public land.
+
+**Read `PLAN.md` before any work.** It holds the decisions, architecture, design rules and ordered steps. Work on the first unticked step unless asked otherwise. Data details are in `docs/DONNEES.md`.
+
+## Non-negotiable rules
+
+1. **Offline.** Network use is limited to downloading map packs and the optional update check. No analytics, accounts, ads or Google Play Services.
+2. **No bloat.** Add only dependencies listed in `PLAN.md`. Ask the user before adding any other.
+3. **Never overstate land status.** Private or public status comes from STF `DOMANIALIT`, never from missing PATP data. Unknown is shown as "Statut inconnu".
+4. **Not official.** Never use the Québec government logo or signature.
+5. **Waypoints belong to the user.** Never lose them in a migration, and never send them anywhere without an explicit export.
+6. **Public repository.** No personal names, emails, absolute local paths, keys, raw data or map packs in commits.
+
+## Conventions
+
+- Kotlin, Jetpack Compose, one Gradle module. Package `ca.territoirelibre.app`.
+- Domain names in code are French without accents (`carte`, `statut`, `points`); technical terms stay in English.
+- All user-facing text is in `strings.xml`, in Québec French (OQLF usage).
+- No disk, database or tile decoding work on the main thread.
+- Prefer the platform API over a library, and simple code over abstraction with a single use.
+- Test pure logic (GPX, status, tile decoding, distance, manifest) with JVM unit tests.
+
+## Commits
+
+- One commit per feature, in French, saying what the change does. Example: `Ajouter l'exportation GPX d'un groupe`.
+- **No AI attribution:** no `Co-Authored-By`, no "Generated with".
+- Identity is `genu27` with the GitHub no-reply address, set locally. Check with `git config user.email` before committing; setup is in `PLAN.md`.
+- Tick the completed step in `PLAN.md` in the same commit.
+- Push, publish a release or change GitHub settings only when the user asks.
+
+## Commands
+
+These exist once steps 1 and 2 of `PLAN.md` are done. Keep this list accurate.
+
+```sh
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
+outils/installer-env.sh          # install the SDK, emulator and data tools
+outils/emulateur.sh              # start the emulator
+./gradlew assembleDebug          # build
+./gradlew installDebug           # install on emulator or phone
+./gradlew testDebugUnitTest      # unit tests
+./gradlew lintDebug              # static checks
+```
+
+## Data traps
+
+- PATP `.dbf` text is **CP850** and has no `.cpg` file.
+- PATP barely covers Nord-du-Québec and has no records for regions 06, 13 and 16.
+- PATP `SUPERFICIE` is often 0, and `UUID` is not unique.
+- MBTiles rows are TMS: `row = 2^z - 1 - y`.
+- Do not use EOX Sentinel-2 imagery (clouds or non-commercial licence) or the government's 404 GB mosaic.
+- Zoom 13 territory tiles feed the status lookup: never simplify them or drop features.
+
+## Decisions recorded during development
+
+Add dated entries here when a choice is settled, such as MBTiles or PMTiles in step 3.
+
+## The user
+
+New to Android: explain steps plainly, give exact commands, and say what they should see. Works on an Apple Silicon Mac and tests on an emulator and a USB phone.

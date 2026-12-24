@@ -1,0 +1,36 @@
+# Android / Gradle
+.gradle/
+.kotlin/
+build/
+local.properties
+captures/
+*.apk
+*.aab
+*.ap_
+
+# Signature : ne jamais versionner
+*.jks
+*.keystore
+keystore.properties
+
+# Données brutes et paquets cartographiques
+/donnees/
+*.mbtiles
+*.mbtiles.xz
+*.pmtiles
+*.gpkg
+*.gdb/
+*.shp
+*.tif
+
+# Python
+__pycache__/
+.venv/
+
+# Outils et système
+.idea/
+*.iml
+.DS_Store
+.env
+.claude/settings.local.json
+CLAUDE.local.md
