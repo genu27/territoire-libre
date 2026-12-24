@@ -2,7 +2,7 @@
 
 Application Android pour consulter le territoire public du Québec sur une carte, **entièrement hors ligne**.
 
-> **État du projet :** planification terminée, développement à venir. L'application n'est pas encore utilisable. Les captures d'écran et le fichier d'installation seront ajoutés ici.
+> **État du projet :** développement en cours. L'application n'est pas encore utilisable. Les captures d'écran et le fichier d'installation seront ajoutés ici.
 
 ## Fonctions prévues
 
@@ -13,6 +13,7 @@ Application Android pour consulter le territoire public du Québec sur une carte
 - Importation et exportation au format GPX
 - Téléchargement par région, avec la taille affichée à l'avance
 - Thèmes clair et sombre
+- Compatible avec Android 8.0 et les versions ultérieures
 
 L'application ne contient ni publicité, ni compte, ni collecte de données. Le réseau sert seulement à télécharger les cartes et, si vous le souhaitez, à vérifier les mises à jour.
 
@@ -27,6 +28,8 @@ Sur un Mac Apple Silicon avec [Homebrew](https://brew.sh) :
 ```sh
 outils/installer-env.sh   # outils de données, SDK Android et téléphone virtuel (environ 8 Go)
 outils/emulateur.sh       # démarrer le téléphone virtuel
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
+./gradlew installDebug    # compiler et installer l'application
 ```
 
 L'installation du SDK suppose l'acceptation des [conditions de Google](https://developer.android.com/studio/terms).

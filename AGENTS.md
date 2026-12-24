@@ -43,7 +43,7 @@ If a secret or personal detail is found, stop and tell the user before changing 
 
 ## Commands
 
-The `outils/` scripts exist. The `./gradlew` commands exist once step 2 of `PLAN.md` is done. Keep this list accurate.
+Keep this list accurate.
 
 ```sh
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
@@ -53,6 +53,7 @@ outils/emulateur.sh              # start the emulator
 ./gradlew installDebug           # install on emulator or phone
 ./gradlew testDebugUnitTest      # unit tests
 ./gradlew lintDebug              # static checks
+./gradlew lintAnalyzeDebug --rerun lintDebug   # before a push: plain lintDebug missed a manifest change
 ```
 
 ## Data traps
@@ -70,6 +71,10 @@ Add dated entries here when a choice is settled, such as MBTiles or PMTiles in s
 
 - **2026-12-24, SDK tools:** `sdkmanager` is deprecated and only wraps the new `android` CLI. Use `android --no-metrics --sdk=<sdk> sdk install <package>` with `/` in package names. `--no-metrics` turns off Google usage statistics.
 - **2026-12-24, SDK location:** `/opt/homebrew/share/android-commandlinetools`, written to the untracked `local.properties`. The virtual phone is named `territoire-libre` (Android 17, API 37.0, arm64).
+- **2026-12-24, Android versions:** `minSdk 26` (Android 8.0), about 99.2% of devices. The libraries need at least 24, which would add only 0.3 points. `compileSdk 37.2`, because Compose 1.13 requires at least 37.1.
+- **2026-12-24, Kotlin:** AGP 9 compiles Kotlin itself. The compiler version is set by the `classpath` line in the root `build.gradle.kts`. Do not add the `org.jetbrains.kotlin.android` plugin.
+- **2026-12-24, navigation:** an `Ecran` enum with a parent per screen (`ui/Navigation.kt`), no navigation library.
+- **2026-12-24, backups:** cloud backup and phone-to-phone transfer are both disabled. Waypoints move to a new phone only through a GPX export.
 
 ## The user
 

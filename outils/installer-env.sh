@@ -31,7 +31,7 @@ export ANDROID_HOME="$sdk"
 
 echo "==> SDK Android (environ 2 Go au premier passage)"
 "$bin/android" --no-metrics --sdk="$sdk" sdk install --no-downgrade \
-  platform-tools emulator platforms/android-37.0 build-tools/37.0.0 "$image"
+  platform-tools emulator platforms/android-37.2 build-tools/37.0.0 "$image"
 
 echo "==> Téléphone virtuel"
 if "$sdk/emulator/emulator" -list-avds | grep -qx "$avd"; then

@@ -12,7 +12,7 @@ Step 0 (project documents and git setup) is done. Tick each step here in the sam
 
 - [x] Step 0
 - [x] Step 1
-- [ ] Step 2
+- [x] Step 2
 - [ ] Step 3
 - [ ] Step 4
 - [ ] Step 5
