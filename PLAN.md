@@ -255,6 +255,6 @@ Commit messages are in French, describe the change, and contain no attribution l
 - **Phone:** GPS outdoors in airplane mode, with all regions installed. Targets: map visible within 2 seconds, smooth panning, arm64 APK under 20 MB. Measure and report actual values.
 - **Privacy:** no network traffic after setup when update checks are off. Set `allowBackup="false"` so waypoints never leave the phone without an export.
 
-## Recommended later, not in this version
+## Later ideas
 
-Go to coordinates, contour lines as an optional pack, GPS track recording, hunting zones.
+Kept in `docs/IDEES.md`, outside this plan. Do not build them until the user approves moving one into the steps above.

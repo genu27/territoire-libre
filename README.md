@@ -39,6 +39,8 @@ L'installation du SDK suppose l'acceptation des [conditions de Google](https://d
 | [PLAN.md](PLAN.md) | Décisions, architecture et étapes (en anglais) |
 | [AGENTS.md](AGENTS.md) | Règles du projet pour les outils d'intelligence artificielle (en anglais) |
 | [docs/DONNEES.md](docs/DONNEES.md) | Sources, structure et pièges des données |
+| [docs/IDEES.md](docs/IDEES.md) | Améliorations possibles, hors du plan actuel |
+| [docs/DEPANNAGE.md](docs/DEPANNAGE.md) | Erreurs connues et leurs solutions |
 
 ## Licences
 

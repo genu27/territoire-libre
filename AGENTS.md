@@ -22,6 +22,11 @@ Offline Android app, in Québec French, that shows public land on a map of all Q
 - Prefer the platform API over a library, and simple code over abstraction with a single use.
 - Test pure logic (GPX, status, tile decoding, distance, manifest) with JVM unit tests.
 
+## Ideas and known errors
+
+- **Idea outside the current step:** add a line to `docs/IDEES.md` and tell the user. Do not build it until the user approves moving it into `PLAN.md`.
+- **Something fails:** search `docs/DEPANNAGE.md` for the message first. After solving an error that is likely to return or took real effort, add its symptom, cause and fix. Prefer a script or test that prevents it.
+
 ## Commits
 
 - One commit per feature, in French, saying what the change does. Example: `Ajouter l'exportation GPX d'un groupe`.

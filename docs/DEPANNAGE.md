@@ -1,0 +1,42 @@
+# Dépannage
+
+Erreurs susceptibles de revenir pendant le développement, avec leur solution. Chercher ici le message d'erreur avant d'enquêter.
+
+N'ajouter une entrée que si l'erreur peut se reproduire ou a été longue à résoudre. Si un script ou un test peut l'empêcher, corriger plutôt que noter. Les pièges à connaître **avant** de commencer restent dans `AGENTS.md` (« Data traps » et « Decisions »).
+
+## Données
+
+### `identify` du service Web STF : tous les points semblent différents
+
+- **Symptôme :** la vérification compare chaque statut à un ensemble vide (`au lieu de set()`).
+- **Cause :** le service nomme les champs `Domanialité` et `Mode_gestion`, alors que le fichier GPKG utilise `DOMANIALIT` et `MODE_GEST`.
+- **Solution :** afficher une réponse brute du service avant de mettre les données en doute, puis adapter `_interroger` dans `outils/paquets/verifier.py`.
+
+### GDAL : `no such column: geom`
+
+- **Cause :** la colonne de géométrie garde son nom d'origine, par exemple `Shape` pour une source FGDB, même après une conversion en GPKG.
+- **Solution :** ajouter `-lco GEOMETRY_NAME=geom` à `ogr2ogr`, ou utiliser le vrai nom, donné par `ogrinfo -so`.
+
+## Terminal du Mac
+
+### Une liste est traitée comme un seul mot
+
+- **Symptôme :** `no such file or directory: /opt/homebrew/bin/python3 -I`, ou une boucle `for q in $liste` qui ne tourne qu'une fois.
+- **Cause :** zsh ne sépare pas les mots d'une variable sans guillemets, contrairement à bash.
+- **Solution :** mettre les commandes dans un script lancé avec `bash`, ou utiliser un tableau ou une fonction.
+
+### `no matches found`
+
+- **Cause :** zsh arrête la commande si un motif avec `*` ne correspond à aucun fichier, même dans une option comme `--include=*.md`.
+- **Solution :** mettre le motif entre guillemets : `--include='*.md'`.
+
+## Émulateur
+
+### Le double toucher simulé ne fait pas zoomer la carte
+
+- **Cause :** deux commandes `input tap` successives sont trop espacées pour compter comme un double toucher.
+- **Solution :** les faire se chevaucher :
+
+```sh
+adb shell "input tap 540 1212 & sleep 0.12; input tap 540 1212; wait"
+```
