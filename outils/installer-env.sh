@@ -23,7 +23,7 @@ image="system-images/android-37.0/google_apis/arm64-v8a"
 
 echo "==> Outils Homebrew"
 export HOMEBREW_NO_INSTALL_UPGRADE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
-brew install openjdk@21 gdal tippecanoe pmtiles gh
+brew install openjdk@21 gdal tippecanoe pmtiles python xz gh
 [ -x "$bin/android" ] || brew install --cask android-commandlinetools
 
 export JAVA_HOME="$prefixe/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home"

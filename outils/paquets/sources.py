@@ -1,0 +1,47 @@
+"""Étape « sources » : télécharge les données du gouvernement et note leur date et leur empreinte."""
+import email.utils
+import shutil
+import urllib.request
+import zipfile
+
+from commun import BRUT, ecrire_json, lire_json, nouveau, sha256
+
+RGQ = "https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme"
+SOURCES = {
+    "patp": f"{RGQ}/Local/PATP/SHP/PATP_Affectation.zip",
+    "stf": "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/LIM_TERRITOIRE_FOREST_PUBLIC/STF/STF_GPKG.zip",
+    "trq": f"{RGQ}/Regional/TRQ/FGDB/TRQ.gdb.zip",
+    "sda": f"{RGQ}/Regional/SDA_100k/FGDB/BDAT(adm).gdb.zip",
+}
+ETAT = BRUT / "sources.json"
+
+PATP_S = BRUT / "patp/x/Affectation_s.shp"
+PATP_P = BRUT / "patp/x/Affectation_p.shp"
+STF = BRUT / "stf/x/STF_GPKG/STF_STF.gpkg"
+TRQ = BRUT / "trq/x/TRQ.gdb"
+SDA = BRUT / "sda/x/BDAT(adm).gdb"
+
+
+def construire(_regions):
+    etat = lire_json(ETAT) if ETAT.exists() else {}
+    for nom, adresse in SOURCES.items():
+        archive = BRUT / nom / "source.zip"
+        with urllib.request.urlopen(adresse, timeout=60) as reponse:
+            etag = reponse.headers["ETag"]
+            if archive.exists() and etat.get(nom, {}).get("etag") == etag:
+                print(f"{nom} : à jour ({etat[nom]['date']})")
+                continue
+            with nouveau(archive) as partiel, open(partiel, "wb") as sortie:
+                shutil.copyfileobj(reponse, sortie, 1 << 20)
+                sortie.flush()
+                if partiel.stat().st_size != int(reponse.headers["Content-Length"]):
+                    raise OSError(f"Téléchargement incomplet : {nom}")
+            date = email.utils.parsedate_to_datetime(reponse.headers["Last-Modified"]).date().isoformat()
+        # Chaque archive a son propre dossier, vidé avant l'extraction.
+        dossier = BRUT / nom / "x"
+        shutil.rmtree(dossier, ignore_errors=True)
+        with zipfile.ZipFile(archive) as contenu:
+            contenu.extractall(dossier)
+        etat[nom] = {"date": date, "etag": etag, "sha256": sha256(archive)}
+        ecrire_json(ETAT, etat)
+        print(f"{nom} : version du {date} téléchargée")

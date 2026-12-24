@@ -57,6 +57,9 @@ outils/installer-env.sh          # install the SDK, emulator and data tools
 outils/emulateur.sh              # start the emulator
 ./gradlew assembleDebug          # build
 ./gradlew installDebug           # install on emulator or phone
+outils/construire-paquets.py     # build and check the map packs (regions 4, 14 and 16 by default)
+outils/paquets/test_paquets.py   # tests of the pack-building code
+outils/servir-paquets.py         # serve donnees/paquets on this Mac, with resumable downloads
 outils/carte-essai.sh            # load a sample map into the debug app (until step 5)
 ./gradlew testDebugUnitTest      # unit tests
 ./gradlew lintDebug              # static checks
@@ -67,6 +70,7 @@ outils/carte-essai.sh            # load a sample map into the debug app (until s
 
 - PATP `.dbf` text is **CP850** and has no `.cpg` file.
 - PATP barely covers Nord-du-Québec and has no records for regions 06, 13 and 16.
+- STF `PU` includes federal land, Indian reserves and category IA land: check `MODE_GEST` before calling land free.
 - PATP `SUPERFICIE` is often 0, and `UUID` is not unique.
 - MBTiles rows are TMS: `row = 2^z - 1 - y`.
 - Do not use EOX Sentinel-2 imagery (clouds or non-commercial licence) or the government's 404 GB mosaic.
@@ -86,9 +90,13 @@ Add dated entries here when a choice is settled.
 - **2026-12-24, SQLite:** Android 8 to 10 has no `UPSERT`, and `ATTACH` turns off reading during a write (WAL).
 - **2026-12-24, MapLibre artifact:** `android-sdk-opengl`. The default artifact needs Vulkan, which some Android 8 phones lack.
 - **2026-12-24, permissions:** the manifest removes those MapLibre adds. Restore `INTERNET` in step 5 and location in step 7.
-- **2026-12-24, fonts:** three Noto Sans styles, limited to Latin and punctuation glyphs. Inuktitut syllabics are not included: decide in step 4, from the names present in the Nunavik data.
+- **2026-12-24, fonts:** three Noto Sans styles, limited to Latin and punctuation glyphs. Syllabics are not included: nearly all northern places also have a Latin name, and the packs keep one name per place, French first.
 - **2026-12-24, tests:** JUnit 4, for unit tests only. It is not included in the app.
 - **2026-12-24, backups:** cloud backup and phone-to-phone transfer are both disabled. Waypoints move to a new phone only through a GPX export.
+- **2026-12-24, pack tools:** Python standard library plus GDAL, tippecanoe, pmtiles and `xz`, nothing from pip. Scripts start with `python3 -I`, because they read downloaded files.
+- **2026-12-24, base map packs:** `COUCHES` in `outils/paquets/base.py` lists what `style.json` reads. Change both together (a test checks it), then rebuild the packs.
+- **2026-12-24, tile codes:** vocation, category, rights and tenure are numbers, listed in `docs/DONNEES.md`. Never renumber them: installed packs would become wrong.
+- **2026-12-24, map pack zooms:** base to 15, but 13 for region 10; territory and satellite to 13.
 
 ## The user
 

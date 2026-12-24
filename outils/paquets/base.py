@@ -1,0 +1,143 @@
+"""Étape « base » : carte OpenStreetMap de Protomaps, réduite à ce que le style de l'application utilise."""
+import datetime
+import multiprocessing
+import urllib.error
+import urllib.request
+from itertools import groupby
+
+import mvt
+from commun import TRAVAIL, creer_tuiles, decouper, ecrire_json, lire_json, nouveau, ouvrir_tuiles, publier
+
+# Un seul nom par objet : le premier que l'application peut écrire. Ses polices couvrent le latin et la
+# ponctuation; au Nunavik et en Eeyou Istchee, le nom local est en syllabaire et une forme latine l'accompagne.
+NOMS = ("name:fr", "name", "name2", "name3", "name:en")
+
+# Doit suivre app/src/main/assets/style.json (vérifié par test_paquets.py).
+# {couche: (attributs gardés, valeurs de « kind » gardées ou None pour toutes)}
+COUCHES = {
+    "earth": (("kind",), None),
+    "landcover": (("kind",), {"forest", "grassland", "scrub"}),
+    "landuse": (("kind",), {"wood", "forest", "wetland", "residential", "industrial", "commercial", "farmland",
+                            "park", "golf_course", "cemetery", "aerodrome"}),
+    "water": (("kind", "name"), None),
+    "boundaries": (("kind", "kind_detail"), None),
+    "buildings": ((), None),
+    "roads": (("kind", "kind_detail", "ref", "name"),
+              {"highway", "major_road", "minor_road", "other", "path", "rail", "ferry"}),
+    "pois": (("kind", "name"), {"peak", "camp_site"}),
+    "places": (("kind", "kind_detail", "population_rank", "name"), None),
+}
+
+# La végétation n'a pas besoin de la précision d'une route : points ramenés à une grille de 1/1024 de tuile.
+GRILLE = {"landuse": 4, "landcover": 4}
+
+# Au nord, le zoom 15 représenterait des millions de tuiles presque vides.
+ZOOM_MAX = {10: 13}
+
+
+def simplifier(anneaux, pas):
+    """Ramène un polygone à une grille. Deux polygones voisins gardent ainsi leur limite commune."""
+    resultat, garder = [], True
+    for anneau in anneaux:
+        points = []
+        for x, y in anneau:
+            p = ((x + pas // 2) // pas * pas, (y + pas // 2) // pas * pas)
+            if points and points[-1] == p:
+                continue
+            # Point du milieu inutile sur une droite.
+            if len(points) > 1 and _alignes(points[-2], points[-1], p):
+                points.pop()
+            points.append(p)
+        while len(points) > 1 and points[0] == points[-1]:
+            points.pop()
+        avant, apres = mvt.aire(anneau), mvt.aire(points) if len(points) > 2 else 0
+        if avant > 0:
+            garder = apres > 0  # Un contour disparu emporte ses trous.
+        if garder and avant * apres > 0:
+            resultat.append(points)
+    return resultat
+
+
+def _alignes(a, b, c):
+    ux, uy, vx, vy = b[0] - a[0], b[1] - a[1], c[0] - b[0], c[1] - b[1]
+    return ux * vy == uy * vx and ux * vx + uy * vy > 0
+
+
+def nom_lisible(attributs):
+    for cle in NOMS:
+        nom = attributs.get(cle)
+        if nom and all(ord(c) < 0x200 or 0x2000 <= ord(c) < 0x2100 for c in nom):
+            return nom
+    return None
+
+
+def alleger(donnees):
+    couches = {}
+    for nom, (etendue, objets) in mvt.lire(donnees).items():
+        if nom not in COUCHES:
+            continue
+        gardes, genres = COUCHES[nom]
+        gardes_objets = []
+        for genre, attributs, parties in objets:
+            if genres and attributs.get("kind") not in genres:
+                continue
+            if genre == mvt.POINT and nom == "buildings":
+                continue  # Numéros d'immeuble, jamais affichés.
+            nom_affiche = nom_lisible(attributs) if "name" in gardes else None
+            attributs = {cle: attributs[cle] for cle in gardes if cle in attributs and cle != "name"}
+            if nom_affiche:
+                attributs["name"] = nom_affiche
+            if genre == mvt.POLYGONE and nom in GRILLE:
+                parties = simplifier(parties, GRILLE[nom])
+            if parties:
+                gardes_objets.append((genre, attributs, parties))
+        couches[nom] = (etendue, _reunir(gardes_objets))
+    return mvt.ecrire(couches)
+
+
+def _reunir(objets):
+    """Fusionne les lignes ou polygones consécutifs aux attributs identiques, sans changer l'ordre du dessin."""
+    resultat = []
+    for (genre, attributs), groupe in groupby(objets, lambda o: (o[0], o[1])):
+        if genre == mvt.POINT:
+            resultat += groupe
+        else:
+            resultat.append((genre, attributs, [p for _, _, parties in groupe for p in parties]))
+    return resultat
+
+
+def _alleger_ligne(ligne):
+    return (*ligne[:3], alleger(ligne[3]))
+
+
+def derniere_version():
+    """Protomaps ne conserve que les versions récentes."""
+    for jours in range(8):
+        date = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(jours)).strftime("%Y%m%d")
+        try:
+            urllib.request.urlopen(urllib.request.Request(adresse(date), method="HEAD"), timeout=30).close()
+            return date
+        except urllib.error.HTTPError:
+            continue
+    raise OSError("Aucune version récente de Protomaps n'est accessible.")
+
+
+def adresse(date):
+    return f"https://build.protomaps.com/{date}.pmtiles"
+
+
+def construire(regions, version):
+    # Une seule version pour toutes les régions : une tuile commune doit être identique partout.
+    etat = TRAVAIL / "base.json"
+    if not etat.exists():
+        ecrire_json(etat, {"date": derniere_version()})
+    date = lire_json(etat)["date"]
+    for region in regions:
+        brut, leger = TRAVAIL / f"base-brut-{region:02}.mbtiles", TRAVAIL / f"base-{region:02}.mbtiles"
+        if not brut.exists():
+            decouper(adresse(date), region, brut, f"--maxzoom={ZOOM_MAX.get(region, 15)}")
+        with multiprocessing.Pool() as processus, ouvrir_tuiles(brut) as source, nouveau(leger) as partiel:
+            lignes = source.execute("SELECT zoom_level, tile_column, tile_row, tile_data FROM tiles ORDER BY 1, 2, 3").fetchall()
+            creer_tuiles(partiel, (ligne for ligne in processus.imap(_alleger_ligne, lignes, 64) if ligne[3]),
+                         format="pbf")
+        publier("base", region, version, leger, compresser=True)

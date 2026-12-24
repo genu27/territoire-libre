@@ -12,7 +12,7 @@ Sources, structure et pièges connus. Renseignements vérifiés le 24 décembre 
 | [SDA 1/100 000](https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Regional/SDA_100k/FGDB/BDAT(adm).gdb.zip) | Limites des 17 régions | FGDB, 29 Mo | CC BY 4.0 |
 | [Protomaps](https://build.protomaps.com) | Carte de base OpenStreetMap | PMTiles, extraction par région | ODbL 1.0 |
 | [Earth Genome](https://source.coop/earthgenome/sentinel2-temporal-mosaics) | Imagerie satellite | GeoTIFF, EPSG:3857 | CC BY 4.0 |
-| [ESA WorldCover](https://esa-worldcover.org) 2021 | Imagerie de remplacement | GeoTIFF | À confirmer avant utilisation |
+| [ESA WorldCover](https://esa-worldcover.org) 2021 | Imagerie de remplacement | GeoTIFF | CC BY 4.0 |
 
 Page officielle des PATP : <https://mrnf.gouv.qc.ca/repertoire-geographique/territoire-public-planification-territoriale/>
 
@@ -43,7 +43,11 @@ L'absence d'une donnée PATP **ne signifie pas** qu'un terrain est privé.
 - `DOMANIALIT` : `PU` (public), `PR` (privé), `PP` (lot mixte, limite indéterminée).
 - `MODE_GEST` : code détaillé, décrit dans [LISTE_MODE_GESTION.csv](https://diffusion.mffp.gouv.qc.ca/diffusion/donneegratuite/foret/LIM_TERRITOIRE_FOREST_PUBLIC/STF/LISTE_MODE_GESTION.csv) (UTF-8).
 - Modes 26 et 36 : terres de catégorie I. Ils sont codés `PR`, mais ne doivent pas être affichés comme « Terrain privé ».
-- Mode 52 : lacs importants, fleuve et réservoirs.
+- Mode 52 : lacs importants, fleuve et réservoirs. Mode 99 : eaux salines.
+- **`PU` ne veut pas dire « libre ».** Sont aussi codés `PU` : terres de catégorie IA (96), réserves indiennes (90), établissements indiens (93), terrains fédéraux (91, 92, 94, 95) et terrains attribués à d'autres organismes (30, 41, 51, 60).
+- Aires protégées, selon le fichier des modes : 15, 40, 42, 49, 50, 53, 54, 57, 59, 89, 91 et 95.
+- 41 592 polygones, dont 5 non valides, réparés pendant la conversion.
+- Le service Web `identify` nomme ces champs `Domanialité` et `Mode_gestion`.
 - Sur 12 points répartis au Québec, 11 ont retourné une valeur. Le point 52° N, 74° O n'en a retourné aucune.
 - Les limites sont adaptées aux besoins forestiers. La référence officielle demeure le Registre du domaine de l'État.
 
@@ -51,7 +55,9 @@ Vérification d'un point : [service Web STF](https://servicescarto.mrnf.gouv.qc.
 
 ## TRQ
 
-Version du 15 octobre 2026, 17 catégories. Champs du service Web : `NOM_OFFICIEL`, `DESCRIPTION`, `NATURE_DU_DROIT_OCTROYÉ`, `SUPERFICIE_KM2`. Les noms peuvent différer dans le fichier FGDB : les vérifier avec `ogrinfo`.
+Version du 15 octobre 2026 : 17 catégories, une couche FGDB pour chacune (`Terzec_s`, `Terpde_s`, etc.). Champs utiles : `TRQ_NM_TER` (nom), `TRQ_DE_IND` (catégorie) et `TRQ_CO_DRO` (droits, vide pour les parcs et les réserves de conservation).
+
+Une zec peut ne concerner que la pêche au saumon (22 sur 86) : l'afficher comme une zec de chasse serait faux.
 
 ## Imagerie satellite
 
@@ -96,12 +102,75 @@ Autres résultats avec la solution retenue :
 - Fichier endommagé : Android le supprime, l'application reste ouverte et affiche « Aucune carte installée ».
 - Satellite : 13 fichiers PMTiles régionaux valides s'affichent ensemble; un quatorzième, endommagé, est ignoré sans arrêt.
 
+## Construction des paquets
+
+`outils/construire-paquets.py` exécute les étapes suivantes; `--help` décrit les options. Les tests des calculs sont dans `outils/paquets/test_paquets.py`. `outils/servir-paquets.py` sert ensuite les paquets sur le Mac, avec reprise des téléchargements.
+
+| Étape | Résultat |
+|---|---|
+| `sources` | Archives du gouvernement, avec date et SHA-256. Rien n'est retéléchargé si l'`ETag` est le même |
+| `zones` | Contour de chaque région : SDA moins les eaux salines (STF, mode 99), élargi de 500 m |
+| `territoire` | Tuiles de tout le Québec (tippecanoe), puis découpage par région |
+| `base` | Extrait de Protomaps, allégé tuile par tuile |
+| `satellite` | Mosaïque Earth Genome, découpée exactement selon les tuiles de la région |
+| `manifeste` | `manifest.json`, pour les régions dont les trois paquets existent |
+| `verifier` | Nombre d'objets, tailles, empreintes, tuiles communes, statut de 40 points par région comparé au service Web STF |
+
+Une valeur inconnue (vocation, domanialité, catégorie ou droit) arrête la construction : il faut alors mettre à jour les codes **et** l'application.
+
+### Tuiles de territoire
+
+Zooms 4 à 13. Au zoom 13, aucune simplification et aucun objet retiré.
+
+| Couche | Zooms | Attributs |
+|---|---|---|
+| `patp` | 4 à 13 | `v` vocation, `p` = 1 si projetée, `nom` de la zone |
+| `patp_points` | 6 à 13 | Mêmes attributs |
+| `trq` | 4 à 13 | `c` catégorie, `nom`, `d` droits |
+| `tenure` | 13 | `d` domanialité, `m` mode de gestion (`MODE_GEST` en nombre) |
+| `regions` | 13 | `r` numéro de la région. Aucune région à cet endroit : hors Québec |
+
+- `v` : 1 utilisation multiple, 2 multiple modulée, 3 prioritaire, 4 spécifique, 5 protection, 6 protection stricte, 7 affectation différée.
+- `d` de `tenure` : 1 `PU`, 2 `PR`, 3 `PP`.
+- `d` de `trq`, à additionner : 1 chasse, 2 pêche, 4 piégeage, 8 pêche au saumon. 0 : non précisé.
+- `c` : 1 zec, 2 pourvoirie à droits exclusifs, 3 réserve faunique, 4 parc national du Québec, 5 parc national du Canada, 6 parc régional, 7 réserve écologique, 8 refuge faunique, 9 réserve nationale de faune, 10 refuge d'oiseaux migrateurs, 11 parc marin, 12 aire faunique communautaire, 13 petit lac aménagé, 14 forêt d'enseignement et de recherche, 15 station forestière, 16 territoire exclusif de chasse, 17 entente particulière avec les Autochtones.
+
+### Manifeste
+
+`fichier` est relatif à l'adresse du manifeste. Tailles en octets : `taille` du téléchargement, `contenu` du fichier décompressé (temporaire), `installe` une fois copié dans l'application. Le satellite n'est pas compressé : les trois tailles sont égales.
+
+### Noms autochtones
+
+Dans l'extrait du Nord-du-Québec, le nom principal de plusieurs lieux est en syllabaire, mais presque tous ont aussi un nom en caractères latins. Le paquet ne garde qu'un nom par lieu : le français, sinon la première forme latine. Aucune police supplémentaire n'est donc nécessaire. Un lieu-dit n'a aucune forme latine et reste sans étiquette.
+
+### Satellite : essais
+
+- **Sud du Québec :** 2023 est nettement meilleure que 2022, qui montre de la neige en Haute-Mauricie. Des raccords de couleur restent visibles en 2023, ainsi qu'une petite zone enneigée au nord-ouest de la Mauricie.
+- **Nunavik** (scènes 18VWM et 18VWN) : 2022 est inutilisable (neige). 2023 est lisible, avec des taches rouges sur des lacs gelés et des limites de scènes enneigées. WorldCover 2021 n'a pas ces taches, mais montre de minces nuages et des lacs gelés. Choisir scène par scène avant de construire la région 10.
+- **WorldCover** est offerte sous licence CC BY 4.0, confirmée dans les métadonnées des fichiers.
+- **Qualité :** à 50, WebP efface les chemins forestiers, car les images sont sombres. Les éclaircir d'abord (gamma 0,6) puis utiliser la qualité 60 en conserve la plupart, pour environ 50 % d'octets de plus en forêt.
+
 ## Tailles
 
-Estimations à remplacer par les mesures réelles lors de la construction des paquets.
+Mesures du 24 décembre 2026, en Mo (millions d'octets) : téléchargement, puis espace une fois installé.
 
-| Donnée | Tout le Québec |
-|---|---|
-| Satellite, zoom 13, WebP | 0,6 à 0,9 Go |
-| Carte de base, avant compression | 0,6 à 1 Go |
-| Territoire | Non mesuré |
+| Région | Base | Territoire | Satellite | Total |
+|---|---|---|---|---|
+| 04 Mauricie | 48,9 / 86,6 | 10,4 / 15,1 | 24,1 / 24,1 | 83,4 / 125,8 |
+| 14 Lanaudière | 24,8 / 41,3 | 3,6 / 5,2 | 9,2 / 9,2 | 37,6 / 55,7 |
+| 16 Montérégie | 29,6 / 44,5 | 1,8 / 2,4 | 7,4 / 7,4 | 38,8 / 54,3 |
+
+Base du Nord-du-Québec, jusqu'au zoom 13 : 352 / 510 Mo.
+
+**Projection pour les 17 régions**, à partir de ces mesures et de la taille des extraits : base 1,1 Go, territoire 0,1 Go, satellite environ 1,1 Go, soit environ **2,3 Go à télécharger et 3 Go installés**. Le satellite est la partie la moins certaine.
+
+Effet des étapes de compression :
+
+| Étape | Avant | Après |
+|---|---|---|
+| Base 04 : attributs, langues et objets inutiles retirés, végétation sur une grille de 1/1024 de tuile (tuiles non compressées) | 106,1 Mo | 84,2 Mo |
+| Base 04 : `xz` sur le fichier entier, plutôt que gzip par tuile | 72,4 Mo | 48,9 Mo |
+| Base 04 : paquet sans index (fichier temporaire sur le téléphone) | 141 Mo | 98 Mo |
+| Base 04 : dictionnaire `xz` de 8 Mio plutôt que 64 (mémoire exigée du téléphone) | 49,0 Mo | 49,1 Mo |
+
+Le zoom 15 représente environ 40 % de la carte de base. Il est conservé : en Mauricie, il contient trois fois plus de noms de lacs que le zoom 14, et davantage de sentiers en Montérégie.

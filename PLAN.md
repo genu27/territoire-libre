@@ -14,7 +14,7 @@ Step 0 (project documents and git setup) is done. Tick each step here in the sam
 - [x] Step 1
 - [x] Step 2
 - [x] Step 3
-- [ ] Step 4
+- [x] Step 4
 - [ ] Step 5
 - [ ] Step 6
 - [ ] Step 7
@@ -66,7 +66,9 @@ Each completed step is pushed to GitHub automatically after the checks in `AGENT
 - **Earth Genome is a yearly median.** Samples in Outaouais and further north in the forest zone were clear, with forest roads visible, but a Nunavik scene had snow and ice, and some scenes show colour seams. For each scene choose the better of 2022, 2023 and WorldCover, then review a contact sheet of all Québec by eye before publishing.
 - Confirm TRQ and STF field names with `ogrinfo`: the names above for STF and TRQ come from the web service.
 
-### Estimated sizes (all Québec, from sampled tiles)
+### Sizes
+
+Measured in step 4 for three regions, with a projection for all Québec (about 2.3 GB to download, 3 GB installed): see `docs/DONNEES.md`. The estimates below came first.
 
 - Satellite to zoom 13 as WebP: **roughly 0.6 to 0.9 GB**. A clear Outaouais sample averaged 4.0 KB per tile at quality 60, 3.4 KB at 50 and 2.9 KB at 40. Zoom 14 only adds blur.
 - Base map: roughly 0.6 to 1 GB before the compression below. Mauricie about 38 MB. Cap Nord-du-Québec at zoom 13.
@@ -128,9 +130,9 @@ Applies to every file downloaded from GitHub, and to the app itself.
 
 | File | Method |
 |---|---|
-| Satellite | WebP, `method=6`. Start at quality 50; compare 40, 50 and 60 on a phone and keep the lowest without visible loss. No outer compression: `xz` gained nothing in testing |
+| Satellite | WebP, `method=6`, brightened first (gamma 0.6), quality 60: at 50, forest roads disappeared. Confirm on a phone. No outer compression: `xz` gained nothing in testing |
 | Base map | Keep only the layers, attributes and languages the style uses (`name`, `name:fr`). Measured gain: 4 to 18%. `landuse` was 65% of the raw bytes in the sample, so simplify it further and check the result |
-| Base and territory packs | Store tiles **uncompressed** in the pack and compress the whole file with `xz -9`. On samples this was 15 to 43% smaller than normal per-tile gzip. The app decompresses, then stores each tile with gzip, so the installed size stays small too |
+| Base and territory packs | Store tiles **uncompressed** in the pack and compress the whole file with `xz` (preset 9e, 8 MiB dictionary: same size as 64 MiB, and phones need only 9 MB of memory to decompress). On samples this was 15 to 43% smaller than normal per-tile gzip. The app decompresses, then stores each tile with gzip, so the installed size stays small too |
 | Territory data | Short numeric codes for vocation, category and tenure, with text labels in the app. No unused attributes |
 | Identical tiles | Vector: not deduplicated, the gain was only 0.2% in the step 3 sample. Satellite: PMTiles does it by itself |
 | `manifest.json` | Minified |
@@ -157,15 +159,20 @@ Read the zoom 13 territory tile at the position directly from SQLite, decode it 
 | Region not installed | Données non installées |
 | Outside Québec | Hors Québec |
 | In a TRQ area | Category and name, e.g. "Zec du Lac-au-Sable" |
-| STF `PR`, modes 26 or 36 | Terre de catégorie I |
+| STF `PR` modes 26 or 36, or `PU` mode 96 | Terre de catégorie I |
+| STF `PU`, modes 90 or 93 | Réserve ou établissement indien |
+| STF `PU`, modes 91, 92, 94 or 95 | Terrain fédéral |
 | STF `PR` otherwise | Terrain privé |
 | STF `PP` | Statut indéterminé (lot mixte) |
-| STF `PU`, water (mode 52) | Plan d'eau public |
+| STF `PU`, water (modes 52 or 99) | Plan d'eau public |
 | STF `PU`, park or protected area | Territoire public protégé |
+| STF `PU`, modes 30, 41, 51 or 60 | Terrain public attribué à un organisme |
 | STF `PU` otherwise | Territoire public libre |
 | No match | Statut inconnu |
 
-- Build the protected-mode list from the STF domain-value file.
+- STF codes federal land, Indian reserves and category IA land as `PU`: never show "libre" from `PU` alone. The protected modes and all tile codes are listed in `docs/DONNEES.md`.
+- For a TRQ area, read its rights (`d`): a zec may cover salmon fishing only.
+- "Hors Québec" means the tile exists but its `regions` layer has no polygon at the position. If the tile itself is missing, the app cannot tell a region that is not installed from a place outside Québec: it needs simplified region outlines, bundled in the APK.
 - If TRQ and private land overlap, show both. Show the PATP vocation as a second line, and highlight "Protection stricte".
 - If a boundary lies within the GPS accuracy radius, add "Limite à proximité".
 - State in the app that the information is indicative and has no legal value.
@@ -217,7 +224,7 @@ No release has been published yet. The app is at 0.1.0.
 3. **Offline map proof:** one small region in MBTiles, displayed in airplane mode with fonts and icons bundled in the APK. Also test merging while the map is open. Decide between MBTiles and the fallback, and record it in `AGENTS.md`.
 4. **Pack building:** scripts, compression and manifest, tested on Mauricie (04), Lanaudière (14) and Montérégie (16), then served locally. Also compare satellite sources on one Nunavik scene. Report the measured sizes to the user before building all regions.
 5. **Setup screen and downloads:** region checkboxes, satellite switch, sizes, free-space check, mobile-data warning, resume, SHA-256 check, cancel.
-6. **Map layers:** standard/satellite selector, PATP and TRQ toggles, legend.
+6. **Map layers:** standard/satellite selector, PATP and TRQ toggles, legend. Also handle Nord-du-Québec, whose base tiles stop at zoom 13: `CustomVectorSource` asks for zooms 14 and 15 and may draw nothing there. Test it, and if needed derive the missing tile from its zoom 13 ancestor.
 7. **GPS position:** accuracy circle, recentre, clear handling of refused permission or disabled GPS.
 8. **Status banner and tap to identify.**
 9. **Waypoints and groups:** create, edit, delete, show/hide by group.
