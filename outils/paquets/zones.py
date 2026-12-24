@@ -1,11 +1,20 @@
-"""Étape « zones » : contour terrestre de chaque région, qui détermine les tuiles de ses paquets."""
+"""Étape « zones » : contour terrestre de chaque région, qui détermine les tuiles de ses paquets.
+
+Écrit aussi regions.mvt, inclus dans l'application : les 17 régions, très simplifiées.
+"""
+import json
+import math
 from concurrent.futures import ThreadPoolExecutor
 
-from commun import TRAVAIL, contour, executer, nouveau
+import mvt
+from commun import RACINE, REGIONS, TRAVAIL, contour, executer, nouveau
 from sources import SDA, STF
 
 ZONES = TRAVAIL / "zones/zones.gpkg"
 MARGE = 500  # mètres : garde les données près d'une rive ou d'une limite
+
+CONTOURS_APPLICATION = RACINE / "app/src/main/assets/regions.mvt"
+ETENDUE = 1 << 20  # une seule tuile pour le monde entier : 38 m par unité à l'équateur
 
 
 def construire(regions):
@@ -18,6 +27,8 @@ def construire(regions):
                      "-sql", "SELECT geom FROM STF_STF WHERE MODE_GEST = '99'")
     with ThreadPoolExecutor() as taches:
         list(taches.map(_contour, regions))
+    if not CONTOURS_APPLICATION.exists():
+        _contours_application()
 
 
 def _contour(region):
@@ -35,3 +46,31 @@ def _contour(region):
                  "-sql", requete)
         if partiel.stat().st_size < 1000:
             raise ValueError(f"Contour vide : région {region:02}")
+
+
+def _contours_application():
+    """L'application s'en sert là où aucune tuile n'est installée, pour reconnaître un endroit hors du Québec.
+
+    Élargir plus que la tolérance de simplification garantit qu'aucun endroit du Québec n'en est exclu.
+    """
+    lignes = TRAVAIL / "zones/application.geojsonl"
+    requete = """SELECT CAST(RES_CO_REG AS INTEGER) AS r, ST_Simplify(ST_Buffer(ST_Union(geom), 600), 500) AS geom
+                 FROM regions GROUP BY RES_CO_REG ORDER BY RES_CO_REG"""
+    with nouveau(lignes) as partiel:
+        executer("ogr2ogr", "-q", "-f", "GeoJSONSeq", partiel, ZONES, "-dialect", "SQLITE", "-sql", requete,
+                 "-s_srs", "EPSG:32198", "-t_srs", "EPSG:4326", "-nlt", "PROMOTE_TO_MULTI")
+    objets = []
+    for ligne in lignes.read_text("utf-8").splitlines():
+        objet = json.loads(ligne.strip("\x1e"))
+        anneaux = [[_unites(*point[:2]) for point in anneau[:-1]]
+                   for polygone in objet["geometry"]["coordinates"] for anneau in polygone]
+        objets.append((mvt.POLYGONE, {"r": objet["properties"]["r"]}, anneaux))
+    if sorted(attributs["r"] for _, attributs, _ in objets) != sorted(REGIONS):
+        raise ValueError("Contours de l'application : il manque des régions")
+    with nouveau(CONTOURS_APPLICATION) as partiel:
+        partiel.write_bytes(mvt.ecrire({"regions": (ETENDUE, objets)}))
+
+
+def _unites(longitude, latitude):
+    y = (1 - math.asinh(math.tan(math.radians(latitude))) / math.pi) / 2
+    return round((longitude + 180) / 360 * ETENDUE), round(y * ETENDUE)

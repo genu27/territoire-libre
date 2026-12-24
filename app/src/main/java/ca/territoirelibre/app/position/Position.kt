@@ -43,6 +43,9 @@ sealed interface EtatPosition {
 
 val AUTORISATIONS_POSITION = arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)
 
+/** Au-delà de ce rayon en mètres, la position ne permet plus de dire sur quel terrain on se trouve. */
+const val PRECISION_FAIBLE = 500f
+
 private const val INTERVALLE_MS = 2_000L
 private val DELAI_PERIMEE = 30.seconds
 

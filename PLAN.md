@@ -18,7 +18,7 @@ Step 0 (project documents and git setup) is done. Tick each step here in the sam
 - [x] Step 5
 - [x] Step 6
 - [x] Step 7
-- [ ] Step 8
+- [x] Step 8
 - [ ] Step 9
 - [ ] Step 10
 - [ ] Step 11
@@ -167,7 +167,8 @@ Read the zoom 13 territory tile at the position directly from SQLite, decode it 
 | STF `PU`, water (modes 52 or 99) | Plan d'eau public |
 | STF `PU`, park or protected area | Territoire public protégé |
 | STF `PU`, modes 30, 41, 51 or 60 | Terrain public attribué à un organisme |
-| STF `PU` otherwise | Territoire public libre |
+| STF `PU`, other listed modes | Territoire public libre |
+| STF `PU`, unlisted mode | Statut inconnu |
 | No match | Statut inconnu |
 
 - STF codes federal land, Indian reserves and category IA land as `PU`: never show "libre" from `PU` alone. The protected modes and all tile codes are listed in `docs/DONNEES.md`.
@@ -208,7 +209,7 @@ Before the first push, check `git log --format='%an <%ae>'`. Keep personal names
 
 ## Versions and changelog
 
-No release has been published yet. The app is at 0.1.3.
+No release has been published yet. The app is at 0.1.4.
 
 - While the app is in development, raise only the last number: 0.1.0, 0.1.1, 0.1.2, and so on. After 0.1.9 comes 0.1.10. Move to 0.2.0 or 1.0.0 only when the user asks.
 - Raise the version in the commit that completes a step or fix that changes the app. Changes limited to documents or scripts do not raise it.

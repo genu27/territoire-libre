@@ -4,6 +4,7 @@ import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
@@ -15,15 +16,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,8 +38,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,8 +61,20 @@ import ca.territoirelibre.app.parametres.lireAffichage
 import ca.territoirelibre.app.position.AUTORISATIONS_POSITION
 import ca.territoirelibre.app.position.AvisPosition
 import ca.territoirelibre.app.position.EtatPosition
+import ca.territoirelibre.app.position.PRECISION_FAIBLE
 import ca.territoirelibre.app.position.suivrePosition
+import ca.territoirelibre.app.statut.BandeauImprecis
+import ca.territoirelibre.app.statut.BandeauPosition
+import ca.territoirelibre.app.statut.FicheEndroit
+import ca.territoirelibre.app.statut.Lieu
+import ca.territoirelibre.app.statut.RechercheStatut
 import kotlinx.coroutines.launch
+import org.maplibre.android.geometry.LatLng
+
+/** Hauteur des quatre boutons et de leurs marges, à ne pas couvrir sur un écran étroit. */
+private val HAUTEUR_BOUTONS = 260.dp
+private val HAUTEUR_MENTION = 56.dp
+private val LARGEUR_PANNEAUX = 480.dp
 
 @Composable
 fun EcranCarte(
@@ -100,6 +119,27 @@ fun EcranCarte(
     }
     val autoriser = { demandeAutorisation.launch(AUTORISATIONS_POSITION) }
 
+    // Nouvelle recherche à chaque changement de régions : les tuiles qu'elle garde ne seraient plus bonnes.
+    val recherche = remember(regionsTerritoire) {
+        regionsTerritoire?.let { RechercheStatut(contexte, territoire, it.keys) }
+    }
+    val connue = etatPosition as? EtatPosition.Connue
+    val imprecise = connue != null && (connue.position.precision ?: 0f) > PRECISION_FAIBLE
+    val lieuPosition by produceState<Lieu?>(null, recherche, connue?.position, imprecise) {
+        val position = connue?.position
+        value = if (recherche == null || position == null || imprecise) {
+            null
+        } else {
+            recherche.chercher(position.latitude, position.longitude, position.precision?.toDouble())
+        }
+    }
+    var endroit by rememberSaveable { mutableStateOf<LatLng?>(null) }
+    var rayonToucher by rememberSaveable { mutableDoubleStateOf(0.0) }
+    val lieuTouche by produceState<Lieu?>(null, recherche, endroit, rayonToucher) {
+        value = endroit?.let { recherche?.chercher(it.latitude, it.longitude, toleranceSite = rayonToucher) }
+    }
+    BackHandler(enabled = endroit != null) { endroit = null }
+
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) {
         val choix = affichage
         if (!regions.isNullOrEmpty() && regionsTerritoire != null && regionsSatellite != null && choix != null) {
@@ -109,19 +149,25 @@ fun EcranCarte(
                 images = images,
                 affichage = choix,
                 sombre = sombre,
-                position = etatPosition as? EtatPosition.Connue,
+                position = connue,
                 centrer = positionDemandee,
                 apresCentrage = {
                     // Une position périmée ou approximative garde son avis, et la suivante recentrera la carte.
-                    val connue = etatPosition as? EtatPosition.Connue
                     if (connue != null && connue.exacte && connue.minutes == null) positionDemandee = false
                 },
                 auDeplacement = { positionDemandee = false },
+                endroit = endroit,
+                auToucher = { touche, rayon ->
+                    endroit = touche
+                    rayonToucher = rayon
+                },
                 description = stringResource(R.string.carte_description),
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        Box(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
+        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
+            val etroit = maxWidth < LARGEUR_PANNEAUX + 80.dp
+            val hauteurPanneaux = maxHeight - if (etroit) HAUTEUR_BOUTONS else HAUTEUR_MENTION
             if (!regions.isNullOrEmpty()) {
                 MentionSource(
                     territoire = affichage?.let { it.affectation || it.territoires } == true,
@@ -130,27 +176,45 @@ fun EcranCarte(
                     // Laisse la place aux boutons.
                     modifier = Modifier.align(Alignment.BottomStart).padding(end = 64.dp),
                 )
-                val etat = etatPosition
-                if (positionDemandee && etat != null) {
-                    AvisPosition(
-                        etat = etat,
-                        refusDefinitif = refusDefinitif,
-                        autoriser = autoriser,
-                        ouvrirParametresApplication = {
-                            contexte.startActivity(
-                                Intent(
-                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                    Uri.fromParts("package", contexte.packageName, null),
-                                ),
-                            )
-                        },
-                        ouvrirParametresPosition = {
-                            contexte.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
-                        },
-                        fermer = { positionDemandee = false },
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
                         // En mode paysage, ne couvre pas les boutons.
-                        modifier = Modifier.align(Alignment.TopStart).widthIn(max = 480.dp),
-                    )
+                        .widthIn(max = LARGEUR_PANNEAUX)
+                        .heightIn(max = hauteurPanneaux)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val etat = etatPosition
+                    if (positionDemandee && etat != null) {
+                        AvisPosition(
+                            etat = etat,
+                            refusDefinitif = refusDefinitif,
+                            autoriser = autoriser,
+                            ouvrirParametresApplication = {
+                                contexte.startActivity(
+                                    Intent(
+                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.fromParts("package", contexte.packageName, null),
+                                    ),
+                                )
+                            },
+                            ouvrirParametresPosition = {
+                                contexte.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                            },
+                            fermer = { positionDemandee = false },
+                        )
+                    }
+                    val touche = lieuTouche
+                    val ici = lieuPosition
+                    // Un seul statut à la fois, pour ne pas confondre l'endroit touché et la position.
+                    if (endroit != null) {
+                        if (touche != null) FicheEndroit(touche, ouvrirInstallation, fermer = { endroit = null })
+                    } else if (imprecise) {
+                        BandeauImprecis()
+                    } else if (connue != null && ici != null) {
+                        BandeauPosition(ici, connue.minutes, ouvrirInstallation)
+                    }
                 }
             } else if (regions != null) {
                 BandeauStatut(

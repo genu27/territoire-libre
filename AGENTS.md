@@ -112,6 +112,10 @@ Add dated entries here when a choice is settled.
 - **2026-12-24, preferences:** DataStore, in `parametres/Reglages.kt`. The map type and visible layers are kept between uses.
 - **2026-12-24, position:** `suivrePosition()` (`position/Position.kt`) reads only the platform `GPS_PROVIDER`, never the network or fused provider, which may contact Google. GPS runs only while the map is on screen. A position older than 30 seconds is shown in grey with its age, and dropped after one hour. With approximate permission, Android updates it only every 10 minutes, so the limit is 15 minutes.
 - **2026-12-24, position display:** drawn with our own GeoJSON layers (`CouchesPosition.kt`), not MapLibre's `LocationComponent`. The permission is requested only when the user taps the position button.
+- **2026-12-24, status lookup:** `statut/RechercheStatut.kt` reads zoom 13 territory tiles with our own decoder (`TuileVectorielle.kt`), never what the map draws. Create a new instance when installed regions change, because it keeps recent tiles. If polygons overlap, the order of `Statut` decides, with "libre" last.
+- **2026-12-24, "libre" is an explicit list:** an STF mode missing from `MODES_LIBRES` gives "Statut inconnu", so a new government mode is never announced as free. Inside a TRQ area, "libre" is not shown, only the area.
+- **2026-12-24, nearby boundary:** the status is compared at 144 points inside the accuracy circle. Beyond 500 m of accuracy, no status is given.
+- **2026-12-24, region outlines:** `assets/regions.mvt` is built by the `zones` step. See `docs/DONNEES.md`.
 
 ## The user
 

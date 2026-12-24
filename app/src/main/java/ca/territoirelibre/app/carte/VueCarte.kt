@@ -22,6 +22,7 @@ import ca.territoirelibre.app.R
 import ca.territoirelibre.app.donnees.MagasinTuiles
 import ca.territoirelibre.app.parametres.Affichage
 import ca.territoirelibre.app.position.EtatPosition
+import ca.territoirelibre.app.position.PRECISION_FAIBLE
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
@@ -56,7 +57,9 @@ private const val ZOOM_POSITION = 14.0
 
 /** Pour une position approximative, dont le cercle couvre quelques kilomètres. */
 private const val ZOOM_POSITION_IMPRECISE = 11.0
-private const val PRECISION_FAIBLE = 500f
+
+/** Rayon du doigt : la moitié d'une cible tactile de 48 dp. */
+private const val RAYON_TOUCHER_DP = 24
 
 /** Taille d'une image de `outils/paquets/satellite.py`. */
 private const val COTE_IMAGE = 256
@@ -64,6 +67,7 @@ private const val COTE_IMAGE = 256
 /**
  * Carte MapLibre, sans aucun accès au réseau : tuiles, polices et icônes sont sur l'appareil.
  * [images] contient les fichiers satellites à afficher; vide pour la carte standard.
+ * [auToucher] reçoit l'endroit touché et le rayon du doigt en mètres; [endroit] y place un repère.
  * Tant que [centrer] est vrai, la carte se centre sur [position] dès qu'elle est connue, puis appelle [apresCentrage].
  */
 @Composable
@@ -77,6 +81,8 @@ fun VueCarte(
     centrer: Boolean,
     apresCentrage: () -> Unit,
     auDeplacement: () -> Unit,
+    endroit: LatLng?,
+    auToucher: (LatLng, Double) -> Unit,
     description: String,
     modifier: Modifier = Modifier,
 ) {
@@ -89,6 +95,7 @@ fun VueCarte(
 
     CycleDeVie(vue, avantDestruction = { carte?.let { camera = it.cameraPosition } })
     val auDeplacementActuel by rememberUpdatedState(auDeplacement)
+    val auToucherActuel by rememberUpdatedState(auToucher)
     LaunchedEffect(vue) {
         vue.getMapAsync { prete ->
             prete.uiSettings.isRotateGesturesEnabled = false
@@ -97,6 +104,12 @@ fun VueCarte(
             prete.addOnCameraMoveStartedListener { raison ->
                 if (raison == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) auDeplacementActuel()
             }
+            prete.addOnMapClickListener { touche ->
+                val bord = prete.projection.toScreenLocation(touche)
+                bord.x += RAYON_TOUCHER_DP * ressources.displayMetrics.density
+                auToucherActuel(touche.wrap(), touche.distanceTo(prete.projection.fromScreenLocation(bord)))
+                true
+            }
             carte = prete
         }
     }
@@ -104,6 +117,7 @@ fun VueCarte(
     val regionsTerritoire by territoire.regions.collectAsState()
     val affichageActuel by rememberUpdatedState(affichage)
     val positionActuelle by rememberUpdatedState(position)
+    val endroitActuel by rememberUpdatedState(endroit)
     val numeroStyle = remember { AtomicInteger() }
     LaunchedEffect(carte, regions, regionsTerritoire, images, sombre) {
         val prete = carte ?: return@LaunchedEffect
@@ -137,15 +151,18 @@ fun VueCarte(
                 style.withLayerBelow(RasterLayer(nom, nom), COUCHE_AU_DESSUS)
             }
             style.avecTerritoire(sourceTerritoire, satellite, sombre || satellite, ressources.displayMetrics)
+            style.avecEndroit()
             style.avecPosition()
             prete.setStyle(style) {
                 it.appliquer(affichageActuel)
+                it.montrerEndroit(endroitActuel)
                 it.montrerPosition(positionActuelle)
             }
             awaitCancellation()
         }
     }
     LaunchedEffect(carte, affichage) { carte?.style?.appliquer(affichage) }
+    LaunchedEffect(carte, endroit) { carte?.style?.montrerEndroit(endroit) }
     LaunchedEffect(carte, position) { carte?.style?.montrerPosition(position) }
     LaunchedEffect(carte, position, centrer) {
         val prete = carte

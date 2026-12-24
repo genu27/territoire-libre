@@ -109,7 +109,7 @@ Autres résultats avec la solution retenue :
 | Étape | Résultat |
 |---|---|
 | `sources` | Archives du gouvernement, avec date et SHA-256. Rien n'est retéléchargé si l'`ETag` est le même |
-| `zones` | Contour de chaque région : SDA moins les eaux salines (STF, mode 99), élargi de 500 m |
+| `zones` | Contour de chaque région : SDA moins les eaux salines (STF, mode 99), élargi de 500 m. Aussi `regions.mvt`, s'il est absent |
 | `territoire` | Tuiles de tout le Québec (tippecanoe), puis découpage par région |
 | `base` | Extrait de Protomaps, allégé tuile par tuile |
 | `satellite` | Mosaïque Earth Genome, découpée exactement selon les tuiles de la région |
@@ -134,6 +134,10 @@ Zooms 4 à 13. Au zoom 13, aucune simplification et aucun objet retiré.
 - `d` de `tenure` : 1 `PU`, 2 `PR`, 3 `PP`.
 - `d` de `trq`, à additionner : 1 chasse, 2 pêche, 4 piégeage, 8 pêche au saumon. 0 : non précisé.
 - `c` : 1 zec, 2 pourvoirie à droits exclusifs, 3 réserve faunique, 4 parc national du Québec, 5 parc national du Canada, 6 parc régional, 7 réserve écologique, 8 refuge faunique, 9 réserve nationale de faune, 10 refuge d'oiseaux migrateurs, 11 parc marin, 12 aire faunique communautaire, 13 petit lac aménagé, 14 forêt d'enseignement et de recherche, 15 station forestière, 16 territoire exclusif de chasse, 17 entente particulière avec les Autochtones.
+
+### Contours inclus dans l'application
+
+`app/src/main/assets/regions.mvt` (15 Ko) contient les 17 régions dans une seule tuile pour le monde entier, avec les eaux. L'application s'en sert là où aucune tuile n'est installée, pour distinguer « Hors Québec » de « Données non installées ». Les contours sont élargis de 600 m, puis simplifiés à 500 m : aucun endroit du Québec n'est annoncé hors Québec, mais jusqu'à environ 1 km au-delà de la frontière peut être annoncé « Données non installées ». Pour refaire le fichier, le supprimer puis lancer l'étape `zones`.
 
 ### Manifeste
 

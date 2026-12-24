@@ -14,7 +14,7 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 outils/emulateur.sh
 adb devices
 ./gradlew installDebug
-adb shell monkey -p ca.territoirelibre.app -c android.intent.category.LAUNCHER 1
+adb shell am start -n ca.territoirelibre.app/.ActivitePrincipale
 ```
 
 The debug app downloads its maps from this Mac. In another terminal, run `outils/servir-paquets.py` (`--debit 2` slows it down to test interruptions), then:
@@ -38,9 +38,12 @@ adb emu geo fix -73.0 45.5     # Montérégie, private land
 adb emu geo fix -73.9 47.6     # Mauricie, public land
 adb emu geo fix -74.0 57.0     # Nunavik, public land
 adb emu geo fix -79.4 43.7     # Toronto, outside Québec
+adb emu geo fix -74.01337 47.23572     # Zec Gros-Brochet, public land
+adb emu geo fix -72.74291 47.62506     # Zec de la Croche, private land
+adb emu geo fix -72.723048 47.62506    # 1.5 m from a boundary: "Limite à proximité"
 ```
 
-STF returned the public or private value above for the first three points in December 2026. Add a point inside a zec once TRQ data is built.
+STF returned the public or private value above for the first three points in December 2026.
 
 ## Offline, display and logs
 
