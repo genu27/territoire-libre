@@ -1,23 +1,172 @@
 package ca.territoirelibre.app.points
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
-import ca.territoirelibre.app.ui.PageSecondaire
+import ca.territoirelibre.app.ui.PageListe
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
+
+/** Liste des points par groupe. [voir] montre un point sur la carte et [modifier] ouvre son formulaire. */
+@Composable
+fun EcranPoints(retour: () -> Unit, voir: (Long) -> Unit, modifier: (Long) -> Unit) {
+    val contexte = LocalContext.current
+    val acces = remember { BasePoints.acces(contexte) }
+    val portee = rememberCoroutineScope()
+    // Nul tant que la base n'a pas été lue, pour ne pas annoncer à tort une liste vide.
+    val sections by produceState<List<Section>?>(null) {
+        combine(acces.groupes(), acces.points(), ::classer).flowOn(Dispatchers.Default).collect { value = it }
+    }
+    var creerGroupe by rememberSaveable { mutableStateOf(false) }
+    var groupeAModifier by rememberSaveable { mutableStateOf<Long?>(null) }
+    var erreur by rememberSaveable { mutableStateOf(false) }
+
+    PageListe(stringResource(R.string.points_titre), retour) {
+        val lues = sections ?: return@PageListe
+        item {
+            if (lues.all { it.points.isEmpty() }) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.points_vide), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.points_aide), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            TextButton(onClick = { creerGroupe = true }, Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
+                Text(stringResource(R.string.groupe_nouveau))
+            }
+            HorizontalDivider()
+        }
+        for ((groupe, points) in lues) {
+            item(key = "groupe-${groupe?.id}") {
+                EnteteGroupe(
+                    groupe = groupe,
+                    nombre = points.size,
+                    montrer = { visible ->
+                        if (groupe != null) {
+                            portee.launch { if (!ecrire { acces.modifier(groupe.copy(visible = visible)) }) erreur = true }
+                        }
+                    },
+                    modifier = { groupeAModifier = groupe?.id },
+                )
+            }
+            items(points, key = { it.id }) { point ->
+                LignePoint(point, voir = { voir(point.id) }, modifier = { modifier(point.id) })
+            }
+            item { HorizontalDivider() }
+        }
+    }
+
+    val groupes = sections.orEmpty().mapNotNull { it.groupe }
+    val section = sections?.find { it.groupe != null && it.groupe.id == groupeAModifier }
+    if (creerGroupe) {
+        DialogueGroupe(null, groupes, fermer = { creerGroupe = false }, apresAjout = {})
+    } else if (section?.groupe != null) {
+        DialogueGroupe(section.groupe, groupes, section.points.size, fermer = { groupeAModifier = null })
+    }
+    if (erreur) DialogueErreur { erreur = false }
+}
 
 @Composable
-fun EcranPoints(retour: () -> Unit) {
-    PageSecondaire(stringResource(R.string.points_titre), retour) {
-        Text(
-            text = stringResource(R.string.points_vide),
-            modifier = Modifier.padding(16.dp),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+private fun EnteteGroupe(groupe: Groupe?, nombre: Int, montrer: (Boolean) -> Unit, modifier: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Pastille(groupe.argb)
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
+            Text(
+                groupe?.nom ?: stringResource(R.string.points_sans_groupe),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                listOfNotNull(
+                    pluralStringResource(R.plurals.points_nombre, nombre, nombre),
+                    if (groupe?.visible == false) stringResource(R.string.groupe_masque) else null,
+                ).joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (groupe != null) {
+            Row {
+                IconToggleButton(checked = groupe.visible, onCheckedChange = montrer) {
+                    Icon(
+                        painterResource(if (groupe.visible) R.drawable.ic_visible else R.drawable.ic_masque),
+                        stringResource(R.string.groupe_afficher, groupe.nom),
+                    )
+                }
+                BoutonModifier(stringResource(R.string.groupe_modifier_nom, groupe.nom), modifier)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LignePoint(point: PointInteret, voir: () -> Unit, modifier: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            Modifier
+                .weight(1f)
+                .clickable(onClickLabel = stringResource(R.string.point_voir), onClick = voir)
+                .heightIn(min = 56.dp)
+                .padding(start = 44.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(point.nom, style = MaterialTheme.typography.bodyLarge)
+            if (point.note.isNotEmpty()) {
+                Text(
+                    point.note,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        BoutonModifier(stringResource(R.string.point_modifier_nom, point.nom), modifier)
+    }
+}
+
+@Composable
+private fun BoutonModifier(description: String, action: () -> Unit) {
+    IconButton(onClick = action) {
+        Icon(
+            painterResource(R.drawable.ic_modifier),
+            description,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

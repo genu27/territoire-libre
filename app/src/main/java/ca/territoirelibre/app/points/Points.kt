@@ -1,0 +1,86 @@
+package ca.territoirelibre.app.points
+
+import androidx.annotation.StringRes
+import ca.territoirelibre.app.R
+import java.text.Collator
+import java.text.Normalizer
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.abs
+
+/** Couleur d'un groupe. Les codes sont enregistrés avec les groupes : ne jamais les changer. */
+enum class CouleurPoint(val code: Int, val argb: Int, @StringRes val libelle: Int) {
+    ROUGE(1, 0xFFC62828.toInt(), R.string.couleur_rouge),
+    ORANGE(2, 0xFFD9600A.toInt(), R.string.couleur_orange),
+    JAUNE(3, 0xFFB98900.toInt(), R.string.couleur_jaune),
+    VERT(4, 0xFF2E7D32.toInt(), R.string.couleur_vert),
+    TURQUOISE(5, 0xFF00838F.toInt(), R.string.couleur_turquoise),
+    BLEU(6, 0xFF1B4B8F.toInt(), R.string.couleur_bleu),
+    VIOLET(7, 0xFF7B1FA2.toInt(), R.string.couleur_violet),
+    BRUN(8, 0xFF6D4C41.toInt(), R.string.couleur_brun),
+    ;
+
+    companion object {
+        /** Points sans groupe. */
+        const val SANS_GROUPE = 0xFF495057.toInt()
+
+        fun deCode(code: Int) = entries.find { it.code == code } ?: ROUGE
+    }
+}
+
+val Groupe?.argb get() = if (this == null) CouleurPoint.SANS_GROUPE else CouleurPoint.deCode(couleur).argb
+
+/** [groupe] est nul pour les points sans groupe. */
+data class Section(val groupe: Groupe?, val points: List<PointInteret>)
+
+/** Un groupe vide a sa section; les points sans groupe viennent à la fin, s'il y en a. */
+fun classer(groupes: List<Groupe>, points: List<PointInteret>): List<Section> {
+    val ordre = Collator.getInstance(Locale.CANADA_FRENCH)
+    val parGroupe = points.sortedWith(compareBy(ordre) { it.nom }).groupBy { it.groupeId }
+    val sections = groupes.sortedWith(compareBy(ordre) { it.nom }).map { Section(it, parGroupe[it.id].orEmpty()) }
+    val connus = groupes.map { it.id }.toSet()
+    val sansGroupe = parGroupe.filterKeys { it == null || it !in connus }.values.flatten()
+    return if (sansGroupe.isEmpty()) sections else sections + Section(null, sansGroupe)
+}
+
+/** Point à dessiner sur la carte. */
+data class Repere(val id: Long, val nom: String, val latitude: Double, val longitude: Double, val argb: Int)
+
+/** Repères de tous les points, sauf ceux des groupes masqués. */
+fun reperes(groupes: List<Groupe>, points: List<PointInteret>): List<Repere> {
+    val parId = groupes.associateBy { it.id }
+    return points.mapNotNull { point ->
+        val groupe = parId[point.groupeId]
+        if (groupe?.visible == false) return@mapNotNull null
+        Repere(point.id, nomSurCarte(point.nom), point.latitude, point.longitude, groupe.argb)
+    }
+}
+
+/**
+ * Retire les caractères absents des polices de la carte, comme les émojis. Pour un seul caractère
+ * introuvable, MapLibre pourrait ne plus dessiner aucun point.
+ */
+internal fun nomSurCarte(nom: String): String = Normalizer.normalize(nom, Normalizer.Form.NFC)
+    .filter { !it.isISOControl() && (it.code < 512 || it.code in 0x2000..0x20FF) }
+    .replace(Regex(" {2,}"), " ")
+    .trim()
+
+/** Vrai si [nom] désigne déjà un autre groupe. Les noms doivent rester distincts pour l'échange de fichiers GPX. */
+fun nomDejaPris(nom: String, groupes: List<Groupe>, saufId: Long?) =
+    groupes.any { it.id != saufId && it.nom.equals(nom.trim(), ignoreCase = true) }
+
+/** Exemple : 47,23572° N 74,01337° O. Cinq décimales donnent une précision d'environ un mètre. */
+fun coordonnees(latitude: Double, longitude: Double): String {
+    fun degres(valeur: Double) = "%.5f°".format(Locale.CANADA_FRENCH, abs(valeur))
+    return "${degres(latitude)}\u00A0${if (latitude < 0) "S" else "N"} " +
+        "${degres(longitude)}\u00A0${if (longitude < 0) "O" else "E"}"
+}
+
+/** Exemple : 24 décembre 2026, 14 h 30. */
+fun dateEtHeure(millisecondes: Long, fuseau: ZoneId = ZoneId.systemDefault()): String {
+    val moment = Instant.ofEpochMilli(millisecondes).atZone(fuseau)
+    val jour = if (moment.dayOfMonth == 1) "1er" else "${moment.dayOfMonth}"
+    return jour + moment.format(DateTimeFormatter.ofPattern(" MMMM uuuu, H'\u00A0h\u00A0'mm", Locale.CANADA_FRENCH))
+}

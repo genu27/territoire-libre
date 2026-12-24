@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -58,6 +59,9 @@ import ca.territoirelibre.app.donnees.MagasinSatellite
 import ca.territoirelibre.app.donnees.MagasinTuiles
 import ca.territoirelibre.app.parametres.changerAffichage
 import ca.territoirelibre.app.parametres.lireAffichage
+import ca.territoirelibre.app.points.BasePoints
+import ca.territoirelibre.app.points.EntetePoint
+import ca.territoirelibre.app.points.reperes
 import ca.territoirelibre.app.position.AUTORISATIONS_POSITION
 import ca.territoirelibre.app.position.AvisPosition
 import ca.territoirelibre.app.position.EtatPosition
@@ -68,6 +72,7 @@ import ca.territoirelibre.app.statut.BandeauPosition
 import ca.territoirelibre.app.statut.FicheEndroit
 import ca.territoirelibre.app.statut.Lieu
 import ca.territoirelibre.app.statut.RechercheStatut
+import ca.territoirelibre.app.statut.Titre
 import kotlinx.coroutines.launch
 import org.maplibre.android.geometry.LatLng
 
@@ -76,8 +81,15 @@ private val HAUTEUR_BOUTONS = 260.dp
 private val HAUTEUR_MENTION = 56.dp
 private val LARGEUR_PANNEAUX = 480.dp
 
+/** [centrerPoint] : vrai pour déplacer la carte jusqu'au [pointChoisi], puis appeler [apresCentragePoint]. */
 @Composable
 fun EcranCarte(
+    pointChoisi: Long?,
+    choisirPoint: (Long?) -> Unit,
+    centrerPoint: Boolean,
+    apresCentragePoint: () -> Unit,
+    ajouterPoint: (LatLng) -> Unit,
+    modifierPoint: (Long) -> Unit,
     ouvrirPoints: () -> Unit,
     ouvrirParametres: () -> Unit,
     ouvrirAPropos: () -> Unit,
@@ -133,12 +145,24 @@ fun EcranCarte(
             recherche.chercher(position.latitude, position.longitude, position.precision?.toDouble())
         }
     }
-    var endroit by rememberSaveable { mutableStateOf<LatLng?>(null) }
+    val accesPoints = remember { BasePoints.acces(contexte) }
+    val groupes by remember { accesPoints.groupes() }.collectAsStateWithLifecycle(emptyList())
+    val points by remember { accesPoints.points() }.collectAsStateWithLifecycle(emptyList())
+    val reperes = remember(groupes, points) { reperes(groupes, points) }
+
+    var endroitTouche by rememberSaveable { mutableStateOf<LatLng?>(null) }
     var rayonToucher by rememberSaveable { mutableDoubleStateOf(0.0) }
-    val lieuTouche by produceState<Lieu?>(null, recherche, endroit, rayonToucher) {
-        value = endroit?.let { recherche?.chercher(it.latitude, it.longitude, toleranceSite = rayonToucher) }
+    val point = remember(points, pointChoisi) { points.find { it.id == pointChoisi } }
+    val endroit = remember(point, endroitTouche) { point?.let { LatLng(it.latitude, it.longitude) } ?: endroitTouche }
+    val tolerance = if (point == null) rayonToucher else 0.0
+    val lieuTouche by produceState<Lieu?>(null, recherche, endroit, tolerance) {
+        value = endroit?.let { recherche?.chercher(it.latitude, it.longitude, toleranceSite = tolerance) }
     }
-    BackHandler(enabled = endroit != null) { endroit = null }
+    val fermerFiche = {
+        endroitTouche = null
+        choisirPoint(null)
+    }
+    BackHandler(enabled = endroit != null, onBack = fermerFiche)
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) {
         val choix = affichage
@@ -158,8 +182,20 @@ fun EcranCarte(
                 auDeplacement = { positionDemandee = false },
                 endroit = endroit,
                 auToucher = { touche, rayon ->
-                    endroit = touche
+                    choisirPoint(null)
+                    endroitTouche = touche
                     rayonToucher = rayon
+                },
+                reperes = reperes,
+                auToucherRepere = {
+                    endroitTouche = null
+                    choisirPoint(it)
+                },
+                auToucherLong = ajouterPoint,
+                cible = if (centrerPoint && point != null) endroit else null,
+                apresCible = {
+                    positionDemandee = false
+                    apresCentragePoint()
                 },
                 description = stringResource(R.string.carte_description),
                 modifier = Modifier.fillMaxSize(),
@@ -209,11 +245,44 @@ fun EcranCarte(
                     val ici = lieuPosition
                     // Un seul statut à la fois, pour ne pas confondre l'endroit touché et la position.
                     if (endroit != null) {
-                        if (touche != null) FicheEndroit(touche, ouvrirInstallation, fermer = { endroit = null })
+                        if (touche != null) {
+                            FicheEndroit(
+                                lieu = touche,
+                                ouvrirInstallation = ouvrirInstallation,
+                                fermer = fermerFiche,
+                                entete = {
+                                    if (point == null) {
+                                        Titre(stringResource(R.string.statut_endroit_touche))
+                                    } else {
+                                        EntetePoint(point, groupes.find { it.id == point.groupeId })
+                                    }
+                                },
+                                action = {
+                                    TextButton(
+                                        onClick = {
+                                            if (point == null) ajouterPoint(endroit) else modifierPoint(point.id)
+                                        },
+                                    ) {
+                                        Text(
+                                            stringResource(
+                                                if (point == null) R.string.point_ajouter else R.string.modifier,
+                                            ),
+                                        )
+                                    }
+                                },
+                            )
+                        }
                     } else if (imprecise) {
                         BandeauImprecis()
                     } else if (connue != null && ici != null) {
-                        BandeauPosition(ici, connue.minutes, ouvrirInstallation)
+                        BandeauPosition(
+                            lieu = ici,
+                            minutes = connue.minutes,
+                            ouvrirInstallation = ouvrirInstallation,
+                            ajouterPoint = {
+                                ajouterPoint(LatLng(connue.position.latitude, connue.position.longitude))
+                            },
+                        )
                     }
                 }
             } else if (regions != null) {

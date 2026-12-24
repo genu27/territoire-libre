@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -21,7 +22,10 @@ import ca.territoirelibre.app.donnees.Installation
 import ca.territoirelibre.app.parametres.EcranAPropos
 import ca.territoirelibre.app.parametres.EcranParametres
 import ca.territoirelibre.app.points.EcranPoints
+import ca.territoirelibre.app.points.ModifierPoint
+import ca.territoirelibre.app.points.NouveauPoint
 import kotlinx.coroutines.flow.first
+import org.maplibre.android.geometry.LatLng
 
 /** Chaque écran connaît celui où mène le bouton de retour. La carte est la racine. */
 private enum class Ecran(val parent: Ecran?) {
@@ -40,6 +44,14 @@ fun Navigation() {
     // Nul au premier démarrage, le temps de savoir si une carte est installée.
     var ecran by rememberSaveable { mutableStateOf<Ecran?>(null) }
     val retour: () -> Unit = { ecran?.parent?.let { ecran = it } }
+    // Garde l'endroit affiché par la carte pendant qu'un autre écran la remplace.
+    val etatCarte = rememberSaveableStateHolder()
+    // Point d'intérêt dont la carte montre la fiche, et vrai tant qu'elle doit se centrer sur lui.
+    var pointChoisi by rememberSaveable { mutableStateOf<Long?>(null) }
+    var centrerPoint by rememberSaveable { mutableStateOf(false) }
+    // Le formulaire s'ouvre par-dessus l'écran actuel : au plus un des deux n'est pas nul.
+    var nouveauPoint by rememberSaveable { mutableStateOf<LatLng?>(null) }
+    var pointAModifier by rememberSaveable { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(Unit) {
         if (ecran == null) {
@@ -56,19 +68,48 @@ fun Navigation() {
 
     when (ecran) {
         null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-        Ecran.CARTE -> EcranCarte(
-            ouvrirPoints = { ecran = Ecran.POINTS },
-            ouvrirParametres = { ecran = Ecran.PARAMETRES },
-            ouvrirAPropos = { ecran = Ecran.A_PROPOS },
-            ouvrirInstallation = { ecran = Ecran.INSTALLATION },
-        )
+        Ecran.CARTE -> etatCarte.SaveableStateProvider(Ecran.CARTE.name) {
+            EcranCarte(
+                pointChoisi = pointChoisi,
+                choisirPoint = { pointChoisi = it },
+                centrerPoint = centrerPoint,
+                apresCentragePoint = { centrerPoint = false },
+                ajouterPoint = { nouveauPoint = it },
+                modifierPoint = { pointAModifier = it },
+                ouvrirPoints = { ecran = Ecran.POINTS },
+                ouvrirParametres = { ecran = Ecran.PARAMETRES },
+                ouvrirAPropos = { ecran = Ecran.A_PROPOS },
+                ouvrirInstallation = { ecran = Ecran.INSTALLATION },
+            )
+        }
         Ecran.INSTALLATION -> EcranInstallation(installation, retour, ouvrirCarte = { ecran = Ecran.CARTE })
-        Ecran.POINTS -> EcranPoints(retour)
+        Ecran.POINTS -> EcranPoints(
+            retour,
+            voir = {
+                pointChoisi = it
+                centrerPoint = true
+                ecran = Ecran.CARTE
+            },
+            modifier = { pointAModifier = it },
+        )
         Ecran.PARAMETRES -> EcranParametres(
             retour,
             ouvrirInstallation = { ecran = Ecran.INSTALLATION },
             ouvrirAPropos = { ecran = Ecran.A_PROPOS },
         )
         Ecran.A_PROPOS -> EcranAPropos(retour)
+    }
+    val endroit = nouveauPoint
+    val aModifier = pointAModifier
+    if (endroit != null) {
+        NouveauPoint(
+            latitude = endroit.latitude,
+            longitude = endroit.longitude,
+            fermer = { nouveauPoint = null },
+            // La fiche du point confirme qu'il est enregistré.
+            apresAjout = { pointChoisi = it },
+        )
+    } else if (aModifier != null) {
+        ModifierPoint(aModifier, fermer = { pointAModifier = null })
     }
 }

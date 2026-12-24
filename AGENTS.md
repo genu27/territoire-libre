@@ -116,6 +116,11 @@ Add dated entries here when a choice is settled.
 - **2026-12-24, "libre" is an explicit list:** an STF mode missing from `MODES_LIBRES` gives "Statut inconnu", so a new government mode is never announced as free. Inside a TRQ area, "libre" is not shown, only the area.
 - **2026-12-24, nearby boundary:** the status is compared at 144 points inside the accuracy circle. Beyond 500 m of accuracy, no status is given.
 - **2026-12-24, region outlines:** `assets/regions.mvt` is built by the `zones` step. See `docs/DONNEES.md`.
+- **2026-12-24, waypoint storage:** Room, in `points/BasePoints.kt`. Every structure change needs a new version and a tested migration, never `fallbackToDestructiveMigration`. KSP writes each version's structure to `app/schemas/`: commit those files.
+- **2026-12-24, waypoint altitude:** empty for points created in the app, because Android gives the height above the ellipsoid while GPX expects sea level. It is there for GPX import.
+- **2026-12-24, group colours:** stored as `CouleurPoint` codes. Never renumber them. Group names are unique, ignoring case, because GPX identifies a group by its name.
+- **2026-12-24, waypoint names on the map:** `nomSurCarte` removes characters missing from the bundled fonts, such as emojis, because one missing glyph range could stop MapLibre from drawing the whole layer. Any user text drawn on the map must go through it.
+- **2026-12-24, screen state:** a screen replaced by another loses its `rememberSaveable` values. Only the map is kept, by the `SaveableStateHolder` in `Navigation.kt`. The waypoint form opens over the current screen, so the map stays in place.
 
 ## The user
 

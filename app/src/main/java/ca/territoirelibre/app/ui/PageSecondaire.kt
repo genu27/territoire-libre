@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -22,13 +25,39 @@ import androidx.compose.ui.res.stringResource
 import ca.territoirelibre.app.R
 
 /** Gabarit des écrans autres que la carte : titre, retour et contenu défilant. [bas] reste toujours visible. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PageSecondaire(
     titre: String,
     retour: () -> Unit,
     bas: @Composable () -> Unit = {},
     contenu: @Composable ColumnScope.() -> Unit,
+) {
+    Page(titre, retour, bas) { marges ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(marges),
+            content = contenu,
+        )
+    }
+}
+
+/** Même gabarit pour une longue liste, dont seules les lignes visibles sont dessinées. */
+@Composable
+fun PageListe(titre: String, retour: () -> Unit, contenu: LazyListScope.() -> Unit) {
+    Page(titre, retour) { marges ->
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = marges, content = contenu)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Page(
+    titre: String,
+    retour: () -> Unit,
+    bas: @Composable () -> Unit = {},
+    contenu: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -46,13 +75,6 @@ fun PageSecondaire(
             }
         },
         bottomBar = bas,
-    ) { marges ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(marges),
-            content = contenu,
-        )
-    }
+        content = contenu,
+    )
 }

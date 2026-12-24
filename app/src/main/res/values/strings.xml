@@ -3,6 +3,10 @@
     <string name="nom_app">Territoire Libre</string>
     <string name="retour">Retour</string>
     <string name="fermer">Fermer</string>
+    <string name="annuler">Annuler</string>
+    <string name="enregistrer">Enregistrer</string>
+    <string name="supprimer">Supprimer</string>
+    <string name="modifier">Modifier</string>
 
     <string name="carte_vide">Aucune carte installée</string>
     <string name="carte_choisir">Choisir les cartes</string>
@@ -136,6 +140,55 @@
 
     <string name="points_titre">Points d\'intérêt</string>
     <string name="points_vide">Aucun point d\'intérêt</string>
+    <string name="points_aide">Pour en ajouter un, maintenez le doigt sur la carte. Pour enregistrer l\'endroit où vous êtes, ouvrez les détails de votre position.</string>
+    <string name="points_sans_groupe">Sans groupe</string>
+    <plurals name="points_nombre">
+        <item quantity="one">%1$d\u00A0point</item>
+        <item quantity="many">%1$d\u00A0points</item>
+        <item quantity="other">%1$d\u00A0points</item>
+    </plurals>
+    <string name="point_ajouter">Ajouter un point</string>
+    <string name="point_nouveau">Nouveau point</string>
+    <string name="point_modifier">Modifier le point</string>
+    <string name="point_modifier_nom">Modifier %1$s</string>
+    <string name="point_voir">Voir sur la carte</string>
+    <string name="point_nom">Nom</string>
+    <string name="point_nom_aide">Sans nom, la date et l\'heure seront utilisées.</string>
+    <string name="point_nom_defaut">Point du %1$s</string>
+    <string name="point_note">Note</string>
+    <string name="point_groupe">Groupe</string>
+    <string name="point_position">Position\u00A0: %1$s</string>
+    <string name="point_cree_le">Créé le %1$s</string>
+    <string name="point_statut_terrain">Statut du terrain</string>
+    <string name="point_supprimer_titre">Supprimer ce point?</string>
+    <string name="point_supprimer_texte">«\u00A0%1$s\u00A0» sera supprimé définitivement.</string>
+    <string name="groupe_nouveau">Nouveau groupe</string>
+    <string name="groupe_modifier">Modifier le groupe</string>
+    <string name="groupe_modifier_nom">Modifier le groupe %1$s</string>
+    <string name="groupe_afficher">Afficher sur la carte le groupe %1$s</string>
+    <string name="groupe_masque">Masqué sur la carte</string>
+    <string name="groupe_nom">Nom du groupe</string>
+    <string name="groupe_nom_pris">Un groupe porte déjà ce nom.</string>
+    <string name="groupe_couleur">Couleur</string>
+    <string name="groupe_supprimer_titre">Supprimer le groupe «\u00A0%1$s\u00A0»?</string>
+    <string name="groupe_supprimer_vide">Ce groupe ne contient aucun point.</string>
+    <plurals name="groupe_supprimer_texte">
+        <item quantity="one">Ce groupe contient %1$d\u00A0point. Vous pouvez le garder sans groupe ou le supprimer définitivement.</item>
+        <item quantity="many">Ce groupe contient %1$d\u00A0points. Vous pouvez les garder sans groupe ou les supprimer définitivement.</item>
+        <item quantity="other">Ce groupe contient %1$d\u00A0points. Vous pouvez les garder sans groupe ou les supprimer définitivement.</item>
+    </plurals>
+    <string name="groupe_supprimer_seul">Supprimer le groupe seulement</string>
+    <string name="groupe_supprimer_points">Supprimer le groupe et ses points</string>
+    <string name="points_erreur_titre">Modification non enregistrée</string>
+    <string name="points_erreur_texte">Vérifiez l\'espace libre sur l\'appareil, puis réessayez.</string>
+    <string name="couleur_rouge">Rouge</string>
+    <string name="couleur_orange">Orange</string>
+    <string name="couleur_jaune">Jaune</string>
+    <string name="couleur_vert">Vert</string>
+    <string name="couleur_turquoise">Turquoise</string>
+    <string name="couleur_bleu">Bleu</string>
+    <string name="couleur_violet">Violet</string>
+    <string name="couleur_brun">Brun</string>
 
     <string name="parametres_titre">Paramètres</string>
 

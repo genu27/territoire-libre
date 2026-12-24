@@ -19,7 +19,7 @@ Step 0 (project documents and git setup) is done. Tick each step here in the sam
 - [x] Step 6
 - [x] Step 7
 - [x] Step 8
-- [ ] Step 9
+- [x] Step 9
 - [ ] Step 10
 - [ ] Step 11
 - [ ] Step 12
@@ -209,7 +209,7 @@ Before the first push, check `git log --format='%an <%ae>'`. Keep personal names
 
 ## Versions and changelog
 
-No release has been published yet. The app is at 0.1.4.
+No release has been published yet. The app is at 0.1.5.
 
 - While the app is in development, raise only the last number: 0.1.0, 0.1.1, 0.1.2, and so on. After 0.1.9 comes 0.1.10. Move to 0.2.0 or 1.0.0 only when the user asks.
 - Raise the version in the commit that completes a step or fix that changes the app. Changes limited to documents or scripts do not raise it.

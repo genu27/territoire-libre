@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -13,8 +14,8 @@ android {
         applicationId = "ca.territoirelibre.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.1.4"
+        versionCode = 6
+        versionName = "0.1.5"
     }
 
     buildTypes {
@@ -55,6 +56,11 @@ android {
     }
 }
 
+ksp {
+    // Structure de chaque version de la base des points, à garder dans git pour écrire et vérifier les migrations.
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
@@ -62,7 +68,10 @@ dependencies {
     implementation(libs.maplibre)
     implementation(libs.work.runtime)
     implementation(libs.datastore.preferences)
+    implementation(libs.room.runtime)
     implementation(libs.xz)
+
+    ksp(libs.room.compiler)
 
     testImplementation(libs.junit)
 }

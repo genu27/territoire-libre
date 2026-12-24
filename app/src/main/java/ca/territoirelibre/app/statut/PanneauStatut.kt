@@ -40,6 +40,7 @@ fun BandeauPosition(
     /** Âge d'une position qui n'est plus à jour. */
     minutes: Int?,
     ouvrirInstallation: () -> Unit,
+    ajouterPoint: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var deplie by rememberSaveable { mutableStateOf(false) }
@@ -73,8 +74,13 @@ fun BandeauPosition(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (deplie && lieu.statut == Statut.NON_INSTALLE) {
-            Actions { TextButton(onClick = ouvrirInstallation) { Text(stringResource(R.string.carte_choisir)) } }
+        // L'endroit d'une position périmée n'est peut-être plus celui où se trouve l'utilisateur.
+        val installer = lieu.statut == Statut.NON_INSTALLE
+        if (deplie && (installer || minutes == null)) {
+            Actions {
+                if (installer) TextButton(onClick = ouvrirInstallation) { Text(stringResource(R.string.carte_choisir)) }
+                if (minutes == null) TextButton(onClick = ajouterPoint) { Text(stringResource(R.string.point_ajouter)) }
+            }
         }
     }
 }
@@ -91,9 +97,19 @@ fun BandeauImprecis(modifier: Modifier = Modifier) {
     }
 }
 
-/** Tout ce que les données disent de l'endroit touché sur la carte. */
+/**
+ * Tout ce que les données disent de l'endroit touché sur la carte ou d'un point d'intérêt.
+ * [entete] décrit l'endroit et [action] est le bouton qui lui est propre.
+ */
 @Composable
-fun FicheEndroit(lieu: Lieu, ouvrirInstallation: () -> Unit, fermer: () -> Unit, modifier: Modifier = Modifier) {
+fun FicheEndroit(
+    lieu: Lieu,
+    ouvrirInstallation: () -> Unit,
+    fermer: () -> Unit,
+    modifier: Modifier = Modifier,
+    entete: @Composable () -> Unit,
+    action: @Composable () -> Unit,
+) {
     Cadre(modifier) {
         Column(
             Modifier
@@ -102,7 +118,7 @@ fun FicheEndroit(lieu: Lieu, ouvrirInstallation: () -> Unit, fermer: () -> Unit,
                 .semantics { liveRegion = LiveRegionMode.Polite },
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Titre(stringResource(R.string.statut_endroit_touche))
+            entete()
             Description(lieu, details = true)
         }
         Actions {
@@ -110,6 +126,7 @@ fun FicheEndroit(lieu: Lieu, ouvrirInstallation: () -> Unit, fermer: () -> Unit,
             if (lieu.statut == Statut.NON_INSTALLE) {
                 TextButton(onClick = ouvrirInstallation) { Text(stringResource(R.string.carte_choisir)) }
             }
+            action()
         }
     }
 }
@@ -128,8 +145,9 @@ private fun Actions(boutons: @Composable () -> Unit) {
     FlowRow(Modifier.fillMaxWidth().padding(end = 8.dp), horizontalArrangement = Arrangement.End) { boutons() }
 }
 
+/** Surtitre qui dit de quel endroit on donne le statut. */
 @Composable
-private fun Titre(texte: String) {
+fun Titre(texte: String) {
     Text(
         texte,
         style = MaterialTheme.typography.labelMedium,
