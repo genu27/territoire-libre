@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -63,6 +64,7 @@ import ca.territoirelibre.app.R
 import ca.territoirelibre.app.carte.COULEUR_MUNICIPALE
 import ca.territoirelibre.app.carte.ProprieteMunicipale
 import ca.territoirelibre.app.carte.Vocation
+import ca.territoirelibre.app.carte.numeroLisible
 import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.points.coordonnees
 import ca.territoirelibre.app.points.coordonneesACopier
@@ -332,7 +334,13 @@ fun FicheEndroit(
                     if (propriete != null) {
                         Champ(R.string.champ_utilisation, stringResource(propriete.utilisation.libelle))
                         propriete.superficie?.let { Champ(R.string.champ_superficie, superficie(it)) }
-                        Champ(R.string.champ_limites, stringResource(R.string.municipal_limites))
+                        if (propriete.lots.isNotEmpty()) ChampLots(propriete)
+                        Champ(
+                            R.string.champ_limites,
+                            stringResource(
+                                if (propriete.lots.isEmpty()) R.string.municipal_limites else R.string.municipal_limites_lot,
+                            ),
+                        )
                     }
                     ChampCoordonnees(R.string.champ_coordonnees, latitude, longitude)
                     Affectations(lieu)
@@ -464,32 +472,60 @@ private fun Valeur(texte: String, important: Boolean, couleur: Int?) {
     }
 }
 
-/** Un toucher copie les coordonnées, pour les envoyer à quelqu'un. */
+/** Un toucher copie la valeur, pour l'envoyer à quelqu'un ou la chercher ailleurs. */
 @Composable
-private fun ChampCoordonnees(@StringRes libelle: Int, latitude: Double, longitude: Double) {
+private fun ChampCoordonnees(@StringRes libelle: Int, latitude: Double, longitude: Double) = ChampCopiable(
+    libelle,
+    valeur = coordonnees(latitude, longitude, LocalReglages.current.coordonnees),
+    aCopier = coordonneesACopier(latitude, longitude),
+    action = R.string.coordonnees_copier,
+    confirmation = R.string.coordonnees_copiees,
+)
+
+/** Le numéro permet de trouver les limites dans le cadastre, que sa licence interdit d'inclure ici. */
+@Composable
+private fun ChampLots(propriete: ProprieteMunicipale) {
+    val lots = propriete.lots.map {
+        val numero = numeroLisible(it.numero)
+        if (it.enPartie) stringResource(R.string.lot_en_partie, numero) else numero
+    }.joinToString()
+    val autres = propriete.autresLots
+    ChampCopiable(
+        if (propriete.lots.size > 1) R.string.champ_lots else R.string.champ_lot,
+        valeur = if (autres > 0) pluralStringResource(R.plurals.lots_autres, autres, lots, autres) else lots,
+        aCopier = propriete.lots.joinToString { it.numero },
+        action = R.string.lots_copier,
+        confirmation = R.string.lots_copies,
+    )
+}
+
+@Composable
+private fun ChampCopiable(
+    @StringRes libelle: Int,
+    valeur: String,
+    aCopier: String,
+    @StringRes action: Int,
+    @StringRes confirmation: Int,
+) {
     val contexte = LocalContext.current
-    val etiquette = stringResource(R.string.champ_coordonnees)
-    val confirmation = stringResource(R.string.coordonnees_copiees)
+    val etiquette = stringResource(libelle)
+    val copie = stringResource(confirmation)
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = stringResource(R.string.coordonnees_copier)) {
+            .clickable(onClickLabel = stringResource(action)) {
                 contexte.getSystemService(ClipboardManager::class.java)
-                    .setPrimaryClip(ClipData.newPlainText(etiquette, coordonneesACopier(latitude, longitude)))
+                    .setPrimaryClip(ClipData.newPlainText(etiquette, aCopier))
                 // Android 13 et les suivants confirment eux-mêmes la copie.
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                    Toast.makeText(contexte, confirmation, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(contexte, copie, Toast.LENGTH_SHORT).show()
                 }
             }
             .heightIn(min = 48.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Champ(
-            libelle,
-            coordonnees(latitude, longitude, LocalReglages.current.coordonnees),
-            modifier = Modifier.weight(1f),
-        )
+        Champ(libelle, valeur, modifier = Modifier.weight(1f))
         Icon(
             painterResource(R.drawable.ic_copier),
             contentDescription = null,

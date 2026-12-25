@@ -178,6 +178,17 @@
     <string name="municipal_manquant">Vos cartes actuelles ne contiennent pas toutes ces propriétés. Mettez-les à jour quand une mise à jour est offerte.</string>
     <string name="municipal_propriete">Propriété municipale</string>
     <string name="municipal_limites">Inconnues, point central seulement</string>
+    <string name="municipal_limites_lot">Inconnues ici. Pour les voir, cherchez le numéro de lot dans Infolot, le site du cadastre.</string>
+    <string name="champ_lot">Lot</string>
+    <string name="champ_lots">Lots</string>
+    <string name="lot_en_partie">%1$s\u00A0(en partie)</string>
+    <plurals name="lots_autres">
+        <item quantity="one">%1$s et %2$d\u00A0autre</item>
+        <item quantity="many">%1$s et %2$d\u00A0autres</item>
+        <item quantity="other">%1$s et %2$d\u00A0autres</item>
+    </plurals>
+    <string name="lots_copier">Copier les numéros de lot</string>
+    <string name="lots_copies">Numéros de lot copiés</string>
     <string name="municipal_acces">Accès et règles à vérifier auprès de la municipalité.</string>
     <string name="champ_utilisation">Utilisation</string>
     <string name="champ_superficie">Superficie</string>

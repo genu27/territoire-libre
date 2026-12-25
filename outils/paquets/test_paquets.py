@@ -162,6 +162,12 @@ class Municipal(unittest.TestCase):
         self.assertIsNone(territoire.objet_municipal("9100", "9999"))
         self.assertIsNone(territoire.objet_municipal("4843", "50000"))
 
+    def test_lots(self):
+        self.assertEqual({}, territoire.attributs_lots({}))
+        self.assertEqual({"lots": "3461856P 3461900"}, territoire.attributs_lots({"3461900": False, "3461856": True}))
+        self.assertEqual({"lots": "1000000 1000001 1000002 1000003 1000004", "nl": 7},
+                         territoire.attributs_lots({str(1000000 + i): False for i in range(7)}))
+
     def test_nom_seulement_sans_aucun_doute(self):
         def lieu(nom, x, y=46.5, code="36033", type_entite="Parc public"):
             return {"ToponymeRedresse": nom, "Longitude": str(x), "Latitude": str(y), "Code_geographique": code,

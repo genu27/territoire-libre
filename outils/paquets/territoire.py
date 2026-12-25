@@ -50,6 +50,8 @@ TYPES_NOMMES = {
     "Halte piétonnière", "Halte cycliste", "Halte routière", "Jardin communautaire",
 }
 DISTANCE_NOM = 100  # m
+LOTS_MAXIMUM = 5  # Une propriété en a jusqu'à 194 : la fiche dit seulement combien il en reste.
+LOTS_MINIMUM = 12_000  # 14 444 propriétés en 2026.
 NOMS_MINIMUM = 2_000  # 2 648 en 2026.
 
 GEOJSON = TRAVAIL / "territoire"
@@ -127,6 +129,14 @@ def objet_municipal(utilisation, superficie):
     return {"u": code} | ({"s": superficie} if superficie else {})
 
 
+def attributs_lots(lots):
+    """[lots] : {numéro: vrai si la propriété n'occupe qu'une partie du lot}. « P » marque ces derniers."""
+    if not lots:
+        return {}
+    premiers = " ".join(f"{numero}{'P' if partiel else ''}" for numero, partiel in sorted(lots.items())[:LOTS_MAXIMUM])
+    return {"lots": premiers} | ({"nl": len(lots)} if len(lots) > LOTS_MAXIMUM else {})
+
+
 class Noms:
     """Noms officiels de la Commission de toponymie, retrouvés par la distance."""
 
@@ -170,6 +180,16 @@ def _exporter_municipal():
             gardees[r["id_provinc"]] = objet
     with open(TOPONYMES, encoding="utf-8-sig", newline="") as lignes:
         noms = Noms(csv.DictReader(lignes))
+    # Un suffixe est inscrit quand le lot ne correspond pas à la propriété, qui en partage le reste avec d'autres.
+    lots = collections.defaultdict(dict)
+    for r in _table("lots", "B05EX1_B05V_LOT_CADST", "id_provinc,rl0103a,rl0103b", "rl0103a <> ''"):
+        if r["id_provinc"] in gardees:
+            connus, numero = lots[r["id_provinc"]], r["rl0103a"]
+            connus[numero] = connus.get(numero, False) or bool(r["rl0103b"])
+    if len(lots) < LOTS_MINIMUM:
+        raise ValueError(f"Rôle : seulement {len(lots)} propriétés avec un lot. Vérifier le format.")
+    for identifiant, siens in lots.items():
+        gardees[identifiant] |= attributs_lots(siens)
     nombre = nommes = 0
     with nouveau(GEOJSON / "municipal.geojsonl") as partiel, open(partiel, "w", encoding="utf-8") as sortie:
         for r in _table("points", "rol_unite_p", "id_provinc", None, "-t_srs", "EPSG:4326", "-lco", "GEOMETRY=AS_XY"):
@@ -185,7 +205,7 @@ def _exporter_municipal():
             raise ValueError(f"Rôle : seulement {nombre} propriétés municipales. Vérifier le format.")
         if nommes < NOMS_MINIMUM:
             raise ValueError(f"Toponymes : seulement {nommes} parcs nommés. Vérifier le format.")
-    print(f"Propriétés municipales : {nombre}, dont {nommes} avec un nom", flush=True)
+    print(f"Propriétés municipales : {nombre}, dont {nommes} avec un nom et {len(lots)} avec un lot", flush=True)
 
 
 # Au zoom 13, rien n'est retiré ni simplifié : la recherche du statut lit ces tuiles.

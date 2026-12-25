@@ -21,6 +21,13 @@ class CouchesMunicipalTest {
     }
 
     @Test
+    fun `les lots gardent leur numero et disent s'ils sont en partie`() {
+        assertEquals(listOf(Lot("3461856", true), Lot("3461900", false)), lireLots("3461856P 3461900"))
+        assertEquals(emptyList<Lot>(), lireLots(null))
+        assertEquals("3\u00A0461\u00A0856", numeroLisible("3461856"))
+    }
+
+    @Test
     fun `des cartes anterieures a la couche sont signalees`() {
         assertTrue(municipalManquant(listOf("20261226", "20261225")))
         assertFalse(municipalManquant(listOf("20261226", "20270104")))

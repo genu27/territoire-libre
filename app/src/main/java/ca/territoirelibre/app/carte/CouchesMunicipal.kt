@@ -55,6 +55,16 @@ enum class UtilisationMunicipale(val code: Int, @param:StringRes val libelle: In
     FORET(9220, R.string.utilisation_foret, TypeMunicipal.NON_AMENAGE),
 }
 
+/** Lot du cadastre du Québec. [enPartie] : la propriété n'en occupe qu'une partie. */
+data class Lot(val numero: String, val enPartie: Boolean) : Serializable
+
+/** Lit `lots` : des numéros séparés par des espaces, suivis de « P » pour une partie de lot. */
+internal fun lireLots(texte: String?): List<Lot> =
+    texte.orEmpty().split(' ').filter { it.isNotEmpty() }.map { Lot(it.removeSuffix("P"), it.endsWith('P')) }
+
+/** Exemple : 3 461 856, comme sur les documents du cadastre. */
+internal fun numeroLisible(numero: String) = numero.reversed().chunked(3).joinToString("\u00A0").reversed()
+
 /** Propriété touchée sur la carte. Ses limites sont inconnues : le rôle ne donne que ce point. */
 data class ProprieteMunicipale(
     val latitude: Double,
@@ -64,6 +74,10 @@ data class ProprieteMunicipale(
     val superficie: Int?,
     /** Nom officiel du parc, retrouvé par la distance; nul au moindre doute. Jamais écrit sur la carte. */
     val nom: String?,
+    /** Premiers lots du cadastre, vide si le rôle n'en donne pas. */
+    val lots: List<Lot>,
+    /** Lots qui ne sont pas dans [lots]. */
+    val autresLots: Int,
 ) : Serializable
 
 /** Premiers paquets de territoire qui contiennent les propriétés municipales. */
@@ -128,7 +142,9 @@ fun MapLibreMap.proprieteTouchee(touche: LatLng, densite: Float): ProprieteMunic
         val utilisation = UtilisationMunicipale.entries.find { it.code == code } ?: return@mapNotNull null
         val superficie = if (objet.hasProperty("s")) objet.getNumberProperty("s").toInt() else null
         val nom = if (objet.hasProperty("nom")) objet.getStringProperty("nom") else null
-        ProprieteMunicipale(point.latitude(), point.longitude(), utilisation, superficie, nom)
+        val lots = lireLots(if (objet.hasProperty("lots")) objet.getStringProperty("lots") else null)
+        val total = if (objet.hasProperty("nl")) objet.getNumberProperty("nl").toInt() else lots.size
+        ProprieteMunicipale(point.latitude(), point.longitude(), utilisation, superficie, nom, lots, total - lots.size)
     }.minByOrNull {
         val centre = projection.toScreenLocation(LatLng(it.latitude, it.longitude))
         hypot(centre.x - doigt.x, centre.y - doigt.y)

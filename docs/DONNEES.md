@@ -70,6 +70,7 @@ Vérifié le 25 décembre 2026. Un point par unité d'évaluation (3 747 008), s
 - **Position :** centre visuel de la propriété, parfois déplacé à la main par le ministère. Ne jamais en déduire une limite.
 - **Contours essayés, puis écartés :** ceux des parcs d'OpenStreetMap contiennent de 4 % (Bromont) à 83 % (Laval) des points, selon la ville. Le [cadastre](https://appli.foncier.gouv.qc.ca/Infolot/Info/Licence/D47F) les donnerait, mais sa licence interdit de le redistribuer.
 - **Noms :** le rôle n'en a aucun. Un parc reçoit le nom officiel situé à 100 m ou moins, s'il est le seul et dans la même municipalité : 2 648 parcs sur 8 091. Les noms d'OpenStreetMap porteraient le total à environ la moitié, mais en contredisent quelques-uns. Presque aucune forêt n'a de nom (14 sur 6 460).
+- **Lots :** `rl0103a` de `B05EX1_B05V_LOT_CADST`, pour 14 444 propriétés sur 14 551. Un suffixe (`rl0103b`) veut dire que le lot ne correspond pas à la propriété, qui n'en occupe qu'une partie. Le numéro permet de voir les limites dans Infolot.
 - **Jointures :** les faire en Python. La même requête dans GDAL dépasse cinq minutes, au lieu de quelques secondes.
 - **Chaque année :** l'adresse et le nom du fichier changent. Mettre à jour `SOURCES` et `ROLE` dans `outils/paquets/sources.py`.
 
@@ -149,7 +150,7 @@ Zooms 4 à 13. Au zoom 13, aucune simplification et aucun objet retiré.
 | `trq` | 4 à 13 | `c` catégorie, `nom`, `d` droits |
 | `tenure` | 13 | `d` domanialité, `m` mode de gestion (`MODE_GEST` en nombre) |
 | `statut` | 4 à 12 | Mêmes attributs que `tenure`. Version simplifiée, pour l'affichage seulement |
-| `municipal` | 10 à 13 | `u` code d'utilisation du rôle, `s` superficie en m², absente si inconnue, `nom` officiel d'un parc, absent au moindre doute. Points |
+| `municipal` | 10 à 13 | `u` code d'utilisation du rôle, `s` superficie en m², absente si inconnue, `nom` officiel d'un parc, absent au moindre doute, `lots` cinq premiers numéros séparés par une espace, avec `P` pour une partie de lot, `nl` nombre total s'il y en a plus de cinq. Points |
 | `regions` | 13 | `r` numéro de la région. Aucune région à cet endroit : hors Québec |
 
 - `v` : 1 utilisation multiple, 2 multiple modulée, 3 prioritaire, 4 spécifique, 5 protection, 6 protection stricte, 7 affectation différée.
