@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/images/logo.svg" width="112" alt=""></p>
 
-# TLQC - Territoires libres du Québec
+# TLQC - Territoire libre du Québec
 
 Application Android pour consulter le territoire public du Québec sur une carte, **entièrement hors ligne**.
 

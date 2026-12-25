@@ -4,7 +4,7 @@
 
 ### Modifié
 
-- Le nom complet de l'application devient « TLQC - Territoires libres du Québec ». Le nom sous l'icône reste « TLQC ».
+- Le nom complet de l'application devient « TLQC - Territoire libre du Québec ». Le nom sous l'icône reste « TLQC ».
 
 ## 0.1.16 (25 décembre 2026)
 
