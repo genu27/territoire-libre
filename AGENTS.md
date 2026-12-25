@@ -4,6 +4,14 @@ Offline Android app, in Québec French, that shows public land on a map of all Q
 
 **Read `PLAN.md` before any work.** It holds the decisions, architecture, design rules and ordered steps. Work on the first unticked step unless asked otherwise. Data details are in `docs/DONNEES.md`.
 
+## Current stage: in development, one user
+
+Stated by the user on 2026-12-25: the owner of this project is the app's only user, even though releases are public on GitHub. The user will say when the app is shared with other people; update this section then.
+
+- Do not design, test or delay work for an existing user base: no gradual rollout, no compatibility with old app versions or old map packs, and no explanations about "current users", unless the user asks.
+- Prefer the simplest change, even if the user must download maps again or redo settings. Say so when it happens.
+- Still in force: the rules below, including never losing the user's own waypoints, the signing key, and asking before a release.
+
 ## Non-negotiable rules
 
 1. **Offline.** Network use is limited to downloading map packs and the optional update check. No analytics, accounts, ads or Google Play Services.
