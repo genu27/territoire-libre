@@ -1,5 +1,16 @@
 # Journal des modifications
 
+## 0.1.12 (en préparation)
+
+### Modifié
+
+- L'écran de téléchargement montre seulement l'espace nécessaire sur l'appareil.
+- Pendant un téléchargement, un cercle se remplit avec le pourcentage.
+
+### Retiré
+
+- Dessin d'animaux dans les écrans de téléchargement et « À propos ».
+
 ## 0.1.11 (25 décembre 2026)
 
 Première version publiée. L'application est encore en développement.

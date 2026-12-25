@@ -1,8 +1,6 @@
 package ca.territoirelibre.app.ui
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
@@ -14,16 +12,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
-
-/** Orignal, épinettes et cerf, dans le style du logo. Purement décoratif : TalkBack l'ignore. */
-@Composable
-fun Faune(modifier: Modifier = Modifier) {
-    Image(
-        painterResource(R.drawable.ic_faune),
-        contentDescription = null,
-        modifier = modifier.fillMaxWidth().height(81.dp),
-    )
-}
 
 /** Le nom de l'application est écrit à côté : TalkBack ignore le logo. */
 @Composable

@@ -1,11 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="fond">#101214</color>
-    <color name="faune_clair">#FFFFFF</color>
-    <color name="faune_ombre">#C6D6EC</color>
-    <color name="faune_fonce">#93AFD6</color>
-    <color name="faune_sol">#93AFD6</color>
-    <color name="faune_lointain">#4F78B5</color>
-    <color name="faune_lointain_ombre">#3F659F</color>
     <color name="icone_repere">#D3BFA8</color>
 </resources>

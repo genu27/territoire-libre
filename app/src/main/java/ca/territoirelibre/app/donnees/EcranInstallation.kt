@@ -5,7 +5,9 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -16,14 +18,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -47,13 +50,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.parametres.LocalReglages
-import ca.territoirelibre.app.ui.Faune
 import ca.territoirelibre.app.ui.PageSecondaire
 import ca.territoirelibre.app.ui.taille
 import kotlinx.coroutines.delay
@@ -149,33 +153,51 @@ private fun Suivi(retour: () -> Unit, contenu: @Composable ColumnScope.() -> Uni
 
 @Composable
 private fun EnCours(avancement: Avancement?, annuler: () -> Unit) {
-    if (avancement == null) {
-        Text(stringResource(R.string.installation_preparation), style = MaterialTheme.typography.titleMedium)
-    } else {
+    Column(
+        Modifier.fillMaxWidth().padding(top = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Cercle(avancement)
         Text(
-            stringResource(avancement.etape.texte, avancement.nomRegion),
+            if (avancement == null) {
+                stringResource(R.string.installation_preparation)
+            } else {
+                stringResource(avancement.etape.texte, avancement.nomRegion)
+            },
             Modifier.annonce(),
             style = MaterialTheme.typography.titleMedium,
-        )
-        LinearProgressIndicator(
-            progress = { avancement.recu.toFloat() / avancement.total },
-            modifier = Modifier.fillMaxWidth(),
-            trackColor = MaterialTheme.colorScheme.outlineVariant,
+            textAlign = TextAlign.Center,
         )
         Text(
-            stringResource(
-                R.string.installation_octets,
-                taille(avancement.recu),
-                taille(avancement.total),
-                avancement.pourcentage,
-            ),
+            stringResource(R.string.installation_poursuite),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        OutlinedButton(onClick = annuler) { Text(stringResource(R.string.installation_annuler)) }
+    }
+}
+
+/** Contour qui se remplit avec le pourcentage réel. Il tourne pendant la préparation, qui n'a pas de durée connue. */
+@Composable
+private fun Cercle(avancement: Avancement?) {
+    val taille = Modifier.size(176.dp)
+    val trait = 12.dp
+    val piste = MaterialTheme.colorScheme.outlineVariant
+    if (avancement == null) {
+        CircularProgressIndicator(taille, strokeWidth = trait, trackColor = piste)
+        return
+    }
+    val part by animateFloatAsState(avancement.pourcentage / 100f, label = "avancement")
+    Box(contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(progress = { part }, modifier = taille, strokeWidth = trait, trackColor = piste)
+        // TalkBack lit déjà le pourcentage du cercle.
+        Text(
+            stringResource(R.string.installation_pourcentage, avancement.pourcentage),
+            Modifier.clearAndSetSemantics {},
+            style = MaterialTheme.typography.headlineMedium,
         )
     }
-    Text(
-        stringResource(R.string.installation_poursuite),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    OutlinedButton(onClick = annuler) { Text(stringResource(R.string.installation_annuler)) }
 }
 
 @Composable
@@ -247,13 +269,12 @@ private fun Selection(
             }
         },
     ) {
-        Faune(Modifier.padding(top = 16.dp))
         Text(stringResource(R.string.installation_intro), Modifier.padding(16.dp))
         HorizontalDivider()
         val octetsSatellite = manifeste.regions.filter { it.numero in cochees }
             .flatMap { it.aTelecharger(installes, satellite = true) }
             .filter { it.cle.couche == Couche.SATELLITE }
-            .sumOf { it.taille }
+            .sumOf { it.installe }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -340,11 +361,7 @@ private fun LigneRegion(region: Region, manquants: List<Paquet>, cochee: Boolean
         val detail = if (installee) {
             stringResource(R.string.installation_region_installee)
         } else {
-            stringResource(
-                R.string.installation_region_tailles,
-                taille(manquants.sumOf { it.taille }),
-                taille(manquants.sumOf { it.installe }),
-            )
+            taille(manquants.sumOf { it.installe })
         }
         Titre(region.nom, detail, Modifier.weight(1f))
     }
@@ -380,7 +397,7 @@ private fun Total(paquets: List<Paquet>, toutInstalle: Boolean, espaceLibre: Lon
                         if (paquets.isEmpty()) {
                             stringResource(R.string.installation_aucune)
                         } else {
-                            stringResource(R.string.installation_total, taille(paquets.sumOf { it.taille }))
+                            stringResource(R.string.installation_espace, taille(paquets.sumOf { it.installe }))
                         },
                         style = MaterialTheme.typography.titleMedium,
                     )
@@ -392,15 +409,7 @@ private fun Total(paquets: List<Paquet>, toutInstalle: Boolean, espaceLibre: Lon
                         )
                     } else {
                         Text(
-                            if (paquets.isEmpty()) {
-                                stringResource(R.string.installation_espace_libre, taille(espaceLibre))
-                            } else {
-                                stringResource(
-                                    R.string.installation_espace,
-                                    taille(paquets.sumOf { it.installe }),
-                                    taille(espaceLibre),
-                                )
-                            },
+                            stringResource(R.string.installation_espace_libre, taille(espaceLibre)),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
