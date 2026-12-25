@@ -46,6 +46,15 @@ val AUTORISATIONS_POSITION = arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATIO
 /** Au-delà de ce rayon en mètres, la position ne permet plus de dire sur quel terrain on se trouve. */
 const val PRECISION_FAIBLE = 500f
 
+/** Qualité de la position, de 3 (précise) à 0 (signal perdu), pour l'indicateur du bandeau. */
+fun niveauGps(precision: Float?, perimee: Boolean): Int = when {
+    perimee -> 0
+    precision == null -> 1
+    precision <= 10f -> 3
+    precision <= 30f -> 2
+    else -> 1
+}
+
 private const val INTERVALLE_MS = 2_000L
 private val DELAI_PERIMEE = 30.seconds
 

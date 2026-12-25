@@ -10,7 +10,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -32,9 +30,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -56,6 +52,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.core.view.WindowCompat
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.donnees.MagasinSatellite
 import ca.territoirelibre.app.donnees.MagasinTuiles
@@ -75,18 +72,30 @@ import ca.territoirelibre.app.position.DistanceDepuisPosition
 import ca.territoirelibre.app.position.EtatPosition
 import ca.territoirelibre.app.position.PRECISION_FAIBLE
 import ca.territoirelibre.app.position.suivrePosition
+import ca.territoirelibre.app.recherche.PanneauRecherche
+import ca.territoirelibre.app.recherche.Resultat
 import ca.territoirelibre.app.statut.BandeauImprecis
 import ca.territoirelibre.app.statut.BandeauPosition
+import ca.territoirelibre.app.statut.BandeauRecherche
+import ca.territoirelibre.app.statut.BoutonPrincipal
+import ca.territoirelibre.app.statut.BoutonSecondaire
+import ca.territoirelibre.app.statut.Etendue
 import ca.territoirelibre.app.statut.FicheEndroit
 import ca.territoirelibre.app.statut.Lieu
 import ca.territoirelibre.app.statut.RechercheStatut
 import ca.territoirelibre.app.statut.Titre
+import ca.territoirelibre.app.statut.chercherEtendue
+import ca.territoirelibre.app.statut.contours
+import ca.territoirelibre.app.ui.CadreBouton
+import ca.territoirelibre.app.ui.CadreCarte
 import kotlinx.coroutines.launch
 import org.maplibre.android.geometry.LatLng
 
 /** Hauteur des quatre boutons et de leurs marges, à ne pas couvrir sur un écran étroit. */
 private val HAUTEUR_BOUTONS = 260.dp
-private val HAUTEUR_MENTION = 56.dp
+
+/** Hauteur du bouton de recherche et de la mention des sources. */
+private val HAUTEUR_GAUCHE = 120.dp
 private val LARGEUR_PANNEAUX = 480.dp
 
 /**
@@ -138,17 +147,28 @@ fun EcranCarte(
     var panneauOuvert by rememberSaveable { mutableStateOf(false) }
 
     val activite = LocalActivity.current
+    // L'heure et la pile d'Android restent lisibles sur l'imagerie, qui est sombre même avec le thème clair.
+    val barres = remember(activite, vue) { activite?.window?.let { WindowCompat.getInsetsController(it, vue) } }
+    val fondSombre = sombre || images.isNotEmpty()
+    LaunchedEffect(barres, sombre, fondSombre) { barres?.isAppearanceLightStatusBars = !fondSombre }
+    DisposableEffect(barres, sombre) {
+        onDispose { barres?.isAppearanceLightStatusBars = !sombre }
+    }
+
     // Augmenté à chaque réponse de l'utilisateur, pour relire les autorisations.
     var reponses by remember { mutableIntStateOf(0) }
     val etatPosition by remember(reponses) { contexte.suivrePosition() }.collectAsStateWithLifecycle(null)
     // Vrai du toucher du bouton jusqu'au centrage, ou jusqu'à ce que l'utilisateur déplace la carte.
     var positionDemandee by rememberSaveable { mutableStateOf(false) }
+    // En marche dès l'ouverture, jusqu'à ce que l'utilisateur déplace la carte ou se rende ailleurs.
+    var suivi by rememberSaveable { mutableStateOf(true) }
     var refusDefinitif by rememberSaveable { mutableStateOf(false) }
     val demandeAutorisation = rememberLauncherForActivityResult(RequestMultiplePermissions()) { accordees ->
         refusDefinitif = accordees[ACCESS_FINE_LOCATION] != true &&
             activite?.shouldShowRequestPermissionRationale(ACCESS_FINE_LOCATION) != true
         reponses++
         positionDemandee = true
+        suivi = true
     }
     val autoriser = { demandeAutorisation.launch(AUTORISATIONS_POSITION) }
 
@@ -158,6 +178,7 @@ fun EcranCarte(
     }
     val connue = etatPosition as? EtatPosition.Connue
     val imprecise = connue != null && (connue.position.precision ?: 0f) > PRECISION_FAIBLE
+    val fiable = connue != null && connue.exacte && connue.minutes == null && !imprecise
     val lieuPosition by produceState<Lieu?>(null, recherche, connue?.position, imprecise) {
         val position = connue?.position
         value = if (recherche == null || position == null || imprecise) {
@@ -171,6 +192,12 @@ fun EcranCarte(
     val points by remember { accesPoints.points() }.collectAsStateWithLifecycle(emptyList())
     val reperes = remember(groupes, points) { reperes(groupes, points) }
 
+    var bandeauDeplie by rememberSaveable { mutableStateOf(false) }
+    var cadre by remember { mutableStateOf<Etendue?>(null) }
+    var rechercheOuverte by rememberSaveable { mutableStateOf(false) }
+    // Endroit trouvé par la recherche, où amener la carte.
+    var destination by remember { mutableStateOf<LatLng?>(null) }
+    var endroitCherche by rememberSaveable { mutableStateOf(false) }
     var endroitTouche by rememberSaveable { mutableStateOf<LatLng?>(null) }
     var rayonToucher by rememberSaveable { mutableDoubleStateOf(0.0) }
     // Nouvelle place choisie pour le point à déplacer, pas encore enregistrée.
@@ -214,12 +241,24 @@ fun EcranCarte(
         } else {
             // Centre la carte sur la position, ou explique pourquoi elle manque.
             positionDemandee = true
-            if (connue != null && connue.exacte && connue.minutes == null && !imprecise) {
+            if (connue != null && fiable) {
                 nouvelEndroit = LatLng(connue.position.latitude, connue.position.longitude)
             }
         }
     }
-    BackHandler(enabled = endroit != null || enDeplacement) {
+    val contoursIci = remember(lieuPosition) { lieuPosition?.let(::contours).orEmpty() }
+    val contoursMontres =
+        if (bandeauDeplie && fiable && endroit == null && !enDeplacement && !rechercheOuverte) contoursIci else emptyList()
+    val allerA = { resultat: Resultat ->
+        rechercheOuverte = false
+        choisirPoint(null)
+        endroitTouche = LatLng(resultat.latitude, resultat.longitude)
+        endroitCherche = true
+        rayonToucher = 0.0
+        destination = endroitTouche
+    }
+    BackHandler(enabled = rechercheOuverte) { rechercheOuverte = false }
+    BackHandler(enabled = !rechercheOuverte && (endroit != null || enDeplacement)) {
         when {
             !enDeplacement -> fermerFiche()
             !enregistrement -> quitterDeplacement()
@@ -241,29 +280,44 @@ fun EcranCarte(
                     // Une position périmée ou approximative garde son avis, et la suivante recentrera la carte.
                     if (connue != null && connue.exacte && connue.minutes == null) positionDemandee = false
                 },
-                auDeplacement = { positionDemandee = false },
+                suivre = suivi && fiable && endroit == null && !enDeplacement && !rechercheOuverte,
+                auDeplacement = {
+                    positionDemandee = false
+                    suivi = false
+                },
+                contours = contoursMontres,
+                cadre = cadre,
+                apresCadre = {
+                    suivi = false
+                    cadre = null
+                },
                 endroit = endroit,
                 auToucher = { touche, rayon ->
                     if (enDeplacement) {
                         if (!enregistrement) nouvelEndroit = touche
                     } else {
                         choisirPoint(null)
+                        rechercheOuverte = false
                         endroitTouche = touche
+                        endroitCherche = false
                         rayonToucher = rayon
                     }
                 },
                 reperes = reperes,
                 reperesTouchables = !enDeplacement,
                 auToucherRepere = {
+                    rechercheOuverte = false
                     endroitTouche = null
                     choisirPoint(it)
                 },
                 auToucherLong = {
                     if (!enDeplacement) ajouterPoint(it) else if (!enregistrement) nouvelEndroit = it
                 },
-                cible = if (centrerPoint && point != null) endroit else null,
+                cible = destination ?: if (centrerPoint && point != null) endroit else null,
                 apresCible = {
                     positionDemandee = false
+                    suivi = false
+                    destination = null
                     apresCentragePoint()
                 },
                 description = stringResource(R.string.carte_description),
@@ -272,15 +326,24 @@ fun EcranCarte(
         }
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
             val etroit = maxWidth < LARGEUR_PANNEAUX + 80.dp
-            val hauteurPanneaux = maxHeight - if (etroit) HAUTEUR_BOUTONS else HAUTEUR_MENTION
-            if (!regions.isNullOrEmpty()) {
-                MentionSource(
-                    territoire = affichage?.let { it.affectation || it.territoires } == true,
-                    satellite = images.isNotEmpty(),
-                    ouvrirAPropos = ouvrirAPropos,
-                    // Laisse la place aux boutons.
-                    modifier = Modifier.align(Alignment.BottomStart).padding(end = 64.dp),
-                )
+            // Pendant la recherche, le clavier prend la place des boutons, qui sont cachés.
+            val hauteurPanneaux = maxHeight - when {
+                rechercheOuverte -> 0.dp
+                etroit -> HAUTEUR_BOUTONS
+                else -> HAUTEUR_GAUCHE
+            }
+            if (!regions.isNullOrEmpty() && !rechercheOuverte) {
+                // Laisse la place aux boutons de droite.
+                Column(Modifier.align(Alignment.BottomStart).padding(end = 64.dp)) {
+                    if (!enDeplacement) {
+                        BoutonCarte(R.drawable.ic_recherche, R.string.recherche_ouvrir) { rechercheOuverte = true }
+                    }
+                    MentionSource(
+                        territoire = affichage?.let { it.affectation || it.territoires } == true,
+                        satellite = images.isNotEmpty(),
+                        ouvrirAPropos = ouvrirAPropos,
+                    )
+                }
             }
             // Sans carte, un point peut quand même être déplacé à la position.
             if (!regions.isNullOrEmpty() || enDeplacement) {
@@ -294,7 +357,7 @@ fun EcranCarte(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     val etat = etatPosition
-                    if (positionDemandee && etat != null) {
+                    if (positionDemandee && etat != null && !rechercheOuverte) {
                         AvisPosition(
                             etat = etat,
                             refusDefinitif = refusDefinitif,
@@ -316,7 +379,9 @@ fun EcranCarte(
                     val touche = lieuTouche
                     val ici = lieuPosition
                     // Un seul statut à la fois, pour ne pas confondre l'endroit touché et la position.
-                    if (enDeplacement) {
+                    if (rechercheOuverte) {
+                        PanneauRecherche(choisir = allerA, fermer = { rechercheOuverte = false })
+                    } else if (enDeplacement) {
                         if (point != null) {
                             PanneauDeplacement(
                                 point = point,
@@ -332,52 +397,68 @@ fun EcranCarte(
                         if (touche != null) {
                             FicheEndroit(
                                 lieu = touche,
+                                latitude = endroit.latitude,
+                                longitude = endroit.longitude,
+                                terrainApart = point != null,
                                 ouvrirInstallation = ouvrirInstallation,
                                 fermer = fermerFiche,
                                 entete = {
                                     if (point == null) {
-                                        Titre(stringResource(R.string.statut_endroit_touche))
+                                        Titre(
+                                            stringResource(
+                                                if (endroitCherche) {
+                                                    R.string.statut_endroit_cherche
+                                                } else {
+                                                    R.string.statut_endroit_touche
+                                                },
+                                            ),
+                                        )
                                     } else {
                                         EntetePoint(point, groupes.find { it.id == point.groupeId })
                                     }
                                 },
                                 mesure = {
+                                    if (!point?.note.isNullOrEmpty()) {
+                                        Text(point.note, style = MaterialTheme.typography.bodyMedium)
+                                    }
                                     connue?.let { DistanceDepuisPosition(it, endroit.latitude, endroit.longitude) }
-                                    if (point != null) {
-                                        Box(Modifier.padding(top = 8.dp)) {
-                                            Titre(stringResource(R.string.point_statut_terrain))
-                                        }
-                                    }
                                 },
-                                actions = {
-                                    if (point != null) {
-                                        TextButton(onClick = { deplacerPoint(point.id) }) {
-                                            Text(stringResource(R.string.point_deplacer))
+                                boutons = {
+                                    if (point == null) {
+                                        BoutonPrincipal(R.drawable.ic_ajouter, R.string.point_ajouter) {
+                                            ajouterPoint(endroit)
                                         }
-                                        TextButton(onClick = { exporter = true }) {
-                                            Text(stringResource(R.string.exporter))
-                                        }
-                                    }
-                                    TextButton(
-                                        onClick = {
-                                            if (point == null) ajouterPoint(endroit) else modifierPoint(point.id)
-                                        },
-                                    ) {
-                                        Text(
-                                            stringResource(
-                                                if (point == null) R.string.point_ajouter else R.string.modifier,
-                                            ),
-                                        )
+                                    } else {
+                                        BoutonSecondaire(null, R.string.point_deplacer) { deplacerPoint(point.id) }
+                                        BoutonSecondaire(null, R.string.exporter) { exporter = true }
+                                        BoutonPrincipal(null, R.string.modifier) { modifierPoint(point.id) }
                                     }
                                 },
                             )
                         }
+                    } else if (etat == EtatPosition.Recherche && !positionDemandee) {
+                        BandeauRecherche()
                     } else if (imprecise) {
                         BandeauImprecis()
                     } else if (connue != null && ici != null) {
                         BandeauPosition(
                             lieu = ici,
+                            latitude = connue.position.latitude,
+                            longitude = connue.position.longitude,
+                            precision = connue.position.precision,
                             minutes = connue.minutes,
+                            deplie = bandeauDeplie,
+                            basculer = { bandeauDeplie = !bandeauDeplie },
+                            voirEtendue = if (contoursMontres.isEmpty()) {
+                                null
+                            } else {
+                                {
+                                    portee.launch {
+                                        val (latitude, longitude) = connue.position
+                                        cadre = chercherEtendue(contoursMontres, latitude, longitude, territoire::lire)
+                                    }
+                                }
+                            },
                             ouvrirInstallation = ouvrirInstallation,
                             ajouterPoint = {
                                 ajouterPoint(LatLng(connue.position.latitude, connue.position.longitude))
@@ -406,19 +487,31 @@ fun EcranCarte(
                     Button(onClick = ouvrirInstallation) { Text(stringResource(R.string.carte_choisir)) }
                 }
             }
-            Column(
-                modifier = Modifier.align(Alignment.BottomEnd),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (!regions.isNullOrEmpty()) {
-                    BoutonCarte(R.drawable.ic_position, R.string.position_centrer) {
-                        if (etatPosition == EtatPosition.NonAutorisee) autoriser() else positionDemandee = true
+            if (!rechercheOuverte) {
+                Column(
+                    modifier = Modifier.align(Alignment.BottomEnd),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (!regions.isNullOrEmpty()) {
+                        val suivie = suivi && fiable && !enDeplacement
+                        BoutonCarte(
+                            R.drawable.ic_position,
+                            if (suivie) R.string.position_suivi else R.string.position_centrer,
+                            actif = suivie,
+                        ) {
+                            if (etatPosition == EtatPosition.NonAutorisee) {
+                                autoriser()
+                            } else {
+                                positionDemandee = true
+                                suivi = true
+                            }
+                        }
+                        BoutonCarte(R.drawable.ic_couches, R.string.couches_titre) { panneauOuvert = true }
                     }
-                    BoutonCarte(R.drawable.ic_couches, R.string.couches_titre) { panneauOuvert = true }
-                }
-                if (!enDeplacement) {
-                    BoutonCarte(R.drawable.ic_points, R.string.points_titre, ouvrirPoints)
-                    BoutonCarte(R.drawable.ic_parametres, R.string.parametres_titre, ouvrirParametres)
+                    if (!enDeplacement) {
+                        BoutonCarte(R.drawable.ic_points, R.string.points_titre, action = ouvrirPoints)
+                        BoutonCarte(R.drawable.ic_parametres, R.string.parametres_titre, action = ouvrirParametres)
+                    }
                 }
             }
         }
@@ -473,11 +566,7 @@ private fun MentionSource(
 
 @Composable
 private fun BandeauStatut(texte: String, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
+    CadreCarte(modifier) {
         Text(
             text = texte,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -487,14 +576,13 @@ private fun BandeauStatut(texte: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun BoutonCarte(@DrawableRes icone: Int, @StringRes libelle: Int, action: () -> Unit) {
-    Surface(
-        onClick = action,
-        modifier = Modifier.size(52.dp),
-        shape = RoundedCornerShape(8.dp),
-        contentColor = MaterialTheme.colorScheme.primary,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
+private fun BoutonCarte(
+    @DrawableRes icone: Int,
+    @StringRes libelle: Int,
+    actif: Boolean = false,
+    action: () -> Unit,
+) {
+    CadreBouton(action, Modifier.size(52.dp), actif) {
         Box(contentAlignment = Alignment.Center) {
             Icon(painterResource(icone), stringResource(libelle))
         }

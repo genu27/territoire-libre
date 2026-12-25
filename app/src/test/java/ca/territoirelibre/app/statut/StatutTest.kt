@@ -1,5 +1,7 @@
 package ca.territoirelibre.app.statut
 
+import ca.territoirelibre.app.carte.GroupeTerritoires
+import ca.territoirelibre.app.carte.Vocation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -61,5 +63,36 @@ class StatutTest {
         assertTrue(nomSuffit("Pourvoirie Kennedy", "Pourvoirie à droits exclusifs"))
         assertFalse(nomSuffit("ROM de Nicolet", "Refuge d'oiseaux migrateurs"))
         assertFalse(nomSuffit("Lac du Castor", "Petit lac aménagé"))
+    }
+
+    @Test
+    fun `le terrain public prend la couleur de l'affectation, sauf si les donnees ne tranchent pas`() {
+        fun zone(vocation: Vocation, projetee: Boolean = false, site: Boolean = false) =
+            Affectation(vocation, projetee, null, site)
+        fun couleur(statut: Statut, vararg affectations: Affectation) =
+            couleurLieu(Lieu(statut, affectations = affectations.toList()))
+        val multiple = zone(Vocation.MULTIPLE)
+        assertEquals(Vocation.MULTIPLE.couleur, couleur(Statut.LIBRE, multiple))
+        assertEquals(COULEUR_PRIVE, couleur(Statut.PRIVE, multiple))
+        assertEquals(null, couleur(Statut.LIBRE))
+        assertEquals(null, couleur(Statut.INCONNU, multiple))
+        assertEquals(null, couleur(Statut.FEDERAL, multiple))
+        assertEquals(null, couleur(Statut.LIBRE, multiple, zone(Vocation.PROTECTION)))
+        val sansEffet = arrayOf(zone(Vocation.PROTECTION, projetee = true), zone(Vocation.SPECIFIQUE, site = true))
+        assertEquals(Vocation.MULTIPLE.couleur, couleur(Statut.LIBRE, multiple, *sansEffet))
+    }
+
+    @Test
+    fun `un territoire prend la couleur de son groupe sur la carte`() {
+        val multiple = listOf(Affectation(Vocation.MULTIPLE, false, null, false))
+        fun couleur(statut: Statut, vararg categories: Categorie?, limite: Boolean = false) =
+            couleurLieu(Lieu(statut, categories.map { Territoire(it, null, emptySet()) }, multiple, limite))
+        assertEquals(GroupeTerritoires.ZEC.couleur(false), couleur(Statut.LIBRE, Categorie.ZEC))
+        assertEquals(GroupeTerritoires.PARC.couleur(false), couleur(Statut.FEDERAL, Categorie.PARC_CANADA))
+        assertEquals(GroupeTerritoires.AUTRE.couleur(false), couleur(Statut.LIBRE, null))
+        assertEquals(COULEUR_PRIVE, couleur(Statut.PRIVE, Categorie.ZEC))
+        assertEquals(null, couleur(Statut.PRIVE, Categorie.ZEC, limite = true))
+        assertEquals(null, couleur(Statut.LIBRE, Categorie.ZEC, Categorie.RESERVE_FAUNIQUE))
+        assertEquals(null, couleur(Statut.INCONNU, Categorie.ZEC))
     }
 }

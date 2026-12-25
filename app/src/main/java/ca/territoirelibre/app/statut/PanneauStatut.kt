@@ -1,86 +1,259 @@
 package ca.territoirelibre.app.statut
 
-import androidx.compose.foundation.BorderStroke
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.Build
+import android.widget.Toast
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.carte.Vocation
+import ca.territoirelibre.app.parametres.LocalReglages
+import ca.territoirelibre.app.points.coordonnees
+import ca.territoirelibre.app.points.coordonneesACopier
+import ca.territoirelibre.app.position.niveauGps
+import ca.territoirelibre.app.ui.CadreCarte
+import ca.territoirelibre.app.ui.fondPourBlanc
+import kotlin.math.ceil
 
-/** Statut de la position, mis à jour en continu. Un toucher montre ou cache les détails. */
+/**
+ * Statut de la position, mis à jour en continu. Fermé, il ne dit que l'endroit et ce qui pourrait tromper;
+ * un toucher montre ou cache le reste.
+ */
 @Composable
 fun BandeauPosition(
     lieu: Lieu,
+    latitude: Double,
+    longitude: Double,
+    /** Rayon d'erreur du GPS, en mètres. */
+    precision: Float?,
     /** Âge d'une position qui n'est plus à jour. */
     minutes: Int?,
+    deplie: Boolean,
+    basculer: () -> Unit,
+    /** Nul si le lieu n'a pas de contour à montrer. */
+    voirEtendue: (() -> Unit)?,
     ouvrirInstallation: () -> Unit,
     ajouterPoint: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var deplie by rememberSaveable { mutableStateOf(false) }
     val libelle = if (deplie) R.string.statut_masquer_details else R.string.statut_afficher_details
-    Cadre(modifier) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClickLabel = stringResource(libelle)) { deplie = !deplie }
-                .heightIn(min = 48.dp)
-                .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Column(
-                Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+    CadreCarte(modifier) {
+        Column {
+            // Une ancienne position ne dit plus sur quel terrain se trouve l'utilisateur.
+            Entete(
+                couleur = if (minutes == null) couleurLieu(lieu)?.let { Color(it) } else null,
+                gps = { IndicateurGps(niveauGps(precision, perimee = minutes != null)) },
+                deplie = deplie,
+                modifier = Modifier.clickable(onClickLabel = stringResource(libelle)) { basculer() },
             ) {
-                Titre(
-                    if (minutes == null) {
-                        stringResource(R.string.statut_ma_position)
-                    } else {
-                        stringResource(R.string.statut_ma_position_perimee, minutes)
-                    },
-                )
-                Description(lieu, details = deplie)
+                if (minutes != null) Titre(stringResource(R.string.statut_ma_position_age, minutes))
+                Annonce(Alignment.CenterHorizontally) { Resume(lieu, deplie) }
             }
-            Icon(
-                painterResource(R.drawable.ic_deplier),
-                contentDescription = null,
-                Modifier.align(Alignment.CenterVertically).rotate(if (deplie) 180f else 0f),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            if (deplie) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    if (lieu.limiteProche) Detail(stringResource(R.string.statut_limite_proche_detail))
+                    Champs {
+                        ChampCoordonnees(
+                            if (minutes == null) R.string.champ_coordonnees else R.string.champ_derniere_position,
+                            latitude,
+                            longitude,
+                        )
+                        if (minutes == null && precision != null) {
+                            Champ(R.string.champ_precision, stringResource(R.string.precision, ceil(precision).toInt()))
+                        }
+                        Affectations(lieu)
+                    }
+                    Boutons {
+                        if (lieu.statut == Statut.NON_INSTALLE) {
+                            BoutonSecondaire(R.drawable.ic_telechargement, R.string.carte_choisir, ouvrirInstallation)
+                        } else if (voirEtendue != null) {
+                            BoutonSecondaire(R.drawable.ic_etendue, R.string.statut_etendue, voirEtendue)
+                        }
+                        // L'endroit d'une position périmée n'est peut-être plus celui où se trouve l'utilisateur.
+                        if (minutes == null) BoutonPrincipal(R.drawable.ic_ajouter, R.string.point_ajouter, ajouterPoint)
+                    }
+                    Avertissement()
+                }
+            }
+        }
+    }
+}
+
+/** Avant la première position. */
+@Composable
+fun BandeauRecherche(modifier: Modifier = Modifier) {
+    CadreCarte(modifier) {
+        Entete(couleur = null, gps = { IndicateurRecherche() }, deplie = null) {
+            Text(
+                stringResource(R.string.gps_recherche),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyLarge,
             )
         }
-        // L'endroit d'une position périmée n'est peut-être plus celui où se trouve l'utilisateur.
-        val installer = lieu.statut == Statut.NON_INSTALLE
-        if (deplie && (installer || minutes == null)) {
-            Actions {
-                if (installer) TextButton(onClick = ouvrirInstallation) { Text(stringResource(R.string.carte_choisir)) }
-                if (minutes == null) TextButton(onClick = ajouterPoint) { Text(stringResource(R.string.point_ajouter)) }
+    }
+}
+
+/**
+ * À gauche, l'arbre dit par sa [couleur] sur quel terrain on est, gris si elle est nulle. À droite, le GPS dit si on
+ * peut s'y fier. [deplie] est nul s'il n'y a rien à déplier.
+ */
+@Composable
+private fun Entete(
+    couleur: Color?,
+    gps: @Composable () -> Unit,
+    deplie: Boolean?,
+    modifier: Modifier = Modifier,
+    texte: @Composable () -> Unit,
+) {
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Les deux côtés ont la même largeur, marge comprise, pour que le texte soit au centre du bandeau.
+        Box(Modifier.width(60.dp)) {
+            // L'arbre est blanc avec les deux thèmes.
+            val fond = fondPourBlanc(couleur ?: Color(0xFF6C757D))
+            Box(Modifier.size(32.dp).background(fond, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_arbre), contentDescription = null, tint = Color.White)
             }
+        }
+        TexteCentre(Modifier.weight(1f), texte)
+        Row(
+            Modifier.width(56.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            gps()
+            if (deplie != null) {
+                Icon(
+                    painterResource(R.drawable.ic_deplier),
+                    contentDescription = null,
+                    Modifier.size(24.dp).rotate(if (deplie) 180f else 0f),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Un point qui émet des ondes. Leur nombre dit la qualité de la position autant que leur couleur,
+ * et un trait barre le symbole quand le signal est perdu.
+ */
+@Composable
+private fun IndicateurGps(niveau: Int) {
+    val description = stringResource(
+        when (niveau) {
+            3 -> R.string.gps_bon
+            2 -> R.string.gps_moyen
+            1 -> R.string.gps_faible
+            else -> R.string.gps_perdu
+        },
+    )
+    val sombre = isSystemInDarkTheme()
+    val couleur = when (niveau) {
+        3 -> if (sombre) Color(0xFF6FCF8A) else Color(0xFF1B7F3B)
+        2 -> if (sombre) Color(0xFFFFC05C) else Color(0xFFA86200)
+        else -> if (sombre) Color(0xFFFF8A80) else Color(0xFFC62828)
+    }
+    val eteinte = MaterialTheme.colorScheme.outlineVariant
+    Canvas(Modifier.size(TAILLE_INDICATEUR).semantics { contentDescription = description }) {
+        ondes(couleur) { onde -> if (onde < niveau - 1) couleur else eteinte }
+        if (niveau == 0) {
+            val coin = Offset(size.width / 2 - 7.dp.toPx(), size.height / 2 - 7.dp.toPx())
+            val oppose = Offset(size.width / 2 + 7.dp.toPx(), size.height / 2 + 7.dp.toPx())
+            drawLine(couleur, coin, oppose, 2.dp.toPx(), StrokeCap.Round)
+        }
+    }
+}
+
+/** Les ondes s'allument l'une après l'autre. Le texte voisin dit déjà ce qui se passe. */
+@Composable
+private fun IndicateurRecherche() {
+    val couleur = MaterialTheme.colorScheme.primary
+    val etape by rememberInfiniteTransition(label = "recherche").animateFloat(
+        initialValue = 0f,
+        targetValue = 3f,
+        animationSpec = infiniteRepeatable(tween(1_500, easing = LinearEasing)),
+        label = "ondes",
+    )
+    Canvas(Modifier.size(TAILLE_INDICATEUR)) {
+        ondes(couleur) { onde -> couleur.copy(alpha = if (etape >= onde + 1) 1f else 0.2f) }
+    }
+}
+
+private val TAILLE_INDICATEUR = DpSize(24.dp, 16.dp)
+
+/** [couleurOnde] : de l'onde intérieure (0) à l'onde extérieure (1). */
+private fun DrawScope.ondes(couleurPoint: Color, couleurOnde: (Int) -> Color) {
+    drawCircle(couleurPoint, 2.5.dp.toPx())
+    for (onde in 0..1) {
+        val rayon = (6 + 4 * onde).dp.toPx()
+        for (debut in listOf(-45f, 135f)) {
+            drawArc(
+                couleurOnde(onde),
+                startAngle = debut,
+                sweepAngle = 90f,
+                useCenter = false,
+                topLeft = center - Offset(rayon, rayon),
+                size = Size(2 * rayon, 2 * rayon),
+                style = Stroke(2.dp.toPx(), cap = StrokeCap.Round),
+            )
         }
     }
 }
@@ -88,72 +261,97 @@ fun BandeauPosition(
 /** Remplace le statut quand la position est trop vague pour en donner un. */
 @Composable
 fun BandeauImprecis(modifier: Modifier = Modifier) {
-    Cadre(modifier) {
-        Text(
-            stringResource(R.string.statut_imprecis),
-            Modifier.padding(16.dp),
-            style = MaterialTheme.typography.bodyLarge,
-        )
+    CadreCarte(modifier) {
+        Column {
+            Text(
+                stringResource(R.string.statut_imprecis),
+                Modifier.padding(16.dp),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
     }
 }
 
 /**
- * Tout ce que les données disent de l'endroit touché sur la carte ou d'un point d'intérêt.
- * [entete] décrit l'endroit, [mesure] le situe par rapport à la position et [actions] sont les boutons qui lui sont propres.
+ * Tout ce que les données disent de l'endroit touché sur la carte ou d'un point d'intérêt, avec le même arbre que le
+ * bandeau. [entete] décrit l'endroit, [mesure] le situe par rapport à la position et [boutons] sont ceux qui lui sont
+ * propres. [terrainApart] : vrai si l'en-tête est pris par le nom d'un point, le terrain étant alors décrit dessous.
  */
 @Composable
 fun FicheEndroit(
     lieu: Lieu,
+    latitude: Double,
+    longitude: Double,
+    terrainApart: Boolean,
     ouvrirInstallation: () -> Unit,
     fermer: () -> Unit,
     modifier: Modifier = Modifier,
     entete: @Composable () -> Unit,
     mesure: @Composable () -> Unit,
-    actions: @Composable () -> Unit,
+    boutons: @Composable () -> Unit,
 ) {
-    Cadre(modifier) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Annonce(entete)
-            // Change à chaque position reçue : TalkBack l'annoncerait sans arrêt.
-            mesure()
-            Annonce { Description(lieu, details = true) }
-        }
-        Actions {
-            TextButton(onClick = fermer) { Text(stringResource(R.string.fermer)) }
-            if (lieu.statut == Statut.NON_INSTALLE) {
-                TextButton(onClick = ouvrirInstallation) { Text(stringResource(R.string.carte_choisir)) }
+    CadreCarte(modifier) {
+        Column {
+            Entete(
+                couleur = couleurLieu(lieu)?.let { Color(it) },
+                gps = {
+                    IconButton(onClick = fermer) {
+                        Icon(painterResource(R.drawable.ic_fermer), stringResource(R.string.fermer))
+                    }
+                },
+                deplie = null,
+            ) {
+                Annonce(Alignment.CenterHorizontally) {
+                    entete()
+                    if (!terrainApart) Resume(lieu, deplie = true)
+                }
             }
-            actions()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Change à chaque position reçue : TalkBack l'annoncerait sans arrêt.
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { mesure() }
+                if (terrainApart) {
+                    Annonce {
+                        Titre(stringResource(R.string.point_statut_terrain))
+                        Resume(lieu, deplie = true)
+                    }
+                }
+                Champs {
+                    ChampCoordonnees(R.string.champ_coordonnees, latitude, longitude)
+                    Affectations(lieu)
+                }
+                if (lieu.statut == Statut.NON_INSTALLE) {
+                    Boutons { BoutonSecondaire(R.drawable.ic_telechargement, R.string.carte_choisir, ouvrirInstallation) }
+                }
+                Boutons(boutons)
+                Avertissement()
+            }
         }
+    }
+}
+
+private val LocalAlignementTexte = staticCompositionLocalOf { TextAlign.Start }
+
+/** Centre les lignes de [contenu], même celles qui se replient. */
+@Composable
+private fun TexteCentre(modifier: Modifier, contenu: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalAlignementTexte provides TextAlign.Center) {
+        Column(
+            modifier,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) { contenu() }
     }
 }
 
 /** TalkBack lit [contenu] quand il change. */
 @Composable
-private fun Annonce(contenu: @Composable () -> Unit) {
+private fun Annonce(alignement: Alignment.Horizontal = Alignment.Start, contenu: @Composable () -> Unit) {
     Column(
         Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        horizontalAlignment = alignement,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) { contenu() }
-}
-
-@Composable
-private fun Cadre(modifier: Modifier, contenu: @Composable () -> Unit) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) { Column { contenu() } }
-}
-
-@Composable
-private fun Actions(boutons: @Composable () -> Unit) {
-    FlowRow(Modifier.fillMaxWidth().padding(end = 8.dp), horizontalArrangement = Arrangement.End) { boutons() }
 }
 
 /** Surtitre qui dit de quel endroit on donne le statut. */
@@ -161,40 +359,178 @@ private fun Actions(boutons: @Composable () -> Unit) {
 fun Titre(texte: String) {
     Text(
         texte,
+        textAlign = LocalAlignementTexte.current,
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
+/** L'endroit, et seulement les avertissements sans lesquels il pourrait être mal compris. */
 @Composable
-private fun Description(lieu: Lieu, details: Boolean) {
+private fun Resume(lieu: Lieu, deplie: Boolean) {
+    // Dans une zec, c'est d'abord le terrain privé qui compte pour la personne qui s'y trouve.
+    val prive = lieu.statut == Statut.PRIVE
+    if (prive) Principal(stringResource(Statut.PRIVE.libelle))
     for (territoire in lieu.territoires) {
-        Principal(nomComplet(territoire))
-        if (territoire.saumonSeulement) {
-            Ligne(stringResource(R.string.statut_saumon), important = true)
-        } else if (details && territoire.droits.isNotEmpty()) {
-            Ligne(stringResource(R.string.statut_droits, territoire.droits.map { stringResource(it.libelle) }.joinToString()))
-        }
+        if (prive) Ligne(nomComplet(territoire)) else Principal(nomComplet(territoire))
+        if (territoire.saumonSeulement) Ligne(stringResource(R.string.statut_saumon), important = true)
     }
-    lieu.statutAffiche?.let { Principal(stringResource(it.libelle)) }
-    if (lieu.limiteProche) {
-        Ligne(stringResource(R.string.statut_limite_proche), important = true)
-        if (details) Detail(stringResource(R.string.statut_limite_proche_detail))
+    if (!prive) lieu.statutAffiche?.let { Principal(stringResource(it.libelle)) }
+    if (lieu.limiteProche) Ligne(stringResource(R.string.statut_limite_proche), important = true)
+    // Les détails la donnent aussi.
+    if (!deplie && lieu.affectations.any { it.vocation == Vocation.PROTECTION_STRICTE && !it.projetee }) {
+        Ligne(stringResource(Vocation.PROTECTION_STRICTE.libelle), important = true)
     }
+}
+
+@Composable
+private fun Affectations(lieu: Lieu) {
     for (affectation in lieu.affectations) {
-        val vocation = stringResource(affectation.vocation.libelle)
-        Ligne(
-            stringResource(
-                if (affectation.projetee) R.string.statut_vocation_projetee else R.string.statut_vocation,
-                vocation,
-            ),
+        Champ(
+            if (affectation.projetee) R.string.champ_vocation_projetee else R.string.champ_vocation,
+            stringResource(affectation.vocation.libelle),
             important = affectation.vocation == Vocation.PROTECTION_STRICTE,
+            couleur = affectation.vocation.couleur,
         )
-        if (details && affectation.nom != null) {
-            Detail(stringResource(if (affectation.site) R.string.statut_site else R.string.statut_zone, affectation.nom))
+        if (affectation.nom != null) {
+            Champ(if (affectation.site) R.string.champ_site else R.string.champ_zone, affectation.nom)
         }
     }
-    if (details) Detail(stringResource(R.string.statut_avertissement))
+}
+
+@Composable
+private fun Champs(contenu: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { contenu() }
+}
+
+/** Au-delà de cette taille de texte, deux colonnes seraient trop étroites. */
+@Composable
+private fun grandTexte() = LocalDensity.current.fontScale > 1.3f
+
+/** Libellé à gauche et valeur à droite, ou l'un sous l'autre avec un grand texte. [couleur] : celle de la légende. */
+@Composable
+private fun Champ(
+    @StringRes libelle: Int,
+    valeur: String,
+    important: Boolean = false,
+    couleur: Int? = null,
+    modifier: Modifier = Modifier,
+) {
+    val fusion = modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
+    if (grandTexte()) {
+        Column(fusion) {
+            Detail(stringResource(libelle))
+            Valeur(valeur, important, couleur)
+        }
+    } else {
+        Row(fusion, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.width(96.dp)) { Detail(stringResource(libelle)) }
+            Box(Modifier.weight(1f)) { Valeur(valeur, important, couleur) }
+        }
+    }
+}
+
+@Composable
+private fun Valeur(texte: String, important: Boolean, couleur: Int?) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (couleur != null) {
+            val forme = RoundedCornerShape(3.dp)
+            Box(
+                Modifier
+                    .size(14.dp)
+                    .background(Color(couleur), forme)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, forme),
+            )
+        }
+        Ligne(texte, important)
+    }
+}
+
+/** Un toucher copie les coordonnées, pour les envoyer à quelqu'un. */
+@Composable
+private fun ChampCoordonnees(@StringRes libelle: Int, latitude: Double, longitude: Double) {
+    val contexte = LocalContext.current
+    val etiquette = stringResource(R.string.champ_coordonnees)
+    val confirmation = stringResource(R.string.coordonnees_copiees)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = stringResource(R.string.coordonnees_copier)) {
+                contexte.getSystemService(ClipboardManager::class.java)
+                    .setPrimaryClip(ClipData.newPlainText(etiquette, coordonneesACopier(latitude, longitude)))
+                // Android 13 et les suivants confirment eux-mêmes la copie.
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                    Toast.makeText(contexte, confirmation, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .heightIn(min = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Champ(
+            libelle,
+            coordonnees(latitude, longitude, LocalReglages.current.coordonnees),
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            painterResource(R.drawable.ic_copier),
+            contentDescription = null,
+            Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
+@Composable
+private fun Avertissement() {
+    Text(
+        stringResource(R.string.statut_avertissement),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+private class LargeurBouton(val modifier: Modifier)
+
+private val LocalLargeurBouton = staticCompositionLocalOf { LargeurBouton(Modifier) }
+
+/** Boutons de même largeur, côte à côte, ou l'un sous l'autre avec un grand texte. */
+@Composable
+fun Boutons(contenu: @Composable () -> Unit) {
+    if (grandTexte()) {
+        CompositionLocalProvider(LocalLargeurBouton provides LargeurBouton(Modifier.fillMaxWidth())) {
+            Column { contenu() }
+        }
+    } else {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CompositionLocalProvider(LocalLargeurBouton provides LargeurBouton(Modifier.weight(1f))) { contenu() }
+        }
+    }
+}
+
+private val FORME_BOUTON = RoundedCornerShape(8.dp)
+private val MARGES_BOUTON = PaddingValues(horizontal = 8.dp)
+
+@Composable
+fun BoutonPrincipal(@DrawableRes icone: Int?, @StringRes libelle: Int, action: () -> Unit) {
+    Button(action, LocalLargeurBouton.current.modifier, shape = FORME_BOUTON, contentPadding = MARGES_BOUTON) {
+        ContenuBouton(icone, libelle)
+    }
+}
+
+@Composable
+fun BoutonSecondaire(@DrawableRes icone: Int?, @StringRes libelle: Int, action: () -> Unit) {
+    OutlinedButton(action, LocalLargeurBouton.current.modifier, shape = FORME_BOUTON, contentPadding = MARGES_BOUTON) {
+        ContenuBouton(icone, libelle)
+    }
+}
+
+@Composable
+private fun ContenuBouton(@DrawableRes icone: Int?, @StringRes libelle: Int) {
+    if (icone != null) {
+        Icon(painterResource(icone), contentDescription = null, Modifier.padding(end = 8.dp).size(18.dp))
+    }
+    Text(stringResource(libelle))
 }
 
 @Composable
@@ -205,12 +541,14 @@ private fun nomComplet(territoire: Territoire): String {
 }
 
 @Composable
-private fun Principal(texte: String) = Text(texte, style = MaterialTheme.typography.titleMedium)
+private fun Principal(texte: String) =
+    Text(texte, textAlign = LocalAlignementTexte.current, style = MaterialTheme.typography.titleMedium)
 
 @Composable
 private fun Ligne(texte: String, important: Boolean = false) {
     Text(
         texte,
+        textAlign = LocalAlignementTexte.current,
         style = MaterialTheme.typography.bodyMedium,
         fontWeight = if (important) FontWeight.Bold else null,
     )
@@ -220,6 +558,7 @@ private fun Ligne(texte: String, important: Boolean = false) {
 private fun Detail(texte: String) {
     Text(
         texte,
+        textAlign = LocalAlignementTexte.current,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

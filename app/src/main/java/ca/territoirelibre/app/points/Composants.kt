@@ -38,10 +38,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.territoirelibre.app.R
-import ca.territoirelibre.app.parametres.LocalReglages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -59,19 +59,13 @@ fun Pastille(argb: Int, modifier: Modifier = Modifier) {
 /** Haut de la fiche d'un point. */
 @Composable
 fun EntetePoint(point: PointInteret, groupe: Groupe?) {
-    Text(point.nom, style = MaterialTheme.typography.titleLarge)
+    Text(point.nom, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
     if (groupe != null) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Pastille(groupe.argb)
             Text(groupe.nom, style = MaterialTheme.typography.bodyMedium)
         }
     }
-    if (point.note.isNotEmpty()) Text(point.note, style = MaterialTheme.typography.bodyMedium)
-    Text(
-        coordonnees(point.latitude, point.longitude, LocalReglages.current.coordonnees),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }
 
 /**

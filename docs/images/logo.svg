@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="18 18 72 72">
+  <title>Territoire Libre</title>
+  <defs>
+    <linearGradient id="fond" gradientUnits="userSpaceOnUse" x1="0" y1="16.2" x2="0" y2="97.2">
+      <stop offset="0" stop-color="#2F6FC4"/>
+      <stop offset="1" stop-color="#12356B"/>
+    </linearGradient>
+  </defs>
+  <rect x="18" y="18" width="72" height="72" rx="16" fill="url(#fond)"/>
+  <g transform="translate(22.8 23.45) scale(2.6)">
+    <path fill="#FFFFFF" d="M12,2L17.2,9.5H14.9L19.5,16.5H13.4V21.5H10.6V16.5H4.5L9.1,9.5H6.8Z"/>
+    <path fill="#C6D6EC" d="M12,2L17.2,9.5H14.9L19.5,16.5H12Z"/>
+    <path fill="#C6D6EC" d="M9.1,9.5H12V12.3L8.11,11Z"/>
+    <path fill="#93AFD6" d="M12,9.5H14.9L15.89,11L12,12.3Z"/>
+    <path fill="#C6D6EC" d="M10.6,16.5H12V21.5H10.6Z"/>
+    <path fill="#93AFD6" d="M12,16.5H13.4V21.5H12Z"/>
+  </g>
+</svg>

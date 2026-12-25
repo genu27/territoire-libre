@@ -12,8 +12,11 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.carte.GroupeTerritoires
+import ca.territoirelibre.app.carte.Vocation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -30,6 +33,9 @@ data class Affichage(
     val satellite: Boolean = false,
     val affectation: Boolean = true,
     val territoires: Boolean = true,
+    /** Types que l'utilisateur ne veut pas voir sur la carte. Le statut du lieu, lui, les donne toujours. */
+    val vocationsMasquees: Set<Vocation> = emptySet(),
+    val territoiresMasques: Set<GroupeTerritoires> = emptySet(),
     /** Opacité du territoire en pourcentage, parmi [OPACITES]. */
     val opacite: Int = 50,
 )
@@ -67,6 +73,9 @@ val LocalReglages = staticCompositionLocalOf { Reglages() }
 private val SATELLITE = booleanPreferencesKey("satellite")
 private val AFFECTATION = booleanPreferencesKey("affectation")
 private val TERRITOIRES = booleanPreferencesKey("territoires")
+// Noms de `Vocation` et de `GroupeTerritoires` : ne pas les renommer.
+private val VOCATIONS_MASQUEES = stringSetPreferencesKey("vocations_masquees")
+private val TERRITOIRES_MASQUES = stringSetPreferencesKey("territoires_masques")
 private val OPACITE = intPreferencesKey("opacite")
 private val THEME = stringPreferencesKey("theme")
 private val COORDONNEES = stringPreferencesKey("coordonnees")
@@ -81,6 +90,8 @@ private fun Preferences.affichage(): Affichage {
         satellite = this[SATELLITE] ?: defaut.satellite,
         affectation = this[AFFECTATION] ?: defaut.affectation,
         territoires = this[TERRITOIRES] ?: defaut.territoires,
+        vocationsMasquees = Vocation.entries.filter { it.name in this[VOCATIONS_MASQUEES].orEmpty() }.toSet(),
+        territoiresMasques = GroupeTerritoires.entries.filter { it.name in this[TERRITOIRES_MASQUES].orEmpty() }.toSet(),
         opacite = this[OPACITE]?.coerceIn(OPACITES) ?: defaut.opacite,
     )
 }
@@ -120,6 +131,8 @@ suspend fun Context.changerAffichage(changer: (Affichage) -> Affichage) = ecrire
     it[SATELLITE] = nouveau.satellite
     it[AFFECTATION] = nouveau.affectation
     it[TERRITOIRES] = nouveau.territoires
+    it[VOCATIONS_MASQUEES] = nouveau.vocationsMasquees.map { type -> type.name }.toSet()
+    it[TERRITOIRES_MASQUES] = nouveau.territoiresMasques.map { type -> type.name }.toSet()
     it[OPACITE] = nouveau.opacite
 }
 

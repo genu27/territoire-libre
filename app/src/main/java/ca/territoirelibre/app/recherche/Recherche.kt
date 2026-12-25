@@ -1,0 +1,78 @@
+package ca.territoirelibre.app.recherche
+
+import ca.territoirelibre.app.parametres.FormatCoordonnees
+import ca.territoirelibre.app.points.coordonnees
+
+/** Endroit proposé par la recherche. */
+data class Resultat(val titre: String, val latitude: Double, val longitude: Double)
+
+/** Pour l'instant, seulement des coordonnées. Des noms de lieux pourront s'ajouter à cette liste. */
+fun rechercher(texte: String, format: FormatCoordonnees): List<Resultat> =
+    listOfNotNull(
+        lireCoordonnees(texte)?.let { (latitude, longitude) ->
+            Resultat(coordonnees(latitude, longitude, format), latitude, longitude)
+        },
+    )
+
+private val MOTS = listOf("nord" to "N", "north" to "N", "sud" to "S", "south" to "S", "ouest" to "O", "west" to "O", "est" to "E", "east" to "E")
+private val JETON = Regex("""-?\d+(?:\.\d+)?|[NSEO]""")
+private val LATITUDES_QUEBEC = 44.0..63.0
+private val LONGITUDES_QUEBEC = 57.0..80.0
+
+/**
+ * Lit une latitude et une longitude, en degrés décimaux, en minutes ou en secondes, avec virgule ou point.
+ * Sans signe ni lettre, une longitude du Québec est à l'ouest. Nul si [texte] n'est pas entièrement compris.
+ */
+fun lireCoordonnees(texte: String): Pair<Double, Double>? {
+    var net = texte.trim().removePrefix("geo:").uppercase().replace('\u2212', '-').replace('–', '-')
+    for ((mot, lettre) in MOTS) net = net.replace(Regex("\\b${mot.uppercase()}\\b"), lettre)
+    net = net.replace('W', 'O')
+    // Avec un point décimal, la virgule sépare. Sinon, elle est décimale entre deux chiffres.
+    if ('.' !in net) net = net.replace(Regex("""(?<=\d),(?=\d)"""), ".")
+    // Un tiret collé à un chiffre sépare, comme dans 46-28-12.
+    net = net.replace(Regex("""(?<=\d)-"""), " ")
+    val jetons = JETON.findAll(net).map { it.value }.toList()
+    if (JETON.replace(net, "").any { it !in " \u00A0\u202F\t\n,;/()°º'’′\"”″+" }) return null
+
+    val nombres = jetons.filter { it.last().isDigit() }
+    val lettres = jetons.filterNot { it.last().isDigit() }
+    if (lettres.isEmpty()) {
+        if (nombres.size !in setOf(2, 4, 6)) return null
+        val a = angle(nombres.take(nombres.size / 2)) ?: return null
+        val b = angle(nombres.drop(nombres.size / 2)) ?: return null
+        return sansLettres(a, b)
+    }
+    if (lettres.size != 2) return null
+    val lettreAvant = jetons.first() == lettres[0]
+    if (!lettreAvant && jetons.last() != lettres[1]) return null
+    val coupure = if (lettreAvant) jetons.lastIndexOf(lettres[1]) else jetons.indexOf(lettres[0]) + 1
+    val (a, b) = listOf(jetons.take(coupure), jetons.drop(coupure)).map { partie ->
+        val lettre = partie.singleOrNull { !it.last().isDigit() } ?: return null
+        val valeur = kotlin.math.abs(angle(partie - lettre) ?: return null)
+        lettre to if (lettre == "S" || lettre == "O") -valeur else valeur
+    }
+    return when {
+        a.first in "NS" && b.first in "EO" -> valides(a.second, b.second)
+        a.first in "EO" && b.first in "NS" -> valides(b.second, a.second)
+        else -> null
+    }
+}
+
+private fun sansLettres(a: Double, b: Double): Pair<Double, Double>? = when {
+    a in LATITUDES_QUEBEC && b in LONGITUDES_QUEBEC -> a to -b
+    // Longitude en premier, comme dans certains logiciels de cartographie.
+    b in LATITUDES_QUEBEC && kotlin.math.abs(a) in LONGITUDES_QUEBEC -> b to -kotlin.math.abs(a)
+    else -> valides(a, b)
+}
+
+private fun valides(latitude: Double, longitude: Double) =
+    (latitude to longitude).takeIf { latitude in -90.0..90.0 && longitude in -180.0..180.0 }
+
+/** Degrés, puis minutes et secondes s'il y en a. Seule la dernière valeur peut avoir des décimales. */
+private fun angle(valeurs: List<String>): Double? {
+    if (valeurs.size !in 1..3 || valeurs.dropLast(1).any { '.' in it }) return null
+    val nombres = valeurs.map { it.toDouble() }
+    if (nombres.drop(1).any { it < 0 || it >= 60 }) return null
+    val total = nombres.foldRight(0.0) { valeur, reste -> kotlin.math.abs(valeur) + reste / 60 }
+    return if (valeurs[0].startsWith("-")) -total else total
+}

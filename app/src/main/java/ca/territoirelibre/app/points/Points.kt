@@ -110,6 +110,9 @@ fun coordonnees(
         "${degres(longitude)}\u00A0${if (longitude < 0) "O" else "E"}"
 }
 
+/** Écriture comprise partout, dont Google Maps et la recherche de l'application : 47.23572, -74.01337. */
+fun coordonneesACopier(latitude: Double, longitude: Double) = "%.5f, %.5f".format(Locale.ROOT, latitude, longitude)
+
 /** Exemple : 24 décembre 2026, 14 h 30. */
 fun dateEtHeure(millisecondes: Long, fuseau: ZoneId = ZoneId.systemDefault()): String {
     val moment = Instant.ofEpochMilli(millisecondes).atZone(fuseau)

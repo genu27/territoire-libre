@@ -10,10 +10,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.parametres.Theme
+
+/**
+ * Fonce [couleur] juste assez pour qu'un dessin blanc y ressorte (contraste de 3 pour 1). Retire autant à chaque
+ * composante : la teinte reste vive, alors qu'un mélange avec du noir la ternirait.
+ */
+fun fondPourBlanc(couleur: Color): Color = (0..50).asSequence()
+    .map { it / 50f }
+    .map { Color((couleur.red - it).coerceAtLeast(0f), (couleur.green - it).coerceAtLeast(0f), (couleur.blue - it).coerceAtLeast(0f)) }
+    .first { contraste(it, Color.White) >= 3f }
+
+internal fun contraste(a: Color, b: Color): Float {
+    val (sombre, clair) = listOf(a.luminance(), b.luminance()).sorted()
+    return (clair + 0.05f) / (sombre + 0.05f)
+}
 
 private val CouleursClaires = lightColorScheme(
     primary = Color(0xFF1B4B8F),

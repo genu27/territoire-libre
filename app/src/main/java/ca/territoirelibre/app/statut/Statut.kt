@@ -2,6 +2,7 @@ package ca.territoirelibre.app.statut
 
 import androidx.annotation.StringRes
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.carte.GroupeTerritoires
 import ca.territoirelibre.app.carte.Vocation
 
 /**
@@ -71,11 +72,11 @@ enum class Categorie(@param:StringRes val libelle: Int) {
     }
 }
 
-enum class Droit(val bit: Int, @param:StringRes val libelle: Int) {
-    CHASSE(1, R.string.droit_chasse),
-    PECHE(2, R.string.droit_peche),
-    PIEGEAGE(4, R.string.droit_piegeage),
-    SAUMON(8, R.string.droit_saumon),
+enum class Droit(val bit: Int) {
+    CHASSE(1),
+    PECHE(2),
+    PIEGEAGE(4),
+    SAUMON(8),
 }
 
 /** Zec, parc, réserve ou autre territoire du TRQ. [droits] est vide s'ils ne sont pas précisés. */
@@ -99,6 +100,30 @@ data class Lieu(
      * Tout autre statut, par exemple un terrain privé, s'affiche avec le territoire.
      */
     val statutAffiche get() = statut.takeUnless { it == Statut.LIBRE && territoires.isNotEmpty() }
+}
+
+/** Terrain privé : plus foncé que l'« Utilisation spécifique » de la légende. */
+internal const val COULEUR_PRIVE = 0xFFB3261E.toInt()
+
+/**
+ * Couleur de l'arbre du bandeau : rouge pour un terrain privé, sinon celle de la zec, du parc ou de la réserve sur la
+ * carte, sinon celle de l'affectation. Nulle quand les données ne tranchent pas, pour ne rien laisser croire de faux.
+ */
+fun couleurLieu(lieu: Lieu): Int? = when {
+    lieu.limiteProche -> null
+    lieu.statut == Statut.PRIVE -> COULEUR_PRIVE
+    lieu.statut !in STATUTS_COLORES -> null
+    lieu.territoires.isNotEmpty() ->
+        lieu.territoires.map { groupe(it.categorie) }.distinct().singleOrNull()?.couleur(fondFonce = false)
+    lieu.statut == Statut.FEDERAL -> null
+    else -> lieu.affectations.filter { !it.projetee && !it.site }.map { it.vocation }.distinct().singleOrNull()?.couleur
+}
+
+private val STATUTS_COLORES = setOf(Statut.LIBRE, Statut.PROTEGE, Statut.ATTRIBUE, Statut.EAU, Statut.FEDERAL)
+
+private fun groupe(categorie: Categorie?): GroupeTerritoires {
+    val code = categorie?.let { it.ordinal + 1 }
+    return GroupeTerritoires.entries.find { code in it.codes } ?: GroupeTerritoires.AUTRE
 }
 
 /** « Zec Bessonne » se suffit, mais « ROM de Nicolet » a besoin de sa catégorie. */

@@ -34,6 +34,12 @@ class PositionTest {
     }
 
     @Test
+    fun `le niveau du signal suit la precision`() {
+        assertEquals(listOf(3, 3, 2, 1, 1), listOf(4f, 10f, 11f, 31f, null).map { niveauGps(it, perimee = false) })
+        assertEquals(0, niveauGps(4f, perimee = true))
+    }
+
+    @Test
     fun `une position trop ancienne est oubliee`() {
         assertEquals(EtatPosition.Recherche, etat(61.minutes))
     }

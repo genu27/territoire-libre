@@ -9,6 +9,7 @@ import ca.territoirelibre.app.R
 import ca.territoirelibre.app.parametres.Affichage
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.expressions.Expression.all
 import org.maplibre.android.style.expressions.Expression.color
 import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.expressions.Expression.has
@@ -86,6 +87,8 @@ internal const val COUCHE_AU_DESSUS = "limites"
 private const val PREFIXE_AFFECTATION = "affectation-"
 private const val PREFIXE_TERRITOIRES = "territoires-"
 private const val FOND_AFFECTATION = "${PREFIXE_AFFECTATION}fond"
+private const val CONTOUR_AFFECTATION = "${PREFIXE_AFFECTATION}contour"
+private const val CONTOUR_PROJETE = "${PREFIXE_AFFECTATION}projetee"
 private const val HACHURES_TERRITOIRES = "${PREFIXE_TERRITOIRES}hachures"
 
 /** Ajoute l'affectation, puis les territoires récréatifs. Ces derniers sont hachurés : les deux restent lisibles. */
@@ -114,11 +117,11 @@ fun Style.Builder.avecTerritoire(
             .withProperties(fillColor(vocation), fillOpacity(opaciteAffectation(opacite, satellite))),
     )
     ajouter(
-        LineLayer("${PREFIXE_AFFECTATION}contour", source).withSourceLayer("patp").withFilter(not(has("p")))
+        LineLayer(CONTOUR_AFFECTATION, source).withSourceLayer("patp").withFilter(not(has("p")))
             .withProperties(lineColor(vocation), lineWidth(1.2f)),
     )
     ajouter(
-        LineLayer("${PREFIXE_AFFECTATION}projetee", source).withSourceLayer("patp").withFilter(has("p"))
+        LineLayer(CONTOUR_PROJETE, source).withSourceLayer("patp").withFilter(has("p"))
             .withProperties(lineColor(vocation), lineWidth(2f), lineDasharray(arrayOf(3f, 2f))),
     )
     ajouter(
@@ -142,8 +145,17 @@ fun Style.Builder.avecTerritoire(
     return this
 }
 
-/** Montre ou cache les couches et change leur opacité, sans recharger la carte. */
+/** Vrai pour les objets dont la vocation n'est pas masquée. */
+private fun vocationsVisibles(masquees: Set<Vocation>) = match(
+    get("v"), literal(true), *Vocation.entries.map { stop(it.code, literal(it !in masquees)) }.toTypedArray(),
+)
+
+/** Montre ou cache les couches et les types, et change leur opacité, sans recharger la carte. */
 fun Style.appliquer(affichage: Affichage, satellite: Boolean) {
+    val vocations = vocationsVisibles(affichage.vocationsMasquees)
+    val territoires = parCategorie(literal(GroupeTerritoires.AUTRE !in affichage.territoiresMasques)) {
+        literal(it !in affichage.territoiresMasques)
+    }
     for (couche in layers) {
         val visible = when {
             couche.id.startsWith(PREFIXE_AFFECTATION) -> affichage.affectation
@@ -151,6 +163,17 @@ fun Style.appliquer(affichage: Affichage, satellite: Boolean) {
             else -> continue
         }
         couche.setProperties(visibility(if (visible) Property.VISIBLE else Property.NONE))
+        val filtre = when {
+            couche.id.startsWith(PREFIXE_TERRITOIRES) -> territoires
+            couche.id == CONTOUR_AFFECTATION -> all(not(has("p")), vocations)
+            couche.id == CONTOUR_PROJETE -> all(has("p"), vocations)
+            else -> vocations
+        }
+        when (couche) {
+            is FillLayer -> couche.setFilter(filtre)
+            is LineLayer -> couche.setFilter(filtre)
+            is CircleLayer -> couche.setFilter(filtre)
+        }
         when (couche.id) {
             FOND_AFFECTATION -> couche.setProperties(fillOpacity(opaciteAffectation(affichage.opacite, satellite)))
             HACHURES_TERRITOIRES -> couche.setProperties(fillOpacity(opaciteHachures(affichage.opacite)))

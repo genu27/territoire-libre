@@ -1,8 +1,14 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
+
+// Créé par outils/creer-cle.sh et jamais versionné. Sans lui, l'APK de publication n'est pas signé.
+val signature = providers.fileContents(rootProject.layout.projectDirectory.file("keystore.properties"))
+    .asText.map { texte -> Properties().apply { load(texte.reader()) } }
 
 android {
     namespace = "ca.territoirelibre.app"
@@ -14,8 +20,28 @@ android {
         applicationId = "ca.territoirelibre.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 9
-        versionName = "0.1.8"
+        versionCode = 12
+        versionName = "0.1.11"
+    }
+
+    signingConfigs {
+        if (signature.isPresent) {
+            create("publication") {
+                storeFile = file(signature.get().getProperty("fichier"))
+                storePassword = signature.get().getProperty("motDePasse")
+                keyAlias = signature.get().getProperty("alias")
+                keyPassword = signature.get().getProperty("motDePasse")
+            }
+        }
+    }
+
+    // Un APK par type de processeur : la bibliothèque de carte est ainsi incluse une seule fois.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     buildTypes {
@@ -29,6 +55,7 @@ android {
                 "ADRESSE_MANIFESTE",
                 "\"https://github.com/genu27/territoire-libre/releases/download/donnees/manifest.json\"",
             )
+            signingConfig = signingConfigs.findByName("publication")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))

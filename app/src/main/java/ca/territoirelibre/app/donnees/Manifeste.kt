@@ -46,7 +46,8 @@ data class Paquet(
 
 data class Region(val numero: Int, val nom: String, val paquets: List<Paquet>)
 
-data class Manifeste(val regions: List<Region>) {
+/** [application] : dernière version publiée de l'application, comme « 0.1.12 ». Nulle si elle n'est pas annoncée. */
+data class Manifeste(val regions: List<Region>, val application: String? = null) {
     fun paquets(cles: Set<ClePaquet>): List<Paquet> = regions.flatMap { it.paquets }.filter { it.cle in cles }
 
     fun nomRegion(numero: Int): String = regions.first { it.numero == numero }.nom
@@ -57,7 +58,10 @@ data class Manifeste(val regions: List<Region>) {
             val racine = JSONObject(json)
             if (racine.getInt("schema") != 1) throw ManifesteIncompatible()
             val regions = racine.getJSONArray("regions")
-            Manifeste(List(regions.length()) { lireRegion(regions.getJSONObject(it)) })
+            Manifeste(
+                regions = List(regions.length()) { lireRegion(regions.getJSONObject(it)) },
+                application = racine.optString("application"),
+            )
         } catch (erreur: JSONException) {
             throw ManifesteInvalide(erreur)
         } catch (erreur: IllegalArgumentException) {
@@ -96,6 +100,19 @@ fun Region.aTelecharger(installes: Map<ClePaquet, String>, satellite: Boolean): 
 fun Manifeste.misesAJour(installes: Map<ClePaquet, String>): List<Region> = regions
     .map { region -> region.copy(paquets = region.paquets.filter { it.cle in installes && installes[it.cle] != it.version }) }
     .filter { it.paquets.isNotEmpty() }
+
+/** Faux si l'une des versions est illisible : un avis inutile dérangerait pour rien. */
+internal fun versionPlusRecente(offerte: String?, actuelle: String): Boolean {
+    val a = nombres(offerte) ?: return false
+    val b = nombres(actuelle) ?: return false
+    // « 0.1.10 » suit « 0.1.9 » : comparer les nombres, et non les textes.
+    return a.zip(b).firstOrNull { (x, y) -> x != y }?.let { (x, y) -> x > y } == true
+}
+
+private fun nombres(version: String?): List<Int>? =
+    version?.let(VERSION_APPLICATION::matchEntire)?.groupValues?.drop(1)?.map { it.toInt() }
+
+private val VERSION_APPLICATION = Regex("(\\d{1,4})\\.(\\d{1,4})\\.(\\d{1,4})")
 
 /** Les données sont revues chaque semaine au plus. Une horloge reculée ne doit pas bloquer la vérification. */
 internal fun verificationDue(derniere: Long, maintenant: Long) = maintenant - derniere !in 0 until SEMAINE

@@ -4,16 +4,18 @@ Améliorations possibles, hors du plan actuel. **Rien ici n'est à réaliser** t
 
 Une idée par ligne : quoi, pourquoi, étape liée. Retirer la ligne quand l'idée passe au plan ou est abandonnée.
 
+Voir aussi [REFLEXIONS.md](REFLEXIONS.md) : analyse détaillée des améliorations, des couches facultatives et des zones dessinées.
+
 ## Carte et données
 
-- **Atténuer les raccords de couleur du satellite.** Les limites entre les images sont visibles, surtout en Mauricie. Lié à l'étape 13.
+- **Photos aériennes détaillées, en paquets facultatifs par secteur.** L'imagerie satellite s'arrête à 10 m par pixel. Le gouvernement publie des photos aériennes de 20 à 30 cm (CC BY 4.0) qui couvrent presque tout le sud, mais peu la Côte-Nord et le Nord-du-Québec. [Index](https://www.donneesquebec.ca/recherche/dataset/imagerie-orthorectifiee-du-quebec). À vérifier : lecture à résolution réduite sans tout télécharger, et taille réelle. Lié à l'étape 13.
 - **Réduire la carte de base du Nord-du-Québec.** Elle pèse 352 Mo à elle seule, jusqu'au zoom 13. Lié à l'étape 13.
 - **Courbes de niveau**, dans un paquet facultatif.
 - **Zones de chasse.**
 
 ## Application
 
-- **Aller à des coordonnées** saisies par l'utilisateur.
+- **Rechercher un lieu par son nom** (lac, municipalité, zec), avec le bouton de recherche existant. Il faut un index des noms tiré des paquets de base. La fonction `rechercher` renvoie déjà une liste de résultats.
+- **Vibrer à l'approche d'un terrain privé.** La marge d'erreur du GPS ne doit pas donner une fausse assurance.
 - **Enregistrer un tracé GPS.**
 - **Relèvement magnétique**, pour suivre une boussole sans correction. L'écart avec le nord géographique est important au Québec, et Android peut le calculer hors ligne (`GeomagneticField`). Lié à l'étape 10.
-- **Suivre la position en marchant**, en gardant la carte centrée. Le bouton de l'étape 7 ne centre qu'une fois.

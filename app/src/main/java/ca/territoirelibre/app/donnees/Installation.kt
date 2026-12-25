@@ -89,6 +89,11 @@ class Installation private constructor(private val contexte: Context) {
 
     private val verrouManifeste = Mutex()
 
+    private val etatVersion = MutableStateFlow<String?>(null)
+
+    /** Nouvelle version de l'application, jusqu'à la réponse de l'utilisateur. Elle s'installe à partir du navigateur. */
+    val nouvelleVersion: StateFlow<String?> = etatVersion.asStateFlow()
+
     private val etatOffre = MutableStateFlow<List<Region>?>(null)
 
     /** Régions et paquets à mettre à jour, jusqu'à la réponse de l'utilisateur. */
@@ -154,7 +159,7 @@ class Installation private constructor(private val contexte: Context) {
         if (!installes.first { it != null }.isNullOrEmpty()) chercherMisesAJour()
     }
 
-    /** Compare la liste publiée aux cartes installées. Le résultat [ResultatVerification.OFFERTE] remplit [offre]. */
+    /** Compare la liste publiée aux cartes installées. Le résultat [ResultatVerification.OFFERTE] remplit [offre] ou [nouvelleVersion]. */
     suspend fun chercherMisesAJour(): ResultatVerification {
         ouvrir()
         val nouveau = when (val resultat = obtenirManifeste()) {
@@ -164,11 +169,13 @@ class Installation private constructor(private val contexte: Context) {
         }
         etatManifeste.value = nouveau
         val regions = nouveau.manifeste.misesAJour(installes.first { it != null }.orEmpty())
-        if (regions.isEmpty()) {
+        val version = nouveau.manifeste.application?.takeIf { versionPlusRecente(it, BuildConfig.VERSION_NAME) }
+        etatVersion.value = version
+        if (regions.isEmpty() && version == null) {
             noterVerification()
             return ResultatVerification.A_JOUR
         }
-        etatOffre.value = regions
+        if (regions.isNotEmpty()) etatOffre.value = regions
         return ResultatVerification.OFFERTE
     }
 
@@ -178,6 +185,12 @@ class Installation private constructor(private val contexte: Context) {
      */
     fun fermerOffre(nePlusDemander: Boolean) {
         etatOffre.value = null
+        portee.launch { noterVerification(arreter = nePlusDemander) }
+    }
+
+    /** Même principe que [fermerOffre]. */
+    fun fermerNouvelleVersion(nePlusDemander: Boolean) {
+        etatVersion.value = null
         portee.launch { noterVerification(arreter = nePlusDemander) }
     }
 

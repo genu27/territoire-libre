@@ -28,6 +28,7 @@
         <activity
             android:name=".ActivitePrincipale"
             android:exported="true"
+            android:label="@string/nom_court"
             android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

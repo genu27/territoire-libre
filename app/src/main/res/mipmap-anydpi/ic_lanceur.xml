@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icône provisoire : le logo définitif est prévu à l'étape 14 de PLAN.md. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/icone_fond" />
+    <background android:drawable="@drawable/ic_lanceur_fond" />
     <foreground android:drawable="@drawable/ic_lanceur_avant" />
-    <monochrome android:drawable="@drawable/ic_lanceur_avant" />
+    <monochrome android:drawable="@drawable/ic_lanceur_monochrome" />
 </adaptive-icon>

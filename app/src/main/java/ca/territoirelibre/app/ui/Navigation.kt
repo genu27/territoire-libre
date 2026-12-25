@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import ca.territoirelibre.app.carte.EcranCarte
 import ca.territoirelibre.app.donnees.DialogueMiseAJour
+import ca.territoirelibre.app.donnees.DialogueNouvelleVersion
 import ca.territoirelibre.app.donnees.EcranCartesInstallees
 import ca.territoirelibre.app.donnees.EcranInstallation
 import ca.territoirelibre.app.donnees.EtatInstallation
@@ -176,9 +177,16 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
     }
     // Attend que l'utilisateur ait fini ce qu'il fait ailleurs que sur ces deux écrans.
     val offre by installation.offre.collectAsState()
+    val nouvelleVersion by installation.nouvelleVersion.collectAsState()
     val occupe = endroit != null || aModifier != null || pointADeplacer != null || fichierAImporter != null
     if (!occupe && (ecran == Ecran.CARTE || ecran == Ecran.PARAMETRES)) {
-        offre?.let { DialogueMiseAJour(installation, it, apresLancement = { ecran = Ecran.INSTALLATION }) }
+        val cartes = offre
+        val version = nouvelleVersion
+        if (cartes != null) {
+            DialogueMiseAJour(installation, cartes, apresLancement = { ecran = Ecran.INSTALLATION })
+        } else if (version != null) {
+            DialogueNouvelleVersion(installation, version)
+        }
     }
     AvisRetablissement()
 }

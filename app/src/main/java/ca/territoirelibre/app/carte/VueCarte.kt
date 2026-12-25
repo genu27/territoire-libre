@@ -25,6 +25,8 @@ import ca.territoirelibre.app.parametres.Affichage
 import ca.territoirelibre.app.points.Repere
 import ca.territoirelibre.app.position.EtatPosition
 import ca.territoirelibre.app.position.PRECISION_FAIBLE
+import ca.territoirelibre.app.statut.Contour
+import ca.territoirelibre.app.statut.Etendue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
@@ -33,10 +35,16 @@ import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.gestures.MoveGestureDetector
+import org.maplibre.android.gestures.StandardScaleGestureDetector
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.PropertyFactory.rasterBrightnessMin
+import org.maplibre.android.style.layers.PropertyFactory.rasterContrast
+import org.maplibre.android.style.layers.PropertyFactory.rasterSaturation
 import org.maplibre.android.style.layers.RasterLayer
 import org.maplibre.android.style.sources.CustomVectorSource
 import org.maplibre.android.style.sources.CustomVectorTileProvider
@@ -44,21 +52,35 @@ import org.maplibre.android.style.sources.RasterSource
 import org.maplibre.android.style.sources.TileData
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.hypot
 
 /** Tout le Québec habité, au premier affichage. */
 private val CAMERA_INITIALE = CameraPosition.Builder().target(LatLng(47.5, -72.5)).zoom(5.0).build()
 
 private const val ZOOM_MAX_TUILES = 15
 
-/** La carte de base du Nord-du-Québec s'arrête à ce zoom, comme le territoire et l'imagerie. */
+/** La carte de base du Nord-du-Québec s'arrête à ce zoom, comme le territoire. */
 private const val ZOOM_COMPLET = 13
 
 private const val ZOOM_MIN_TERRITOIRE = 4
 
 private const val ZOOM_POSITION = 14.0
 
+/** L'imagerie s'arrête à 10 m par pixel : plus près, elle devient floue. */
+private const val ZOOM_POSITION_SATELLITE = 13.0
+
 /** Pour une position approximative, dont le cercle couvre quelques kilomètres. */
 private const val ZOOM_POSITION_IMPRECISE = 11.0
+
+/** Écart toléré entre la position et le centre pendant le suivi. */
+private const val RAYON_SUIVI_DP = 8
+private const val DUREE_SUIVI_MS = 800
+
+private const val MARGE_CADRE_DP = 32
+
+/** Les boutons couvrent les deux côtés du bas de la carte. */
+private const val COTE_CADRE_DP = 80
+private const val HAUTEUR_BANDEAU_DP = 260
 
 /** Rayon du doigt : la moitié d'une cible tactile de 48 dp. */
 private const val RAYON_TOUCHER_DP = 24
@@ -73,6 +95,9 @@ private const val COTE_IMAGE = 256
  * [reperes] : points d'intérêt à dessiner. [auToucherRepere] reçoit le numéro de celui qui est touché,
  * sauf si [reperesTouchables] est faux, et [auToucherLong] l'endroit où le doigt est resté appuyé.
  * [cible] : point d'intérêt où se rendre une fois, avant d'appeler [apresCible].
+ * [contours] : territoires à faire ressortir. [cadre] : étendue à montrer en entier, avant d'appeler [apresCadre].
+ * Tant que [suivre] est vrai, la carte reste centrée sur [position], sans changer le zoom choisi. [auDeplacement] est
+ * appelé quand un doigt déplace la carte, mais pas quand deux doigts changent le zoom.
  * Tant que [centrer] est vrai, la carte se centre sur [position] dès qu'elle est connue, puis appelle [apresCentrage].
  */
 @Composable
@@ -85,7 +110,11 @@ fun VueCarte(
     position: EtatPosition.Connue?,
     centrer: Boolean,
     apresCentrage: () -> Unit,
+    suivre: Boolean,
     auDeplacement: () -> Unit,
+    contours: List<Contour>,
+    cadre: Etendue?,
+    apresCadre: () -> Unit,
     endroit: LatLng?,
     auToucher: (LatLng, Double) -> Unit,
     reperes: List<Repere>,
@@ -103,6 +132,9 @@ fun VueCarte(
     var camera by rememberSaveable { mutableStateOf(CAMERA_INITIALE) }
     var carte by remember { mutableStateOf<MapLibreMap?>(null) }
     val vue = remember { creerVue(contexte, camera) }
+    val mouvement = remember { Mouvement() }
+    // Au premier suivi, la carte s'approche. Ensuite, le zoom appartient à l'utilisateur.
+    var approchee by rememberSaveable { mutableStateOf(false) }
 
     CycleDeVie(vue, avantDestruction = { carte?.let { camera = it.cameraPosition } })
     val auDeplacementActuel by rememberUpdatedState(auDeplacement)
@@ -115,9 +147,22 @@ fun VueCarte(
             prete.uiSettings.isRotateGesturesEnabled = false
             prete.uiSettings.isTiltGesturesEnabled = false
             prete.addOnCameraIdleListener { camera = prete.cameraPosition }
-            prete.addOnCameraMoveStartedListener { raison ->
-                if (raison == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) auDeplacementActuel()
-            }
+            prete.addOnMoveListener(object : MapLibreMap.OnMoveListener {
+                override fun onMoveBegin(detecteur: MoveGestureDetector) = onMove(detecteur)
+                override fun onMove(detecteur: MoveGestureDetector) {
+                    if (detecteur.pointersCount == 1) auDeplacementActuel()
+                }
+                override fun onMoveEnd(detecteur: MoveGestureDetector) = Unit
+            })
+            prete.addOnScaleListener(object : MapLibreMap.OnScaleListener {
+                override fun onScaleBegin(detecteur: StandardScaleGestureDetector) {
+                    mouvement.zoom = true
+                }
+                override fun onScale(detecteur: StandardScaleGestureDetector) = Unit
+                override fun onScaleEnd(detecteur: StandardScaleGestureDetector) {
+                    mouvement.zoom = false
+                }
+            })
             prete.addOnMapLongClickListener { touche ->
                 vue.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 auToucherLongActuel(touche.wrap())
@@ -145,6 +190,7 @@ fun VueCarte(
     val regionsTerritoire by territoire.regions.collectAsState()
     val affichageActuel by rememberUpdatedState(affichage)
     val positionActuelle by rememberUpdatedState(position)
+    val contoursActuels by rememberUpdatedState(contours)
     val endroitActuel by rememberUpdatedState(endroit)
     val reperesActuels by rememberUpdatedState(reperes)
     val numeroStyle = remember { AtomicInteger() }
@@ -177,16 +223,22 @@ fun VueCarte(
             for (image in images) {
                 val nom = "${image.name}-$numero"
                 style.withSource(RasterSource(nom, "pmtiles://file://${image.path}", COTE_IMAGE))
-                style.withLayerBelow(RasterLayer(nom, nom), COUCHE_AU_DESSUS)
+                // Appliqués à l'affichage : les mêmes effets doubleraient la taille des fichiers.
+                val couche = RasterLayer(nom, nom).withProperties(
+                    rasterContrast(0.2f), rasterSaturation(0.25f), rasterBrightnessMin(0.07f),
+                )
+                style.withLayerBelow(couche, COUCHE_AU_DESSUS)
             }
             style.avecTerritoire(
                 sourceTerritoire, satellite, affichageActuel.opacite, sombre || satellite, ressources.displayMetrics,
             )
+            style.avecContours(sourceTerritoire)
             style.avecPoints(sombre || satellite, ressources.displayMetrics)
             style.avecEndroit()
             style.avecPosition()
             prete.setStyle(style) {
                 it.appliquer(affichageActuel, satellite)
+                it.montrerContours(contoursActuels)
                 it.montrerPoints(reperesActuels)
                 it.montrerEndroit(endroitActuel)
                 it.montrerPosition(positionActuelle)
@@ -195,27 +247,83 @@ fun VueCarte(
         }
     }
     LaunchedEffect(carte, affichage) { carte?.style?.appliquer(affichage, images.isNotEmpty()) }
+    LaunchedEffect(carte, contours) { carte?.style?.montrerContours(contours) }
     LaunchedEffect(carte, reperes) { carte?.style?.montrerPoints(reperes) }
     LaunchedEffect(carte, endroit) { carte?.style?.montrerEndroit(endroit) }
     LaunchedEffect(carte, position) { carte?.style?.montrerPosition(position) }
-    LaunchedEffect(carte, position, centrer) {
+    val zoomPrecis = if (images.isEmpty()) ZOOM_POSITION else ZOOM_POSITION_SATELLITE
+    LaunchedEffect(carte, position, centrer, suivre) {
         val prete = carte
-        if (!centrer || prete == null || position == null) return@LaunchedEffect
+        if (!(centrer || suivre) || prete == null || position == null) return@LaunchedEffect
         val (latitude, longitude, precision) = position.position
-        val zoom = if ((precision ?: 0f) > PRECISION_FAIBLE) ZOOM_POSITION_IMPRECISE else ZOOM_POSITION
+        if (!centrer && approchee) {
+            val ecart = RAYON_SUIVI_DP * ressources.displayMetrics.density
+            if (!mouvement.enCours) prete.suivre(LatLng(latitude, longitude), vue, ecart)
+            return@LaunchedEffect
+        }
+        approchee = true
+        val zoom = if ((precision ?: 0f) > PRECISION_FAIBLE) ZOOM_POSITION_IMPRECISE else zoomPrecis
         prete.animateCamera(
             CameraUpdateFactory.newLatLngZoom(LatLng(latitude, longitude), maxOf(zoom, prete.cameraPosition.zoom)),
+            mouvement.animation(),
         )
-        apresCentrage()
+        if (centrer) apresCentrage()
     }
     LaunchedEffect(carte, cible) {
         val prete = carte
         if (cible == null || prete == null) return@LaunchedEffect
-        prete.moveCamera(CameraUpdateFactory.newLatLngZoom(cible, maxOf(ZOOM_POSITION, prete.cameraPosition.zoom)))
+        prete.moveCamera(CameraUpdateFactory.newLatLngZoom(cible, maxOf(zoomPrecis, prete.cameraPosition.zoom)))
         apresCible()
     }
 
+    LaunchedEffect(carte, cadre) {
+        val prete = carte
+        if (cadre == null || prete == null) return@LaunchedEffect
+        val bornes = LatLngBounds.from(cadre.nord, cadre.est, cadre.sud, cadre.ouest)
+        val marge = (MARGE_CADRE_DP * ressources.displayMetrics.density).toInt()
+        val cote = (COTE_CADRE_DP * ressources.displayMetrics.density).toInt()
+        // Le bandeau ouvert couvre le haut de la carte.
+        val haut = minOf((HAUTEUR_BANDEAU_DP * ressources.displayMetrics.density).toInt(), vue.height / 3)
+        val camera = prete.getCameraForLatLngBounds(bornes, intArrayOf(cote, haut, cote, marge))
+        if (camera != null) {
+            val zoom = minOf(camera.zoom, zoomPrecis)
+            prete.animateCamera(
+                CameraUpdateFactory.newCameraPosition(CameraPosition.Builder(camera).zoom(zoom).build()),
+                mouvement.animation(),
+            )
+        }
+        apresCadre()
+    }
+
     AndroidView(factory = { vue }, modifier = modifier, update = { it.contentDescription = description })
+}
+
+/** Ce qui déplace déjà la carte : le suivi attend son tour. */
+private class Mouvement {
+    var zoom = false
+    private var animation: Any? = null
+    val enCours get() = zoom || animation != null
+
+    fun animation() = object : MapLibreMap.CancelableCallback {
+        init {
+            animation = this
+        }
+
+        override fun onCancel() = terminer()
+        override fun onFinish() = terminer()
+
+        /** L'animation suivante a pu commencer avant la fin de celle-ci. */
+        private fun terminer() {
+            if (animation === this) animation = null
+        }
+    }
+}
+
+/** Ramène [position] au centre si elle s'en écarte de plus de [ecart] pixels : le GPS bouge un peu même à l'arrêt. */
+private fun MapLibreMap.suivre(position: LatLng, vue: MapView, ecart: Float) {
+    val point = projection.toScreenLocation(position)
+    if (hypot(point.x - vue.width / 2f, point.y - vue.height / 2f) < ecart) return
+    easeCamera(CameraUpdateFactory.newLatLng(position), DUREE_SUIVI_MS)
 }
 
 private class Fournisseur(private val magasin: MagasinTuiles) : CustomVectorTileProvider {

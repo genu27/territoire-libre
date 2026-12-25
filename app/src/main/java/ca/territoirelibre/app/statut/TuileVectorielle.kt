@@ -19,6 +19,11 @@ class Objet(val attributs: Map<String, Any>, val parties: List<IntArray>) {
         }
     }
 
+    val gauche get() = cadre[0]
+    val haut get() = cadre[1]
+    val droite get() = cadre[2]
+    val bas get() = cadre[3]
+
     /** Vrai si le point est dans le polygone, trous exclus (règle pair-impair). */
     fun contient(x: Double, y: Double): Boolean {
         if (x < cadre[0] || y < cadre[1] || x > cadre[2] || y > cadre[3]) return false

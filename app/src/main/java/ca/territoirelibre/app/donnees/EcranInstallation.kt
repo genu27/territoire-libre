@@ -53,6 +53,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.parametres.LocalReglages
+import ca.territoirelibre.app.ui.Faune
 import ca.territoirelibre.app.ui.PageSecondaire
 import ca.territoirelibre.app.ui.taille
 import kotlinx.coroutines.delay
@@ -246,6 +247,7 @@ private fun Selection(
             }
         },
     ) {
+        Faune(Modifier.padding(top = 16.dp))
         Text(stringResource(R.string.installation_intro), Modifier.padding(16.dp))
         HorizontalDivider()
         val octetsSatellite = manifeste.regions.filter { it.numero !in decochees }

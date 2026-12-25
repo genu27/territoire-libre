@@ -34,6 +34,18 @@ class ManifesteTest {
     }
 
     @Test
+    fun `seule une version plus recente est annoncee`() {
+        assertTrue(versionPlusRecente("0.1.12", "0.1.11"))
+        assertTrue(versionPlusRecente("0.1.10", "0.1.9"))
+        assertTrue(versionPlusRecente("1.0.0", "0.9.9"))
+        assertFalse(versionPlusRecente("0.1.11", "0.1.11"))
+        assertFalse(versionPlusRecente("0.1.9", "0.1.10"))
+        for (illisible in listOf(null, "", "v0.1.12", "0.1", "0.1.12-essai", "0.1.99999999999")) {
+            assertFalse(versionPlusRecente(illisible, "0.1.11"))
+        }
+    }
+
+    @Test
     fun `une fiche incoherente est refusee`() {
         assertThrows(IllegalArgumentException::class.java) { paquet(Couche.BASE, taille = 0) }
         assertThrows(IllegalArgumentException::class.java) { paquet(Couche.BASE, region = 18) }
