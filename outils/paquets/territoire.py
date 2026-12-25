@@ -3,13 +3,15 @@ municipales (rôle d'évaluation foncière) et régions.
 
 Les attributs sont des codes numériques, décrits dans docs/DONNEES.md; l'application contient les libellés.
 """
+import collections
 import csv
 import json
+import math
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
 from commun import RACINE, TRAVAIL, creer_tuiles, decouper, ecrire_apercu, executer, nouveau, ouvrir_tuiles, publier
-from sources import PATP_P, PATP_S, ROLE, SDA, STF, TRQ
+from sources import PATP_P, PATP_S, ROLE, SDA, STF, TOPONYMES, TRQ
 
 ZOOM = 13
 
@@ -39,6 +41,16 @@ PARCS = {7421, 7422, 7423, 7610, 7611, 7612, 7613, 7620, 7631, 7639}
 NON_AMENAGES = {9100, 9220}
 SUPERFICIE_MINIMALE = 10_000  # m², pour les terrains non aménagés : les plus petits sont surtout des restes de lots.
 MUNICIPAL_MINIMUM = 10_000  # 14 551 en 2026. Bien moins voudrait dire que le format du rôle a changé.
+
+# Types de lieux officiels qui peuvent nommer un parc municipal. Un parc industriel ou national n'en est pas un.
+TYPES_NOMMES = {
+    "Parc public", "Square", "Jardin public", "Parc commémoratif", "Parc-école", "Parc naturel", "Parc multisport",
+    "Parc équestre", "Parc linéaire", "Parc riverain", "Parc récréotouristique", "Parc canin", "Parc floral",
+    "Terrain de balle", "Terrain de sport", "Terrain de soccer", "Terrain de jeu", "Belvédère",
+    "Halte piétonnière", "Halte cycliste", "Halte routière", "Jardin communautaire",
+}
+DISTANCE_NOM = 100  # m
+NOMS_MINIMUM = 2_000  # 2 648 en 2026.
 
 GEOJSON = TRAVAIL / "territoire"
 QUEBEC = TRAVAIL / "territoire.pmtiles"
@@ -115,6 +127,34 @@ def objet_municipal(utilisation, superficie):
     return {"u": code} | ({"s": superficie} if superficie else {})
 
 
+class Noms:
+    """Noms officiels de la Commission de toponymie, retrouvés par la distance."""
+
+    PAS = 0.01  # degrés : plus que DISTANCE_NOM partout au Québec
+
+    def __init__(self, lignes):
+        self.grille = collections.defaultdict(list)
+        for ligne in lignes:
+            if ligne["Type_entite"] in TYPES_NOMMES and ligne["Longitude"] and ligne["Latitude"]:
+                x, y = float(ligne["Longitude"]), float(ligne["Latitude"])
+                self.grille[self._case(x, y)].append((x, y, ligne["Code_geographique"], ligne["ToponymeRedresse"]))
+
+    def _case(self, x, y):
+        return math.floor(x / self.PAS), math.floor(y / self.PAS)
+
+    def chercher(self, x, y, municipalite):
+        """Le seul nom à proximité, s'il est dans la même municipalité. Au moindre doute, aucun."""
+        colonne, rangee = self._case(x, y)
+        largeur = 111_320 * math.cos(math.radians(y))
+        trouves = {(code, nom) for i in (-1, 0, 1) for j in (-1, 0, 1)
+                   for a, b, code, nom in self.grille.get((colonne + i, rangee + j), ())
+                   if math.hypot((a - x) * largeur, (b - y) * 111_200) <= DISTANCE_NOM}
+        if len(trouves) != 1:
+            return None
+        code, nom = trouves.pop()
+        return nom if code == municipalite else None
+
+
 def _exporter_municipal():
     """Un point par propriété : le rôle n'a pas de contour. Le nom du propriétaire en est retiré, mais l'exemption
     de l'article 204, paragraphe 3, de la Loi sur la fiscalité municipale est celle des municipalités."""
@@ -128,16 +168,24 @@ def _exporter_municipal():
     for r in _table("unites", "B05EX1_B05V_UNITE_EVALN", "id_provinc,rl0105a,rl0302a", f"rl0105a IN ({codes})"):
         if r["id_provinc"] in exemptees and (objet := objet_municipal(r["rl0105a"], r["rl0302a"])):
             gardees[r["id_provinc"]] = objet
-    nombre = 0
+    with open(TOPONYMES, encoding="utf-8-sig", newline="") as lignes:
+        noms = Noms(csv.DictReader(lignes))
+    nombre = nommes = 0
     with nouveau(GEOJSON / "municipal.geojsonl") as partiel, open(partiel, "w", encoding="utf-8") as sortie:
         for r in _table("points", "rol_unite_p", "id_provinc", None, "-t_srs", "EPSG:4326", "-lco", "GEOMETRY=AS_XY"):
             if objet := gardees.get(r["id_provinc"]):
-                point = {"type": "Point", "coordinates": [round(float(r["X"]), 6), round(float(r["Y"]), 6)]}
-                sortie.write(json.dumps({"type": "Feature", "properties": objet, "geometry": point}) + "\n")
+                x, y = float(r["X"]), float(r["Y"])
+                if objet["u"] in PARCS and (nom := noms.chercher(x, y, r["id_provinc"][:5])):
+                    objet["nom"] = nom
+                    nommes += 1
+                point = {"type": "Point", "coordinates": [round(x, 6), round(y, 6)]}
+                sortie.write(json.dumps({"type": "Feature", "properties": objet, "geometry": point}, ensure_ascii=False) + "\n")
                 nombre += 1
         if nombre < MUNICIPAL_MINIMUM:
             raise ValueError(f"Rôle : seulement {nombre} propriétés municipales. Vérifier le format.")
-    print(f"Propriétés municipales : {nombre}", flush=True)
+        if nommes < NOMS_MINIMUM:
+            raise ValueError(f"Toponymes : seulement {nommes} parcs nommés. Vérifier le format.")
+    print(f"Propriétés municipales : {nombre}, dont {nommes} avec un nom", flush=True)
 
 
 # Au zoom 13, rien n'est retiré ni simplifié : la recherche du statut lit ces tuiles.

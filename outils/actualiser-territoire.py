@@ -23,7 +23,7 @@ import zones  # noqa: E402
 from commun import REGIONS, ecrire_json, fiche_paquet, lire_json  # noqa: E402
 
 ADRESSE = "https://github.com/genu27/territoire-libre/releases/download/donnees/manifest.json"
-SUIVIES = ("patp", "trq", "stf", "role")
+SUIVIES = ("patp", "trq", "stf", "role", "toponymes")
 
 
 def etag(adresse):

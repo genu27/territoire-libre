@@ -62,6 +62,8 @@ data class ProprieteMunicipale(
     val utilisation: UtilisationMunicipale,
     /** En mètres carrés, nulle si le rôle ne la donne pas. */
     val superficie: Int?,
+    /** Nom officiel du parc, retrouvé par la distance; nul au moindre doute. Jamais écrit sur la carte. */
+    val nom: String?,
 ) : Serializable
 
 /** Premiers paquets de territoire qui contiennent les propriétés municipales. */
@@ -125,7 +127,8 @@ fun MapLibreMap.proprieteTouchee(touche: LatLng, densite: Float): ProprieteMunic
         val code = objet.getNumberProperty("u")?.toInt()
         val utilisation = UtilisationMunicipale.entries.find { it.code == code } ?: return@mapNotNull null
         val superficie = if (objet.hasProperty("s")) objet.getNumberProperty("s").toInt() else null
-        ProprieteMunicipale(point.latitude(), point.longitude(), utilisation, superficie)
+        val nom = if (objet.hasProperty("nom")) objet.getStringProperty("nom") else null
+        ProprieteMunicipale(point.latitude(), point.longitude(), utilisation, superficie, nom)
     }.minByOrNull {
         val centre = projection.toScreenLocation(LatLng(it.latitude, it.longitude))
         hypot(centre.x - doigt.x, centre.y - doigt.y)

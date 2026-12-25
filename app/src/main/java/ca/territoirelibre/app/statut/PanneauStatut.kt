@@ -310,7 +310,9 @@ fun FicheEndroit(
                 Annonce(Alignment.CenterHorizontally) {
                     entete()
                     if (propriete != null) {
-                        Principal(stringResource(R.string.municipal_propriete))
+                        val type = stringResource(R.string.municipal_propriete)
+                        Principal(propriete.nom ?: type)
+                        if (propriete.nom != null) Ligne(type)
                     } else if (!terrainApart) {
                         Resume(lieu, deplie = true)
                     }

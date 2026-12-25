@@ -11,6 +11,7 @@ Sources, structure et pièges connus. Renseignements vérifiés le 24 décembre 
 | [TRQ](https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Regional/TRQ/FGDB/TRQ.gdb.zip) | Zecs, pourvoiries, réserves, parcs | FGDB, 34 Mo | CC BY 4.0 |
 | [SDA 1/100 000](https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Regional/SDA_100k/FGDB/BDAT(adm).gdb.zip) | Limites des 17 régions | FGDB, 29 Mo | CC BY 4.0 |
 | [Rôle d'évaluation foncière](https://donneesouvertes.affmunqc.net/role/ROLE2026_FGDB.zip) 2026 | Propriétés municipales | FGDB, 575 Mo (3,4 Go décompressé) | CC BY 4.0 |
+| [Toponymes officiels](https://www.donneesquebec.ca/recherche/dataset/toponymes-officiels) | Noms de parcs municipaux | CSV, 26,5 Mo, UTF-8 avec marque d'ordre | CC BY 4.0 |
 | [Protomaps](https://build.protomaps.com) | Carte de base OpenStreetMap | PMTiles, extraction par région | ODbL 1.0 |
 | [ESA WorldCover](https://esa-worldcover.org) 2021 | Imagerie satellite | GeoTIFF, carreaux d'un degré | CC BY 4.0 |
 
@@ -68,6 +69,7 @@ Vérifié le 25 décembre 2026. Un point par unité d'évaluation (3 747 008), s
 - **Liste incomplète :** un parc classé sous une autre utilisation, comme un aréna, n'y est pas.
 - **Position :** centre visuel de la propriété, parfois déplacé à la main par le ministère. Ne jamais en déduire une limite.
 - **Contours essayés, puis écartés :** ceux des parcs d'OpenStreetMap contiennent de 4 % (Bromont) à 83 % (Laval) des points, selon la ville. Le [cadastre](https://appli.foncier.gouv.qc.ca/Infolot/Info/Licence/D47F) les donnerait, mais sa licence interdit de le redistribuer.
+- **Noms :** le rôle n'en a aucun. Un parc reçoit le nom officiel situé à 100 m ou moins, s'il est le seul et dans la même municipalité : 2 648 parcs sur 8 091. Les noms d'OpenStreetMap porteraient le total à environ la moitié, mais en contredisent quelques-uns. Presque aucune forêt n'a de nom (14 sur 6 460).
 - **Jointures :** les faire en Python. La même requête dans GDAL dépasse cinq minutes, au lieu de quelques secondes.
 - **Chaque année :** l'adresse et le nom du fichier changent. Mettre à jour `SOURCES` et `ROLE` dans `outils/paquets/sources.py`.
 
@@ -147,7 +149,7 @@ Zooms 4 à 13. Au zoom 13, aucune simplification et aucun objet retiré.
 | `trq` | 4 à 13 | `c` catégorie, `nom`, `d` droits |
 | `tenure` | 13 | `d` domanialité, `m` mode de gestion (`MODE_GEST` en nombre) |
 | `statut` | 4 à 12 | Mêmes attributs que `tenure`. Version simplifiée, pour l'affichage seulement |
-| `municipal` | 10 à 13 | `u` code d'utilisation du rôle, `s` superficie en m², absente si inconnue. Points |
+| `municipal` | 10 à 13 | `u` code d'utilisation du rôle, `s` superficie en m², absente si inconnue, `nom` officiel d'un parc, absent au moindre doute. Points |
 | `regions` | 13 | `r` numéro de la région. Aucune région à cet endroit : hors Québec |
 
 - `v` : 1 utilisation multiple, 2 multiple modulée, 3 prioritaire, 4 spécifique, 5 protection, 6 protection stricte, 7 affectation différée.
