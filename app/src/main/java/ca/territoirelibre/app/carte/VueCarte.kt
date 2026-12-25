@@ -2,6 +2,7 @@ package ca.territoirelibre.app.carte
 
 import android.content.Context
 import android.view.HapticFeedbackConstants
+import android.view.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -19,13 +20,18 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.donnees.Apercu
 import ca.territoirelibre.app.donnees.MagasinTuiles
 import ca.territoirelibre.app.parametres.Affichage
 import ca.territoirelibre.app.points.Repere
 import ca.territoirelibre.app.position.EtatPosition
+import ca.territoirelibre.app.position.Orientation
 import ca.territoirelibre.app.position.PRECISION_FAIBLE
+import ca.territoirelibre.app.position.Position
+import ca.territoirelibre.app.position.dernierePosition
+import ca.territoirelibre.app.position.suivreOrientation
 import ca.territoirelibre.app.statut.Contour
 import ca.territoirelibre.app.statut.Etendue
 import kotlinx.coroutines.Dispatchers
@@ -55,8 +61,8 @@ import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.hypot
 
-/** Tout le Québec habité, au premier affichage. */
-private val CAMERA_INITIALE = CameraPosition.Builder().target(LatLng(47.5, -72.5)).zoom(5.0).build()
+/** De Montréal à Québec, tant que la position est inconnue. De plus loin, les couches deviennent illisibles. */
+private val CAMERA_INITIALE = CameraPosition.Builder().target(LatLng(46.8, -72.45)).zoom(6.5).build()
 
 private const val ZOOM_MAX_TUILES = 15
 
@@ -80,6 +86,9 @@ private const val ZOOM_POSITION_SATELLITE = 13.0
 
 /** Pour une position approximative, dont le cercle couvre quelques kilomètres. */
 private const val ZOOM_POSITION_IMPRECISE = 11.0
+
+/** Sans région installée, l'aperçu ne montre presque rien de plus près. */
+private const val ZOOM_POSITION_APERCU = 8.0
 
 /** Écart toléré entre la position et le centre pendant le suivi. */
 private const val RAYON_SUIVI_DP = 8
@@ -106,6 +115,7 @@ private const val COTE_IMAGE = 256
  * sauf si [reperesTouchables] est faux, et [auToucherLong] l'endroit où le doigt est resté appuyé.
  * [cible] : point d'intérêt où se rendre une fois, avant d'appeler [apresCible].
  * [contours] : territoires à faire ressortir. [cadre] : étendue à montrer en entier, avant d'appeler [apresCadre].
+ * Elle s'ouvre à la dernière position connue de l'appareil, ou de Montréal à Québec.
  * Tant que [suivre] est vrai, la carte reste centrée sur [position], sans changer le zoom choisi. [auDeplacement] est
  * appelé quand un doigt déplace la carte, mais pas quand deux doigts changent le zoom. [auRepos] reçoit la vue
  * à l'ouverture, puis chaque fois que la carte s'arrête.
@@ -140,13 +150,23 @@ fun VueCarte(
 ) {
     val contexte = LocalContext.current
     val ressources = LocalResources.current
+    val regions by base.regions.collectAsState()
+    val sansRegion = regions.isNullOrEmpty()
+    val zoomPrecis = when {
+        sansRegion -> ZOOM_POSITION_APERCU
+        images.isEmpty() -> ZOOM_POSITION
+        else -> ZOOM_POSITION_SATELLITE
+    }
     // Conservée pendant une rotation et quand un autre écran remplace la carte.
-    var camera by rememberSaveable { mutableStateOf(CAMERA_INITIALE) }
+    var camera by rememberSaveable {
+        mutableStateOf(contexte.dernierePosition()?.let { cameraSur(it, zoomPrecis) } ?: CAMERA_INITIALE)
+    }
     var carte by remember { mutableStateOf<MapLibreMap?>(null) }
     val vue = remember { creerVue(contexte, camera) }
     val mouvement = remember { Mouvement() }
     // Au premier suivi, la carte s'approche. Ensuite, le zoom appartient à l'utilisateur.
-    var approchee by rememberSaveable { mutableStateOf(false) }
+    // Elle s'approche de nouveau quand la première région est installée.
+    var approchee by rememberSaveable(sansRegion) { mutableStateOf(false) }
 
     CycleDeVie(vue, avantDestruction = { carte?.let { camera = it.cameraPosition } })
     val auReposActuel by rememberUpdatedState(auRepos)
@@ -204,13 +224,14 @@ fun VueCarte(
             carte = prete
         }
     }
-    val regions by base.regions.collectAsState()
     val regionsTerritoire by territoire.regions.collectAsState()
     val affichageActuel by rememberUpdatedState(affichage)
     val positionActuelle by rememberUpdatedState(position)
     val contoursActuels by rememberUpdatedState(contours)
     val endroitActuel by rememberUpdatedState(endroit)
     val reperesActuels by rememberUpdatedState(reperes)
+    // Lue seulement par les effets : elle change trop souvent pour recomposer l'écran.
+    val orientation = remember { mutableStateOf<Orientation?>(null) }
     val numeroStyle = remember { AtomicInteger() }
     LaunchedEffect(carte, regions, regionsTerritoire, images, sombre) {
         val prete = carte ?: return@LaunchedEffect
@@ -261,7 +282,7 @@ fun VueCarte(
             style.avecContours(sourceTerritoire)
             style.avecPoints(sombre || satellite, ressources.displayMetrics)
             style.avecEndroit()
-            style.avecPosition()
+            style.avecPosition(ressources.displayMetrics)
             prete.setStyle(style) {
                 it.appliquer(affichageActuel, satellite)
                 it.appliquerStatut(affichageActuel, satellite)
@@ -269,6 +290,7 @@ fun VueCarte(
                 it.montrerPoints(reperesActuels)
                 it.montrerEndroit(endroitActuel)
                 it.montrerPosition(positionActuelle)
+                it.montrerOrientation(orientation.value, positionActuelle?.position)
             }
             awaitCancellation()
         }
@@ -281,20 +303,36 @@ fun VueCarte(
     LaunchedEffect(carte, reperes) { carte?.style?.montrerPoints(reperes) }
     LaunchedEffect(carte, endroit) { carte?.style?.montrerEndroit(endroit) }
     LaunchedEffect(carte, position) { carte?.style?.montrerPosition(position) }
-    val zoomPrecis = if (images.isEmpty()) ZOOM_POSITION else ZOOM_POSITION_SATELLITE
+    // Pas de faisceau sur une position ancienne ou approximative.
+    val orientable = position != null && position.exacte && position.minutes == null
+    val cycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(carte, orientable, cycle) {
+        val prete = carte ?: return@LaunchedEffect
+        if (!orientable) {
+            orientation.value = null
+            prete.style?.montrerOrientation(null, null)
+            return@LaunchedEffect
+        }
+        cycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            contexte.suivreOrientation { vue.display?.rotation ?: Surface.ROTATION_0 }.collect {
+                orientation.value = it
+                prete.style?.montrerOrientation(it, positionActuelle?.position)
+            }
+        }
+    }
     LaunchedEffect(carte, position, centrer, suivre) {
         val prete = carte
         if (!(centrer || suivre) || prete == null || position == null) return@LaunchedEffect
-        val (latitude, longitude, precision) = position.position
+        val (latitude, longitude) = position.position
         if (!centrer && approchee) {
             val ecart = RAYON_SUIVI_DP * ressources.displayMetrics.density
             if (!mouvement.enCours) prete.suivre(LatLng(latitude, longitude), vue, ecart)
             return@LaunchedEffect
         }
         approchee = true
-        val zoom = if ((precision ?: 0f) > PRECISION_FAIBLE) ZOOM_POSITION_IMPRECISE else zoomPrecis
+        val but = cameraSur(position.position, zoomPrecis)
         prete.animateCamera(
-            CameraUpdateFactory.newLatLngZoom(LatLng(latitude, longitude), maxOf(zoom, prete.cameraPosition.zoom)),
+            CameraUpdateFactory.newLatLngZoom(but.target!!, maxOf(but.zoom, prete.cameraPosition.zoom)),
             mouvement.animation(),
         )
         if (centrer) apresCentrage()
@@ -382,6 +420,14 @@ private class FournisseurTerritoire(
         if (tuile == null && z in ZOOM_APERCU + 1..ZOOM_APERCU_AGRANDI) throw TuileAbsente()
         return TileData.Mvt(tuile ?: ByteArray(0))
     }
+}
+
+private fun cameraSur(position: Position, zoomPrecis: Double): CameraPosition {
+    val imprecise = (position.precision ?: 0f) > PRECISION_FAIBLE
+    return CameraPosition.Builder()
+        .target(LatLng(position.latitude, position.longitude))
+        .zoom(if (imprecise) minOf(ZOOM_POSITION_IMPRECISE, zoomPrecis) else zoomPrecis)
+        .build()
 }
 
 private class TuileAbsente : Exception("Tuile absente")
