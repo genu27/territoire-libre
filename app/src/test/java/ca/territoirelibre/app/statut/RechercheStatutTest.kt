@@ -139,6 +139,14 @@ class RechercheStatutTest {
     }
 
     @Test
+    fun `nomme la region a telecharger, sauf si elle est installee ou hors du Quebec`() = runBlocking {
+        val recherche = recherche(emptyMap(), setOf(6))
+        assertEquals(10, recherche.regionManquante(55.0, -75.0))
+        assertEquals(null, recherche.regionManquante(45.55, -73.6))
+        assertEquals(null, recherche.regionManquante(43.7, -79.4))
+    }
+
+    @Test
     fun `les contours couvrent les 17 regions`() {
         val contours = lireTuile(File("src/main/assets/regions.mvt").readBytes(), setOf("regions"))
         assertEquals((1..17).toList(), contours.getValue("regions").objets.map { it.entier("r") })

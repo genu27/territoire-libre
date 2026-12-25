@@ -5,7 +5,7 @@ Les attributs sont des codes numériques, décrits dans docs/DONNEES.md; l'appli
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
-from commun import TRAVAIL, creer_tuiles, decouper, executer, nouveau, ouvrir_tuiles, publier
+from commun import RACINE, TRAVAIL, creer_tuiles, decouper, ecrire_apercu, executer, nouveau, ouvrir_tuiles, publier
 from sources import PATP_P, PATP_S, SDA, STF, TRQ
 
 ZOOM = 13
@@ -33,6 +33,10 @@ DOMANIALITES = {"PU": 1, "PR": 2, "PP": 3}
 
 GEOJSON = TRAVAIL / "territoire"
 QUEBEC = TRAVAIL / "territoire.pmtiles"
+
+# Inclus dans l'application, qui l'affiche de loin là où une région n'est pas installée.
+APERCU = RACINE / "app/src/main/assets/apercu/territoire"
+ZOOM_APERCU = 6
 
 
 def valeurs(source, requete):
@@ -129,6 +133,8 @@ def _quebec():
 
 def construire(regions, version):
     _quebec()
+    if not APERCU.exists():
+        _apercu()
 
     def paquet(region):
         fichier = TRAVAIL / f"territoire-{region:02}.mbtiles"
@@ -137,6 +143,14 @@ def construire(regions, version):
 
     with ThreadPoolExecutor(4) as taches:
         list(taches.map(paquet, regions))
+
+
+def _apercu():
+    brut = TRAVAIL / "apercu-territoire.mbtiles"
+    decouper(QUEBEC, None, brut, f"--maxzoom={ZOOM_APERCU}")
+    with ouvrir_tuiles(brut) as source, nouveau(APERCU) as partiel:
+        ecrire_apercu(partiel, source.execute("SELECT * FROM tiles"))
+    brut.unlink()
 
 
 def _nettoyer(fichier):

@@ -99,6 +99,14 @@ def decouper(source, region, sortie, *options):
         extrait.unlink(missing_ok=True)
 
 
+def ecrire_apercu(dossier, tuiles):
+    """Écrit un fichier par tuile : l'application les lit directement dans l'APK, qui les compresse."""
+    for z, x, rangee, donnees in tuiles:
+        tuile = dossier / f"{z}/{x}/{2 ** z - 1 - rangee}.mvt"
+        tuile.parent.mkdir(parents=True, exist_ok=True)
+        tuile.write_bytes(donnees)
+
+
 def taille_installee(paquet):
     """Taille du paquet une fois copié dans l'application (même table que MagasinTuiles)."""
     with tempfile.TemporaryDirectory(dir=TRAVAIL) as dossier:

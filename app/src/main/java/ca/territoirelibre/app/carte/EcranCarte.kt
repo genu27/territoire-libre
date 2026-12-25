@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -89,6 +90,7 @@ import ca.territoirelibre.app.statut.contours
 import ca.territoirelibre.app.ui.CadreBouton
 import ca.territoirelibre.app.ui.CadreCarte
 import kotlinx.coroutines.launch
+import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
 
 /** Hauteur des quatre boutons et de leurs marges, à ne pas couvrir sur un écran étroit. */
@@ -186,6 +188,12 @@ fun EcranCarte(
         } else {
             recherche.chercher(position.latitude, position.longitude, position.precision?.toDouble())
         }
+    }
+    var vueCarte by remember { mutableStateOf<CameraPosition?>(null) }
+    // Région au centre de la carte, assez agrandie pour que ses couches manquent.
+    val regionManquante by produceState<Int?>(null, recherche, vueCarte) {
+        val centre = vueCarte?.takeIf { it.zoom >= ZOOM_DETAIL_TERRITOIRE }?.target
+        value = centre?.let { recherche?.regionManquante(it.latitude, it.longitude) }
     }
     val accesPoints = remember { BasePoints.acces(contexte) }
     val groupes by remember { accesPoints.groupes() }.collectAsStateWithLifecycle(emptyList())
@@ -285,6 +293,7 @@ fun EcranCarte(
                     positionDemandee = false
                     suivi = false
                 },
+                auRepos = { vueCarte = it },
                 contours = contoursMontres,
                 cadre = cadre,
                 apresCadre = {
@@ -339,8 +348,7 @@ fun EcranCarte(
                         BoutonCarte(R.drawable.ic_recherche, R.string.recherche_ouvrir) { rechercheOuverte = true }
                     }
                     MentionSource(
-                        territoire = !regions.isNullOrEmpty() &&
-                            affichage?.let { it.statut || it.affectation || it.territoires } == true,
+                        territoire = affichage?.let { it.statut || it.affectation || it.territoires } == true,
                         satellite = images.isNotEmpty(),
                         ouvrirAPropos = ouvrirAPropos,
                     )
@@ -467,6 +475,12 @@ fun EcranCarte(
                             },
                         )
                     }
+                    val manquante = regionManquante
+                    if (manquante != null && !regions.isNullOrEmpty() && endroit == null && !enDeplacement &&
+                        !rechercheOuverte
+                    ) {
+                        AvisRegionManquante(manquante, ouvrirInstallation)
+                    }
                 }
             }
             if (!rechercheOuverte) {
@@ -488,10 +502,7 @@ fun EcranCarte(
                                 suivi = true
                             }
                         }
-                        // L'aperçu n'a aucune couche à choisir.
-                        if (!regions.isNullOrEmpty()) {
-                            BoutonCarte(R.drawable.ic_couches, R.string.couches_titre) { panneauOuvert = true }
-                        }
+                        BoutonCarte(R.drawable.ic_couches, R.string.couches_titre) { panneauOuvert = true }
                     }
                     if (!enDeplacement) {
                         BoutonCarte(R.drawable.ic_points, R.string.points_titre, action = ouvrirPoints)
@@ -508,7 +519,7 @@ fun EcranCarte(
     }
 
     val choix = affichage
-    if (panneauOuvert && choix != null && !regions.isNullOrEmpty()) {
+    if (panneauOuvert && choix != null && regions != null) {
         PanneauCouches(
             apercuManquant = apercuManquant(regionsTerritoire.orEmpty().values),
             affichage = choix,
@@ -547,6 +558,21 @@ private fun MentionSource(
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
+    }
+}
+
+/** Explique pourquoi les couches s'arrêtent, au lieu de laisser croire que l'endroit n'a aucune donnée. */
+@Composable
+private fun AvisRegionManquante(region: Int, choisir: () -> Unit) {
+    CadreCarte {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.region_manquante_titre, stringArrayResource(R.array.regions)[region - 1]),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(stringResource(R.string.region_manquante_detail), style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = choisir) { Text(stringResource(R.string.carte_choisir)) }
+        }
     }
 }
 

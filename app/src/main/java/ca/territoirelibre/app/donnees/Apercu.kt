@@ -6,18 +6,24 @@ import kotlinx.coroutines.withContext
 import java.io.FileNotFoundException
 
 /**
- * Carte de base très simplifiée, incluse dans l'application : le monde de loin, le Québec jusqu'au zoom 6.
- * Elle s'affiche là où aucune région n'est installée. Construite par `outils/paquets/base.py`.
+ * Tuiles très simplifiées, incluses dans l'application et affichées là où aucune région n'est installée.
+ * Carte de base : le monde de loin, le Québec jusqu'au zoom 6. Territoire : le Québec, zooms 4 à 6.
+ * Construites par `base.py` et `territoire.py`, dans `outils/paquets/`. Ne jamais y chercher le statut d'un lieu.
  */
-class Apercu(private val fichiers: AssetManager) {
+class Apercu private constructor(private val fichiers: AssetManager, private val couche: String) {
     /** Tuile en numérotation XYZ, ou nul si l'aperçu ne la contient pas. */
     suspend fun lire(z: Int, x: Int, y: Int): ByteArray? = withContext(Dispatchers.IO) {
         try {
-            fichiers.open(cheminApercu(z, x, y)).use { it.readBytes() }
+            fichiers.open(cheminApercu(couche, z, x, y)).use { it.readBytes() }
         } catch (_: FileNotFoundException) {
             null
         }
     }
+
+    companion object {
+        fun carteDeBase(fichiers: AssetManager) = Apercu(fichiers, "base")
+        fun territoire(fichiers: AssetManager) = Apercu(fichiers, "territoire")
+    }
 }
 
-internal fun cheminApercu(z: Int, x: Int, y: Int) = "apercu/$z/$x/$y.mvt"
+internal fun cheminApercu(couche: String, z: Int, x: Int, y: Int) = "apercu/$couche/$z/$x/$y.mvt"

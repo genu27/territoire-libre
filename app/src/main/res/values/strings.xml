@@ -12,6 +12,28 @@
 
     <string name="accueil_titre">Téléchargez vos cartes pour commencer</string>
     <string name="accueil_detail">Cette carte est un aperçu. Choisissez vos régions pour voir les détails et le statut des terres, même hors ligne.</string>
+    <string name="region_manquante_titre">Région non installée\u00A0: %1$s</string>
+    <string name="region_manquante_detail">De près, les couches et les détails s\'affichent seulement dans les régions téléchargées.</string>
+    <!-- Dans l'ordre des numéros officiels, de 1 à 17. -->
+    <string-array name="regions" translatable="false">
+        <item>Bas-Saint-Laurent</item>
+        <item>Saguenay–Lac-Saint-Jean</item>
+        <item>Capitale-Nationale</item>
+        <item>Mauricie</item>
+        <item>Estrie</item>
+        <item>Montréal</item>
+        <item>Outaouais</item>
+        <item>Abitibi-Témiscamingue</item>
+        <item>Côte-Nord</item>
+        <item>Nord-du-Québec</item>
+        <item>Gaspésie–Îles-de-la-Madeleine</item>
+        <item>Chaudière-Appalaches</item>
+        <item>Laval</item>
+        <item>Lanaudière</item>
+        <item>Laurentides</item>
+        <item>Montérégie</item>
+        <item>Centre-du-Québec</item>
+    </string-array>
     <string name="carte_vide">Aucune carte installée</string>
     <string name="carte_choisir">Choisir les cartes</string>
     <string name="carte_description">Carte</string>
