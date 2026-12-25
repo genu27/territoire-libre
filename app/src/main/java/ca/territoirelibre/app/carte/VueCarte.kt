@@ -90,6 +90,9 @@ private const val ZOOM_POSITION_IMPRECISE = 11.0
 /** Sans région installée, l'aperçu ne montre presque rien de plus près. */
 private const val ZOOM_POSITION_APERCU = 8.0
 
+/** Quand l'aperçu est la seule carte permise : plus près, elle serait vide. */
+private const val ZOOM_MAX_APERCU_SEUL = 10.0
+
 /** Écart toléré entre la position et le centre pendant le suivi. */
 private const val RAYON_SUIVI_DP = 8
 private const val DUREE_SUIVI_MS = 800
@@ -120,6 +123,7 @@ private const val COTE_IMAGE = 256
  * Tant que [suivre] est vrai, la carte reste centrée sur [position], sans changer le zoom choisi. [auDeplacement] est
  * appelé quand un doigt déplace la carte, mais pas quand deux doigts changent le zoom. [auRepos] reçoit la vue
  * à l'ouverture, puis chaque fois que la carte s'arrête.
+ * [apercuSeulement] : ignore les régions installées et le territoire, pour qui n'a pas accepté les conditions.
  * Tant que [centrer] est vrai, la carte se centre sur [position] dès qu'elle est connue, puis appelle [apresCentrage].
  */
 @Composable
@@ -149,11 +153,12 @@ fun VueCarte(
     apresCible: () -> Unit,
     description: String,
     modifier: Modifier = Modifier,
+    apercuSeulement: Boolean = false,
 ) {
     val contexte = LocalContext.current
     val ressources = LocalResources.current
     val regions by base.regions.collectAsState()
-    val sansRegion = regions.isNullOrEmpty()
+    val sansRegion = apercuSeulement || regions.isNullOrEmpty()
     val zoomPrecis = when {
         sansRegion -> ZOOM_POSITION_APERCU
         images.isEmpty() -> ZOOM_POSITION
@@ -181,6 +186,7 @@ fun VueCarte(
     LaunchedEffect(vue) {
         vue.getMapAsync { prete ->
             prete.setMinZoomPreference(ZOOM_MINIMAL)
+            if (apercuSeulement) prete.setMaxZoomPreference(ZOOM_MAX_APERCU_SEUL)
             prete.uiSettings.isRotateGesturesEnabled = false
             prete.uiSettings.isTiltGesturesEnabled = false
             prete.addOnCameraIdleListener {
@@ -264,13 +270,19 @@ fun VueCarte(
                 .fromJson(json)
                 .withSource(
                     CustomVectorSource(
-                        source, FournisseurBase(base, Apercu.carteDeBase(contexte.assets)), this, 0, ZOOM_MAX_TUILES,
+                        source,
+                        FournisseurBase(base.takeUnless { apercuSeulement }, Apercu.carteDeBase(contexte.assets)),
+                        this, 0, ZOOM_MAX_TUILES,
                     ),
                 )
                 .withSource(
                     CustomVectorSource(
                         sourceTerritoire,
-                        FournisseurTerritoire(territoire, Apercu.territoire(contexte.assets)),
+                        if (apercuSeulement) {
+                            FournisseurVide
+                        } else {
+                            FournisseurTerritoire(territoire, Apercu.territoire(contexte.assets))
+                        },
                         this,
                         ZOOM_MIN_TERRITOIRE, ZOOM_MAX_TERRITOIRE,
                     ),
@@ -410,7 +422,7 @@ private fun MapLibreMap.suivre(position: LatLng, vue: MapView, ecart: Float) {
 }
 
 private class FournisseurBase(
-    private val magasin: MagasinTuiles,
+    private val magasin: MagasinTuiles?,
     private val apercu: Apercu,
 ) : CustomVectorTileProvider {
     /**
@@ -419,7 +431,11 @@ private class FournisseurBase(
      * Une tuile vide y laisserait un grand rectangle gris.
      */
     override suspend fun fetchTile(z: Int, x: Int, y: Int): TileData =
-        TileData.Mvt(magasin.lire(z, x, y) ?: apercu.lire(z, x, y) ?: throw TuileAbsente())
+        TileData.Mvt(magasin?.lire(z, x, y) ?: apercu.lire(z, x, y) ?: throw TuileAbsente())
+}
+
+private object FournisseurVide : CustomVectorTileProvider {
+    override suspend fun fetchTile(z: Int, x: Int, y: Int): TileData = TileData.Mvt(ByteArray(0))
 }
 
 /**

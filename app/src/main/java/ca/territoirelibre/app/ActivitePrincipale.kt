@@ -17,6 +17,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.core.net.toUri
+import ca.territoirelibre.app.conditions.AvecConditions
 import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.parametres.lireReglages
 import ca.territoirelibre.app.ui.Navigation
@@ -26,6 +28,8 @@ import ca.territoirelibre.app.ui.ThemeTerritoireLibre
 private val VOILE_CLAIR = Color.argb(0xE6, 0xFF, 0xFF, 0xFF)
 private val VOILE_SOMBRE = Color.argb(0x80, 0x1B, 0x1B, 0x1B)
 
+private const val FICHIER = "fichier"
+
 class ActivitePrincipale : ComponentActivity() {
     /** Fichier reçu d'une autre application par « Ouvrir avec », jusqu'à ce que l'écran le prenne en charge. */
     private var fichierRecu by mutableStateOf<Uri?>(null)
@@ -33,15 +37,15 @@ class ActivitePrincipale : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // Après une rotation, l'écran se souvient lui-même du fichier.
-        if (savedInstanceState == null) recevoir(intent)
+        // Après une rotation, l'écran se souvient lui-même du fichier, sauf s'il attend encore l'accord aux conditions.
+        if (savedInstanceState == null) recevoir(intent) else fichierRecu = savedInstanceState.getString(FICHIER)?.toUri()
         setContent {
             // Le fond de la fenêtre reste seul à l'écran le temps de lire les réglages.
             val reglages = remember { lireReglages() }.collectAsState(null).value ?: return@setContent
             ThemeTerritoireLibre(reglages.theme) {
                 BarresSysteme(sombre = isSystemInDarkTheme())
                 CompositionLocalProvider(LocalReglages provides reglages) {
-                    Navigation(fichierRecu, apresReception = { fichierRecu = null })
+                    AvecConditions { Navigation(fichierRecu, apresReception = { fichierRecu = null }) }
                 }
             }
         }
@@ -56,6 +60,11 @@ class ActivitePrincipale : ComponentActivity() {
                 navigationBarStyle = SystemBarStyle.auto(VOILE_CLAIR, VOILE_SOMBRE) { sombre },
             )
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(FICHIER, fichierRecu?.toString())
     }
 
     override fun onNewIntent(intent: Intent) {

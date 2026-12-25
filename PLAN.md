@@ -1,6 +1,6 @@
 # Territoire Libre: plan
 
-The app is shown to users as "TLQC" under its icon and "TLQC - Territoire libre du Québec" elsewhere (chosen 2026-12-25). The project keeps the name Territoire Libre.
+The app is shown to users as "TLQC" under its icon and "TLQC - Territoire Libre du Québec" elsewhere (chosen 2026-12-25). The project keeps the name Territoire Libre.
 
 ## Context
 
@@ -255,6 +255,7 @@ First public release: 0.1.11, on 2026-12-25. Newer versions are developed on the
 20. **Approved 2026-12-25.** A beam on the blue dot shows where the top of the screen points, from the device's own sensors, corrected to true north. It widens when the compass is less reliable, and disappears when it is unusable or when the position is old or approximate.
 21. **Requested 2026-12-25.** The map opens zoomed in on the user's position instead of all of Québec. Location access is requested once, at the first opening.
 22. **Requested 2026-12-25.** Optional "Propriétés municipales" layer, off by default: one point per property, from the property assessment roll. Parks and playgrounds as plain dots, without a pictogram, and woodlots or undeveloped land of 1 ha or more as pale dots with their own switch, off by default. No boundaries exist, so the banner and the land status never use it.
+23. **Requested 2026-12-25.** A notice at the first opening, over the map and before the location request, states the limits of the data. The user accepts or refuses. After a refusal, the app shows only the simplified map bundled in it, without layers or downloaded maps, the position if allowed, a way to read the notice again, and the export of existing waypoints. Done.
 
 Commit messages are in French, describe the change, and contain no attribution line.
 
