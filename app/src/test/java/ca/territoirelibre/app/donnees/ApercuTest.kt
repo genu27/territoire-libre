@@ -6,7 +6,8 @@ import java.io.File
 
 /** Une tuile oubliée laisserait un rectangle gris autour des régions installées. */
 class ApercuTest {
-    private fun presente(z: Int, x: Int, y: Int) = File("src/main/assets", cheminApercu(z, x, y)).length() > 0
+    private fun presente(z: Int, x: Int, y: Int, couche: String = "base") =
+        File("src/main/assets", cheminApercu(couche, z, x, y)).length() > 0
 
     @Test
     fun `le monde entier est couvert de loin`() {
@@ -22,6 +23,14 @@ class ApercuTest {
                 val ecart = 6 - z
                 assertTrue("$z/${x shr ecart}/${y shr ecart}", presente(z, x shr ecart, y shr ecart))
             }
+        }
+    }
+
+    @Test
+    fun `les couches du territoire couvrent le nord comme le sud`() {
+        // Montréal, Sept-Îles, Radisson, Kuujjuaq, Ivujivik.
+        for ((x, y) in listOf(18 to 22, 20 to 21, 18 to 20, 19 to 19, 18 to 18)) {
+            for (z in 4..6) assertTrue("$z", presente(z, x shr (6 - z), y shr (6 - z), "territoire"))
         }
     }
 }

@@ -148,7 +148,14 @@ Zooms 4 à 13. Au zoom 13, aucune simplification et aucun objet retiré.
 
 ### Aperçu inclus dans l'application
 
-`app/src/main/assets/apercu/` contient 117 tuiles de la carte de base (environ 2,2 Mo dans l'APK), un fichier `zoom/colonne/rangée.mvt` chacune : le monde aux zooms 0 à 2, le nord-est de l'Amérique du Nord aux zooms 3 à 5, le Québec au zoom 6. L'application les affiche là où aucune région n'est installée. Sans elles, les tuiles d'une région s'arrêtent sur une ligne droite, et le reste est gris. Pour refaire l'aperçu, supprimer le dossier puis lancer l'étape `base`.
+`app/src/main/assets/apercu/` contient des tuiles que l'application affiche là où aucune région n'est installée, un fichier `zoom/colonne/rangée.mvt` chacune. Sans elles, la carte et ses couches s'arrêteraient sur une ligne droite, au bord des tuiles d'une région.
+
+| Dossier | Contenu | Dans l'APK |
+|---|---|---|
+| `base` | 117 tuiles : le monde aux zooms 0 à 2, le nord-est de l'Amérique du Nord aux zooms 3 à 5, le Québec au zoom 6 | 2,2 Mo |
+| `territoire` | 39 tuiles : tout le Québec aux zooms 4 à 6, identiques à celles des paquets | 2,6 Mo |
+
+Les tuiles de territoire sont agrandies jusqu'au zoom 9 seulement : leurs limites simplifiées sont décalées de plusieurs centaines de mètres. Pour refaire un aperçu, supprimer son dossier puis lancer l'étape `base` ou `territoire`. Celui du territoire ne suit pas la mise à jour hebdomadaire : le refaire avant de publier l'application si les données ont changé.
 
 ### Manifeste
 

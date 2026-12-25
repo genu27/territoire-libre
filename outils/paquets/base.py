@@ -6,7 +6,8 @@ import urllib.request
 from itertools import groupby
 
 import mvt
-from commun import RACINE, TRAVAIL, creer_tuiles, decouper, ecrire_json, lire_json, nouveau, ouvrir_tuiles, publier
+from commun import (RACINE, TRAVAIL, creer_tuiles, decouper, ecrire_apercu, ecrire_json, lire_json, nouveau,
+                    ouvrir_tuiles, publier)
 
 # Un seul nom par objet : le premier que l'application peut écrire. Ses polices couvrent le latin et la
 # ponctuation; au Nunavik et en Eeyou Istchee, le nom local est en syllabaire et une forme latine l'accompagne.
@@ -36,7 +37,7 @@ ZOOM_MAX = {10: 13}
 
 # Inclus dans l'application, qui l'affiche là où aucune région n'est installée. Le monde entier de très loin,
 # puis de moins en moins large : (zoom minimal, zoom maximal, ouest, sud, est, nord).
-APERCU = RACINE / "app/src/main/assets/apercu"
+APERCU = RACINE / "app/src/main/assets/apercu/base"
 ETENDUES_APERCU = [(0, 2, -180, -85, 180, 85), (3, 5, -100, 35, -45, 68), (6, 6, -80, 44.9, -57, 62.6)]
 
 
@@ -151,14 +152,10 @@ def construire(regions, version):
 
 
 def _apercu(date):
-    """Un fichier par tuile : l'application les lit directement dans l'APK, qui les compresse."""
     with nouveau(APERCU) as partiel:
         for zoom_min, zoom_max, *etendue in ETENDUES_APERCU:
             brut = TRAVAIL / f"apercu-{zoom_min}.mbtiles"
             decouper(adresse(date), None, brut, f"--minzoom={zoom_min}", f"--maxzoom={zoom_max}",
                      f"--bbox={','.join(map(str, etendue))}")
             with ouvrir_tuiles(brut) as source:
-                for z, x, rangee, donnees in source.execute("SELECT * FROM tiles"):
-                    tuile = partiel / f"{z}/{x}/{2 ** z - 1 - rangee}.mvt"
-                    tuile.parent.mkdir(parents=True, exist_ok=True)
-                    tuile.write_bytes(alleger(donnees))
+                ecrire_apercu(partiel, (_alleger_ligne(ligne) for ligne in source.execute("SELECT * FROM tiles")))

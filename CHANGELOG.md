@@ -1,5 +1,19 @@
 # Journal des modifications
 
+## 0.1.15 (en préparation)
+
+### Ajouté
+
+- De près, un avis nomme la région qui n'est pas installée et permet de la télécharger.
+
+### Corrigé
+
+- De loin, les couches du territoire (statut des terres, affectation, zecs, réserves et parcs) couvrent maintenant tout le Québec, même là où aucune région n'est installée. Elles ne s'arrêtent plus sur une ligne droite.
+
+### À savoir
+
+- L'affectation du territoire public n'a presque aucune donnée dans le Nord-du-Québec. La couche « Statut des terres » y est complète.
+
 ## 0.1.14 (25 décembre 2026)
 
 ### Modifié

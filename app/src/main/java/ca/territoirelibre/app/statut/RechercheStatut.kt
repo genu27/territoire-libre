@@ -69,8 +69,8 @@ class RechercheStatut(
         toleranceSite: Double = 0.0,
     ): Lieu = withContext(Dispatchers.Default) {
         verrou.withLock {
-            val x = (longitude + 180) / 360 * TUILES_PAR_COTE
-            val y = (1 - asinh(tan(latitude * PI / 180)) / PI) / 2 * TUILES_PAR_COTE
+            val x = colonne(longitude)
+            val y = rangee(latitude)
             // Largeur d'un mètre à cette latitude, en tuiles.
             val metre = TUILES_PAR_COTE / (CIRCONFERENCE * cos(latitude * PI / 180))
             val lieu = examiner(x, y)
@@ -148,10 +148,21 @@ class RechercheStatut(
         return Affectation(vocation, objet.entier("p") == 1, objet.texte("nom"), site)
     }
 
+    private fun regionsA(x: Double, y: Double): List<Int?> {
+        val echelle = regions.etendue.toDouble() / TUILES_PAR_COTE
+        return regions.objets.filter { it.contient(x * echelle, y * echelle) }.map { it.entier("r") }
+    }
+
+    /** Région à télécharger pour cet endroit, ou nul s'il est déjà couvert ou hors du Québec. */
+    suspend fun regionManquante(latitude: Double, longitude: Double): Int? = withContext(Dispatchers.Default) {
+        val ici = regionsA(colonne(longitude), rangee(latitude))
+        // Les contours se chevauchent un peu : près d'une limite, une région installée suffit.
+        if (ici.any { it in installees }) null else ici.firstOrNull()
+    }
+
     /** Une tuile existe partout où une région installée a de la terre ferme. */
     private fun sansTuile(x: Double, y: Double): Statut {
-        val echelle = regions.etendue.toDouble() / TUILES_PAR_COTE
-        val ici = regions.objets.filter { it.contient(x * echelle, y * echelle) }.map { it.entier("r") }
+        val ici = regionsA(x, y)
         return when {
             ici.isEmpty() -> Statut.HORS_QUEBEC
             // Au large, par exemple : la région est installée, mais n'y a aucune donnée.
@@ -186,5 +197,9 @@ class RechercheStatut(
         val ILLISIBLE = Tuile(emptyMap())
     }
 }
+
+private fun colonne(longitude: Double) = (longitude + 180) / 360 * TUILES_PAR_COTE
+
+private fun rangee(latitude: Double) = (1 - asinh(tan(latitude * PI / 180)) / PI) / 2 * TUILES_PAR_COTE
 
 private fun Set<Int>.containsAll(numeros: List<Int?>) = numeros.all { it in this }

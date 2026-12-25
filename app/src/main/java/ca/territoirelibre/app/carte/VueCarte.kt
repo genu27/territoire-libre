@@ -66,6 +66,13 @@ private const val ZOOM_MINIMAL = 3.0
 private const val ZOOM_MIN_TERRITOIRE = 4
 private const val ZOOM_MAX_TERRITOIRE = 13
 
+/** Dernier zoom des tuiles d'[Apercu], puis dernier zoom où celles du territoire peuvent être agrandies. */
+private const val ZOOM_APERCU = 6
+private const val ZOOM_APERCU_AGRANDI = 9
+
+/** À partir de ce zoom, les couches du territoire ne s'affichent que dans les régions installées. */
+const val ZOOM_DETAIL_TERRITOIRE = ZOOM_APERCU_AGRANDI + 1.0
+
 private const val ZOOM_POSITION = 14.0
 
 /** L'imagerie s'arrête à 10 m par pixel : plus près, elle devient floue. */
@@ -100,7 +107,8 @@ private const val COTE_IMAGE = 256
  * [cible] : point d'intérêt où se rendre une fois, avant d'appeler [apresCible].
  * [contours] : territoires à faire ressortir. [cadre] : étendue à montrer en entier, avant d'appeler [apresCadre].
  * Tant que [suivre] est vrai, la carte reste centrée sur [position], sans changer le zoom choisi. [auDeplacement] est
- * appelé quand un doigt déplace la carte, mais pas quand deux doigts changent le zoom.
+ * appelé quand un doigt déplace la carte, mais pas quand deux doigts changent le zoom. [auRepos] reçoit la vue
+ * à l'ouverture, puis chaque fois que la carte s'arrête.
  * Tant que [centrer] est vrai, la carte se centre sur [position] dès qu'elle est connue, puis appelle [apresCentrage].
  */
 @Composable
@@ -115,6 +123,7 @@ fun VueCarte(
     apresCentrage: () -> Unit,
     suivre: Boolean,
     auDeplacement: () -> Unit,
+    auRepos: (CameraPosition) -> Unit,
     contours: List<Contour>,
     cadre: Etendue?,
     apresCadre: () -> Unit,
@@ -140,6 +149,7 @@ fun VueCarte(
     var approchee by rememberSaveable { mutableStateOf(false) }
 
     CycleDeVie(vue, avantDestruction = { carte?.let { camera = it.cameraPosition } })
+    val auReposActuel by rememberUpdatedState(auRepos)
     val auDeplacementActuel by rememberUpdatedState(auDeplacement)
     val auToucherActuel by rememberUpdatedState(auToucher)
     val auToucherRepereActuel by rememberUpdatedState(auToucherRepere)
@@ -150,7 +160,11 @@ fun VueCarte(
             prete.setMinZoomPreference(ZOOM_MINIMAL)
             prete.uiSettings.isRotateGesturesEnabled = false
             prete.uiSettings.isTiltGesturesEnabled = false
-            prete.addOnCameraIdleListener { camera = prete.cameraPosition }
+            prete.addOnCameraIdleListener {
+                camera = prete.cameraPosition
+                auReposActuel(prete.cameraPosition)
+            }
+            auReposActuel(prete.cameraPosition)
             prete.addOnMoveListener(object : MapLibreMap.OnMoveListener {
                 override fun onMoveBegin(detecteur: MoveGestureDetector) = onMove(detecteur)
                 override fun onMove(detecteur: MoveGestureDetector) {
@@ -217,12 +231,14 @@ fun VueCarte(
                 .fromJson(json)
                 .withSource(
                     CustomVectorSource(
-                        source, FournisseurBase(base, Apercu(contexte.assets)), this, 0, ZOOM_MAX_TUILES,
+                        source, FournisseurBase(base, Apercu.carteDeBase(contexte.assets)), this, 0, ZOOM_MAX_TUILES,
                     ),
                 )
                 .withSource(
                     CustomVectorSource(
-                        sourceTerritoire, FournisseurTerritoire(territoire), this,
+                        sourceTerritoire,
+                        FournisseurTerritoire(territoire, Apercu.territoire(contexte.assets)),
+                        this,
                         ZOOM_MIN_TERRITOIRE, ZOOM_MAX_TERRITOIRE,
                     ),
                 )
@@ -353,10 +369,19 @@ private class FournisseurBase(
         TileData.Mvt(magasin.lire(z, x, y) ?: apercu.lire(z, x, y) ?: throw TuileAbsente())
 }
 
-/** Une tuile absente reste vide : agrandir celle d'un zoom inférieur montrerait des limites imprécises. */
-private class FournisseurTerritoire(private val magasin: MagasinTuiles) : CustomVectorTileProvider {
-    override suspend fun fetchTile(z: Int, x: Int, y: Int): TileData =
-        TileData.Mvt(magasin.lire(z, x, y) ?: ByteArray(0))
+/**
+ * L'aperçu est agrandi un peu, comme pour la carte de base. Plus près, une tuile absente reste vide : ses limites,
+ * décalées de plusieurs centaines de mètres, feraient passer un terrain privé pour public.
+ */
+private class FournisseurTerritoire(
+    private val magasin: MagasinTuiles,
+    private val apercu: Apercu,
+) : CustomVectorTileProvider {
+    override suspend fun fetchTile(z: Int, x: Int, y: Int): TileData {
+        val tuile = magasin.lire(z, x, y) ?: apercu.lire(z, x, y)
+        if (tuile == null && z in ZOOM_APERCU + 1..ZOOM_APERCU_AGRANDI) throw TuileAbsente()
+        return TileData.Mvt(tuile ?: ByteArray(0))
+    }
 }
 
 private class TuileAbsente : Exception("Tuile absente")
