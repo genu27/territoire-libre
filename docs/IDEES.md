@@ -16,5 +16,4 @@ Une idée par ligne : quoi, pourquoi, étape liée. Retirer la ligne quand l'id�
 - **Aller à des coordonnées** saisies par l'utilisateur.
 - **Enregistrer un tracé GPS.**
 - **Suivre la position en marchant**, en gardant la carte centrée. Le bouton de l'étape 7 ne centre qu'une fois.
-- **Copie de secours des points.** Android supprime une base de données endommagée. Une copie locale, faite de temps à autre, éviterait de tout perdre. Lié à l'étape 11.
 - **Déplacer un point d'intérêt** déjà créé. L'étape 9 permet de changer son nom, sa note et son groupe seulement.

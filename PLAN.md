@@ -184,6 +184,7 @@ Read the zoom 13 territory tile at the position directly from SQLite, decode it 
 - Create by long-press on the map or from the current position.
 - GPX 1.1: name in `<name>`, note in `<desc>`, group in `<type>`. Import one or many through the system file picker or "Ouvrir avec"; preview the count; skip exact duplicates. Reject malformed files with a clear message, and disable external entities.
 - Export to a file or the share sheet.
+- **Local backup copy** (approved 2026-12-24, step 11): Android deletes a corrupted database file, which would lose every point. Keep a recent copy of points and groups in the app's private storage, refreshed after changes. If the database is corrupted, restore the copy and tell the user. Never replace a good copy with an empty or damaged one, and never send it off the device. It does not protect against uninstalling the app: only a GPX export does.
 
 ## Design
 
@@ -230,7 +231,7 @@ No release has been published yet. The app is at 0.1.5.
 8. **Status banner and tap to identify.**
 9. **Waypoints and groups:** create, edit, delete, show/hide by group.
 10. **Distance and bearing** from the current position.
-11. **GPX import and export.**
+11. **GPX import and export, and a local backup copy of the waypoints.** Backup rules are in "Waypoints".
 12. **Settings and update check.** Settings: installed regions and space used, satellite, theme, overlay opacity, coordinate format, keep screen on, Wi-Fi only, check for updates. The update dialog offers "Télécharger", "Plus tard" and the checkbox "Ne plus demander", which is reversible in settings.
 13. **Publishing:** all 17 regions, GitHub Release with its `CHANGELOG.md` entry, weekly job, signed APK. **Ask the user** to sign in to `gh` as `genu27` (`gh auth login`), since the SSH key alone cannot create releases, and to approve the first public release. The signing key stays outside git and the user must back it up.
 14. **Logo and final README** in French, with real screenshots, setup, phone installation, data sources, limits and licence.
@@ -248,10 +249,10 @@ Commit messages are in French, describe the change, and contain no attribution l
 
 ## Verification
 
-- **Unit tests:** GPX round trip and malformed files, MVT decoding and point in polygon with holes, status table, distance and bearing, manifest parsing, region removal by bitmask.
+- **Unit tests:** GPX round trip and malformed files, MVT decoding and point in polygon with holes, status table, distance and bearing, manifest parsing, region removal by bitmask, waypoint backup and restore.
 - **Data checks:** accents correct, no empty, cloudy or snow-covered satellite tiles where a better source exists, each region readable. Every pack decompresses to its declared size. Compare at least 50 points with the STF web service `identify` results.
 - **Emulator:** fresh install, download two regions, enable airplane mode, restart. Map, satellite, overlay, status and waypoints must all work. Simulate positions with `adb emu geo fix <longitude> <latitude>` on private land, public land, in a zec and outside Québec.
-- **Failures:** cut the network mid-download, corrupt a pack, fill storage, kill the app during installation. The app must recover without reinstalling.
+- **Failures:** cut the network mid-download, corrupt a pack, corrupt the waypoint database, fill storage, kill the app during installation. The app must recover without reinstalling.
 - **Updates:** publish a changed local manifest; check the prompt, "Ne plus demander" and the settings toggle.
 - **Phone:** GPS outdoors in airplane mode, with all regions installed. Targets: map visible within 2 seconds, smooth panning, arm64 APK under 20 MB. Measure and report actual values.
 - **Privacy:** no network traffic after setup when update checks are off. Set `allowBackup="false"` so waypoints never leave the phone without an export.
