@@ -25,10 +25,10 @@ sa propre licence, que toute redistribution doit respecter.
   https://www.openstreetmap.org/copyright
   Tuiles produites à partir de Protomaps : https://protomaps.com
 
-- Imagerie satellite : Earth Genome, Sentinel-2 Cloud Free Temporal Mosaics.
-  Licence CC BY 4.0. Images modifiées. Contient des données Copernicus
-  Sentinel modifiées.
-  https://source.coop/earthgenome/sentinel2-temporal-mosaics
+- Imagerie satellite : © ESA WorldCover project 2021. Contient des données
+  Copernicus Sentinel modifiées (2021), traitées par le consortium ESA
+  WorldCover. Licence CC BY 4.0. Images modifiées.
+  https://esa-worldcover.org
 
 ------------------------------------------------------------------------------
 Composants intégrés à l'application

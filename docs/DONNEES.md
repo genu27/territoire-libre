@@ -11,8 +11,7 @@ Sources, structure et pièges connus. Renseignements vérifiés le 24 décembre 
 | [TRQ](https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Regional/TRQ/FGDB/TRQ.gdb.zip) | Zecs, pourvoiries, réserves, parcs | FGDB, 34 Mo | CC BY 4.0 |
 | [SDA 1/100 000](https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Regional/SDA_100k/FGDB/BDAT(adm).gdb.zip) | Limites des 17 régions | FGDB, 29 Mo | CC BY 4.0 |
 | [Protomaps](https://build.protomaps.com) | Carte de base OpenStreetMap | PMTiles, extraction par région | ODbL 1.0 |
-| [Earth Genome](https://source.coop/earthgenome/sentinel2-temporal-mosaics) | Imagerie satellite | GeoTIFF, EPSG:3857 | CC BY 4.0 |
-| [ESA WorldCover](https://esa-worldcover.org) 2021 | Imagerie de remplacement | GeoTIFF | CC BY 4.0 |
+| [ESA WorldCover](https://esa-worldcover.org) 2021 | Imagerie satellite | GeoTIFF, carreaux d'un degré | CC BY 4.0 |
 
 Page officielle des PATP : <https://mrnf.gouv.qc.ca/repertoire-geographique/territoire-public-planification-territoriale/>
 
@@ -61,14 +60,20 @@ Une zec peut ne concerner que la pêche au saumon (22 sur 86) : l'afficher comme
 
 ## Imagerie satellite
 
-- 343 scènes couvrent le Québec pour chacune des années 2022 et 2023, à raison d'environ 200 à 370 Mo par scène.
-- Bonne qualité dans les échantillons d'Outaouais et de la forêt boréale. Neige et glace dans un échantillon du Nunavik, et raccords de couleur visibles par endroits.
+Composite Sentinel-2 d'ESA WorldCover, version de 2021 : 285 carreaux d'un degré touchent les régions, soit 138 Go à lire une seule fois sur le Mac de construction. Seules les couleurs sont conservées, sur la grille du zoom 14.
+
+- Choisi le 24 décembre 2026 après comparaison de tout le Québec avec Earth Genome : autant de détails (chemins forestiers compris), sans raccords de couleur et presque sans neige.
+- Deux carreaux du Nunavik (`N61W076` et `N61W077`) viennent de la version de 2020 : ceux de 2021 ont de grandes taches turquoise et violettes.
+- Restent visibles : neige dans les monts Torngat, lacs gelés et minces nuages dans l'extrême nord.
+- Le large et le centre des très grands lacs n'ont aucune donnée : ils sont peints d'une couleur d'eau uniforme.
 
 Sources écartées :
 
 | Source | Raison |
 |---|---|
 | Mosaïque Sentinel-2 du gouvernement du Québec | 404 Go, fausses couleurs infrarouges |
+| Earth Genome 2023 | Neige sur la Côte-Nord et le centre du Nord-du-Québec, raccords de couleur visibles |
+| Earth Genome 2022 | Neige sur presque tout le nord |
 | EOX 2016 | Bandes de nuages épais |
 | EOX 2017 | Vide au Québec |
 | EOX 2018 et suivantes | Utilisation commerciale interdite |
@@ -112,7 +117,7 @@ Autres résultats avec la solution retenue :
 | `zones` | Contour de chaque région : SDA moins les eaux salines (STF, mode 99), élargi de 500 m. Aussi `regions.mvt`, s'il est absent |
 | `territoire` | Tuiles de tout le Québec (tippecanoe), puis découpage par région |
 | `base` | Extrait de Protomaps, allégé tuile par tuile |
-| `satellite` | Mosaïque Earth Genome, découpée exactement selon les tuiles de la région |
+| `satellite` | Mosaïque ESA WorldCover, découpée exactement selon les tuiles de la région |
 | `manifeste` | `manifest.json`, pour les régions dont les trois paquets existent |
 | `verifier` | Nombre d'objets, tailles, empreintes, tuiles communes, statut de 40 points par région comparé au service Web STF |
 
@@ -143,30 +148,56 @@ Zooms 4 à 13. Au zoom 13, aucune simplification et aucun objet retiré.
 
 `fichier` est relatif à l'adresse du manifeste. Tailles en octets : `taille` du téléchargement, `contenu` du fichier décompressé (temporaire), `installe` une fois copié dans l'application. Le satellite n'est pas compressé : les trois tailles sont égales.
 
+`application`, facultatif, est la dernière version publiée de l'application. `outils/publier-paquets.py` l'ajoute à l'envoi, d'après GitHub. Après la publication d'une version de l'application, `outils/publier-paquets.py --version-application` met à jour ce seul champ.
+
 ### Noms autochtones
 
 Dans l'extrait du Nord-du-Québec, le nom principal de plusieurs lieux est en syllabaire, mais presque tous ont aussi un nom en caractères latins. Le paquet ne garde qu'un nom par lieu : le français, sinon la première forme latine. Aucune police supplémentaire n'est donc nécessaire. Un lieu-dit n'a aucune forme latine et reste sans étiquette.
 
 ### Satellite : essais
 
-- **Sud du Québec :** 2023 est nettement meilleure que 2022, qui montre de la neige en Haute-Mauricie. Des raccords de couleur restent visibles en 2023, ainsi qu'une petite zone enneigée au nord-ouest de la Mauricie.
-- **Nunavik** (scènes 18VWM et 18VWN) : 2022 est inutilisable (neige). 2023 est lisible, avec des taches rouges sur des lacs gelés et des limites de scènes enneigées. WorldCover 2021 n'a pas ces taches, mais montre de minces nuages et des lacs gelés. Choisir scène par scène avant de construire la région 10.
 - **WorldCover** est offerte sous licence CC BY 4.0, confirmée dans les métadonnées des fichiers.
-- **Qualité :** à 50, WebP efface les chemins forestiers, car les images sont sombres. Les éclaircir d'abord (gamma 0,6) puis utiliser la qualité 60 en conserve la plupart, pour environ 50 % d'octets de plus en forêt.
+- **Qualité :** à 50, WebP efface les chemins forestiers, car les images sont sombres. Elles sont donc éclaircies d'abord (gamma 0,6). À 80, la texture est moins étalée qu'à 60, pour 1,6 fois plus d'octets. Sans perte, il en faudrait 20 fois plus, pour un gain à peine visible.
+- **Zoom 14 :** routes et rives nettement plus précises qu'au zoom 13, où un pixel couvre 13 m à la latitude de Montréal.
+- **Nord-du-Québec, zoom 13 :** au zoom 14, le paquet faisait 3,07 Go à la qualité 60, et GitHub refuse les fichiers de 2 Gio et plus. Le zoom 14 n'aurait passé qu'à une qualité d'environ 30, qui étale la texture du sol. Le zoom 13 à la qualité 80 est plus léger, et plus fidèle à l'original dans 25 échantillons sur 34 (SSIM); l'écart s'inverse légèrement à l'extrême nord. À ces latitudes, un pixel du zoom 13 couvre de 9 à 13 m.
+- **Extrême nord :** au nord d'environ 60°, l'imagerie de 2021 garde de la neige et des nuages, avec des raccords visibles. Un rectangle plus sombre y vient de 2020 (`ANNEE_PAR_CARREAU`). C'est la limite de la source.
+
+## Publication
+
+`outils/publier-paquets.py` envoie les paquets absents dans la version `donnees` de GitHub, puis le manifeste. `--essai` montre ce qui serait envoyé. Les anciens paquets restent en ligne : une application dont le manifeste est plus ancien peut encore les télécharger.
+
+### Mise à jour hebdomadaire
+
+`.github/workflows/donnees.yml` s'exécute chaque lundi. `outils/actualiser-territoire.py` compare l'`ETag`, puis le SHA-256 des fichiers PATP, TRQ et STF avec ceux du manifeste publié. Si le contenu a changé, les 17 paquets de territoire sont refaits, vérifiés, puis publiés. La carte de base et le satellite gardent leur version. Une valeur inconnue ou un écart avec le service Web STF arrête tout : rien n'est publié, et GitHub avertit par courriel.
+
+**GitHub désactive le travail après 60 jours sans activité dans le dépôt.** Pour le réactiver : page du dépôt, onglet « Actions », « Données du territoire », puis « Enable workflow ». Ou, dans un terminal : `gh workflow enable donnees.yml`. Pour le lancer sans attendre le lundi : `gh workflow run donnees.yml`.
 
 ## Tailles
 
-Mesures du 24 décembre 2026, en Mo (millions d'octets) : téléchargement, puis espace une fois installé.
+Mesures du 25 décembre 2026, en Mo (millions d'octets) : téléchargement, puis espace une fois installé.
 
 | Région | Base | Territoire | Satellite | Total |
 |---|---|---|---|---|
-| 04 Mauricie | 48,9 / 86,6 | 10,4 / 15,1 | 24,1 / 24,1 | 83,4 / 125,8 |
-| 14 Lanaudière | 24,8 / 41,3 | 3,6 / 5,2 | 9,2 / 9,2 | 37,6 / 55,7 |
-| 16 Montérégie | 29,6 / 44,5 | 1,8 / 2,4 | 7,4 / 7,4 | 38,8 / 54,3 |
+| 01 Bas-Saint-Laurent | 24,0 / 46,0 | 4,1 / 6,4 | 82,4 / 82,4 | 110,4 / 134,7 |
+| 02 Saguenay–Lac-Saint-Jean | 87,9 / 165,4 | 17,0 / 26,7 | 373,1 / 373,1 | 477,9 / 565,2 |
+| 03 Capitale-Nationale | 29,5 / 50,7 | 3,4 / 5,3 | 71,8 / 71,8 | 104,7 / 127,8 |
+| 04 Mauricie | 48,9 / 86,6 | 10,4 / 15,1 | 131,5 / 131,5 | 190,8 / 233,2 |
+| 05 Estrie | 27,5 / 44,9 | 1,6 / 2,4 | 42,8 / 42,8 | 72,0 / 90,2 |
+| 06 Montréal | 18,7 / 22,6 | 1,0 / 1,2 | 3,7 / 3,7 | 23,4 / 27,5 |
+| 07 Outaouais | 52,1 / 87,2 | 9,4 / 13,8 | 104,9 / 104,9 | 166,4 / 205,9 |
+| 08 Abitibi-Témiscamingue | 72,2 / 128,1 | 12,5 / 18,7 | 187,8 / 187,8 | 272,5 / 334,6 |
+| 09 Côte-Nord | 214,7 / 397,9 | 17,0 / 32,1 | 1 203,3 / 1 203,3 | 1 435,0 / 1 633,2 |
+| 10 Nord-du-Québec | 352,3 / 509,5 | 13,8 / 36,3 | 1 675,3 / 1 675,3 | 2 041,3 / 2 221,0 |
+| 11 Gaspésie–Îles-de-la-Madeleine | 18,1 / 35,7 | 6,4 / 9,6 | 68,9 / 68,9 | 93,4 / 114,2 |
+| 12 Chaudière-Appalaches | 23,3 / 41,2 | 2,3 / 3,4 | 53,2 / 53,2 | 78,8 / 97,8 |
+| 13 Laval | 7,8 / 9,6 | 0,9 / 1,1 | 1,8 / 1,8 | 10,4 / 12,4 |
+| 14 Lanaudière | 24,8 / 41,3 | 3,6 / 5,2 | 46,2 / 46,2 | 74,5 / 92,8 |
+| 15 Laurentides | 42,0 / 68,9 | 6,3 / 9,2 | 73,7 / 73,7 | 122,0 / 151,9 |
+| 16 Montérégie | 29,6 / 44,5 | 1,8 / 2,4 | 30,3 / 30,3 | 61,7 / 77,3 |
+| 17 Centre-du-Québec | 13,7 / 23,0 | 1,1 / 1,6 | 22,2 / 22,2 | 37,0 / 46,8 |
+| **Tout le Québec** | 1 087,0 / 1 803,0 | 112,3 / 190,5 | 4 172,8 / 4 172,8 | **5 372,1 / 6 166,3** |
 
-Base du Nord-du-Québec, jusqu'au zoom 13 : 352 / 510 Mo.
-
-**Projection pour les 17 régions**, à partir de ces mesures et de la taille des extraits : base 1,1 Go, territoire 0,1 Go, satellite environ 1,1 Go, soit environ **2,3 Go à télécharger et 3 Go installés**. Le satellite est la partie la moins certaine.
+Les tuiles communes à deux régions voisines sont comptées deux fois : l'espace réel est un peu plus petit. Les régions 09 et 10 forment près de 70 % de l'imagerie.
 
 Effet des étapes de compression :
 

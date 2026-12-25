@@ -1,0 +1,38 @@
+# Vérifie chaque semaine si le gouvernement a publié de nouvelles données. Si oui, refait et publie les paquets de
+# territoire. GitHub désactive ce travail après 60 jours sans activité dans le dépôt : voir docs/DONNEES.md.
+name: Données du territoire
+
+on:
+  schedule:
+    - cron: "17 9 * * 1" # lundi, vers 5 h au Québec
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: donnees
+
+jobs:
+  actualiser:
+    # Mêmes outils et mêmes versions que sur le Mac de développement.
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Installer les outils
+        run: brew install gdal tippecanoe pmtiles xz python
+        env:
+          HOMEBREW_NO_INSTALL_UPGRADE: 1
+          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
+      - name: Tester le code de construction
+        run: outils/paquets/test_paquets.py
+      - name: Comparer et reconstruire au besoin
+        id: donnees
+        run: outils/actualiser-territoire.py
+      - name: Publier
+        if: steps.donnees.outputs.modifie == 'oui'
+        run: outils/publier-paquets.py
+        env:
+          GH_TOKEN: ${{ github.token }}

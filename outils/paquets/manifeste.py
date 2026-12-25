@@ -26,7 +26,7 @@ def construire(_regions):
         for couche in COUCHES:
             if region[couche]["taille"] >= LIMITE_GITHUB:
                 raise ValueError(f"{region[couche]['fichier']} dépasse 2 Gio")
-    sources = {nom: {"date": s["date"], "sha256": s["sha256"]} for nom, s in lire_json(ETAT).items()}
+    sources = {nom: {cle: s[cle] for cle in ("date", "sha256", "etag")} for nom, s in lire_json(ETAT).items()}
     contenu = {"schema": SCHEMA, "date": datetime.date.today().isoformat(), "sources": sources, "regions": regions}
     with nouveau(MANIFESTE) as partiel:
         partiel.write_text(json.dumps(contenu, ensure_ascii=False, separators=(",", ":")), "utf-8")

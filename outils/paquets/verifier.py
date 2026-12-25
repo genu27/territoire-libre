@@ -12,12 +12,16 @@ import mvt
 import territoire
 from commun import PAQUETS, TRAVAIL, executer, lire_json, ouvrir_tuiles, sha256
 from manifeste import COUCHES, MANIFESTE
+from sources import ETAT
 
 SERVICE_STF = "https://servicescarto.mrnf.gouv.qc.ca/pes/rest/services/Forets/STF_WMS/MapServer/identify"
 POINTS_PAR_REGION = 40
 
+# Nombres comptés à la main dans la version du 27 mars 2024 : 22 polygones en sont exclus.
+PATP_CONNUE = ("2024-03-27", {"patp": 7874 - 22, "patp_points": 590})
 
-def construire(regions):
+
+def construire(regions, couches=COUCHES):
     manifeste = {r["region"]: r for r in lire_json(MANIFESTE)["regions"]}
     if absentes := set(regions) - set(manifeste):
         raise ValueError(f"Régions absentes du manifeste : {absentes}")
@@ -26,7 +30,7 @@ def construire(regions):
     erreurs = _nombres()
     ouverts = {}
     for region in regions:
-        for couche in COUCHES:
+        for couche in couches:
             fiche = manifeste[region][couche]
             fichier = PAQUETS / fiche["fichier"]
             if fichier.stat().st_size != fiche["taille"] or sha256(fichier) != fiche["sha256"]:
@@ -54,7 +58,8 @@ def construire(regions):
 
 def _nombres():
     """Chaque objet source, sauf les exclusions documentées, est présent avant la création des tuiles."""
-    attendus = {"patp": 7874 - 22, "patp_points": 590}
+    date, nombres = PATP_CONNUE
+    attendus = nombres if lire_json(ETAT)["patp"]["date"] == date else {}
     erreurs = []
     for nom, (source, requete) in territoire.exports().items():
         with open(territoire.GEOJSON / f"{nom}.geojsonl", encoding="utf-8") as lignes:

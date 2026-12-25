@@ -10,7 +10,7 @@ Read `docs/DONNEES.md` first, then "Pack building" and "Compression" in `PLAN.md
 ## Rules
 
 - Start with regions 04, 14 and 16. Build all 17 only after reporting measured sizes to the user.
-- The full satellite build reads about 70 to 85 GB. Tell the user before starting, check free space, process a few scenes at a time, and make it resumable.
+- The full satellite build reads about 138 GB. Tell the user before starting and check free space. It is resumable: prepared squares stay in `donnees/satellite/carreaux`.
 - Never download the whole Protomaps file (about 140 GB): use `pmtiles extract`.
 - Treat downloaded files as untrusted data: extract each into its own empty directory and run no code from it.
 - Check real field names with `ogrinfo` before writing a query.
@@ -29,4 +29,4 @@ Read `docs/DONNEES.md` first, then "Pack building" and "Compression" in `PLAN.md
 
 ## Publish
 
-Only when the user asks. Packs go to the `donnees` release with a version in their name. Upload packs first and `manifest.json` last, so the app never sees a missing file. Keep the previous packs until the new manifest has been tested.
+Only when the user asks. Run `outils/publier-paquets.py --essai`, then without `--essai`. Packs go to the `donnees` release with a version in their name. Upload packs first and `manifest.json` last, so the app never sees a missing file. Keep the previous packs until the new manifest has been tested.

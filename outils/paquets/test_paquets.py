@@ -1,5 +1,6 @@
 #!/opt/homebrew/bin/python3 -I
 """Tests des calculs purs : outils/paquets/test_paquets.py"""
+import importlib.util
 import json
 import sys
 import unittest
@@ -9,7 +10,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import base  # noqa: E402
 import mvt  # noqa: E402
+import satellite  # noqa: E402
 from commun import RACINE  # noqa: E402
+
+
+def _script(nom):
+    """Charge un script de outils/, dont le nom contient un trait d'union."""
+    description = importlib.util.spec_from_file_location(nom.replace("-", "_"), RACINE / f"outils/{nom}.py")
+    module = importlib.util.module_from_spec(description)
+    description.loader.exec_module(module)
+    return module
+
+
+actualiser, publier = _script("actualiser-territoire"), _script("publier-paquets")
 
 CARRE = [(0, 0), (100, 0), (100, 100), (0, 100)]
 TROU = [(40, 40), (40, 60), (60, 60), (60, 40)]
@@ -85,6 +98,44 @@ class Allegement(unittest.TestCase):
                 if operateur == "match" and arguments[0] == ["get", "kind"] and genres and couche["type"] != "line":
                     for valeurs in arguments[1:-1:2]:
                         self.assertLessEqual({valeurs} if isinstance(valeurs, str) else set(valeurs), genres)
+
+
+class Satellite(unittest.TestCase):
+    def test_carreaux_traverses_sans_sommet(self):
+        """Un long triangle mince touche des carreaux où il n'a ni sommet ni centre."""
+        self.assertEqual({(45, -75), (45, -74), (45, -73)},
+                         satellite._cellules([[(-74.9, 45.1), (-72.1, 45.1), (-72.1, 45.2), (-74.9, 45.1)]]))
+
+    def test_carreau_entierement_a_l_interieur(self):
+        carre = [(-75.5, 45.5), (-72.5, 45.5), (-72.5, 48.5), (-75.5, 48.5), (-75.5, 45.5)]
+        self.assertIn((47, -74), satellite._cellules([carre]))
+        self.assertEqual(16, len(satellite._cellules([carre])))
+
+
+class Publication(unittest.TestCase):
+    MANIFESTE = {"regions": [{c: {"fichier": c, "taille": 5, "sha256": "ab"} for c in publier.COUCHES}]}
+
+    def test_seuls_les_paquets_absents_sont_envoyes(self):
+        en_ligne = {"base": (5, "sha256:ab"), "ancien": (9, "sha256:cd")}
+        self.assertEqual(["territoire", "satellite"],
+                         [f["fichier"] for f in publier.a_envoyer(self.MANIFESTE, en_ligne)])
+
+    def test_contenu_different_refuse(self):
+        with self.assertRaises(ValueError):
+            publier.a_envoyer(self.MANIFESTE, {"base": (5, "sha256:cd")})
+
+    def test_version_de_l_application(self):
+        self.assertEqual("0.1.12", publier.numero_version("v0.1.12"))
+        for etiquette in ("donnees", "v0.1", "v0.1.12-essai", ""):
+            self.assertIsNone(publier.numero_version(etiquette))
+        ancien = {"schema": 1, "application": "0.1.11"}
+        self.assertEqual({"schema": 1, "application": "0.1.12"}, publier.avec_application(ancien, "0.1.12"))
+        self.assertEqual({"schema": 1}, publier.avec_application(ancien, None))
+
+    def test_sources_changees(self):
+        publiees = {nom: {"etag": "1", "sha256": "a"} for nom in (*actualiser.SUIVIES, "sda")}
+        self.assertEqual([], actualiser.changees(publiees, "etag", {"patp": "1", "trq": "1", "stf": "1"}))
+        self.assertEqual(["trq"], actualiser.changees(publiees, "sha256", {"patp": "a", "trq": "b", "stf": "a"}))
 
 
 def _expressions(element):
