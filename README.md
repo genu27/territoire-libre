@@ -37,6 +37,7 @@ Il faut un téléphone Android 8.0 ou plus récent, et de l'espace libre pour le
 3. Ouvrez le fichier téléchargé. Android demande d'autoriser votre navigateur à installer des applications : acceptez, puis revenez en arrière et touchez « Installer ». Play Protect peut aussi afficher un avertissement, car l'application n'est pas distribuée par le Play Store.
 4. Ouvrez TLQC, cochez vos régions, puis touchez « Télécharger ». Utilisez de préférence un réseau Wi-Fi.
 5. Une fois les cartes installées, l'application fonctionne sans réseau. Avant de partir, vérifiez-le en mode Avion.
+6. Pour libérer de l'espace, retournez dans Paramètres, « Cartes hors ligne », puis touchez la corbeille à côté d'une région.
 
 **Mettre à jour :** l'application vous avertit quand une nouvelle version est offerte. Installez la nouvelle version par-dessus l'ancienne. Les cartes et les points d'intérêt sont conservés.
 

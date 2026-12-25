@@ -142,15 +142,16 @@
     <string name="installation_intro">Choisissez les régions à télécharger. Leurs cartes seront ensuite utilisables sans réseau.</string>
     <string name="installation_chargement">Lecture de la liste des cartes…</string>
     <string name="installation_liste_echec">Impossible d\'obtenir la liste des cartes. Vérifiez votre connexion, puis réessayez.</string>
+    <string name="installation_liste_ancienne">Liste des cartes non actualisée. Vérifiez votre connexion, puis réessayez. Vous pouvez tout de même retirer des cartes.</string>
     <string name="installation_liste_incompatible">Ces cartes exigent une version plus récente de l\'application. Mettez l\'application à jour.</string>
     <string name="installation_satellite">Imagerie satellite</string>
     <string name="installation_satellite_taille">%1$s pour les régions choisies</string>
     <string name="installation_satellite_detail">Demande plus d\'espace</string>
     <string name="installation_toutes">Toutes les régions</string>
-    <string name="installation_region_installee">Installée</string>
     <string name="installation_total">Téléchargement\u00A0: %1$s</string>
     <string name="installation_aucune">Aucune région choisie</string>
     <string name="installation_espace_libre">Espace libre\u00A0: %1$s</string>
+    <string name="installation_espace_utilise">Espace utilisé\u00A0: %1$s</string>
     <string name="installation_espace">Espace nécessaire\u00A0: %1$s</string>
     <string name="installation_tout_installe">Toutes les régions offertes sont installées.</string>
     <string name="installation_espace_insuffisant">Espace insuffisant. Libérez %1$s ou choisissez moins de régions.</string>
@@ -160,6 +161,11 @@
     <string name="installation_annuler">Annuler</string>
     <string name="installation_preparation">Préparation…</string>
     <string name="installation_avancement">Téléchargement\u00A0: %1$d\u00A0%%</string>
+    <string name="region_installee">Installée\u00A0: %1$s</string>
+    <string name="region_sans_imagerie">Installée sans imagerie\u00A0: %1$s</string>
+    <string name="region_ajouter_imagerie">Installée sans imagerie. À ajouter\u00A0: %1$s</string>
+    <string name="region_a_mettre_a_jour">Mise à jour offerte\u00A0: %1$s</string>
+    <string name="region_a_completer">À compléter\u00A0: %1$s</string>
     <string name="installation_region_attente">En attente</string>
     <string name="installation_region_verification">Vérification…</string>
     <string name="installation_region_installation">Installation…</string>
@@ -294,7 +300,6 @@
 
     <string name="parametres_titre">Paramètres</string>
     <string name="parametres_cartes">Cartes et téléchargement</string>
-    <string name="parametres_telecharger">Choisir et télécharger des régions</string>
     <string name="parametres_affichage">Affichage</string>
     <string name="parametres_satellite">Remplace la carte standard là où l\'imagerie est installée</string>
     <string name="wifi_titre">Télécharger par Wi-Fi seulement</string>
@@ -318,19 +323,11 @@
     <string name="ecran_titre">Garder l\'écran allumé</string>
     <string name="ecran_detail">Quand la carte est affichée. La pile se décharge plus vite.</string>
 
-    <string name="cartes_installees_titre">Cartes installées</string>
     <plurals name="cartes_installees_resume">
         <item quantity="one">%1$d\u00A0région, %2$s</item>
         <item quantity="many">%1$d\u00A0régions, %2$s</item>
         <item quantity="other">%1$d\u00A0régions, %2$s</item>
     </plurals>
-    <string name="cartes_installees_total">Espace utilisé\u00A0: %1$s</string>
-    <string name="cartes_installees_attente">Une région peut être retirée seulement quand aucun téléchargement n\'est en cours ou en attente.</string>
-    <string name="cartes_installees_region">Environ %1$s</string>
-    <string name="imagerie_incluse">Avec l\'imagerie satellite</string>
-    <string name="imagerie_absente">Sans imagerie satellite</string>
-    <string name="region_numero">Région %1$d</string>
-    <string name="retirer">Retirer</string>
     <string name="retrait_region_nom">Retirer %1$s</string>
     <string name="retrait_titre">Retirer %1$s?</string>
     <string name="retrait_texte">Pour utiliser ces cartes de nouveau, vous devrez les télécharger. Vos points d\'intérêt sont conservés.</string>

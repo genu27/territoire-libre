@@ -2,11 +2,14 @@ package ca.territoirelibre.app.donnees
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.database.SQLException
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -28,6 +31,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -49,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -63,8 +69,9 @@ import ca.territoirelibre.app.ui.PageSecondaire
 import ca.territoirelibre.app.ui.taille
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.IOException
 
-/** Choix des régions, puis suivi du téléchargement. */
+/** Le seul écran des cartes : choix des régions, suivi du téléchargement et retrait. */
 @Composable
 fun EcranInstallation(installation: Installation, retour: () -> Unit, ouvrirCarte: () -> Unit) {
     val etat by installation.etat.collectAsState(null)
@@ -85,21 +92,26 @@ fun EcranInstallation(installation: Installation, retour: () -> Unit, ouvrirCart
     var suivi by rememberSaveable { mutableStateOf(false) }
     // Garde les anneaux où ils étaient rendus pendant une coupure du réseau.
     var dernier by remember { mutableStateOf<Avancement?>(null) }
+    var actif by remember { mutableStateOf(false) }
     LaunchedEffect(etat) {
         when (val actuel = etat) {
             is EtatInstallation.EnCours -> {
                 suivi = true
+                actif = true
                 actuel.avancement?.let { dernier = it }
             }
             is EtatInstallation.EnAttente -> {
                 suivi = true
+                actif = true
                 // Un travail tout juste lancé commence de lui-même avant la fin de ce délai.
                 delay(2_000)
                 installation.reprendre(actuel)
             }
             EtatInstallation.Terminee -> {
                 dernier = null
-                choixRegions.value = emptyList()
+                // Seulement à la fin : une rotation ne doit pas effacer un nouveau choix.
+                if (actif) choixRegions.value = emptyList()
+                actif = false
             }
             is EtatInstallation.Echec, EtatInstallation.Inactive -> {
                 suivi = false
@@ -124,10 +136,10 @@ fun EcranInstallation(installation: Installation, retour: () -> Unit, ouvrirCart
     val avance = etat is EtatInstallation.EnCours
     LaunchedEffect(avance) { if (avance) installation.chargerManifeste() }
 
-    // Le téléchargement suit la liste enregistrée, qui reste lisible sans réseau.
+    // Sans réseau, la liste enregistrée permet encore de suivre un téléchargement et de retirer des cartes.
     val termine = suivi && etat == EtatInstallation.Terminee
     val enregistre by produceState<Manifeste?>(null) { value = installation.manifesteEnregistre() }
-    val liste = (manifeste as? EtatManifeste.Pret)?.manifeste ?: enregistre.takeIf { demandes != null || termine }
+    val liste = (manifeste as? EtatManifeste.Pret)?.manifeste ?: enregistre.takeIf { demandes != null || !installes.isNullOrEmpty() }
     val actuel = etat
     val versions = installes
     when {
@@ -137,25 +149,30 @@ fun EcranInstallation(installation: Installation, retour: () -> Unit, ouvrirCart
             Selection(
                 installation, liste, versions, actuel, demandes, dernier, choixRegions, choixSatellite,
                 termine, ouvrirCarte, retour,
+                avis = {
+                    val etatListe = manifeste
+                    if (etatListe is EtatManifeste.Echec && demandes == null) {
+                        ListeIndisponible(etatListe, R.string.installation_liste_ancienne) { portee.launch { installation.chargerManifeste() } }
+                    }
+                },
             )
         else -> PageSecondaire(stringResource(R.string.installation_titre), retour) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                val etatListe = manifeste
-                if (etatListe is EtatManifeste.Echec) {
-                    val texte = if (etatListe.incompatible) {
-                        R.string.installation_liste_incompatible
-                    } else {
-                        R.string.installation_liste_echec
-                    }
-                    Text(stringResource(texte), Modifier.annonce())
-                    Button(onClick = { portee.launch { installation.chargerManifeste() } }) {
-                        Text(stringResource(R.string.installation_reessayer))
-                    }
-                } else {
-                    Text(stringResource(R.string.installation_chargement))
-                }
+            val etatListe = manifeste
+            if (etatListe is EtatManifeste.Echec) {
+                ListeIndisponible(etatListe, R.string.installation_liste_echec) { portee.launch { installation.chargerManifeste() } }
+            } else {
+                Text(stringResource(R.string.installation_chargement), Modifier.padding(16.dp))
             }
         }
+    }
+}
+
+@Composable
+private fun ListeIndisponible(etat: EtatManifeste.Echec, @StringRes sansReseau: Int, reessayer: () -> Unit) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val texte = if (etat.incompatible) R.string.installation_liste_incompatible else sansReseau
+        Text(stringResource(texte), Modifier.annonce())
+        OutlinedButton(onClick = reessayer) { Text(stringResource(R.string.installation_reessayer)) }
     }
 }
 
@@ -270,6 +287,7 @@ private fun Selection(
     termine: Boolean,
     ouvrirCarte: () -> Unit,
     retour: () -> Unit,
+    avis: @Composable () -> Unit,
 ) {
     val contexte = LocalContext.current
     var cochees by choixRegions
@@ -280,9 +298,16 @@ private fun Selection(
     val offertes = manifeste.regions.associateWith { it.aTelecharger(installes, satellite) }
     val disponibles = offertes.filterValues { it.isNotEmpty() }.keys.map { it.numero }
     val paquets = offertes.filterKeys { it.numero in cochees }.values.flatten()
-    val espaceLibre = remember(installes) { installation.espaceLibre }
+
+    val portee = rememberCoroutineScope()
+    var aRetirer by rememberSaveable { mutableStateOf<Int?>(null) }
+    var retrait by remember { mutableStateOf<Int?>(null) }
+    var retraitEchoue by rememberSaveable { mutableStateOf(false) }
+
+    val espaceLibre = remember(installes, retrait) { installation.espaceLibre }
+    val espaceUtilise by produceState<Long?>(null, installes, retrait) { value = installation.espaceOccupe() }
     // Le choix est verrouillé jusqu'à la fin, à l'annulation ou à « Modifier la sélection ».
-    val verrouille = demandes != null
+    val verrouille = demandes != null || retrait != null
     val regions = if (etat.active) {
         avancementRegions(manifeste.paquets(demandes.orEmpty()), installes, avancement)
     } else {
@@ -318,12 +343,13 @@ private fun Selection(
                     modifier = installation::annuler,
                 )
                 termine && paquets.isEmpty() -> BasTermine(ouvrirCarte)
-                else -> Total(paquets, disponibles.isEmpty(), espaceLibre) {
+                else -> Total(paquets, disponibles.isEmpty(), espaceLibre, espaceUtilise, permis = retrait == null) {
                     if (!wifiSeulement && installation.reseauLimite) confirmer = true else lancer(donneesCellulaires = false)
                 }
             }
         },
     ) {
+        avis()
         Text(stringResource(R.string.installation_intro), Modifier.padding(16.dp))
         HorizontalDivider()
         val octetsSatellite = manifeste.regions.filter { it.numero in cochees }
@@ -374,7 +400,17 @@ private fun Selection(
             HorizontalDivider()
         }
         offertes.forEach { (region, manquants) ->
-            LigneRegion(region, manquants, region.numero in cochees, verrouille, regions[region.numero]) { cochee ->
+            val presents = region.paquets.filter { it.cle in installes }
+            LigneRegion(
+                region.nom,
+                etatRegion(presents, manquants, regions[region.numero], retrait == region.numero),
+                cochee = region.numero in cochees,
+                installee = regions[region.numero]?.terminee ?: manquants.isEmpty(),
+                verrouille = verrouille,
+                avancement = regions[region.numero],
+                // Le téléchargement et le retrait ne se font jamais en même temps.
+                retirer = { aRetirer = region.numero }.takeIf { presents.isNotEmpty() && !etat.active && retrait == null },
+            ) { cochee ->
                 cochees = if (cochee) cochees + region.numero else cochees - region.numero
             }
         }
@@ -383,6 +419,32 @@ private fun Selection(
     if (confirmer) {
         DialogueCellulaire(paquets.sumOf { it.taille }, fermer = { confirmer = false }, lancer = ::lancer)
     }
+    aRetirer?.let { region ->
+        val cles = installes.keys.filter { it.region == region }
+        DialogueRetrait(
+            nom = manifeste.nomRegion(region),
+            // Sans carte de base, l'imagerie est tout ce que la région contient.
+            imagerieSeparee = cles.any { it.couche == Couche.SATELLITE } && cles.size > 1,
+            fermer = { aRetirer = null },
+        ) { satelliteSeulement ->
+            aRetirer = null
+            retrait = region
+            // Sinon, la région retirée serait aussitôt choisie pour un nouveau téléchargement.
+            cochees = cochees - region
+            portee.launch {
+                try {
+                    installation.retirer(region, satelliteSeulement)
+                } catch (_: IOException) {
+                    retraitEchoue = true
+                } catch (_: SQLException) {
+                    retraitEchoue = true
+                } finally {
+                    retrait = null
+                }
+            }
+        }
+    }
+    if (retraitEchoue) DialogueRetraitEchoue { retraitEchoue = false }
 }
 
 /** Avertit des frais possibles. [lancer] reçoit vrai si l'utilisateur accepte les données cellulaires. */
@@ -401,41 +463,78 @@ fun DialogueCellulaire(octets: Long, fermer: () -> Unit, lancer: (Boolean) -> Un
     )
 }
 
-/** [avancement] est nul pour une région qui ne fait pas partie du téléchargement en cours. */
+/** Texte écrit sous le nom d'une région, avec l'espace qu'elle occupe ou qu'elle demande. */
+@Composable
+private fun etatRegion(
+    presents: List<Paquet>,
+    manquants: List<Paquet>,
+    avancement: AvancementRegion?,
+    retrait: Boolean,
+): String {
+    // Approximatif une fois installé : une tuile à la limite de deux régions n'est enregistrée qu'une fois.
+    val occupe = taille(presents.sumOf { it.installe })
+    val demande = taille(manquants.sumOf { it.installe })
+    val imagerie = presents.any { it.cle.couche == Couche.SATELLITE }
+    return when {
+        retrait -> stringResource(R.string.retrait_en_cours)
+        avancement != null && !avancement.terminee -> when (avancement.etape) {
+            null -> stringResource(R.string.installation_region_attente)
+            Etape.TELECHARGEMENT -> stringResource(R.string.installation_avancement, avancement.pourcentage)
+            Etape.VERIFICATION -> stringResource(R.string.installation_region_verification)
+            Etape.INSTALLATION -> stringResource(R.string.installation_region_installation)
+        }
+        presents.isEmpty() -> demande
+        manquants.isEmpty() || avancement != null ->
+            stringResource(if (imagerie) R.string.region_installee else R.string.region_sans_imagerie, occupe)
+        manquants.any { m -> presents.any { it.cle == m.cle } } -> stringResource(R.string.region_a_mettre_a_jour, demande)
+        manquants.all { it.cle.couche == Couche.SATELLITE } -> stringResource(R.string.region_ajouter_imagerie, demande)
+        else -> stringResource(R.string.region_a_completer, demande)
+    }
+}
+
+/**
+ * [avancement] est nul pour une région qui ne fait pas partie du téléchargement en cours,
+ * et [retirer], quand rien ne peut être retiré.
+ */
 @Composable
 private fun LigneRegion(
-    region: Region,
-    manquants: List<Paquet>,
+    nom: String,
+    detail: String,
     cochee: Boolean,
+    installee: Boolean,
     verrouille: Boolean,
     avancement: AvancementRegion?,
+    retirer: (() -> Unit)?,
     changer: (Boolean) -> Unit,
 ) {
-    val installee = avancement?.terminee ?: manquants.isEmpty()
     val modifiable = !installee && !verrouille
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .toggleable(cochee || installee, enabled = modifiable, role = Role.Checkbox, onValueChange = changer)
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Checkbox(cochee || installee, onCheckedChange = null, enabled = modifiable || cochee && !installee)
-        val detail = when {
-            installee -> stringResource(R.string.installation_region_installee)
-            avancement == null -> taille(manquants.sumOf { it.installe })
-            else -> when (avancement.etape) {
-                null -> stringResource(R.string.installation_region_attente)
-                Etape.TELECHARGEMENT -> stringResource(R.string.installation_avancement, avancement.pourcentage)
-                Etape.VERIFICATION -> stringResource(R.string.installation_region_verification)
-                Etape.INSTALLATION -> stringResource(R.string.installation_region_installation)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .toggleable(cochee || installee, enabled = modifiable, role = Role.Checkbox, onValueChange = changer)
+                .heightIn(min = 60.dp)
+                .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Checkbox(cochee || installee, onCheckedChange = null, enabled = modifiable || cochee && !installee)
+            Titre(nom, detail, Modifier.weight(1f))
+        }
+        // La même place sert à l'anneau, puis à la corbeille.
+        Box(Modifier.padding(end = 4.dp).size(48.dp), contentAlignment = Alignment.Center) {
+            if (avancement != null && !avancement.terminee) {
+                Anneau(avancement.pourcentage)
+            } else if (retirer != null) {
+                IconButton(onClick = retirer) {
+                    Icon(
+                        painterResource(R.drawable.ic_retirer),
+                        stringResource(R.string.retrait_region_nom, nom),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
-        Titre(region.nom, detail, Modifier.weight(1f))
-        // Une fois la région installée, la case cochée suffit.
-        if (avancement != null && !installee) Anneau(avancement.pourcentage)
     }
 }
 
@@ -465,29 +564,38 @@ private fun Titre(titre: String, detail: String, modifier: Modifier = Modifier) 
     }
 }
 
+/** [permis] est faux pendant un retrait. */
 @Composable
-private fun Total(paquets: List<Paquet>, toutInstalle: Boolean, espaceLibre: Long, telecharger: () -> Unit) = Bas {
+private fun Total(
+    paquets: List<Paquet>,
+    toutInstalle: Boolean,
+    espaceLibre: Long,
+    espaceUtilise: Long?,
+    permis: Boolean,
+    telecharger: () -> Unit,
+) = Bas {
     val manque = espaceRequis(paquets) - espaceLibre
-    if (toutInstalle) {
-        Text(stringResource(R.string.installation_tout_installe))
-    } else {
-        TitreBas(
-            if (paquets.isEmpty()) {
-                stringResource(R.string.installation_aucune)
-            } else {
-                stringResource(R.string.installation_espace, taille(paquets.sumOf { it.installe }))
-            },
+    TitreBas(
+        when {
+            toutInstalle -> stringResource(R.string.installation_tout_installe)
+            paquets.isEmpty() -> stringResource(R.string.installation_aucune)
+            else -> stringResource(R.string.installation_espace, taille(paquets.sumOf { it.installe }))
+        },
+    )
+    if (paquets.isNotEmpty() && manque > 0) {
+        Text(
+            stringResource(R.string.installation_espace_insuffisant, taille(manque)),
+            Modifier.annonce(),
+            color = MaterialTheme.colorScheme.error,
         )
-        if (manque > 0) {
-            Text(
-                stringResource(R.string.installation_espace_insuffisant, taille(manque)),
-                Modifier.annonce(),
-                color = MaterialTheme.colorScheme.error,
-            )
-        } else {
-            DetailBas(stringResource(R.string.installation_espace_libre, taille(espaceLibre)))
-        }
-        Button(telecharger, PleineLargeur, enabled = paquets.isNotEmpty() && manque <= 0) {
+    } else {
+        val libre = stringResource(R.string.installation_espace_libre, taille(espaceLibre))
+        val utilise = espaceUtilise?.takeIf { paquets.isEmpty() && it > 0 }
+            ?.let { stringResource(R.string.installation_espace_utilise, taille(it)) }
+        DetailBas(listOfNotNull(utilise, libre).joinToString("\n"))
+    }
+    if (!toutInstalle) {
+        Button(telecharger, PleineLargeur, enabled = permis && paquets.isNotEmpty() && manque <= 0) {
             Text(stringResource(R.string.installation_telecharger))
         }
     }

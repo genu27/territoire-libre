@@ -24,7 +24,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import ca.territoirelibre.app.carte.EcranCarte
 import ca.territoirelibre.app.donnees.DialogueMiseAJour
 import ca.territoirelibre.app.donnees.DialogueNouvelleVersion
-import ca.territoirelibre.app.donnees.EcranCartesInstallees
 import ca.territoirelibre.app.donnees.EcranInstallation
 import ca.territoirelibre.app.donnees.EtatInstallation
 import ca.territoirelibre.app.donnees.Installation
@@ -44,7 +43,6 @@ private enum class Ecran(val parent: Ecran?) {
     INSTALLATION(CARTE),
     POINTS(CARTE),
     PARAMETRES(CARTE),
-    CARTES_INSTALLEES(PARAMETRES),
     A_PROPOS(PARAMETRES),
 }
 
@@ -56,7 +54,15 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
     // Conservé pendant une rotation et après un arrêt de l'application par le système.
     // Nul au premier démarrage, le temps de savoir si une carte est installée.
     var ecran by rememberSaveable { mutableStateOf<Ecran?>(null) }
-    val retour: () -> Unit = { ecran?.parent?.let { ecran = it } }
+    // Les cartes s'ouvrent à partir de la carte ou des paramètres : y revenir.
+    var avantInstallation by rememberSaveable { mutableStateOf(Ecran.CARTE) }
+    val retour: () -> Unit = {
+        (if (ecran == Ecran.INSTALLATION) avantInstallation else ecran?.parent)?.let { ecran = it }
+    }
+    fun ouvrirInstallation(origine: Ecran) {
+        avantInstallation = origine
+        ecran = Ecran.INSTALLATION
+    }
     // Garde l'endroit affiché par la carte pendant qu'un autre écran la remplace.
     val etatCarte = rememberSaveableStateHolder()
     // Point d'intérêt dont la carte montre la fiche, et vrai tant qu'elle doit se centrer sur lui.
@@ -118,7 +124,7 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
                 ouvrirPoints = { ecran = Ecran.POINTS },
                 ouvrirParametres = { ecran = Ecran.PARAMETRES },
                 ouvrirAPropos = { ecran = Ecran.A_PROPOS },
-                ouvrirInstallation = { ecran = Ecran.INSTALLATION },
+                ouvrirInstallation = { ouvrirInstallation(Ecran.CARTE) },
             )
         }
         Ecran.INSTALLATION -> EcranInstallation(installation, retour, ouvrirCarte = { ecran = Ecran.CARTE })
@@ -132,12 +138,10 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
             modifier = { pointAModifier = it },
             importer = { fichierAImporter = it },
         )
-        Ecran.CARTES_INSTALLEES -> EcranCartesInstallees(installation, retour)
         Ecran.PARAMETRES -> EcranParametres(
             installation,
             retour,
-            ouvrirCartesInstallees = { ecran = Ecran.CARTES_INSTALLEES },
-            ouvrirInstallation = { ecran = Ecran.INSTALLATION },
+            ouvrirInstallation = { ouvrirInstallation(Ecran.PARAMETRES) },
             ouvrirAPropos = { ecran = Ecran.A_PROPOS },
         )
         Ecran.A_PROPOS -> EcranAPropos(retour)
@@ -183,7 +187,7 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
         val cartes = offre
         val version = nouvelleVersion
         if (cartes != null) {
-            DialogueMiseAJour(installation, cartes, apresLancement = { ecran = Ecran.INSTALLATION })
+            DialogueMiseAJour(installation, cartes, apresLancement = { ouvrirInstallation(Ecran.CARTE) })
         } else if (version != null) {
             DialogueNouvelleVersion(installation, version)
         }

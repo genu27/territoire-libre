@@ -46,7 +46,7 @@ L'application vérifie les cartes, jamais elle-même. Elle dit seulement qu'elle
 
 ### 2.3 Montrer la date des données
 
-Le manifeste contient la date de chaque source, mais l'application ne l'affiche nulle part. Pour un renseignement foncier, l'âge compte. Afficher par exemple « Statut des terres : octobre 2026 » dans « Cartes installées » et dans la fiche. **(P)** Attention : relire la date des paquets **installés**, pas celle du dernier manifeste.
+Le manifeste contient la date de chaque source, mais l'application ne l'affiche nulle part. Pour un renseignement foncier, l'âge compte. Afficher par exemple « Statut des terres : octobre 2026 » dans « Cartes hors ligne » et dans la fiche. **(P)** Attention : relire la date des paquets **installés**, pas celle du dernier manifeste.
 
 ### 2.4 Importation GPX : signaler ce qui est laissé de côté
 
