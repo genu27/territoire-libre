@@ -28,7 +28,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -50,7 +49,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -436,11 +434,8 @@ private fun LigneRegion(
             }
         }
         Titre(region.nom, detail, Modifier.weight(1f))
-        if (installee) {
-            Icon(painterResource(R.drawable.ic_coche), null, Modifier.size(28.dp), MaterialTheme.colorScheme.primary)
-        } else if (avancement != null) {
-            Anneau(avancement.pourcentage)
-        }
+        // Une fois la région installée, la case cochée suffit.
+        if (avancement != null && !installee) Anneau(avancement.pourcentage)
     }
 }
 

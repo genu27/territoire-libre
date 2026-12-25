@@ -200,7 +200,7 @@ Read the zoom 13 territory tile at the position directly from SQLite, decode it 
 - PATP colours follow the government legend: Utilisation multiple `#FBDD7A`, multiple modulée `#CFB7A6`, prioritaire `#C085DB`, spécifique `#ED6262`, Protection `#FFAA00`, Protection stricte `#B3C77E`, différée `#7CBDDE`. "Projetée" variants use the same colour with a dashed outline. TRQ uses outlines and hatching so both layers stay readable.
 - **Logo:** the tree of the status banner, alone, with relief, on a blue gradient (2026-12-25). It is the only decorative image in the app. Draw original SVG, convert to vector drawables, and provide adaptive and monochrome icons.
 - **Not official:** never use the Québec government logo or signature. "À propos" and the README state "Application indépendante, non affiliée au gouvernement du Québec".
-- **Progress:** shown in the region list itself, never on another screen (2026-12-25): beside each name, a ring in the accent colour that fills with the real percentage, then a check mark. The overall percentage is at the bottom, without byte counts; steps "Téléchargement", "Vérification", "Installation". No fake progress.
+- **Progress:** shown in the region list itself, never on another screen (2026-12-25): beside each name, a ring in the accent colour that fills with the real percentage, then disappears: the checked box on the left is enough. The overall percentage is at the bottom, without byte counts; steps "Téléchargement", "Vérification", "Installation". No fake progress.
 - **Language:** Québec French following OQLF usage. All text in `strings.xml`. Always credit MRNF, OpenStreetMap, Protomaps, ESA WorldCover and Copernicus Sentinel.
 
 ## Git setup
