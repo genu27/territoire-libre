@@ -44,6 +44,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.ui.PageSecondaire
 import kotlinx.coroutines.launch
 
@@ -154,7 +155,8 @@ private fun Formulaire(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
             Column {
-                Detail(stringResource(R.string.point_position, coordonnees(point.latitude, point.longitude)))
+                val format = LocalReglages.current.coordonnees
+                Detail(stringResource(R.string.point_position, coordonnees(point.latitude, point.longitude, format)))
                 if (!nouveau) Detail(stringResource(R.string.point_cree_le, dateEtHeure(point.creeLe)))
             }
         }

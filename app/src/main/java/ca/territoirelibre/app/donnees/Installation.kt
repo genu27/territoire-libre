@@ -2,6 +2,7 @@ package ca.territoirelibre.app.donnees
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.database.SQLException
 import android.net.ConnectivityManager
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
@@ -11,21 +12,25 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.await
 import ca.territoirelibre.app.BuildConfig
+import ca.territoirelibre.app.parametres.changerReglages
+import ca.territoirelibre.app.parametres.lireReglages
+import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.IOException
 
 sealed interface EtatManifeste {
     data object Chargement : EtatManifeste
@@ -50,7 +55,11 @@ sealed interface EtatInstallation {
     /** [avancement] est nul pendant la préparation. */
     data class EnCours(val avancement: Avancement?) : EtatInstallation
     data class Echec(val paquets: Set<ClePaquet>, val erreur: ErreurInstallation) : EtatInstallation
+
+    val active: Boolean get() = this is EnAttente || this is EnCours
 }
+
+enum class ResultatVerification { A_JOUR, OFFERTE, INCOMPATIBLE, ECHEC }
 
 /** Choix, suivi et annulation des téléchargements. Le travail lui-même est fait par [TravailInstallation]. */
 class Installation private constructor(private val contexte: Context) {
@@ -78,7 +87,14 @@ class Installation private constructor(private val contexte: Context) {
             }
         }
 
-    /** Sert au travail et au nettoyage : jamais deux à la fois dans le dossier temporaire. */
+    private val verrouManifeste = Mutex()
+
+    private val etatOffre = MutableStateFlow<List<Region>?>(null)
+
+    /** Régions et paquets à mettre à jour, jusqu'à la réponse de l'utilisateur. */
+    val offre: StateFlow<List<Region>?> = etatOffre.asStateFlow()
+
+    /** Sert au travail, au retrait et au nettoyage : jamais deux à la fois. */
     val verrou = Mutex()
 
     val dossierTemporaire get() = File(contexte.filesDir, "telechargements")
@@ -108,7 +124,11 @@ class Installation private constructor(private val contexte: Context) {
     suspend fun chargerManifeste() {
         if (etatManifeste.value is EtatManifeste.Pret) return
         etatManifeste.value = EtatManifeste.Chargement
-        etatManifeste.value = withContext(Dispatchers.IO) {
+        etatManifeste.value = obtenirManifeste()
+    }
+
+    private suspend fun obtenirManifeste(): EtatManifeste = verrouManifeste.withLock {
+        withContext(Dispatchers.IO) {
             try {
                 val json = telechargerTexte(BuildConfig.ADRESSE_MANIFESTE)
                 val manifeste = Manifeste.lire(json)
@@ -122,6 +142,79 @@ class Installation private constructor(private val contexte: Context) {
             }
         }
     }
+
+    /** À appeler quand l'application vient à l'écran. Ne fait rien si l'utilisateur ne veut pas de vérification. */
+    suspend fun verifierAutomatiquement() {
+        val reglages = contexte.lireReglages().first()
+        if (!reglages.verifierMisesAJour) return
+        if (!verificationDue(reglages.derniereVerification, System.currentTimeMillis())) return
+        if (!reseauConvient(reglages.wifiSeulement) || etat.first().active) return
+        ouvrir()
+        // Un échec reste silencieux : la vérification sera refaite à la prochaine ouverture.
+        if (!installes.first { it != null }.isNullOrEmpty()) chercherMisesAJour()
+    }
+
+    /** Compare la liste publiée aux cartes installées. Le résultat [ResultatVerification.OFFERTE] remplit [offre]. */
+    suspend fun chercherMisesAJour(): ResultatVerification {
+        ouvrir()
+        val nouveau = when (val resultat = obtenirManifeste()) {
+            is EtatManifeste.Pret -> resultat
+            is EtatManifeste.Echec if resultat.incompatible -> return ResultatVerification.INCOMPATIBLE
+            else -> return ResultatVerification.ECHEC
+        }
+        etatManifeste.value = nouveau
+        val regions = nouveau.manifeste.misesAJour(installes.first { it != null }.orEmpty())
+        if (regions.isEmpty()) {
+            noterVerification()
+            return ResultatVerification.A_JOUR
+        }
+        etatOffre.value = regions
+        return ResultatVerification.OFFERTE
+    }
+
+    /**
+     * L'utilisateur a répondu à l'offre. [nePlusDemander] arrête les vérifications automatiques.
+     * L'enregistrement ne dépend pas de la boîte de dialogue, qui disparaît aussitôt.
+     */
+    fun fermerOffre(nePlusDemander: Boolean) {
+        etatOffre.value = null
+        portee.launch { noterVerification(arreter = nePlusDemander) }
+    }
+
+    private suspend fun noterVerification(arreter: Boolean = false) = contexte.changerReglages {
+        it.copy(
+            derniereVerification = System.currentTimeMillis(),
+            verifierMisesAJour = it.verifierMisesAJour && !arreter,
+        )
+    }
+
+    /** Dernière liste obtenue, lisible hors ligne. */
+    suspend fun manifesteEnregistre(): Manifeste? = withContext(Dispatchers.IO) {
+        try {
+            relireManifeste()
+        } catch (_: IOException) {
+            null
+        }
+    }
+
+    /** Octets occupés par toutes les cartes installées. */
+    suspend fun espaceOccupe(): Long = withContext(Dispatchers.IO) {
+        File(contexte.filesDir, "cartes").walk().filter { it.isFile }.sumOf { it.length() }
+    }
+
+    /**
+     * Retire une région, ou seulement son imagerie. Se poursuit si l'écran est quitté.
+     * Lève [IOException] ou [SQLException], par exemple si le stockage est plein.
+     */
+    suspend fun retirer(region: Int, satelliteSeulement: Boolean) = portee.async {
+        verrou.withLock {
+            satellite.retirer(region)
+            if (!satelliteSeulement) {
+                territoire.retirer(region)
+                base.retirer(region)
+            }
+        }
+    }.await()
 
     fun relireManifeste(): Manifeste = Manifeste.lire(fichierManifeste.readText())
 
@@ -142,6 +235,14 @@ class Installation private constructor(private val contexte: Context) {
         // Contrairement aux données d'entrée, les étiquettes restent lisibles depuis l'écran.
         paquets.forEach { demande.addTag(etiquette(it)) }
         travaux.enqueueUniqueWork(NOM_TRAVAIL, ExistingWorkPolicy.REPLACE, demande.build())
+    }
+
+    /** Un téléchargement déjà permis sur les données cellulaires attend désormais le Wi-Fi. */
+    suspend fun limiterAuWifi() {
+        val info = travaux.getWorkInfosForUniqueWorkFlow(NOM_TRAVAIL).first().lastOrNull() ?: return
+        if (!info.state.isFinished && info.constraints.requiredNetworkType != NetworkType.UNMETERED) {
+            lancer(cles(info.tags), donneesCellulaires = false)
+        }
     }
 
     /** Arrête le travail ou efface son échec. Les paquets déjà installés sont conservés. */

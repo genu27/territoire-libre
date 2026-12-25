@@ -33,6 +33,12 @@ class MagasinSatellite(private val dossier: File) {
         actualiserRegions()
     }
 
+    suspend fun retirer(region: Int) = withContext(Dispatchers.IO) {
+        val restes = fichiers().filter { (fichier, numero) -> numero == region && !fichier.delete() }
+        actualiserRegions()
+        if (restes.isNotEmpty()) throw IOException("Suppression impossible")
+    }
+
     /** Fichiers à afficher pour les [regions] installées. */
     fun images(regions: Map<Int, String>): List<File> = regions.map { (region, version) -> fichier(region, version) }
 

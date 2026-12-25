@@ -1,7 +1,9 @@
 package ca.territoirelibre.app.donnees
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val SHA = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
@@ -44,6 +46,28 @@ class ManifesteTest {
         assertEquals(listOf(base, territoire), region.aTelecharger(emptyMap(), satellite = false))
         val installes = mapOf(base.cle to "1", territoire.cle to "0")
         assertEquals(listOf(territoire), region.aTelecharger(installes, satellite = false))
+    }
+
+    @Test
+    fun `une mise a jour ne concerne que les paquets installes dans une autre version`() {
+        val autre = Region(14, "Lanaudière", listOf(paquet(Couche.BASE, region = 14)))
+        val manifeste = Manifeste(listOf(region, autre))
+        assertEquals(emptyList<Region>(), manifeste.misesAJour(emptyMap()))
+        assertEquals(emptyList<Region>(), manifeste.misesAJour(mapOf(base.cle to "1")))
+        // L'imagerie, jamais installée, n'est pas offerte.
+        val installes = mapOf(base.cle to "1", territoire.cle to "0", ClePaquet(14, Couche.BASE) to "1")
+        assertEquals(listOf(region.copy(paquets = listOf(territoire))), manifeste.misesAJour(installes))
+    }
+
+    @Test
+    fun `la verification a lieu une fois par semaine`() {
+        val jour = 24 * 3_600_000L
+        val maintenant = 1_000 * jour
+        assertTrue(verificationDue(0, maintenant))
+        assertFalse(verificationDue(maintenant - 6 * jour, maintenant))
+        assertTrue(verificationDue(maintenant - 7 * jour, maintenant))
+        // Horloge reculée depuis la dernière vérification.
+        assertTrue(verificationDue(maintenant + jour, maintenant))
     }
 
     @Test

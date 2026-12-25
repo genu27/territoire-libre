@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -42,6 +41,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.parametres.LocalReglages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -68,7 +68,7 @@ fun EntetePoint(point: PointInteret, groupe: Groupe?) {
     }
     if (point.note.isNotEmpty()) Text(point.note, style = MaterialTheme.typography.bodyMedium)
     Text(
-        coordonnees(point.latitude, point.longitude),
+        coordonnees(point.latitude, point.longitude, LocalReglages.current.coordonnees),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

@@ -36,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -50,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -57,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.donnees.MagasinSatellite
 import ca.territoirelibre.app.donnees.MagasinTuiles
+import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.parametres.changerAffichage
 import ca.territoirelibre.app.parametres.lireAffichage
 import ca.territoirelibre.app.points.BasePoints
@@ -126,6 +129,12 @@ fun EcranCarte(
     }
     val sombre = isSystemInDarkTheme()
     val portee = rememberCoroutineScope()
+    val vue = LocalView.current
+    val ecranAllume = LocalReglages.current.ecranAllume
+    DisposableEffect(vue, ecranAllume) {
+        vue.keepScreenOn = ecranAllume
+        onDispose { vue.keepScreenOn = false }
+    }
     var panneauOuvert by rememberSaveable { mutableStateOf(false) }
 
     val activite = LocalActivity.current

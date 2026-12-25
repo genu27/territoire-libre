@@ -9,13 +9,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.triStateToggleable
@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.ui.PageSecondaire
 import ca.territoirelibre.app.ui.taille
 import kotlinx.coroutines.delay
@@ -184,7 +185,7 @@ private fun EnAttente(etat: EtatInstallation.EnAttente, utiliserCellulaire: () -
         stringResource(R.string.installation_attente_detail),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    if (etat.wifi) {
+    if (etat.wifi && !LocalReglages.current.wifiSeulement) {
         OutlinedButton(onClick = utiliserCellulaire) {
             Text(stringResource(R.string.installation_utiliser_cellulaire))
         }
@@ -217,6 +218,7 @@ private fun Selection(
     val contexte = LocalContext.current
     var decochees by choixRegions
     var satellite by choixSatellite
+    val wifiSeulement = LocalReglages.current.wifiSeulement
     var confirmer by rememberSaveable { mutableStateOf(false) }
 
     val offertes = manifeste.regions.associateWith { it.aTelecharger(installes, satellite) }
@@ -240,7 +242,7 @@ private fun Selection(
         retour = retour,
         bas = {
             Total(paquets, disponibles.isEmpty(), espaceLibre) {
-                if (installation.reseauLimite) confirmer = true else lancer(donneesCellulaires = false)
+                if (!wifiSeulement && installation.reseauLimite) confirmer = true else lancer(donneesCellulaires = false)
             }
         },
     ) {
@@ -297,22 +299,24 @@ private fun Selection(
     }
 
     if (confirmer) {
-        AlertDialog(
-            onDismissRequest = { confirmer = false },
-            title = { Text(stringResource(R.string.cellulaire_titre)) },
-            text = { Text(stringResource(R.string.cellulaire_texte, taille(paquets.sumOf { it.taille }))) },
-            confirmButton = {
-                TextButton(onClick = { confirmer = false; lancer(donneesCellulaires = true) }) {
-                    Text(stringResource(R.string.cellulaire_continuer))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmer = false; lancer(donneesCellulaires = false) }) {
-                    Text(stringResource(R.string.cellulaire_attendre))
-                }
-            },
-        )
+        DialogueCellulaire(paquets.sumOf { it.taille }, fermer = { confirmer = false }, lancer = ::lancer)
     }
+}
+
+/** Avertit des frais possibles. [lancer] reçoit vrai si l'utilisateur accepte les données cellulaires. */
+@Composable
+fun DialogueCellulaire(octets: Long, fermer: () -> Unit, lancer: (Boolean) -> Unit) {
+    AlertDialog(
+        onDismissRequest = fermer,
+        title = { Text(stringResource(R.string.cellulaire_titre)) },
+        text = { Text(stringResource(R.string.cellulaire_texte, taille(octets))) },
+        confirmButton = {
+            TextButton(onClick = { fermer(); lancer(true) }) { Text(stringResource(R.string.cellulaire_continuer)) }
+        },
+        dismissButton = {
+            TextButton(onClick = { fermer(); lancer(false) }) { Text(stringResource(R.string.cellulaire_attendre)) }
+        },
+    )
 }
 
 @Composable

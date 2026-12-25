@@ -8,16 +8,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import ca.territoirelibre.app.carte.EcranCarte
+import ca.territoirelibre.app.donnees.DialogueMiseAJour
+import ca.territoirelibre.app.donnees.EcranCartesInstallees
 import ca.territoirelibre.app.donnees.EcranInstallation
 import ca.territoirelibre.app.donnees.EtatInstallation
 import ca.territoirelibre.app.donnees.Installation
@@ -37,6 +43,7 @@ private enum class Ecran(val parent: Ecran?) {
     INSTALLATION(CARTE),
     POINTS(CARTE),
     PARAMETRES(CARTE),
+    CARTES_INSTALLEES(PARAMETRES),
     A_PROPOS(PARAMETRES),
 }
 
@@ -81,6 +88,10 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
             ecran = if (vide || aSuivre) Ecran.INSTALLATION else Ecran.CARTE
         }
     }
+    val cycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(cycle) {
+        cycle.repeatOnLifecycle(Lifecycle.State.STARTED) { installation.verifierAutomatiquement() }
+    }
     BackHandler(enabled = ecran?.parent != null, onBack = retour)
 
     when (ecran) {
@@ -120,8 +131,11 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
             modifier = { pointAModifier = it },
             importer = { fichierAImporter = it },
         )
+        Ecran.CARTES_INSTALLEES -> EcranCartesInstallees(installation, retour)
         Ecran.PARAMETRES -> EcranParametres(
+            installation,
             retour,
+            ouvrirCartesInstallees = { ecran = Ecran.CARTES_INSTALLEES },
             ouvrirInstallation = { ecran = Ecran.INSTALLATION },
             ouvrirAPropos = { ecran = Ecran.A_PROPOS },
         )
@@ -159,6 +173,12 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
     }
     fichierAImporter?.let { fichier ->
         key(fichier) { DialogueImportation(fichier, fermer = { fichierAImporter = null }) }
+    }
+    // Attend que l'utilisateur ait fini ce qu'il fait ailleurs que sur ces deux écrans.
+    val offre by installation.offre.collectAsState()
+    val occupe = endroit != null || aModifier != null || pointADeplacer != null || fichierAImporter != null
+    if (!occupe && (ecran == Ecran.CARTE || ecran == Ecran.PARAMETRES)) {
+        offre?.let { DialogueMiseAJour(installation, it, apresLancement = { ecran = Ecran.INSTALLATION }) }
     }
     AvisRetablissement()
 }

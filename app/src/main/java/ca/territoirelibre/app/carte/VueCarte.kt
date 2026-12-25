@@ -179,12 +179,14 @@ fun VueCarte(
                 style.withSource(RasterSource(nom, "pmtiles://file://${image.path}", COTE_IMAGE))
                 style.withLayerBelow(RasterLayer(nom, nom), COUCHE_AU_DESSUS)
             }
-            style.avecTerritoire(sourceTerritoire, satellite, sombre || satellite, ressources.displayMetrics)
+            style.avecTerritoire(
+                sourceTerritoire, satellite, affichageActuel.opacite, sombre || satellite, ressources.displayMetrics,
+            )
             style.avecPoints(sombre || satellite, ressources.displayMetrics)
             style.avecEndroit()
             style.avecPosition()
             prete.setStyle(style) {
-                it.appliquer(affichageActuel)
+                it.appliquer(affichageActuel, satellite)
                 it.montrerPoints(reperesActuels)
                 it.montrerEndroit(endroitActuel)
                 it.montrerPosition(positionActuelle)
@@ -192,7 +194,7 @@ fun VueCarte(
             awaitCancellation()
         }
     }
-    LaunchedEffect(carte, affichage) { carte?.style?.appliquer(affichage) }
+    LaunchedEffect(carte, affichage) { carte?.style?.appliquer(affichage, images.isNotEmpty()) }
     LaunchedEffect(carte, reperes) { carte?.style?.montrerPoints(reperes) }
     LaunchedEffect(carte, endroit) { carte?.style?.montrerEndroit(endroit) }
     LaunchedEffect(carte, position) { carte?.style?.montrerPosition(position) }

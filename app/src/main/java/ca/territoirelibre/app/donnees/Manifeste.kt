@@ -92,6 +92,16 @@ class ManifesteIncompatible : IOException()
 fun Region.aTelecharger(installes: Map<ClePaquet, String>, satellite: Boolean): List<Paquet> =
     paquets.filter { (satellite || it.cle.couche != Couche.SATELLITE) && installes[it.cle] != it.version }
 
+/** Paquets installés dont une autre version est offerte. Les régions à jour sont omises. */
+fun Manifeste.misesAJour(installes: Map<ClePaquet, String>): List<Region> = regions
+    .map { region -> region.copy(paquets = region.paquets.filter { it.cle in installes && installes[it.cle] != it.version }) }
+    .filter { it.paquets.isNotEmpty() }
+
+/** Les données sont revues chaque semaine au plus. Une horloge reculée ne doit pas bloquer la vérification. */
+internal fun verificationDue(derniere: Long, maintenant: Long) = maintenant - derniere !in 0 until SEMAINE
+
+private const val SEMAINE = 7 * 24 * 3_600_000L
+
 /** Espace libre nécessaire : les paquets sont installés un à un, donc un seul occupe l'espace temporaire. */
 fun espaceRequis(paquets: List<Paquet>): Long =
     if (paquets.isEmpty()) 0 else paquets.sumOf { it.installe } + paquets.maxOf { it.temporaire } + MARGE

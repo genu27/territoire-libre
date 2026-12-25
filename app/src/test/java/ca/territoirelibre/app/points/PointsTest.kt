@@ -1,10 +1,11 @@
 package ca.territoirelibre.app.points
 
+import ca.territoirelibre.app.parametres.FormatCoordonnees
+import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.ZoneId
 
 class PointsTest {
     private val camps = Groupe(id = 1, nom = "Camps", couleur = CouleurPoint.VERT.code)
@@ -63,6 +64,16 @@ class PointsTest {
     fun `les coordonnées ont une virgule et les points cardinaux français`() {
         assertEquals("47,23572°\u00A0N 74,01337°\u00A0O", coordonnees(47.235721, -74.013368))
         assertEquals("1,50000°\u00A0S 2,00000°\u00A0E", coordonnees(-1.5, 2.0))
+    }
+
+    @Test
+    fun `les minutes et les secondes arrondies ne donnent jamais 60`() {
+        val minutes = FormatCoordonnees.MINUTES
+        val secondes = FormatCoordonnees.SECONDES
+        assertEquals("47°\u00A014,143′\u00A0N 74°\u00A00,802′\u00A0O", coordonnees(47.235721, -74.013368, minutes))
+        assertEquals("47°\u00A014′\u00A08,6″\u00A0N 74°\u00A00′\u00A048,1″\u00A0O", coordonnees(47.235721, -74.013368, secondes))
+        assertEquals("47°\u00A00,000′\u00A0N 74°\u00A00,000′\u00A0O", coordonnees(46.9999999, -73.9999999, minutes))
+        assertEquals("47°\u00A00′\u00A00,0″\u00A0N 74°\u00A00′\u00A00,0″\u00A0O", coordonnees(46.9999999, -73.9999999, secondes))
     }
 
     @Test

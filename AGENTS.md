@@ -128,6 +128,13 @@ Add dated entries here when a choice is settled.
 - **2026-12-24, "Ouvrir avec":** the manifest accepts `application/octet-stream`, because even Android 17 gives `.gpx` files that type, often without their name. The activity is `singleTask`, so opening a file never creates a second map.
 - **2026-12-24, waypoint backup:** `points/CopieSecours.kt` writes `points.copie` (own binary format with a checksum) to `noBackupFilesDir` one second after each change. Restoring happens only in Room's `onCreate`: a database created while a copy exists replaces a lost one. An empty list never replaces the copy. When the database structure changes, raise the copy's `VERSION`, keep reading the old one, and update the `INSERT` statements in `BasePoints.kt`.
 - **2026-12-24, corruption during use:** Room keeps the closed connection for good, so retrying is useless. The app stops, and the next launch restores the copy and tells the user.
+- **2026-12-24, settings:** `Reglages` (`parametres/Reglages.kt`) is read once by the activity and given to every screen by `LocalReglages`. Enum names are stored on the device: never rename them.
+- **2026-12-24, theme choice:** `ThemeTerritoireLibre` replaces the Compose configuration and context, so `isSystemInDarkTheme()` and `values-night` resources follow the chosen theme. Never read the night mode from the activity or application context.
+- **2026-12-24, overlay opacity:** one percentage, 10 to 100, default 50. The PATP fill uses it as is (70% of it over imagery) and the TRQ hatching 1.4 times it. Outlines stay opaque.
+- **2026-12-24, coordinate format:** display only. Points imported without a name always get decimal coordinates as their name, otherwise a second import would not recognize them.
+- **2026-12-24, update check:** on by default. It runs when the app comes to the screen, at most once every 7 days, counted from the user's answer or from a check that found nothing. Failures stay silent and are retried at the next opening. It never runs without an installed region or during a download. Only installed packs are offered.
+- **2026-12-24, "Wi-Fi only":** off by default, because mobile data already needs an explicit choice. When on, that choice is not offered, the automatic check also waits for an unmetered network, and a download already on mobile data is moved back to Wi-Fi.
+- **2026-12-24, removing a region:** `Installation.retirer` shares its lock with the download job, and the screen disables removal while a download is active or waiting. Sizes per region come from the manifest and are approximate, because border tiles are shared. The total is measured on disk.
 
 ## The user
 

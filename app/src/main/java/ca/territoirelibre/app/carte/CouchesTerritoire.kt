@@ -74,19 +74,25 @@ enum class GroupeTerritoires(
     fun couleur(fondFonce: Boolean) = if (fondFonce) surFondFonce else surFondClair
 }
 
-/** Moins opaque sur l'imagerie, pour laisser voir le terrain. */
-fun opaciteAffectation(satellite: Boolean) = if (satellite) 0.35f else 0.5f
+/** [opacite] en pourcentage. Moins opaque sur l'imagerie, pour laisser voir le terrain. */
+fun opaciteAffectation(opacite: Int, satellite: Boolean) = opacite / 100f * if (satellite) 0.7f else 1f
+
+/** Plus opaques que l'affectation : les hachures laissent déjà voir ce qu'elles couvrent. */
+internal fun opaciteHachures(opacite: Int) = (opacite / 100f * 1.4f).coerceAtMost(1f)
 
 /** Première couche de `style.json` à dessiner par-dessus l'imagerie et le territoire. */
 internal const val COUCHE_AU_DESSUS = "limites"
 
 private const val PREFIXE_AFFECTATION = "affectation-"
 private const val PREFIXE_TERRITOIRES = "territoires-"
+private const val FOND_AFFECTATION = "${PREFIXE_AFFECTATION}fond"
+private const val HACHURES_TERRITOIRES = "${PREFIXE_TERRITOIRES}hachures"
 
 /** Ajoute l'affectation, puis les territoires récréatifs. Ces derniers sont hachurés : les deux restent lisibles. */
 fun Style.Builder.avecTerritoire(
     source: String,
     satellite: Boolean,
+    opacite: Int,
     fondFonce: Boolean,
     ecran: DisplayMetrics,
 ): Style.Builder {
@@ -104,8 +110,8 @@ fun Style.Builder.avecTerritoire(
 
     fun ajouter(couche: Layer) = withLayerBelow(couche, COUCHE_AU_DESSUS)
     ajouter(
-        FillLayer("${PREFIXE_AFFECTATION}fond", source).withSourceLayer("patp")
-            .withProperties(fillColor(vocation), fillOpacity(opaciteAffectation(satellite))),
+        FillLayer(FOND_AFFECTATION, source).withSourceLayer("patp")
+            .withProperties(fillColor(vocation), fillOpacity(opaciteAffectation(opacite, satellite))),
     )
     ajouter(
         LineLayer("${PREFIXE_AFFECTATION}contour", source).withSourceLayer("patp").withFilter(not(has("p")))
@@ -116,9 +122,9 @@ fun Style.Builder.avecTerritoire(
             .withProperties(lineColor(vocation), lineWidth(2f), lineDasharray(arrayOf(3f, 2f))),
     )
     ajouter(
-        FillLayer("${PREFIXE_TERRITOIRES}hachures", source).withSourceLayer("trq").withProperties(
+        FillLayer(HACHURES_TERRITOIRES, source).withSourceLayer("trq").withProperties(
             fillPattern(parCategorie(literal(GroupeTerritoires.AUTRE.motif)) { literal(it.motif) }),
-            fillOpacity(0.7f),
+            fillOpacity(opaciteHachures(opacite)),
         ),
     )
     ajouter(
@@ -136,8 +142,8 @@ fun Style.Builder.avecTerritoire(
     return this
 }
 
-/** Montre ou cache les couches sans recharger la carte. */
-fun Style.appliquer(affichage: Affichage) {
+/** Montre ou cache les couches et change leur opacité, sans recharger la carte. */
+fun Style.appliquer(affichage: Affichage, satellite: Boolean) {
     for (couche in layers) {
         val visible = when {
             couche.id.startsWith(PREFIXE_AFFECTATION) -> affichage.affectation
@@ -145,6 +151,10 @@ fun Style.appliquer(affichage: Affichage) {
             else -> continue
         }
         couche.setProperties(visibility(if (visible) Property.VISIBLE else Property.NONE))
+        when (couche.id) {
+            FOND_AFFECTATION -> couche.setProperties(fillOpacity(opaciteAffectation(affichage.opacite, satellite)))
+            HACHURES_TERRITOIRES -> couche.setProperties(fillOpacity(opaciteHachures(affichage.opacite)))
+        }
     }
 }
 

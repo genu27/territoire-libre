@@ -5,21 +5,15 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,12 +30,14 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.parametres.Affichage
+import ca.territoirelibre.app.ui.Bascule
+import ca.territoirelibre.app.ui.Choix
+import ca.territoirelibre.app.ui.Detail
 
 /** Teinte moyenne de la forêt sur l'imagerie. */
 private val FOND_IMAGERIE = Color(0xFF3B4A3A)
@@ -76,7 +72,7 @@ fun PanneauCouches(
             }
             if (!satelliteInstalle) {
                 Column(Modifier.padding(horizontal = 16.dp)) {
-                    Detail(R.string.couches_satellite_absent)
+                    Detail(stringResource(R.string.couches_satellite_absent))
                     TextButton(onClick = ouvrirInstallation) { Text(stringResource(R.string.carte_choisir)) }
                 }
             }
@@ -90,7 +86,7 @@ fun PanneauCouches(
                     for (vocation in Vocation.entries) {
                         LigneLegende(vocation.libelle) {
                             drawRect(fond)
-                            drawRect(Color(vocation.couleur), alpha = opaciteAffectation(satellite))
+                            drawRect(Color(vocation.couleur), alpha = opaciteAffectation(affichage.opacite, satellite))
                             drawRect(Color(vocation.couleur), style = Stroke(2.dp.toPx()))
                         }
                     }
@@ -102,7 +98,7 @@ fun PanneauCouches(
                     LigneLegende(R.string.affectation_point) {
                         drawCircle(trait, radius = 5.dp.toPx(), style = Stroke(1.5.dp.toPx()))
                     }
-                    Detail(R.string.affectation_avertissement)
+                    Detail(stringResource(R.string.affectation_avertissement))
                 }
             }
             HorizontalDivider()
@@ -131,43 +127,6 @@ fun PanneauCouches(
 }
 
 @Composable
-private fun Choix(@StringRes libelle: Int, choisi: Boolean, permis: Boolean = true, choisir: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(choisi, enabled = permis, role = Role.RadioButton, onClick = choisir)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        RadioButton(selected = choisi, onClick = null, enabled = permis)
-        Text(
-            stringResource(libelle),
-            color = with(MaterialTheme.colorScheme) { if (permis) onSurface else onSurfaceVariant },
-        )
-    }
-}
-
-@Composable
-private fun Bascule(@StringRes titre: Int, @StringRes detail: Int, active: Boolean, changer: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .toggleable(active, role = Role.Switch, onValueChange = changer)
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(titre), style = MaterialTheme.typography.titleMedium)
-            Detail(detail)
-        }
-        Switch(checked = active, onCheckedChange = null)
-    }
-}
-
-@Composable
 private fun Legende(contenu: @Composable () -> Unit) {
     Column(
         Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
@@ -181,13 +140,4 @@ private fun LigneLegende(@StringRes libelle: Int, dessin: DrawScope.() -> Unit) 
         Canvas(Modifier.size(36.dp, 22.dp), dessin)
         Text(stringResource(libelle), style = MaterialTheme.typography.bodyMedium)
     }
-}
-
-@Composable
-private fun Detail(@StringRes texte: Int) {
-    Text(
-        stringResource(texte),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }

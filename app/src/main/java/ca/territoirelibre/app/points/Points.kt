@@ -2,6 +2,7 @@ package ca.territoirelibre.app.points
 
 import androidx.annotation.StringRes
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.parametres.FormatCoordonnees
 import java.text.Collator
 import java.text.Normalizer
 import java.time.Instant
@@ -9,6 +10,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToLong
 
 internal const val LONGUEUR_NOM = 100
 internal const val LONGUEUR_NOTE = 5_000
@@ -81,9 +83,29 @@ internal fun nomSurCarte(nom: String): String = Normalizer.normalize(nom, Normal
 fun nomDejaPris(nom: String, groupes: List<Groupe>, saufId: Long?) =
     groupes.any { it.id != saufId && it.nom.equals(nom.trim(), ignoreCase = true) }
 
-/** Exemple : 47,23572° N 74,01337° O. Cinq décimales donnent une précision d'environ un mètre. */
-fun coordonnees(latitude: Double, longitude: Double): String {
-    fun degres(valeur: Double) = "%.5f°".format(Locale.CANADA_FRENCH, abs(valeur))
+/**
+ * Exemples : 47,23572° N 74,01337° O; 47° 14,143′ N; 47° 14′ 8,6″ N. Chacun est précis à deux mètres près.
+ * Le format décimal, par défaut, sert aussi de nom aux points importés sans nom : il ne doit pas changer.
+ */
+fun coordonnees(
+    latitude: Double,
+    longitude: Double,
+    format: FormatCoordonnees = FormatCoordonnees.DECIMAL,
+): String {
+    fun degres(valeur: Double) = when (format) {
+        FormatCoordonnees.DECIMAL -> "%.5f°".format(Locale.CANADA_FRENCH, abs(valeur))
+        // Arrondi avant la séparation, pour ne jamais donner 60 minutes ou 60 secondes.
+        FormatCoordonnees.MINUTES -> {
+            val milliemes = (abs(valeur) * 60_000).roundToLong()
+            "%d°\u00A0%.3f′".format(Locale.CANADA_FRENCH, milliemes / 60_000, milliemes % 60_000 / 1e3)
+        }
+        FormatCoordonnees.SECONDES -> {
+            val dixiemes = (abs(valeur) * 36_000).roundToLong()
+            "%d°\u00A0%d′\u00A0%.1f″".format(
+                Locale.CANADA_FRENCH, dixiemes / 36_000, dixiemes % 36_000 / 600, dixiemes % 600 / 10.0,
+            )
+        }
+    }
     return "${degres(latitude)}\u00A0${if (latitude < 0) "S" else "N"} " +
         "${degres(longitude)}\u00A0${if (longitude < 0) "O" else "E"}"
 }

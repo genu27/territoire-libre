@@ -263,12 +263,63 @@
     <string name="couleur_brun">Brun</string>
 
     <string name="parametres_titre">Paramètres</string>
+    <string name="parametres_cartes">Cartes et téléchargement</string>
+    <string name="parametres_telecharger">Choisir et télécharger des régions</string>
+    <string name="parametres_affichage">Affichage</string>
+    <string name="parametres_satellite">Remplace la carte standard là où l\'imagerie est installée</string>
+    <string name="wifi_titre">Télécharger par Wi-Fi seulement</string>
+    <string name="wifi_detail">Les données cellulaires ne seront jamais utilisées.</string>
+    <string name="verification_titre">Vérifier les mises à jour des cartes</string>
+    <string name="verification_detail">Une fois par semaine au plus, à l\'ouverture de l\'application</string>
+    <string name="verification_maintenant">Vérifier maintenant</string>
+    <string name="verification_en_cours">Vérification…</string>
+    <string name="verification_a_jour">Vos cartes sont à jour.</string>
+    <string name="opacite_titre">Opacité du territoire</string>
+    <string name="opacite_detail">Affectation et territoires récréatifs\u00A0: %1$s</string>
+    <string name="pourcentage">%1$d\u00A0%%</string>
+    <string name="theme_titre">Thème</string>
+    <string name="theme_systeme">Comme l\'appareil</string>
+    <string name="theme_clair">Clair</string>
+    <string name="theme_sombre">Sombre</string>
+    <string name="coordonnees_titre">Format des coordonnées</string>
+    <string name="coordonnees_decimal">Degrés décimaux (47,23572°)</string>
+    <string name="coordonnees_minutes">Degrés et minutes (47°\u00A014,143′)</string>
+    <string name="coordonnees_secondes">Degrés, minutes et secondes (47°\u00A014′\u00A08,6″)</string>
+    <string name="ecran_titre">Garder l\'écran allumé</string>
+    <string name="ecran_detail">Quand la carte est affichée. La pile se décharge plus vite.</string>
+
+    <string name="cartes_installees_titre">Cartes installées</string>
+    <plurals name="cartes_installees_resume">
+        <item quantity="one">%1$d\u00A0région, %2$s</item>
+        <item quantity="many">%1$d\u00A0régions, %2$s</item>
+        <item quantity="other">%1$d\u00A0régions, %2$s</item>
+    </plurals>
+    <string name="cartes_installees_total">Espace utilisé\u00A0: %1$s</string>
+    <string name="cartes_installees_attente">Une région peut être retirée seulement quand aucun téléchargement n\'est en cours ou en attente.</string>
+    <string name="cartes_installees_region">Environ %1$s</string>
+    <string name="imagerie_incluse">Avec l\'imagerie satellite</string>
+    <string name="imagerie_absente">Sans imagerie satellite</string>
+    <string name="region_numero">Région %1$d</string>
+    <string name="retirer">Retirer</string>
+    <string name="retrait_region_nom">Retirer %1$s</string>
+    <string name="retrait_titre">Retirer %1$s?</string>
+    <string name="retrait_texte">Pour utiliser ces cartes de nouveau, vous devrez les télécharger. Vos points d\'intérêt sont conservés.</string>
+    <string name="retrait_imagerie">Retirer l\'imagerie seulement</string>
+    <string name="retrait_region">Retirer la région</string>
+    <string name="retrait_en_cours">Retrait en cours…</string>
+    <string name="retrait_echec_titre">Cartes non retirées</string>
+    <string name="retrait_echec_texte">Le retrait n\'est pas terminé. Vérifiez l\'espace libre sur l\'appareil, puis réessayez.</string>
+
+    <string name="mise_a_jour_titre">Mise à jour des cartes</string>
+    <string name="mise_a_jour_regions">De nouvelles cartes sont offertes pour ces régions\u00A0: %1$s.</string>
+    <string name="mise_a_jour_ne_plus_demander">Ne plus demander</string>
+    <string name="mise_a_jour_plus_tard">Plus tard</string>
 
     <string name="apropos_titre">À propos</string>
     <string name="apropos_version">Version\u00A0%1$s</string>
     <string name="apropos_independance">Application indépendante, non affiliée au gouvernement du Québec.</string>
     <string name="apropos_avertissement">Les renseignements affichés sont fournis à titre indicatif et n\'ont aucune valeur légale. Vérifiez les limites et les règles applicables auprès des autorités.</string>
-    <string name="apropos_confidentialite">L\'application ne contient ni publicité, ni compte, ni collecte de données. Votre position reste sur l\'appareil.</string>
+    <string name="apropos_confidentialite">L\'application ne contient ni publicité, ni compte, ni collecte de données. Votre position reste sur l\'appareil. Le réseau sert seulement à télécharger les cartes et, si vous le souhaitez, à vérifier leurs mises à jour.</string>
     <string name="apropos_sources">Carte de base\u00A0: © les contributeurs d\'OpenStreetMap (licence ODbL), tuiles Protomaps. Territoire public, zecs, pourvoiries, réserves et parcs\u00A0: ministère des Ressources naturelles et des Forêts du Québec (licence CC\u00A0BY\u00A04.0), données adaptées. Imagerie satellite\u00A0: Earth Genome (licence CC\u00A0BY\u00A04.0), contient des données Copernicus Sentinel modifiées de 2023. Affichage\u00A0: MapLibre. Police\u00A0: Noto Sans.</string>
     <string name="apropos_licence">Code source distribué sous licence Apache\u00A02.0.</string>
 </resources>

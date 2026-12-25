@@ -1,0 +1,76 @@
+package ca.territoirelibre.app.ui
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+
+/** Un choix parmi plusieurs, à placer dans un `selectableGroup`. */
+@Composable
+fun Choix(@StringRes libelle: Int, choisi: Boolean, permis: Boolean = true, choisir: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(choisi, enabled = permis, role = Role.RadioButton, onClick = choisir)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        RadioButton(selected = choisi, onClick = null, enabled = permis)
+        Text(
+            stringResource(libelle),
+            color = with(MaterialTheme.colorScheme) { if (permis) onSurface else onSurfaceVariant },
+        )
+    }
+}
+
+/** Interrupteur sur toute la largeur. */
+@Composable
+fun Bascule(
+    @StringRes titre: Int,
+    @StringRes detail: Int,
+    active: Boolean,
+    permis: Boolean = true,
+    changer: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(active, enabled = permis, role = Role.Switch, onValueChange = changer)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(titre), style = MaterialTheme.typography.titleMedium)
+            Detail(stringResource(detail))
+        }
+        Switch(checked = active, onCheckedChange = null, enabled = permis)
+    }
+}
+
+@Composable
+fun Detail(texte: String, modifier: Modifier = Modifier) {
+    Text(
+        texte,
+        modifier,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}

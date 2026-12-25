@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.parametres.LocalReglages
 import org.maplibre.android.geometry.LatLng
 
 /**
@@ -58,7 +59,7 @@ fun PanneauDeplacement(
                     } else {
                         stringResource(
                             R.string.deplacement_nouvelle_position,
-                            coordonnees(nouvelEndroit.latitude, nouvelEndroit.longitude),
+                            coordonnees(nouvelEndroit.latitude, nouvelEndroit.longitude, LocalReglages.current.coordonnees),
                         )
                     },
                     style = MaterialTheme.typography.bodyMedium,

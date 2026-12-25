@@ -1,14 +1,22 @@
 package ca.territoirelibre.app.parametres
 
 import android.content.Context
+import androidx.annotation.StringRes
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import ca.territoirelibre.app.R
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
@@ -22,11 +30,50 @@ data class Affichage(
     val satellite: Boolean = false,
     val affectation: Boolean = true,
     val territoires: Boolean = true,
+    /** Opacité du territoire en pourcentage, parmi [OPACITES]. */
+    val opacite: Int = 50,
 )
+
+/** Jamais 0 : une couche affichée mais invisible ferait croire à une absence de données. */
+val OPACITES = 10..100
+
+/** Les noms de ces choix sont enregistrés sur l'appareil : ne pas les renommer. */
+enum class Theme(@param:StringRes val libelle: Int) {
+    SYSTEME(R.string.theme_systeme),
+    CLAIR(R.string.theme_clair),
+    SOMBRE(R.string.theme_sombre),
+}
+
+enum class FormatCoordonnees(@param:StringRes val libelle: Int) {
+    DECIMAL(R.string.coordonnees_decimal),
+    MINUTES(R.string.coordonnees_minutes),
+    SECONDES(R.string.coordonnees_secondes),
+}
+
+/** Choix qui ne dépendent pas de la carte. */
+data class Reglages(
+    val theme: Theme = Theme.SYSTEME,
+    val coordonnees: FormatCoordonnees = FormatCoordonnees.DECIMAL,
+    val ecranAllume: Boolean = false,
+    val wifiSeulement: Boolean = false,
+    val verifierMisesAJour: Boolean = true,
+    /** Moment de la dernière vérification terminée, en millisecondes, ou 0. */
+    val derniereVerification: Long = 0,
+)
+
+/** Réglages actuels, fournis à tous les écrans par l'activité. */
+val LocalReglages = staticCompositionLocalOf { Reglages() }
 
 private val SATELLITE = booleanPreferencesKey("satellite")
 private val AFFECTATION = booleanPreferencesKey("affectation")
 private val TERRITOIRES = booleanPreferencesKey("territoires")
+private val OPACITE = intPreferencesKey("opacite")
+private val THEME = stringPreferencesKey("theme")
+private val COORDONNEES = stringPreferencesKey("coordonnees")
+private val ECRAN_ALLUME = booleanPreferencesKey("ecran_allume")
+private val WIFI_SEULEMENT = booleanPreferencesKey("wifi_seulement")
+private val VERIFIER = booleanPreferencesKey("verifier_mises_a_jour")
+private val DERNIERE_VERIFICATION = longPreferencesKey("derniere_verification")
 
 private fun Preferences.affichage(): Affichage {
     val defaut = Affichage()
@@ -34,23 +81,55 @@ private fun Preferences.affichage(): Affichage {
         satellite = this[SATELLITE] ?: defaut.satellite,
         affectation = this[AFFECTATION] ?: defaut.affectation,
         territoires = this[TERRITOIRES] ?: defaut.territoires,
+        opacite = this[OPACITE]?.coerceIn(OPACITES) ?: defaut.opacite,
     )
 }
 
-fun Context.lireAffichage(): Flow<Affichage> = reglages.data
+private fun Preferences.reglages(): Reglages {
+    val defaut = Reglages()
+    return Reglages(
+        theme = Theme.entries.find { it.name == this[THEME] } ?: defaut.theme,
+        coordonnees = FormatCoordonnees.entries.find { it.name == this[COORDONNEES] } ?: defaut.coordonnees,
+        ecranAllume = this[ECRAN_ALLUME] ?: defaut.ecranAllume,
+        wifiSeulement = this[WIFI_SEULEMENT] ?: defaut.wifiSeulement,
+        verifierMisesAJour = this[VERIFIER] ?: defaut.verifierMisesAJour,
+        derniereVerification = this[DERNIERE_VERIFICATION] ?: defaut.derniereVerification,
+    )
+}
+
+private fun <T> Context.lire(extraire: (Preferences) -> T): Flow<T> = reglages.data
     .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-    .map { it.affichage() }
+    .map(extraire)
+    .distinctUntilChanged()
+
+private suspend fun Context.ecrire(modifier: (MutablePreferences) -> Unit) {
+    try {
+        reglages.edit { modifier(it) }
+    } catch (_: IOException) {
+        // Stockage plein : le choix n'est pas retenu, mais l'application reste utilisable.
+    }
+}
+
+fun Context.lireAffichage(): Flow<Affichage> = lire { it.affichage() }
+
+fun Context.lireReglages(): Flow<Reglages> = lire { it.reglages() }
 
 /** [changer] reçoit les valeurs enregistrées, et non celles de l'écran, pour ne perdre aucun choix rapide. */
-suspend fun Context.changerAffichage(changer: (Affichage) -> Affichage) {
-    try {
-        reglages.edit {
-            val nouveau = changer(it.affichage())
-            it[SATELLITE] = nouveau.satellite
-            it[AFFECTATION] = nouveau.affectation
-            it[TERRITOIRES] = nouveau.territoires
-        }
-    } catch (_: IOException) {
-        // Stockage plein : le choix n'est pas retenu, mais la carte reste utilisable.
-    }
+suspend fun Context.changerAffichage(changer: (Affichage) -> Affichage) = ecrire {
+    val nouveau = changer(it.affichage())
+    it[SATELLITE] = nouveau.satellite
+    it[AFFECTATION] = nouveau.affectation
+    it[TERRITOIRES] = nouveau.territoires
+    it[OPACITE] = nouveau.opacite
+}
+
+/** Même principe que [changerAffichage]. */
+suspend fun Context.changerReglages(changer: (Reglages) -> Reglages) = ecrire {
+    val nouveau = changer(it.reglages())
+    it[THEME] = nouveau.theme.name
+    it[COORDONNEES] = nouveau.coordonnees.name
+    it[ECRAN_ALLUME] = nouveau.ecranAllume
+    it[WIFI_SEULEMENT] = nouveau.wifiSeulement
+    it[VERIFIER] = nouveau.verifierMisesAJour
+    it[DERNIERE_VERIFICATION] = nouveau.derniereVerification
 }

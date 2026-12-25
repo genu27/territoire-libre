@@ -55,6 +55,10 @@ adb exec-out screencap -p > capture.png
 adb logcat --pid=$(adb shell pidof -s ca.territoirelibre.app)
 ```
 
+Airplane mode does not cut `adb reverse`: to test a missing network in the debug app, also stop `outils/servir-paquets.py`. `adb shell svc wifi disable` puts the emulator on mobile data.
+
+To test the update check, serve a copy of `donnees/paquets` whose `manifest.json` gives one pack another `version` and `fichier`. The automatic check runs once a week: use "Vérifier maintenant" in the settings.
+
 Restore every setting afterwards. On a phone, ask before changing settings or clearing data: `adb shell pm clear` and uninstalling **erase the user's waypoints**.
 
 Look at each screenshot before claiming that a screen works.
