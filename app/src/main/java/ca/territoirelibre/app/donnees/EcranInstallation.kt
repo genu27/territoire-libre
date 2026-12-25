@@ -53,6 +53,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -65,6 +66,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.parametres.LocalReglages
+import ca.territoirelibre.app.statut.COULEUR_PRIVE
 import ca.territoirelibre.app.ui.PageSecondaire
 import ca.territoirelibre.app.ui.taille
 import kotlinx.coroutines.delay
@@ -530,7 +532,7 @@ private fun LigneRegion(
                     Icon(
                         painterResource(R.drawable.ic_retirer),
                         stringResource(R.string.retrait_region_nom, nom),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = Color(COULEUR_PRIVE),
                     )
                 }
             }
