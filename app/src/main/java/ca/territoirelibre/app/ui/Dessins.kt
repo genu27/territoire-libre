@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,14 +15,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
 
-/** Orignal, épinettes et cerf. Purement décoratif : TalkBack l'ignore. */
+/** Orignal, épinettes et cerf, dans le style du logo. Purement décoratif : TalkBack l'ignore. */
 @Composable
 fun Faune(modifier: Modifier = Modifier) {
-    Icon(
+    Image(
         painterResource(R.drawable.ic_faune),
         contentDescription = null,
         modifier = modifier.fillMaxWidth().height(81.dp),
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
