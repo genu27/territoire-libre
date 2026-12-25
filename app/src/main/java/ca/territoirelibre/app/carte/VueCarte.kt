@@ -61,8 +61,8 @@ import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.hypot
 
-/** Tout le Québec habité, tant que la position est inconnue. */
-private val CAMERA_INITIALE = CameraPosition.Builder().target(LatLng(47.5, -72.5)).zoom(5.0).build()
+/** De Montréal à Québec, tant que la position est inconnue. De plus loin, les couches deviennent illisibles. */
+private val CAMERA_INITIALE = CameraPosition.Builder().target(LatLng(46.8, -72.45)).zoom(6.5).build()
 
 private const val ZOOM_MAX_TUILES = 15
 
@@ -115,7 +115,7 @@ private const val COTE_IMAGE = 256
  * sauf si [reperesTouchables] est faux, et [auToucherLong] l'endroit où le doigt est resté appuyé.
  * [cible] : point d'intérêt où se rendre une fois, avant d'appeler [apresCible].
  * [contours] : territoires à faire ressortir. [cadre] : étendue à montrer en entier, avant d'appeler [apresCadre].
- * Elle s'ouvre à la dernière position connue de l'appareil, ou sur tout le Québec.
+ * Elle s'ouvre à la dernière position connue de l'appareil, ou de Montréal à Québec.
  * Tant que [suivre] est vrai, la carte reste centrée sur [position], sans changer le zoom choisi. [auDeplacement] est
  * appelé quand un doigt déplace la carte, mais pas quand deux doigts changent le zoom. [auRepos] reçoit la vue
  * à l'ouverture, puis chaque fois que la carte s'arrête.

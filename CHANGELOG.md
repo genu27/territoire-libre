@@ -9,6 +9,7 @@
 ### Modifié
 
 - La carte s'ouvre directement à l'endroit où vous êtes, au lieu de montrer tout le Québec. L'accès à votre position est demandé à la première ouverture. Vous pouvez le refuser et l'autoriser plus tard avec le bouton de position.
+- Quand votre position est inconnue, la carte s'ouvre de plus près, de Montréal à Québec, pour que les couches restent lisibles.
 
 ### À savoir
 
