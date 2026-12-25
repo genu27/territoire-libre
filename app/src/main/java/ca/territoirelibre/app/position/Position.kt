@@ -71,6 +71,15 @@ internal fun etatSelonAge(derniere: Position?, maintenant: Duration, exacte: Boo
     return EtatPosition.Connue(derniere, if (perimee) age.inWholeMinutes.toInt().coerceAtLeast(1) else null, exacte)
 }
 
+/** Dernière position gardée par Android, peu importe son âge : pour cadrer la carte, jamais pour dire où l'on est. */
+@SuppressLint("MissingPermission") // Vérifiée ici.
+fun Context.dernierePosition(): Position? {
+    if (AUTORISATIONS_POSITION.none { checkSelfPermission(it) == PERMISSION_GRANTED }) return null
+    val gestionnaire = getSystemService(LocationManager::class.java)
+    if (GPS_PROVIDER !in gestionnaire.allProviders) return null
+    return gestionnaire.getLastKnownLocation(GPS_PROVIDER)?.versPosition()
+}
+
 /**
  * Position donnée par le GPS de l'appareil, sans les services Google ni le réseau.
  * Le GPS s'arrête avec la collecte. À collecter sur le fil principal.
@@ -85,7 +94,7 @@ fun Context.suivrePosition(): Flow<EtatPosition> = callbackFlow {
     } else if (GPS_PROVIDER !in gestionnaire.allProviders) {
         send(EtatPosition.SansGps)
     } else {
-        var derniere = gestionnaire.getLastKnownLocation(GPS_PROVIDER)?.versPosition()
+        var derniere = dernierePosition()
         var actif = gestionnaire.isProviderEnabled(GPS_PROVIDER)
         fun publier() {
             val maintenant = SystemClock.elapsedRealtimeNanos().nanoseconds

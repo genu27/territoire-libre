@@ -6,6 +6,10 @@
 
 - Un faisceau bleu, attaché à votre position, montre la direction vers laquelle pointe le haut du téléphone. Il fonctionne hors ligne et tient compte de l'écart entre le nord magnétique et le nord géographique.
 
+### Modifié
+
+- La carte s'ouvre directement à l'endroit où vous êtes, au lieu de montrer tout le Québec. L'accès à votre position est demandé à la première ouverture. Vous pouvez le refuser et l'autoriser plus tard avec le bouton de position.
+
 ### À savoir
 
 - Le faisceau s'élargit quand la boussole du téléphone est moins précise, et disparaît quand elle n'est pas fiable. Le métal, un véhicule ou un étui aimanté peuvent la fausser.

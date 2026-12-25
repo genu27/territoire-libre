@@ -21,6 +21,7 @@ import ca.territoirelibre.app.carte.Vocation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
@@ -93,6 +94,7 @@ private val ECRAN_ALLUME = booleanPreferencesKey("ecran_allume")
 private val WIFI_SEULEMENT = booleanPreferencesKey("wifi_seulement")
 private val VERIFIER = booleanPreferencesKey("verifier_mises_a_jour")
 private val DERNIERE_VERIFICATION = longPreferencesKey("derniere_verification")
+private val POSITION_DEMANDEE = booleanPreferencesKey("position_demandee")
 
 private fun Preferences.affichage(): Affichage {
     val defaut = Affichage()
@@ -136,6 +138,11 @@ private suspend fun Context.ecrire(modifier: (MutablePreferences) -> Unit) {
 fun Context.lireAffichage(): Flow<Affichage> = lire { it.affichage() }
 
 fun Context.lireReglages(): Flow<Reglages> = lire { it.reglages() }
+
+/** Vrai si l'utilisateur a déjà répondu à la demande d'accès à la position, faite d'office une seule fois. */
+suspend fun Context.positionDejaDemandee(): Boolean = lire { it[POSITION_DEMANDEE] == true }.first()
+
+suspend fun Context.retenirDemandePosition() = ecrire { it[POSITION_DEMANDEE] = true }
 
 /** [changer] reçoit les valeurs enregistrées, et non celles de l'écran, pour ne perdre aucun choix rapide. */
 suspend fun Context.changerAffichage(changer: (Affichage) -> Affichage) = ecrire {

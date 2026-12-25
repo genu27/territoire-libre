@@ -60,6 +60,8 @@ import ca.territoirelibre.app.donnees.MagasinTuiles
 import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.parametres.changerAffichage
 import ca.territoirelibre.app.parametres.lireAffichage
+import ca.territoirelibre.app.parametres.positionDejaDemandee
+import ca.territoirelibre.app.parametres.retenirDemandePosition
 import ca.territoirelibre.app.points.BasePoints
 import ca.territoirelibre.app.points.DialogueErreur
 import ca.territoirelibre.app.points.EntetePoint
@@ -165,14 +167,28 @@ fun EcranCarte(
     // En marche dès l'ouverture, jusqu'à ce que l'utilisateur déplace la carte ou se rende ailleurs.
     var suivi by rememberSaveable { mutableStateOf(true) }
     var refusDefinitif by rememberSaveable { mutableStateOf(false) }
+    // Vrai si l'autorisation est demandée à l'ouverture, sans que l'utilisateur ait touché le bouton.
+    var demandeOffice by rememberSaveable { mutableStateOf(false) }
     val demandeAutorisation = rememberLauncherForActivityResult(RequestMultiplePermissions()) { accordees ->
         refusDefinitif = accordees[ACCESS_FINE_LOCATION] != true &&
             activite?.shouldShowRequestPermissionRationale(ACCESS_FINE_LOCATION) != true
         reponses++
-        positionDemandee = true
+        // Après un refus à l'ouverture, ne pas insister : le bouton de position reste là.
+        positionDemandee = !demandeOffice || accordees.containsValue(true)
+        demandeOffice = false
+        // Vide si la demande a été interrompue : elle reviendra à la prochaine ouverture.
+        if (accordees.isNotEmpty()) portee.launch { contexte.retenirDemandePosition() }
         suivi = true
     }
     val autoriser = { demandeAutorisation.launch(AUTORISATIONS_POSITION) }
+    val nonAutorisee = etatPosition == EtatPosition.NonAutorisee
+    LaunchedEffect(nonAutorisee) {
+        // Déjà vrai après une rotation, pendant que la question est à l'écran.
+        if (nonAutorisee && !demandeOffice && !contexte.positionDejaDemandee()) {
+            demandeOffice = true
+            autoriser()
+        }
+    }
 
     // Nouvelle recherche à chaque changement de régions : les tuiles qu'elle garde ne seraient plus bonnes.
     val recherche = remember(regionsTerritoire) {
