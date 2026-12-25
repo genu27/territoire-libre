@@ -41,7 +41,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
-import ca.territoirelibre.app.statut.Titre
 import kotlinx.coroutines.launch
 
 private const val LONGUEUR_NOM_GROUPE = 60
@@ -57,7 +56,7 @@ fun Pastille(argb: Int, modifier: Modifier = Modifier) {
     )
 }
 
-/** Haut de la fiche d'un point, avant le statut du terrain. */
+/** Haut de la fiche d'un point. */
 @Composable
 fun EntetePoint(point: PointInteret, groupe: Groupe?) {
     Text(point.nom, style = MaterialTheme.typography.titleLarge)
@@ -73,7 +72,6 @@ fun EntetePoint(point: PointInteret, groupe: Groupe?) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Box(Modifier.padding(top = 8.dp)) { Titre(stringResource(R.string.point_statut_terrain)) }
 }
 
 /**

@@ -71,7 +71,7 @@ private const val COTE_IMAGE = 256
  * [images] contient les fichiers satellites à afficher; vide pour la carte standard.
  * [auToucher] reçoit l'endroit touché et le rayon du doigt en mètres; [endroit] y place un repère.
  * [reperes] : points d'intérêt à dessiner. [auToucherRepere] reçoit le numéro de celui qui est touché,
- * et [auToucherLong] l'endroit où le doigt est resté appuyé.
+ * sauf si [reperesTouchables] est faux, et [auToucherLong] l'endroit où le doigt est resté appuyé.
  * [cible] : point d'intérêt où se rendre une fois, avant d'appeler [apresCible].
  * Tant que [centrer] est vrai, la carte se centre sur [position] dès qu'elle est connue, puis appelle [apresCentrage].
  */
@@ -89,6 +89,7 @@ fun VueCarte(
     endroit: LatLng?,
     auToucher: (LatLng, Double) -> Unit,
     reperes: List<Repere>,
+    reperesTouchables: Boolean,
     auToucherRepere: (Long) -> Unit,
     auToucherLong: (LatLng) -> Unit,
     cible: LatLng?,
@@ -107,6 +108,7 @@ fun VueCarte(
     val auDeplacementActuel by rememberUpdatedState(auDeplacement)
     val auToucherActuel by rememberUpdatedState(auToucher)
     val auToucherRepereActuel by rememberUpdatedState(auToucherRepere)
+    val reperesTouchablesActuel by rememberUpdatedState(reperesTouchables)
     val auToucherLongActuel by rememberUpdatedState(auToucherLong)
     LaunchedEffect(vue) {
         vue.getMapAsync { prete ->
@@ -122,7 +124,11 @@ fun VueCarte(
                 true
             }
             prete.addOnMapClickListener { touche ->
-                val repere = prete.repereTouche(touche, ressources.displayMetrics.density)
+                val repere = if (reperesTouchablesActuel) {
+                    prete.repereTouche(touche, ressources.displayMetrics.density)
+                } else {
+                    null
+                }
                 if (repere != null) {
                     auToucherRepereActuel(repere)
                     return@addOnMapClickListener true

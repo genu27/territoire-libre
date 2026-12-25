@@ -71,6 +71,10 @@ interface AccesPoints {
     @Update
     suspend fun modifier(point: PointInteret)
 
+    /** Ne touche à rien d'autre que l'endroit. L'altitude, propre à l'ancien, est effacée. */
+    @Query("UPDATE point SET latitude = :latitude, longitude = :longitude, altitude = NULL WHERE id = :id")
+    suspend fun deplacerPoint(id: Long, latitude: Double, longitude: Double)
+
     @Query("DELETE FROM point WHERE id = :id")
     suspend fun supprimerPoint(id: Long)
 

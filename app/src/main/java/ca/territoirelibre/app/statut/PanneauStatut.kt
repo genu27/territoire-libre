@@ -99,7 +99,7 @@ fun BandeauImprecis(modifier: Modifier = Modifier) {
 
 /**
  * Tout ce que les données disent de l'endroit touché sur la carte ou d'un point d'intérêt.
- * [entete] décrit l'endroit et [action] est le bouton qui lui est propre.
+ * [entete] décrit l'endroit, [mesure] le situe par rapport à la position et [actions] sont les boutons qui lui sont propres.
  */
 @Composable
 fun FicheEndroit(
@@ -108,27 +108,38 @@ fun FicheEndroit(
     fermer: () -> Unit,
     modifier: Modifier = Modifier,
     entete: @Composable () -> Unit,
-    action: @Composable () -> Unit,
+    mesure: @Composable () -> Unit,
+    actions: @Composable () -> Unit,
 ) {
     Cadre(modifier) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 12.dp)
-                .semantics { liveRegion = LiveRegionMode.Polite },
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            entete()
-            Description(lieu, details = true)
+            Annonce(entete)
+            // Change à chaque position reçue : TalkBack l'annoncerait sans arrêt.
+            mesure()
+            Annonce { Description(lieu, details = true) }
         }
         Actions {
             TextButton(onClick = fermer) { Text(stringResource(R.string.fermer)) }
             if (lieu.statut == Statut.NON_INSTALLE) {
                 TextButton(onClick = ouvrirInstallation) { Text(stringResource(R.string.carte_choisir)) }
             }
-            action()
+            actions()
         }
     }
+}
+
+/** TalkBack lit [contenu] quand il change. */
+@Composable
+private fun Annonce(contenu: @Composable () -> Unit) {
+    Column(
+        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) { contenu() }
 }
 
 @Composable

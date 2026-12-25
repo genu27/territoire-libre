@@ -52,6 +52,11 @@ fun Navigation() {
     // Le formulaire s'ouvre par-dessus l'écran actuel : au plus un des deux n'est pas nul.
     var nouveauPoint by rememberSaveable { mutableStateOf<LatLng?>(null) }
     var pointAModifier by rememberSaveable { mutableStateOf<Long?>(null) }
+    // Point dont la nouvelle place se choisit sur la carte. Son formulaire, s'il était ouvert, est caché
+    // en attendant et garde ce qui a été tapé. [ecranAvantDeplacement] : écran où revenir ensuite.
+    var pointADeplacer by rememberSaveable { mutableStateOf<Long?>(null) }
+    var ecranAvantDeplacement by rememberSaveable { mutableStateOf<Ecran?>(null) }
+    val etatFormulaire = rememberSaveableStateHolder()
 
     LaunchedEffect(Unit) {
         if (ecran == null) {
@@ -72,6 +77,16 @@ fun Navigation() {
             EcranCarte(
                 pointChoisi = pointChoisi,
                 choisirPoint = { pointChoisi = it },
+                deplacement = pointADeplacer,
+                deplacerPoint = {
+                    pointADeplacer = it
+                    ecranAvantDeplacement = Ecran.CARTE
+                },
+                terminerDeplacement = {
+                    pointADeplacer = null
+                    centrerPoint = false
+                    ecran = ecranAvantDeplacement ?: Ecran.CARTE
+                },
                 centrerPoint = centrerPoint,
                 apresCentragePoint = { centrerPoint = false },
                 ajouterPoint = { nouveauPoint = it },
@@ -109,7 +124,24 @@ fun Navigation() {
             // La fiche du point confirme qu'il est enregistré.
             apresAjout = { pointChoisi = it },
         )
-    } else if (aModifier != null) {
-        ModifierPoint(aModifier, fermer = { pointAModifier = null })
+    } else if (aModifier != null && pointADeplacer == null) {
+        val cle = "point-$aModifier"
+        etatFormulaire.SaveableStateProvider(cle) {
+            ModifierPoint(
+                aModifier,
+                fermer = {
+                    pointAModifier = null
+                    // Sinon, le formulaire rouvert plus tard montrerait des modifications abandonnées.
+                    etatFormulaire.removeState(cle)
+                },
+                deplacer = {
+                    // Depuis la liste, le point n'est pas forcément à l'écran.
+                    centrerPoint = ecran != Ecran.CARTE
+                    ecranAvantDeplacement = ecran
+                    pointADeplacer = aModifier
+                    ecran = Ecran.CARTE
+                },
+            )
+        }
     }
 }

@@ -72,6 +72,23 @@
     <string name="position_ouvrir_parametres">Ouvrir les paramètres</string>
     <string name="position_activer">Activer</string>
 
+    <string name="longueur_m">%1$d\u00A0m</string>
+    <string name="longueur_km">%1$s\u00A0km</string>
+    <string name="distance">À %1$s de votre position</string>
+    <string name="distance_approximative">À environ %1$s de votre position approximative</string>
+    <string name="distance_proche">À moins de %1$s de votre position</string>
+    <string name="distance_perimee">À %1$s de votre dernière position connue, il y a %2$d\u00A0min</string>
+    <string name="distance_proche_perimee">À moins de %1$s de votre dernière position connue, il y a %2$d\u00A0min</string>
+    <string name="relevement">Relèvement géographique\u00A0: %1$d° (%2$s)</string>
+    <string name="direction_nord">nord</string>
+    <string name="direction_nord_est">nord-est</string>
+    <string name="direction_est">est</string>
+    <string name="direction_sud_est">sud-est</string>
+    <string name="direction_sud">sud</string>
+    <string name="direction_sud_ouest">sud-ouest</string>
+    <string name="direction_ouest">ouest</string>
+    <string name="direction_nord_ouest">nord-ouest</string>
+
     <string name="couches_titre">Couches et légende</string>
     <string name="couches_type">Type de carte</string>
     <string name="couches_standard">Carte standard</string>
@@ -160,6 +177,13 @@
     <string name="point_position">Position\u00A0: %1$s</string>
     <string name="point_cree_le">Créé le %1$s</string>
     <string name="point_statut_terrain">Statut du terrain</string>
+    <string name="point_deplacer">Déplacer</string>
+    <string name="deplacement_titre">Déplacer «\u00A0%1$s\u00A0»</string>
+    <string name="deplacement_aide">Touchez le nouvel endroit sur la carte ou utilisez votre position.</string>
+    <string name="deplacement_nouvelle_position">Nouvelle position\u00A0: %1$s</string>
+    <string name="deplacement_imprecis">Votre position est trop imprécise pour y placer le point.</string>
+    <string name="deplacement_ma_position">Utiliser ma position</string>
+    <string name="deplacement_confirmer">Déplacer ici</string>
     <string name="point_supprimer_titre">Supprimer ce point?</string>
     <string name="point_supprimer_texte">«\u00A0%1$s\u00A0» sera supprimé définitivement.</string>
     <string name="groupe_nouveau">Nouveau groupe</string>

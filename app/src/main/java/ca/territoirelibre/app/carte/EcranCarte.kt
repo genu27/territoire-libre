@@ -60,10 +60,14 @@ import ca.territoirelibre.app.donnees.MagasinTuiles
 import ca.territoirelibre.app.parametres.changerAffichage
 import ca.territoirelibre.app.parametres.lireAffichage
 import ca.territoirelibre.app.points.BasePoints
+import ca.territoirelibre.app.points.DialogueErreur
 import ca.territoirelibre.app.points.EntetePoint
+import ca.territoirelibre.app.points.PanneauDeplacement
+import ca.territoirelibre.app.points.ecrire
 import ca.territoirelibre.app.points.reperes
 import ca.territoirelibre.app.position.AUTORISATIONS_POSITION
 import ca.territoirelibre.app.position.AvisPosition
+import ca.territoirelibre.app.position.DistanceDepuisPosition
 import ca.territoirelibre.app.position.EtatPosition
 import ca.territoirelibre.app.position.PRECISION_FAIBLE
 import ca.territoirelibre.app.position.suivrePosition
@@ -81,11 +85,18 @@ private val HAUTEUR_BOUTONS = 260.dp
 private val HAUTEUR_MENTION = 56.dp
 private val LARGEUR_PANNEAUX = 480.dp
 
-/** [centrerPoint] : vrai pour déplacer la carte jusqu'au [pointChoisi], puis appeler [apresCentragePoint]. */
+/**
+ * [deplacement] : point dont l'utilisateur choisit la nouvelle place; sa fiche est alors remplacée.
+ * [centrerPoint] : vrai pour amener la carte jusqu'à ce point ou au [pointChoisi], puis appeler [apresCentragePoint].
+ */
 @Composable
 fun EcranCarte(
     pointChoisi: Long?,
     choisirPoint: (Long?) -> Unit,
+    deplacement: Long?,
+    deplacerPoint: (Long) -> Unit,
+    /** Appelé après l'enregistrement de la nouvelle place, ou si l'utilisateur annule. */
+    terminerDeplacement: () -> Unit,
     centrerPoint: Boolean,
     apresCentragePoint: () -> Unit,
     ajouterPoint: (LatLng) -> Unit,
@@ -152,8 +163,16 @@ fun EcranCarte(
 
     var endroitTouche by rememberSaveable { mutableStateOf<LatLng?>(null) }
     var rayonToucher by rememberSaveable { mutableDoubleStateOf(0.0) }
-    val point = remember(points, pointChoisi) { points.find { it.id == pointChoisi } }
-    val endroit = remember(point, endroitTouche) { point?.let { LatLng(it.latitude, it.longitude) } ?: endroitTouche }
+    // Nouvelle place choisie pour le point à déplacer, pas encore enregistrée.
+    var nouvelEndroit by rememberSaveable { mutableStateOf<LatLng?>(null) }
+    var enregistrement by remember { mutableStateOf(false) }
+    var erreur by rememberSaveable { mutableStateOf(false) }
+    val enDeplacement = deplacement != null
+    val idPoint = deplacement ?: pointChoisi
+    val point = remember(points, idPoint) { points.find { it.id == idPoint } }
+    val endroit = remember(point, endroitTouche, nouvelEndroit) {
+        nouvelEndroit ?: point?.let { LatLng(it.latitude, it.longitude) } ?: endroitTouche
+    }
     val tolerance = if (point == null) rayonToucher else 0.0
     val lieuTouche by produceState<Lieu?>(null, recherche, endroit, tolerance) {
         value = endroit?.let { recherche?.chercher(it.latitude, it.longitude, toleranceSite = tolerance) }
@@ -162,7 +181,39 @@ fun EcranCarte(
         endroitTouche = null
         choisirPoint(null)
     }
-    BackHandler(enabled = endroit != null, onBack = fermerFiche)
+    // Efface d'abord la place choisie : la carte la garderait pour le prochain déplacement.
+    val quitterDeplacement = {
+        nouvelEndroit = null
+        terminerDeplacement()
+    }
+    val confirmerDeplacement: () -> Unit = {
+        val choisi = nouvelEndroit
+        if (deplacement != null && choisi != null && !enregistrement) {
+            enregistrement = true
+            portee.launch {
+                val reussi = ecrire { accesPoints.deplacerPoint(deplacement, choisi.latitude, choisi.longitude) }
+                if (reussi) quitterDeplacement() else erreur = true
+                enregistrement = false
+            }
+        }
+    }
+    val utiliserPosition = {
+        if (etatPosition == EtatPosition.NonAutorisee) {
+            autoriser()
+        } else {
+            // Centre la carte sur la position, ou explique pourquoi elle manque.
+            positionDemandee = true
+            if (connue != null && connue.exacte && connue.minutes == null && !imprecise) {
+                nouvelEndroit = LatLng(connue.position.latitude, connue.position.longitude)
+            }
+        }
+    }
+    BackHandler(enabled = endroit != null || enDeplacement) {
+        when {
+            !enDeplacement -> fermerFiche()
+            !enregistrement -> quitterDeplacement()
+        }
+    }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) {
         val choix = affichage
@@ -182,16 +233,23 @@ fun EcranCarte(
                 auDeplacement = { positionDemandee = false },
                 endroit = endroit,
                 auToucher = { touche, rayon ->
-                    choisirPoint(null)
-                    endroitTouche = touche
-                    rayonToucher = rayon
+                    if (enDeplacement) {
+                        if (!enregistrement) nouvelEndroit = touche
+                    } else {
+                        choisirPoint(null)
+                        endroitTouche = touche
+                        rayonToucher = rayon
+                    }
                 },
                 reperes = reperes,
+                reperesTouchables = !enDeplacement,
                 auToucherRepere = {
                     endroitTouche = null
                     choisirPoint(it)
                 },
-                auToucherLong = ajouterPoint,
+                auToucherLong = {
+                    if (!enDeplacement) ajouterPoint(it) else if (!enregistrement) nouvelEndroit = it
+                },
                 cible = if (centrerPoint && point != null) endroit else null,
                 apresCible = {
                     positionDemandee = false
@@ -212,6 +270,9 @@ fun EcranCarte(
                     // Laisse la place aux boutons.
                     modifier = Modifier.align(Alignment.BottomStart).padding(end = 64.dp),
                 )
+            }
+            // Sans carte, un point peut quand même être déplacé à la position.
+            if (!regions.isNullOrEmpty() || enDeplacement) {
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopStart)
@@ -244,7 +305,19 @@ fun EcranCarte(
                     val touche = lieuTouche
                     val ici = lieuPosition
                     // Un seul statut à la fois, pour ne pas confondre l'endroit touché et la position.
-                    if (endroit != null) {
+                    if (enDeplacement) {
+                        if (point != null) {
+                            PanneauDeplacement(
+                                point = point,
+                                nouvelEndroit = nouvelEndroit,
+                                positionImprecise = imprecise,
+                                utiliserPosition = utiliserPosition,
+                                annuler = quitterDeplacement,
+                                confirmer = confirmerDeplacement,
+                                actif = !enregistrement,
+                            )
+                        }
+                    } else if (endroit != null) {
                         if (touche != null) {
                             FicheEndroit(
                                 lieu = touche,
@@ -257,7 +330,20 @@ fun EcranCarte(
                                         EntetePoint(point, groupes.find { it.id == point.groupeId })
                                     }
                                 },
-                                action = {
+                                mesure = {
+                                    connue?.let { DistanceDepuisPosition(it, endroit.latitude, endroit.longitude) }
+                                    if (point != null) {
+                                        Box(Modifier.padding(top = 8.dp)) {
+                                            Titre(stringResource(R.string.point_statut_terrain))
+                                        }
+                                    }
+                                },
+                                actions = {
+                                    if (point != null) {
+                                        TextButton(onClick = { deplacerPoint(point.id) }) {
+                                            Text(stringResource(R.string.point_deplacer))
+                                        }
+                                    }
                                     TextButton(
                                         onClick = {
                                             if (point == null) ajouterPoint(endroit) else modifierPoint(point.id)
@@ -285,11 +371,14 @@ fun EcranCarte(
                         )
                     }
                 }
-            } else if (regions != null) {
-                BandeauStatut(
-                    texte = stringResource(R.string.statut_non_installe),
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
+            }
+            if (regions?.isEmpty() == true) {
+                if (!enDeplacement) {
+                    BandeauStatut(
+                        texte = stringResource(R.string.statut_non_installe),
+                        modifier = Modifier.align(Alignment.TopCenter),
+                    )
+                }
                 Column(
                     modifier = Modifier.align(Alignment.Center),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -313,11 +402,15 @@ fun EcranCarte(
                     }
                     BoutonCarte(R.drawable.ic_couches, R.string.couches_titre) { panneauOuvert = true }
                 }
-                BoutonCarte(R.drawable.ic_points, R.string.points_titre, ouvrirPoints)
-                BoutonCarte(R.drawable.ic_parametres, R.string.parametres_titre, ouvrirParametres)
+                if (!enDeplacement) {
+                    BoutonCarte(R.drawable.ic_points, R.string.points_titre, ouvrirPoints)
+                    BoutonCarte(R.drawable.ic_parametres, R.string.parametres_titre, ouvrirParametres)
+                }
             }
         }
     }
+
+    if (erreur) DialogueErreur { erreur = false }
 
     val choix = affichage
     if (panneauOuvert && choix != null && !regions.isNullOrEmpty()) {

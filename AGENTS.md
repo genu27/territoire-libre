@@ -121,6 +121,8 @@ Add dated entries here when a choice is settled.
 - **2026-12-24, group colours:** stored as `CouleurPoint` codes. Never renumber them. Group names are unique, ignoring case, because GPX identifies a group by its name.
 - **2026-12-24, waypoint names on the map:** `nomSurCarte` removes characters missing from the bundled fonts, such as emojis, because one missing glyph range could stop MapLibre from drawing the whole layer. Any user text drawn on the map must go through it.
 - **2026-12-24, screen state:** a screen replaced by another loses its `rememberSaveable` values. Only the map is kept, by the `SaveableStateHolder` in `Navigation.kt`. The waypoint form opens over the current screen, so the map stays in place.
+- **2026-12-24, distance and bearing:** computed on a sphere in `position/Distance.kt` (at most 0.5% off), so it can be unit tested. The bearing is from true north and labelled "Relèvement géographique", not magnetic. Within the GPS accuracy, only "À moins de" is shown, without a bearing. Keep these lines outside TalkBack live regions, because they change with every position.
+- **2026-12-24, moving a waypoint:** the new place is chosen on the map screen (`PanneauDeplacement`) and written only by `deplacerPoint`, which changes the coordinates and clears the altitude. The form is hidden meanwhile and keeps its unsaved text in its own `SaveableStateHolder`: call `removeState` when it closes.
 
 ## The user
 

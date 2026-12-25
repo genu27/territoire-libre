@@ -61,20 +61,26 @@ fun NouveauPoint(latitude: Double, longitude: Double, fermer: () -> Unit, apresA
     )
 }
 
+/** [deplacer] ouvre la carte pour choisir une autre place. */
 @Composable
-fun ModifierPoint(id: Long, fermer: () -> Unit) {
+fun ModifierPoint(id: Long, fermer: () -> Unit, deplacer: () -> Unit) {
     val contexte = LocalContext.current
     var point by remember { mutableStateOf<PointInteret?>(null) }
     LaunchedEffect(id) {
         val lu = BasePoints.acces(contexte).point(id)
         if (lu == null) fermer() else point = lu
     }
-    point?.let { Formulaire(it, fermer, apresAjout = {}) }
+    point?.let { Formulaire(it, fermer, apresAjout = {}, deplacer) }
 }
 
 /** Un point dont le numéro est 0 n'est pas encore enregistré. */
 @Composable
-private fun Formulaire(point: PointInteret, fermer: () -> Unit, apresAjout: (Long) -> Unit) {
+private fun Formulaire(
+    point: PointInteret,
+    fermer: () -> Unit,
+    apresAjout: (Long) -> Unit,
+    deplacer: () -> Unit = {},
+) {
     val contexte = LocalContext.current
     val ressources = LocalResources.current
     val acces = remember { BasePoints.acces(contexte) }
@@ -153,6 +159,11 @@ private fun Formulaire(point: PointInteret, fermer: () -> Unit, apresAjout: (Lon
             Column {
                 Detail(stringResource(R.string.point_position, coordonnees(point.latitude, point.longitude)))
                 if (!nouveau) Detail(stringResource(R.string.point_cree_le, dateEtHeure(point.creeLe)))
+            }
+        }
+        if (!nouveau) {
+            TextButton(onClick = deplacer, Modifier.padding(horizontal = 4.dp), enabled = !enCours) {
+                Text(stringResource(R.string.point_deplacer))
             }
         }
         HorizontalDivider()
