@@ -13,5 +13,5 @@ description: Checklist for implementing a step of PLAN.md or any new feature or 
 6. Check the feature in the running app with the `tester-app` skill: light and dark themes, airplane mode, font size at 200%.
 7. Review the diff: no debug code, no unused resources, no personal data or absolute paths.
 8. If the app changed, raise its version as described in `AGENTS.md`, "Versions and changelog". Tick the step in `PLAN.md` and record lasting decisions in `AGENTS.md`.
-9. Make one commit in French without AI attribution. If the work is complete, run the "Automatic push" checks in `AGENTS.md`, then push.
+9. Make one commit in French without AI attribution. If the work is complete, run the "Automatic push" checks in `AGENTS.md`, then push the version branch. Once 0.1.11 is published, never work on `main` directly: see "Branches" in `AGENTS.md`.
 10. Tell the user, in plain words, what changed, how to try it, and anything not tested.

@@ -1,0 +1,26 @@
+# Journal des modifications
+
+## 0.1.11 (25 décembre 2026)
+
+Première version publiée. L'application est encore en développement.
+
+### Ajouté
+
+- Carte de tout le Québec, utilisable hors ligne une fois les cartes téléchargées. Vous choisissez les régions, et la taille du téléchargement est affichée à l'avance.
+- Carte standard ou imagerie satellite.
+- Territoire public coloré selon sa vocation, et contours des zecs, pourvoiries, réserves et parcs, avec une légende.
+- Position GPS et statut du lieu : territoire public, terrain privé, zec, etc. Touchez la carte pour connaître le statut d'un autre endroit.
+- Carte qui suit votre position, et contour de la zec, du parc ou de la zone où vous êtes.
+- Recherche d'un endroit par ses coordonnées, et copie des coordonnées d'un simple toucher.
+- Affichage au choix de chaque vocation et de chaque type de territoire sur la carte.
+- Points d'intérêt classés par groupes, avec distance et relèvement depuis votre position.
+- Importation et exportation des points d'intérêt au format GPX.
+- Thèmes clair et sombre, opacité des couches et format des coordonnées au choix.
+- Vérification hebdomadaire des mises à jour des cartes et de l'application, que vous pouvez désactiver.
+
+### À savoir
+
+- Application indépendante, non affiliée au gouvernement du Québec. Les renseignements sont fournis à titre indicatif et n'ont aucune valeur légale.
+- La vocation du territoire public n'est presque pas couverte dans le Nord-du-Québec. Le statut public ou privé y est tout de même affiché.
+- L'imagerie satellite date de 2021. De la neige, de la glace ou de minces nuages restent visibles par endroits dans l'extrême nord.
+- Désinstaller l'application efface les points d'intérêt. Exportez-les d'abord au format GPX.

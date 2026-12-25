@@ -1,25 +1,65 @@
-# Territoire Libre
+<p align="center"><img src="docs/images/logo.svg" width="112" alt=""></p>
+
+# TLQC - Territoire Libre Québec
 
 Application Android pour consulter le territoire public du Québec sur une carte, **entièrement hors ligne**.
 
-> **État du projet :** développement en cours. L'application n'est pas encore utilisable. Les captures d'écran et le fichier d'installation seront ajoutés ici.
+> Application indépendante, **non affiliée au gouvernement du Québec**. Les renseignements affichés sont fournis à titre indicatif et n'ont aucune valeur légale.
 
-## Fonctions prévues
+<p align="center">
+  <img src="docs/images/capture-carte.png" width="200" alt="Carte standard : la zec Gros-Brochet est hachurée, et la position est au centre">
+  <img src="docs/images/capture-fiche.png" width="200" alt="Fiche du lieu ouverte : coordonnées, précision, vocation et zone">
+  <img src="docs/images/capture-legende.png" width="200" alt="Choix du type de carte et légende du territoire public">
+  <img src="docs/images/capture-satellite.png" width="200" alt="Le même endroit sur l'imagerie satellite">
+</p>
 
-- Carte de tout le Québec, avec le territoire public affiché en superposition
+## Fonctions
+
+- Carte de tout le Québec, avec le territoire public coloré selon sa vocation, et les zecs, pourvoiries, réserves et parcs
 - Carte standard ou imagerie satellite
-- Position GPS et statut du lieu : territoire public, terrain privé, zec, réserve faunique, etc.
+- Position GPS et statut du lieu : territoire public, terrain privé, zec, réserve faunique, etc. Il suffit de toucher la carte pour connaître le statut d'un autre endroit
+- Carte qui suit votre position, et contour de la zec, du parc ou de la zone où vous êtes
+- Recherche d'un endroit par ses coordonnées, que vous pouvez aussi copier d'un toucher
+- Affichage au choix de chaque vocation et de chaque type de territoire
 - Points d'intérêt classés par groupes, avec distance et relèvement
 - Importation et exportation au format GPX
 - Téléchargement par région, avec la taille affichée à l'avance
 - Thèmes clair et sombre
-- Compatible avec Android 8.0 et les versions ultérieures
 
-L'application ne contient ni publicité, ni compte, ni collecte de données. Le réseau sert seulement à télécharger les cartes et, si vous le souhaitez, à vérifier les mises à jour.
+L'application ne contient ni publicité, ni compte, ni collecte de données. Le réseau sert seulement à télécharger les cartes et, si vous le souhaitez, à vérifier les mises à jour des cartes et de l'application. Vos points d'intérêt et votre position restent sur l'appareil.
 
-## Avertissement
+## Installer l'application
 
-Territoire Libre est une **application indépendante, non affiliée au gouvernement du Québec**. Les renseignements affichés sont fournis à titre indicatif et n'ont aucune valeur légale. Vérifiez les limites et les règles applicables auprès des autorités avant de circuler, de chasser, de pêcher ou de vous installer sur un terrain.
+Il faut un téléphone Android 8.0 ou plus récent, et de l'espace libre pour les cartes : de 12 Mo pour Laval à 2,2 Go pour le Nord-du-Québec, imagerie comprise. Tout le Québec prend 6,2 Go, ou 2 Go sans l'imagerie.
+
+1. Sur le téléphone, ouvrez la page de la [dernière version](https://github.com/genu27/territoire-libre/releases/latest).
+2. Sous « Assets », touchez le fichier qui se termine par `arm64-v8a.apk`. Il convient à presque tous les téléphones. Si Android refuse de l'installer, prenez celui qui se termine par `armeabi-v7a.apk`, destiné aux appareils plus anciens.
+3. Ouvrez le fichier téléchargé. Android demande d'autoriser votre navigateur à installer des applications : acceptez, puis revenez en arrière et touchez « Installer ». Play Protect peut aussi afficher un avertissement, car l'application n'est pas distribuée par le Play Store.
+4. Ouvrez TLQC, choisissez vos régions, puis touchez « Télécharger ». Utilisez de préférence un réseau Wi-Fi.
+5. Une fois les cartes installées, l'application fonctionne sans réseau. Avant de partir, vérifiez-le en mode Avion.
+
+**Mettre à jour :** l'application vous avertit quand une nouvelle version est offerte. Installez la nouvelle version par-dessus l'ancienne. Les cartes et les points d'intérêt sont conservés.
+
+**Désinstaller efface les points d'intérêt.** Exportez-les d'abord au format GPX.
+
+## Limites à connaître
+
+- **Le statut affiché n'est pas une preuve.** Les limites publiques et privées viennent d'un fichier conçu pour la gestion forestière. La référence officielle demeure le Registre du domaine de l'État. Vérifiez les limites et les règles applicables auprès des autorités avant de circuler, de chasser, de pêcher ou de vous installer sur un terrain.
+- « Statut inconnu » veut dire que les données ne permettent pas de conclure, et non que le terrain est public.
+- La vocation du territoire n'est presque pas couverte dans le Nord-du-Québec. Elle est absente à Montréal, à Laval et en Montérégie.
+- L'imagerie satellite date de 2021, et un pixel représente environ 10 m : les chemins forestiers sont visibles, mais pas les sentiers. De la neige ou de minces nuages restent visibles par endroits dans l'extrême nord.
+- Dans le Nord-du-Québec, la carte de base et l'imagerie sont un peu moins détaillées qu'ailleurs.
+- La précision du GPS varie, surtout en forêt dense. L'application avertit quand une limite est à proximité.
+
+## Sources des données
+
+| Donnée | Source | Licence |
+|---|---|---|
+| Territoire public, statut des terres, territoires récréatifs, régions | [Gouvernement du Québec](https://www.donneesquebec.ca), ministère des Ressources naturelles et des Forêts, données adaptées | CC BY 4.0 |
+| Carte de base | © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright), tuiles [Protomaps](https://protomaps.com) | ODbL 1.0 |
+| Imagerie satellite | © [ESA WorldCover](https://esa-worldcover.org) project 2021, contient des données Copernicus Sentinel modifiées (2021) traitées par le consortium ESA WorldCover | CC BY 4.0 |
+
+Les données du gouvernement sont vérifiées chaque semaine. Quand elles changent, de nouvelles cartes sont publiées et l'application les propose. Les détails sont dans [docs/DONNEES.md](docs/DONNEES.md).
 
 ## Développement
 
@@ -39,6 +79,7 @@ L'installation du SDK suppose l'acceptation des [conditions de Google](https://d
 | [PLAN.md](PLAN.md) | Décisions, architecture et étapes (en anglais) |
 | [AGENTS.md](AGENTS.md) | Règles du projet pour les outils d'intelligence artificielle (en anglais) |
 | [docs/DONNEES.md](docs/DONNEES.md) | Sources, structure et pièges des données |
+| [CHANGELOG.md](CHANGELOG.md) | Modifications de chaque version |
 | [docs/IDEES.md](docs/IDEES.md) | Améliorations possibles, hors du plan actuel |
 | [docs/DEPANNAGE.md](docs/DEPANNAGE.md) | Erreurs connues et leurs solutions |
 
@@ -46,8 +87,4 @@ L'installation du SDK suppose l'acceptation des [conditions de Google](https://d
 
 Le code est distribué sous [licence Apache 2.0](LICENSE). Vous pouvez l'utiliser, le modifier et le redistribuer, à condition de conserver les mentions d'attribution du fichier [NOTICE](NOTICE).
 
-Les données cartographiques conservent leurs propres licences :
-
-- Territoire public et limites : © Gouvernement du Québec (CC BY 4.0)
-- Carte de base : © les contributeurs d'OpenStreetMap (ODbL), tuiles Protomaps
-- Imagerie : Earth Genome (CC BY 4.0), données Copernicus Sentinel modifiées
+Les données cartographiques conservent leurs propres licences, indiquées dans le tableau des sources.

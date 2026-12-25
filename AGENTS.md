@@ -41,14 +41,26 @@ Offline Android app, in Québec French, that shows public land on a map of all Q
 - Raise `versionName` and add 1 to `versionCode` in `app/build.gradle.kts`, in the commit that completes a step or fix that changes the app. Documents and scripts alone do not count.
 - Never create a release without its `CHANGELOG.md` entry, in Québec French. Create the file with the first release. Details are in `PLAN.md`, "Versions and changelog".
 
+### Branches, once 0.1.11 is published
+
+Requested by the user on 2026-12-25. `main` holds only finished work: it is what people see on GitHub, and what the weekly job runs. Never develop on it directly.
+
+1. **Start:** from an up-to-date `main`, create one branch per version, named after it: `git switch -c version-0.1.12`. For an urgent fix to the published version, use `correction-0.1.12` from `main`, then bring `main` into the branch in progress.
+2. **Develop:** one commit per feature on that branch. Push it with `git push -u origin version-0.1.12` after the checks below. Unfinished features may stay there, but never anything that breaks the build.
+3. **Finish:** when every feature is complete, the version and `CHANGELOG.md` are up to date, and tests, lint and the `tester-app` minimum check pass, open a pull request to `main` with `gh pr create`. Ask the user to try the version and to approve the merge.
+4. **Merge:** `gh pr merge --merge --delete-branch`, which keeps the commits. Never squash, force-push or merge with a failed check.
+5. **Release:** only with the user's approval, from `main`: tag `v0.1.12`, signed APKs built from that commit, then `outils/publier-paquets.py --version-application`.
+
+Changes limited to documents follow the same path: put them in the version branch.
+
 ### Automatic push
 
-Push to `origin main` without asking once a `PLAN.md` step, or a feature or fix the user requested, is complete. Do not push unfinished work. Before each push:
+Push the current branch without asking once a `PLAN.md` step, or a feature or fix the user requested, is complete. Before 0.1.11 is published, that branch is `main`. Before each push:
 
 1. Unit tests and lint pass, once they exist. If a check fails or could not be run, do not push: tell the user.
 2. Review everything about to be published with `git log -p origin/main..HEAD`: no keys, passwords, personal names or emails, absolute local paths, raw data, map packs or unexpectedly large files. Check every commit, since a later deletion does not remove content from history.
 3. Every author and committer is `genu27` with the no-reply address: `git log --format='%an <%ae> | %cn <%ce>' origin/main..HEAD`.
-4. Use a plain `git push origin main`. Never force-push or bypass a hook. If the push is rejected, stop and explain.
+4. Use a plain `git push`. Never force-push or bypass a hook. If the push is rejected, stop and explain.
 
 If a secret or personal detail is found, stop and tell the user before changing history. After pushing, tell the user what was published.
 
@@ -64,6 +76,11 @@ outils/emulateur.sh              # start the emulator
 ./gradlew installDebug           # install on emulator or phone
 outils/construire-paquets.py     # build and check the map packs (regions 4, 14 and 16 by default)
 outils/paquets/test_paquets.py   # tests of the pack-building code
+outils/publier-paquets.py --essai   # show which packs would be published; without --essai, publish them
+outils/publier-paquets.py --version-application   # after an app release: announce it to installed apps
+outils/actualiser-territoire.py  # weekly job: rebuild the territory packs if government data changed
+outils/creer-cle.sh              # create the APK signing key, once
+./gradlew assembleRelease        # signed APKs, one per processor type
 outils/servir-paquets.py         # serve donnees/paquets on this Mac, with resumable downloads
 adb reverse tcp:8765 tcp:8765    # let the debug app download those packs (repeat after a reconnection)
 ./gradlew testDebugUnitTest      # unit tests
@@ -101,7 +118,7 @@ Add dated entries here when a choice is settled.
 - **2026-12-24, pack tools:** Python standard library plus GDAL, tippecanoe, pmtiles and `xz`, nothing from pip. Scripts start with `python3 -I`, because they read downloaded files.
 - **2026-12-24, base map packs:** `COUCHES` in `outils/paquets/base.py` lists what `style.json` reads. Change both together (a test checks it), then rebuild the packs.
 - **2026-12-24, tile codes:** vocation, category, rights and tenure are numbers, listed in `docs/DONNEES.md`. Never renumber them: installed packs would become wrong.
-- **2026-12-24, map pack zooms:** base to 15, but 13 for region 10; territory and satellite to 13.
+- **2026-12-24, map pack zooms:** base to 15, but 13 for region 10; territory to 13; satellite to 14, because zoom 13 lost some of the 10 m detail at Québec latitudes, but 13 for region 10.
 - **2026-12-24, downloads:** one unique WorkManager job, `TravailInstallation`, handles packs one at a time: download, SHA-256, `xz`, merge. The requested packs are its tags, because the screen can read tags but not input data. Installed packs are skipped, so any interruption is resumed by running the job again.
 - **2026-12-24, mobile data:** a download started on Wi-Fi requires an unmetered network, so it never moves to mobile data by itself. The user must choose mobile data explicitly.
 - **2026-12-24, manifest address:** `BuildConfig.ADRESSE_MANIFESTE` is GitHub in release and `localhost:8765` in debug. Only the debug build allows unencrypted HTTP, and only to `localhost`.
@@ -133,8 +150,22 @@ Add dated entries here when a choice is settled.
 - **2026-12-24, overlay opacity:** one percentage, 10 to 100, default 50. The PATP fill uses it as is (70% of it over imagery) and the TRQ hatching 1.4 times it. Outlines stay opaque.
 - **2026-12-24, coordinate format:** display only. Points imported without a name always get decimal coordinates as their name, otherwise a second import would not recognize them.
 - **2026-12-24, update check:** on by default. It runs when the app comes to the screen, at most once every 7 days, counted from the user's answer or from a check that found nothing. Failures stay silent and are retried at the next opening. It never runs without an installed region or during a download. Only installed packs are offered.
+- **2026-12-24, new app version:** the manifest's optional `application` field gives the latest published version, compared as numbers with `versionName`. `outils/publier-paquets.py` fills it from the latest GitHub release, never from `build.gradle.kts`, which may hold an unreleased version. After each app release, run it with `--version-application`. The notice opens a fixed address in the browser: the app never installs an APK itself. A map update offer comes first.
 - **2026-12-24, "Wi-Fi only":** off by default, because mobile data already needs an explicit choice. When on, that choice is not offered, the automatic check also waits for an unmetered network, and a download already on mobile data is moved back to Wi-Fi.
 - **2026-12-24, removing a region:** `Installation.retirer` shares its lock with the download job, and the screen disables removal while a download is active or waiting. Sizes per region come from the manifest and are approximate, because border tiles are shared. The total is measured on disk.
+- **2026-12-24, satellite source:** ESA WorldCover 2021 for all 17 regions, not Earth Genome, which is snowy over Côte-Nord and central Nord-du-Québec. Comparison in `docs/DONNEES.md`.
+- **2026-12-24, satellite quality:** WebP quality 80. Region 10 stops at zoom 13 to stay under GitHub's 2 GiB per file: zoom 14 took 3.07 GB even at quality 60, and would have needed about quality 30, which smears ground texture and is less faithful than zoom 13 at 80 in most samples. Contrast and colour are raised by the app when it draws (`VueCarte.kt`), because the same effect in the files doubles their size.
+- **2026-12-24, logo and drawings:** sources are `docs/images/*.svg`. Change the matching vector drawables (`ic_lanceur_avant`, `ic_lanceur_fond`, `ic_lanceur_monochrome`, `ic_faune`) at the same time. The logo is the banner's tree (`ic_arbre`) alone, with relief, on a blue gradient (2026-12-25): keep the same outline. The banner's tree and the monochrome icon stay plain. Hills and several trees were rejected as too crowded.
+- **2026-12-24, position banner:** closed, it shows only the place and the warnings that prevent a misreading (salmon only, nearby boundary, strict protection, age of an old position). Everything else opens with a tap. A `((•))` symbol gives the GPS quality (`niveauGps`: up to 10 m, up to 30 m, beyond, lost) by colour, number of waves and a slash, never by colour alone. Bars were rejected: they looked like cell signal.
+- **2026-12-24, banner colour:** a white tree on a coloured tile, the same tree everywhere, chosen by the user. `couleurLieu` gives the map's own colour: red for private land, then the territory group (zec, park, reserve), then the PATP vocation, darkened if needed for the white tree. Grey near a boundary, with an old position, or when the data does not settle it. The text always says the same thing. The sheet of a tapped place or waypoint uses the same tree, and "Vocation" carries the legend's colour square. Coloured outlines, dots, one icon per type and see-through panels were rejected. Everything placed over the map uses `CadreCarte` or `CadreBouton`.
+- **2026-12-24, following the position:** on at every fresh start (`suivi` in `EcranCarte.kt`). A one-finger drag, "Voir l'étendue", a search or going to a waypoint stops it; a pinch does not. It pauses while a place sheet or the search is open. Only an exact, current position is followed.
+- **2026-12-24, territory outline:** drawn by filtering the territory tiles on category and name (`CouchesContour.kt`), so it needs no extra data. PATP zones that share a name are all outlined, but "Voir l'étendue" frames only the connected part (`Etendue.kt`).
+- **2026-12-24, hidden types:** each land use and territory type has its own small switch in the layers panel. It filters only what the map draws, never the banner, the place sheet or the blue outline. Hidden types are stored by enum name (`Vocation`, `GroupeTerritoires`): never rename them.
+- **2026-12-24, search:** `rechercher` (`recherche/Recherche.kt`) returns a list, so place names can be added to it. A longitude typed without a sign or letter is taken as west when it fits Québec.
+- **2026-12-24, app name:** `nom_court` ("TLQC") under the icon, `nom_app` ("TLQC - Territoire Libre Québec") everywhere else. The project, package, repository, GPX creator and signing key keep the name Territoire Libre. The user may revert: restore `nom_app`, remove `nom_court` and the activity's `android:label`.
+- **2026-12-24, signing key:** in `~/territoire-libre-signature`, with a copy of its properties in the untracked `keystore.properties`. Never open, print or replace them: Android refuses an update signed with another key.
+- **2026-12-24, APKs:** one per processor type (arm64, armv7), with the same `versionCode`, since they are not distributed by a store.
+- **2026-12-24, weekly job:** runs on macOS so that it uses the same Homebrew tools as the build Mac. It publishes only after every check passes.
 
 ## The user
 

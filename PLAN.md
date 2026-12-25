@@ -1,5 +1,7 @@
 # Territoire Libre: plan
 
+The app is shown to users as "TLQC" under its icon and "TLQC - Territoire Libre Québec" elsewhere (chosen 2026-12-24). The project keeps the name Territoire Libre.
+
 ## Context
 
 Build a small, professional Android app in Québec French. It shows public land on an offline map of all Québec, locates the user by GPS, tells them what kind of land they are on, and manages waypoints (points d'intérêt). The network is used only to download map packs and, optionally, to check for new data.
@@ -23,8 +25,11 @@ Step 0 (project documents and git setup) is done. Tick each step here in the sam
 - [x] Step 10
 - [x] Step 11
 - [x] Step 12
-- [ ] Step 13
-- [ ] Step 14
+- [x] Step 13
+- [x] Step 14
+- [x] Step 15
+- [x] Step 16
+- [ ] Step 17 (later, only when the user asks)
 
 Each completed step is pushed to GitHub automatically after the checks in `AGENTS.md`, section "Automatic push". Releases and map packs still need the user's approval.
 
@@ -32,7 +37,7 @@ Each completed step is pushed to GitHub automatically after the checks in `AGENT
 
 | Topic | Decision |
 |---|---|
-| Satellite | Open Sentinel-2 imagery, never the government files (404 GB, false-colour infrared) |
+| Satellite | Open Sentinel-2 imagery (ESA WorldCover 2021), never the government files (404 GB, false-colour infrared) |
 | Overlay | PATP coloured by vocation, plus a separate TRQ layer (zecs, pourvoiries, réserves, parcs) |
 | Hosting | GitHub Releases on `github.com/genu27/territoire-libre` (public, exists, empty, branch `main`) |
 | Setup screen | One checkbox per region, all checked, one "Imagerie satellite" switch, live sizes and total |
@@ -53,8 +58,8 @@ Each completed step is pushed to GitHub automatically after the checks in `AGENT
 | **TRQ** (MRNF) `https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Regional/TRQ/FGDB/TRQ.gdb.zip` | Zecs, pourvoiries, réserves, parcs | 34 MB, dated 2026-10-15. 17 categories |
 | **SDA 1/100 000** (CC BY 4.0) `https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Regional/SDA_100k/FGDB/BDAT(adm).gdb.zip` | Outlines of the 17 regions | 29 MB |
 | **Protomaps** daily build `https://build.protomaps.com/AAAAMMJJ.pmtiles` | Vector base map | OpenStreetMap, ODbL. Extracted by range requests, never downloaded whole |
-| **Earth Genome Sentinel-2 mosaics** `https://data.source.coop/earthgenome/sentinel2-temporal-mosaics/{MGRS}_2023-01-01_2024-01-01/TCI.tif`, catalogue `https://stac.earthgenome.org` | Satellite | CC BY 4.0, natural colour, 10 m source, cloud-optimized GeoTIFF in EPSG:3857. 343 scenes cover Québec for each of 2022 and 2023, about 200 to 370 MB each |
-| **ESA WorldCover 2021 Sentinel-2 composite** `https://esa-worldcover-s2.s3.eu-central-1.amazonaws.com/rgbnir/2021/` | Satellite fallback | Public bucket, 1° GeoTIFFs of about 0.6 GB. Image quality and licence not yet checked |
+| **Earth Genome Sentinel-2 mosaics** `https://data.source.coop/earthgenome/sentinel2-temporal-mosaics/{MGRS}_2023-01-01_2024-01-01/TCI.tif`, catalogue `https://stac.earthgenome.org` | Rejected in step 13 | CC BY 4.0, natural colour, 10 m source, cloud-optimized GeoTIFF in EPSG:3857. 343 scenes cover Québec for each of 2022 and 2023, about 200 to 370 MB each |
+| **ESA WorldCover 2021 Sentinel-2 composite** `https://esa-worldcover-s2.s3.eu-central-1.amazonaws.com/rgbnir/2021/` | Satellite | CC BY 4.0. Public bucket, 285 one-degree GeoTIFFs (138 GB) touch the regions. Chosen in step 13 for all of Québec |
 
 ### Traps
 
@@ -63,14 +68,14 @@ Each completed step is pushed to GitHub automatically after the checks in `AGENT
 - PATP `SUPERFICIE` is 0 for 964 polygons: compute area from geometry. One `UUID` is duplicated: do not use it as a key. Draw the 590 points too, and exclude `VOCATION = 'Privé'` from the public overlay.
 - The Nord-du-Québec PATP web services are consultation drafts. Do not use them.
 - **Do not use EOX Sentinel-2 cloudless.** The 2016 layer has thick cloud streaks over Outaouais, Mauricie and the north, 2017 is blank over Québec, and 2018 onward is non-commercial.
-- **Earth Genome is a yearly median.** Samples in Outaouais and further north in the forest zone were clear, with forest roads visible, but a Nunavik scene had snow and ice, and some scenes show colour seams. For each scene choose the better of 2022, 2023 and WorldCover, then review a contact sheet of all Québec by eye before publishing.
+- **Earth Genome is a yearly median.** Samples in Outaouais and further north in the forest zone were clear, with forest roads visible, but a Nunavik scene had snow and ice, and some scenes show colour seams. Step 13 compared all of Québec: 2023 has a large snowy area over Côte-Nord and central Nord-du-Québec, 2022 is worse, and WorldCover 2021 is nearly free of snow and seams with the same detail. WorldCover is used everywhere.
 - Confirm TRQ and STF field names with `ogrinfo`: the names above for STF and TRQ come from the web service.
 
 ### Sizes
 
 Measured in step 4 for three regions, with a projection for all Québec (about 2.3 GB to download, 3 GB installed): see `docs/DONNEES.md`. The estimates below came first.
 
-- Satellite to zoom 13 as WebP: **roughly 0.6 to 0.9 GB**. A clear Outaouais sample averaged 4.0 KB per tile at quality 60, 3.4 KB at 50 and 2.9 KB at 40. Zoom 14 only adds blur.
+- Satellite to zoom 14 as WebP (raised from 13 on 2026-12-24, at the user's request: roads and shorelines are visibly sharper). About three times the size of zoom 13. Nord-du-Québec stays at zoom 13, because of GitHub's file limit.
 - Base map: roughly 0.6 to 1 GB before the compression below. Mauricie about 38 MB. Cap Nord-du-Québec at zoom 13.
 - Territory layers: not measured.
 
@@ -118,7 +123,7 @@ Settled in step 3; measurements and reasons are in `docs/DONNEES.md`.
 1. Convert SDA, PATP, TRQ and STF to EPSG:4326 with GDAL; keep only the needed attributes; repair invalid geometry.
 2. Build all-Québec territory tiles with tippecanoe to zoom 13: layers `patp`, `patp_points`, `trq`, `tenure`. Disable feature dropping and simplification at the maximum zoom, because the status lookup uses those tiles.
 3. Extract the base map with `pmtiles extract --region`, then `tile-join` to drop unused layers and write MBTiles.
-4. Build satellite tiles from the GeoTIFFs with GDAL, a few scenes at a time, deleting each source after use. This reads roughly 70 to 85 GB **once, on the build Mac only**; users never download it. Make it resumable and keep the finished packs.
+4. Build satellite tiles from the GeoTIFFs with GDAL, a few squares at a time, deleting each source after use. This reads about 138 GB **once, on the build Mac only**; users never download it. Make it resumable and keep the finished packs.
 5. Cut each layer by region: keep tiles that intersect the region's land outline, not its offshore area.
 6. Compress as described below, then write `manifest.json`: schema version; per pack URL, download size, installed size, SHA-256 and version; per source date and SHA-256.
 
@@ -130,7 +135,7 @@ Applies to every file downloaded from GitHub, and to the app itself.
 
 | File | Method |
 |---|---|
-| Satellite | WebP, `method=6`, brightened first (gamma 0.6), quality 60: at 50, forest roads disappeared. Confirm on a phone. No outer compression: `xz` gained nothing in testing |
+| Satellite | WebP, `method=6`, brightened first (gamma 0.6), quality 80. Chosen by the user from a side-by-side comparison. No outer compression: `xz` gained nothing in testing |
 | Base map | Keep only the layers, attributes and languages the style uses (`name`, `name:fr`). Measured gain: 4 to 18%. `landuse` was 65% of the raw bytes in the sample, so simplify it further and check the result |
 | Base and territory packs | Store tiles **uncompressed** in the pack and compress the whole file with `xz` (preset 9e, 8 MiB dictionary: same size as 64 MiB, and phones need only 9 MB of memory to decompress). On samples this was 15 to 43% smaller than normal per-tile gzip. The app decompresses, then stores each tile with gzip, so the installed size stays small too |
 | Territory data | Short numeric codes for vocation, category and tenure, with text labels in the app. No unused attributes |
@@ -190,12 +195,13 @@ Read the zoom 13 territory tile at the position directly from SQLite, decode it 
 ## Design
 
 - Sober institutional style: white or near-black surfaces, one deep blue accent, system font, thin dividers, no gradients or decorative motion. Contrast at least 4.5:1, touch targets at least 48 dp, TalkBack labels, usable at 200% font size.
-- The map fills the screen. Status banner on top; buttons for position, layers, points and settings.
+- The map fills the screen. Status banner on top; buttons for position, layers, points and settings at bottom right, and search alone at bottom left.
+- **Status banner:** closed, one line with the place, a tree whose colour gives the kind of land, and a `((•))` symbol for GPS quality. Open, an information sheet: coordinates, accuracy, vocation, zone and buttons. Colours and reasons are in `AGENTS.md`.
 - PATP colours follow the government legend: Utilisation multiple `#FBDD7A`, multiple modulée `#CFB7A6`, prioritaire `#C085DB`, spécifique `#ED6262`, Protection `#FFAA00`, Protection stricte `#B3C77E`, différée `#7CBDDE`. "Projetée" variants use the same colour with a dashed outline. TRQ uses outlines and hatching so both layers stay readable.
-- **Logo:** "TL" monogram, a simplified fleur-de-lys and a black spruce silhouette, in one or two flat colours. Deer and moose outlines appear only on the setup and "À propos" screens, since they are unreadable at icon size. Draw original SVG, convert to vector drawables, and provide adaptive and monochrome icons.
+- **Logo:** the tree of the status banner, alone, with relief, on a blue gradient (2026-12-25). Deer and moose outlines appear only on the setup and "À propos" screens, since they are unreadable at icon size. Draw original SVG, convert to vector drawables, and provide adaptive and monochrome icons.
 - **Not official:** never use the Québec government logo or signature. "À propos" and the README state "Application indépendante, non affiliée au gouvernement du Québec".
 - **Progress:** real percentage, bytes and current region; steps "Téléchargement", "Vérification", "Installation". No fake progress.
-- **Language:** Québec French following OQLF usage. All text in `strings.xml`. Always credit MRNF, OpenStreetMap, Protomaps, Earth Genome and Copernicus Sentinel (plus ESA WorldCover if used).
+- **Language:** Québec French following OQLF usage. All text in `strings.xml`. Always credit MRNF, OpenStreetMap, Protomaps, ESA WorldCover and Copernicus Sentinel.
 
 ## Git setup
 
@@ -211,7 +217,7 @@ Before the first push, check `git log --format='%an <%ae>'`. Keep personal names
 
 ## Versions and changelog
 
-No release has been published yet. The app is at 0.1.8.
+First public release: 0.1.11, on 2026-12-25. Newer versions are developed on their own branch: see "Branches" in `AGENTS.md`.
 
 - While the app is in development, raise only the last number: 0.1.0, 0.1.1, 0.1.2, and so on. After 0.1.9 comes 0.1.10. Move to 0.2.0 or 1.0.0 only when the user asks.
 - Raise the version in the commit that completes a step or fix that changes the app. Changes limited to documents or scripts do not raise it.
@@ -236,6 +242,9 @@ No release has been published yet. The app is at 0.1.8.
 12. **Settings and update check.** Settings: installed regions and space used, satellite, theme, overlay opacity, coordinate format, keep screen on, Wi-Fi only, check for updates. The update dialog offers "Télécharger", "Plus tard" and the checkbox "Ne plus demander", which is reversible in settings.
 13. **Publishing:** all 17 regions, GitHub Release with its `CHANGELOG.md` entry, weekly job, signed APK. **Ask the user** to sign in to `gh` as `genu27` (`gh auth login`), since the SSH key alone cannot create releases, and to approve the first public release. The signing key stays outside git and the user must back it up.
 14. **Logo and final README** in French, with real screenshots, setup, phone installation, data sources, limits and licence.
+15. **Approved 2026-12-24, before the first release.** The map follows the position, on by default, until the user drags it. The open banner outlines the zec, park, reserve or land-use zone, with a button to see all of it. A search button accepts coordinates, and place names later. Coordinates can be copied. Each land use and territory type can be hidden from the map.
+16. **Approved 2026-12-24, before the first release.** The app tells the user when a newer version of itself exists, during the existing update check, and opens its GitHub page.
+17. **To do later: start only when the user asks.** Public or private land drawn on the map, from the STF data (`tenure`), because PATP colours do not show it. Reuse the rules of `statutTenure`, never draw "libre" from `PU` alone, and account for zecs and parks, where "libre" is not shown. The installed packs only have `tenure` at zoom 13: for lower zooms, add a simplified version and measure the pack size. Options are in `docs/REFLEXIONS.md`, section 2.1.
 
 Commit messages are in French, describe the change, and contain no attribution line.
 
