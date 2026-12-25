@@ -22,7 +22,7 @@ Les cinq idées qui changeraient le plus de choses :
 
 ### 2.1 La carte ne montre pas le territoire public (priorité 1)
 
-*Approuvé, à faire plus tard : étape 17 du plan.*
+*Fait le 25 décembre 2026 : étape 17 du plan. La vocation reste visible par défaut, au choix de l'utilisateur; le statut la remplace quand on l'active.*
 
 La couche colorée vient du PATP, qui décrit la **vocation** du territoire. Le statut public ou privé vient du STF (`tenure`), et il n'est utilisé que pour le bandeau et la fiche. Conséquences :
 

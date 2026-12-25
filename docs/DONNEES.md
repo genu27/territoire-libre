@@ -133,9 +133,11 @@ Zooms 4 à 13. Au zoom 13, aucune simplification et aucun objet retiré.
 | `patp_points` | 6 à 13 | Mêmes attributs |
 | `trq` | 4 à 13 | `c` catégorie, `nom`, `d` droits |
 | `tenure` | 13 | `d` domanialité, `m` mode de gestion (`MODE_GEST` en nombre) |
+| `statut` | 4 à 12 | Mêmes attributs que `tenure`. Version simplifiée, pour l'affichage seulement |
 | `regions` | 13 | `r` numéro de la région. Aucune région à cet endroit : hors Québec |
 
 - `v` : 1 utilisation multiple, 2 multiple modulée, 3 prioritaire, 4 spécifique, 5 protection, 6 protection stricte, 7 affectation différée.
+- `statut` : polygones voisins de mêmes codes réunis, contours simplifiés d'environ un demi-pixel, très petits polygones regroupés. Ne jamais y chercher le statut d'un lieu : seule `tenure` est exacte. Les paquets antérieurs à la version `20261225` n'ont pas cette couche.
 - `d` de `tenure` : 1 `PU`, 2 `PR`, 3 `PP`.
 - `d` de `trq`, à additionner : 1 chasse, 2 pêche, 4 piégeage, 8 pêche au saumon. 0 : non précisé.
 - `c` : 1 zec, 2 pourvoirie à droits exclusifs, 3 réserve faunique, 4 parc national du Québec, 5 parc national du Canada, 6 parc régional, 7 réserve écologique, 8 refuge faunique, 9 réserve nationale de faune, 10 refuge d'oiseaux migrateurs, 11 parc marin, 12 aire faunique communautaire, 13 petit lac aménagé, 14 forêt d'enseignement et de recherche, 15 station forestière, 16 territoire exclusif de chasse, 17 entente particulière avec les Autochtones.
@@ -178,24 +180,24 @@ Mesures du 25 décembre 2026, en Mo (millions d'octets) : téléchargement, puis
 
 | Région | Base | Territoire | Satellite | Total |
 |---|---|---|---|---|
-| 01 Bas-Saint-Laurent | 24,0 / 46,0 | 4,1 / 6,4 | 82,4 / 82,4 | 110,4 / 134,7 |
-| 02 Saguenay–Lac-Saint-Jean | 87,9 / 165,4 | 17,0 / 26,7 | 373,1 / 373,1 | 477,9 / 565,2 |
-| 03 Capitale-Nationale | 29,5 / 50,7 | 3,4 / 5,3 | 71,8 / 71,8 | 104,7 / 127,8 |
-| 04 Mauricie | 48,9 / 86,6 | 10,4 / 15,1 | 131,5 / 131,5 | 190,8 / 233,2 |
-| 05 Estrie | 27,5 / 44,9 | 1,6 / 2,4 | 42,8 / 42,8 | 72,0 / 90,2 |
-| 06 Montréal | 18,7 / 22,6 | 1,0 / 1,2 | 3,7 / 3,7 | 23,4 / 27,5 |
-| 07 Outaouais | 52,1 / 87,2 | 9,4 / 13,8 | 104,9 / 104,9 | 166,4 / 205,9 |
-| 08 Abitibi-Témiscamingue | 72,2 / 128,1 | 12,5 / 18,7 | 187,8 / 187,8 | 272,5 / 334,6 |
-| 09 Côte-Nord | 214,7 / 397,9 | 17,0 / 32,1 | 1 203,3 / 1 203,3 | 1 435,0 / 1 633,2 |
-| 10 Nord-du-Québec | 352,3 / 509,5 | 13,8 / 36,3 | 1 675,3 / 1 675,3 | 2 041,3 / 2 221,0 |
-| 11 Gaspésie–Îles-de-la-Madeleine | 18,1 / 35,7 | 6,4 / 9,6 | 68,9 / 68,9 | 93,4 / 114,2 |
-| 12 Chaudière-Appalaches | 23,3 / 41,2 | 2,3 / 3,4 | 53,2 / 53,2 | 78,8 / 97,8 |
-| 13 Laval | 7,8 / 9,6 | 0,9 / 1,1 | 1,8 / 1,8 | 10,4 / 12,4 |
-| 14 Lanaudière | 24,8 / 41,3 | 3,6 / 5,2 | 46,2 / 46,2 | 74,5 / 92,8 |
-| 15 Laurentides | 42,0 / 68,9 | 6,3 / 9,2 | 73,7 / 73,7 | 122,0 / 151,9 |
-| 16 Montérégie | 29,6 / 44,5 | 1,8 / 2,4 | 30,3 / 30,3 | 61,7 / 77,3 |
-| 17 Centre-du-Québec | 13,7 / 23,0 | 1,1 / 1,6 | 22,2 / 22,2 | 37,0 / 46,8 |
-| **Tout le Québec** | 1 087,0 / 1 803,0 | 112,3 / 190,5 | 4 172,8 / 4 172,8 | **5 372,1 / 6 166,3** |
+| 01 Bas-Saint-Laurent | 24,0 / 46,0 | 5,9 / 8,6 | 82,4 / 82,4 | 112,3 / 136,9 |
+| 02 Saguenay–Lac-Saint-Jean | 87,9 / 165,4 | 21,4 / 31,9 | 373,1 / 373,1 | 482,3 / 570,4 |
+| 03 Capitale-Nationale | 29,5 / 50,7 | 5,1 / 7,3 | 71,8 / 71,8 | 106,3 / 129,8 |
+| 04 Mauricie | 48,9 / 86,6 | 13,7 / 19,0 | 131,5 / 131,5 | 194,2 / 237,1 |
+| 05 Estrie | 27,5 / 44,9 | 2,6 / 3,7 | 42,8 / 42,8 | 73,0 / 91,4 |
+| 06 Montréal | 18,7 / 22,6 | 1,8 / 2,1 | 3,7 / 3,7 | 24,2 / 28,4 |
+| 07 Outaouais | 52,1 / 87,2 | 12,5 / 17,3 | 104,9 / 104,9 | 169,5 / 209,4 |
+| 08 Abitibi-Témiscamingue | 72,2 / 128,1 | 17,2 / 24,3 | 187,8 / 187,8 | 277,1 / 340,2 |
+| 09 Côte-Nord | 214,7 / 397,9 | 22,7 / 39,7 | 1 203,3 / 1 203,3 | 1 440,7 / 1 640,8 |
+| 10 Nord-du-Québec | 352,3 / 509,5 | 22,5 / 51,5 | 1 675,3 / 1 675,3 | 2 050,1 / 2 236,2 |
+| 11 Gaspésie–Îles-de-la-Madeleine | 18,1 / 35,7 | 8,2 / 11,6 | 68,9 / 68,9 | 95,2 / 116,3 |
+| 12 Chaudière-Appalaches | 23,3 / 41,2 | 3,7 / 5,2 | 53,2 / 53,2 | 80,2 / 99,5 |
+| 13 Laval | 7,8 / 9,6 | 1,6 / 1,9 | 1,8 / 1,8 | 11,2 / 13,3 |
+| 14 Lanaudière | 24,8 / 41,3 | 5,4 / 7,3 | 46,2 / 46,2 | 76,3 / 94,8 |
+| 15 Laurentides | 42,0 / 68,9 | 8,8 / 12,0 | 73,7 / 73,7 | 124,5 / 154,7 |
+| 16 Montérégie | 29,6 / 44,5 | 3,1 / 3,9 | 30,3 / 30,3 | 63,0 / 78,8 |
+| 17 Centre-du-Québec | 13,7 / 23,0 | 2,1 / 2,7 | 22,2 / 22,2 | 37,9 / 47,9 |
+| **Tout le Québec** | 1 087,0 / 1 803,0 | 158,3 / 250,1 | 4 172,8 / 4 172,8 | **5 418,1 / 6 225,9** |
 
 Les tuiles communes à deux régions voisines sont comptées deux fois : l'espace réel est un peu plus petit. Les régions 09 et 10 forment près de 70 % de l'imagerie.
 
@@ -206,6 +208,9 @@ Effet des étapes de compression :
 | Base 04 : attributs, langues et objets inutiles retirés, végétation sur une grille de 1/1024 de tuile (tuiles non compressées) | 106,1 Mo | 84,2 Mo |
 | Base 04 : `xz` sur le fichier entier, plutôt que gzip par tuile | 72,4 Mo | 48,9 Mo |
 | Base 04 : paquet sans index (fichier temporaire sur le téléphone) | 141 Mo | 98 Mo |
+| Couche `statut`, 17 régions, zooms 4 à 12 : codes identiques réunis et contours simplifiés (gzip par tuile) | 70,2 Mo | 37,2 Mo |
 | Base 04 : dictionnaire `xz` de 8 Mio plutôt que 64 (mémoire exigée du téléphone) | 49,0 Mo | 49,1 Mo |
+
+La couche `statut` a fait passer les paquets de territoire de 112,3 à 158,3 Mo à télécharger, et de 190,5 à 250,1 Mo installés, pour tout le Québec.
 
 Le zoom 15 représente environ 40 % de la carte de base. Il est conservé : en Mauricie, il contient trois fois plus de noms de lacs que le zoom 14, et davantage de sentiers en Montérégie.

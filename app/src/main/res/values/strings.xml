@@ -116,6 +116,15 @@
     </plurals>
     <string name="couches_tout_afficher">Tout afficher</string>
     <string name="couches_satellite_absent">Aucune imagerie installée</string>
+    <string name="terres_titre">Statut des terres</string>
+    <string name="terres_detail">Public ou privé. Remplace les couleurs de l\'affectation</string>
+    <string name="terres_public">Territoire public</string>
+    <string name="terres_public_particulier">Territoire public protégé ou attribué à un organisme</string>
+    <string name="terres_prive">Terrain privé</string>
+    <string name="terres_autre_regime">Terrain fédéral, terre de catégorie\u00A0I, réserve ou établissement indien</string>
+    <string name="terres_indetermine">Statut indéterminé ou inconnu</string>
+    <string name="terres_avertissement">Public ne veut pas dire libre d\'accès\u00A0: des règles s\'appliquent dans les zecs, les pourvoiries, les réserves et les parcs. Le fleuve, la mer, les grands lacs et les endroits sans donnée ne sont pas colorés. Renseignements à titre indicatif, sans valeur légale.</string>
+    <string name="terres_apercu_manquant">Avec vos cartes actuelles, cette couche peut n\'apparaître que de près. Agrandissez la carte, ou mettez vos cartes à jour quand une mise à jour est offerte.</string>
     <string name="affectation_titre">Affectation du territoire public</string>
     <string name="affectation_detail">Vocations prévues par les plans d\'affectation (PATP)</string>
     <string name="affectation_projetee">Contour tireté\u00A0: vocation projetée</string>
@@ -310,7 +319,7 @@
     <string name="verification_en_cours">Vérification…</string>
     <string name="verification_a_jour">Aucune mise à jour offerte.</string>
     <string name="opacite_titre">Opacité du territoire</string>
-    <string name="opacite_detail">Affectation et territoires récréatifs\u00A0: %1$s</string>
+    <string name="opacite_detail">Statut, affectation et territoires récréatifs\u00A0: %1$s</string>
     <string name="pourcentage">%1$d\u00A0%%</string>
     <string name="theme_titre">Thème</string>
     <string name="theme_systeme">Comme l\'appareil</string>

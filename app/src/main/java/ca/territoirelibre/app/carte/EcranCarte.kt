@@ -339,7 +339,7 @@ fun EcranCarte(
                         BoutonCarte(R.drawable.ic_recherche, R.string.recherche_ouvrir) { rechercheOuverte = true }
                     }
                     MentionSource(
-                        territoire = affichage?.let { it.affectation || it.territoires } == true,
+                        territoire = affichage?.let { it.statut || it.affectation || it.territoires } == true,
                         satellite = images.isNotEmpty(),
                         ouvrirAPropos = ouvrirAPropos,
                     )
@@ -525,6 +525,7 @@ fun EcranCarte(
     val choix = affichage
     if (panneauOuvert && choix != null && !regions.isNullOrEmpty()) {
         PanneauCouches(
+            apercuManquant = apercuManquant(regionsTerritoire.orEmpty().values),
             affichage = choix,
             satelliteInstalle = !regionsSatellite.isNullOrEmpty(),
             sombre = sombre,
