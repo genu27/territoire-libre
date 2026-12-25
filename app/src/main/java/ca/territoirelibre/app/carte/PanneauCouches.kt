@@ -60,6 +60,7 @@ fun PanneauCouches(
     affichage: Affichage,
     satelliteInstalle: Boolean,
     apercuManquant: Boolean,
+    municipalManquant: Boolean,
     sombre: Boolean,
     changer: ((Affichage) -> Affichage) -> Unit,
     ouvrirInstallation: () -> Unit,
@@ -176,6 +177,37 @@ fun PanneauCouches(
                             drawRect(motif)
                             drawRect(Color(couleur), style = Stroke(2.dp.toPx()))
                         }
+                    }
+                }
+            }
+            HorizontalDivider()
+            Bascule(R.string.municipal_titre, R.string.municipal_detail, affichage.municipal) { choix ->
+                changer { it.copy(municipal = choix) }
+            }
+            if (affichage.municipal) {
+                Legende {
+                    for (type in TypeMunicipal.entries) {
+                        TypeLegende(
+                            type.libelle,
+                            visible = type !in affichage.municipalMasques,
+                            changer = { visible ->
+                                changer { it.copy(municipalMasques = it.municipalMasques.avec(type, !visible)) }
+                            },
+                        ) {
+                            if (type == TypeMunicipal.PARC) {
+                                drawCircle(Color(COULEUR_MUNICIPALE), radius = 6.dp.toPx())
+                            } else {
+                                drawCircle(Color(COULEUR_MUNICIPALE), radius = 5.5.dp.toPx())
+                                drawCircle(Color(COULEUR_MUNICIPALE_PALE), radius = 4.dp.toPx())
+                            }
+                        }
+                    }
+                    Column(
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (municipalManquant) Detail(stringResource(R.string.municipal_manquant))
+                        Detail(stringResource(R.string.municipal_avertissement))
                     }
                 }
             }

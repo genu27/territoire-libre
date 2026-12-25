@@ -23,7 +23,7 @@ import zones  # noqa: E402
 from commun import REGIONS, ecrire_json, fiche_paquet, lire_json  # noqa: E402
 
 ADRESSE = "https://github.com/genu27/territoire-libre/releases/download/donnees/manifest.json"
-SUIVIES = ("patp", "trq", "stf")
+SUIVIES = ("patp", "trq", "stf", "role", "toponymes")
 
 
 def etag(adresse):
@@ -34,7 +34,8 @@ def etag(adresse):
 
 def changees(publiees, cle, actuelles):
     """Sources suivies dont la valeur de [cle] (etag ou sha256) n'est plus celle du manifeste publié."""
-    return [nom for nom in SUIVIES if publiees[nom][cle] != actuelles[nom]]
+    # Une source ajoutée depuis la dernière publication n'est pas encore au manifeste.
+    return [nom for nom in SUIVIES if publiees.get(nom, {}).get(cle) != actuelles[nom]]
 
 
 def signaler(modifie):

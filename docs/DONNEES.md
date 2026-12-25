@@ -10,6 +10,8 @@ Sources, structure et pièges connus. Renseignements vérifiés le 24 décembre 
 | [STF](https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/LIM_TERRITOIRE_FOREST_PUBLIC/STF/STF_GPKG.zip) | Statut public ou privé | GPKG, 264 Mo | CC BY |
 | [TRQ](https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Regional/TRQ/FGDB/TRQ.gdb.zip) | Zecs, pourvoiries, réserves, parcs | FGDB, 34 Mo | CC BY 4.0 |
 | [SDA 1/100 000](https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Regional/SDA_100k/FGDB/BDAT(adm).gdb.zip) | Limites des 17 régions | FGDB, 29 Mo | CC BY 4.0 |
+| [Rôle d'évaluation foncière](https://donneesouvertes.affmunqc.net/role/ROLE2026_FGDB.zip) 2026 | Propriétés municipales | FGDB, 575 Mo (3,4 Go décompressé) | CC BY 4.0 |
+| [Toponymes officiels](https://www.donneesquebec.ca/recherche/dataset/toponymes-officiels) | Noms de parcs municipaux | CSV, 26,5 Mo, UTF-8 avec marque d'ordre | CC BY 4.0 |
 | [Protomaps](https://build.protomaps.com) | Carte de base OpenStreetMap | PMTiles, extraction par région | ODbL 1.0 |
 | [ESA WorldCover](https://esa-worldcover.org) 2021 | Imagerie satellite | GeoTIFF, carreaux d'un degré | CC BY 4.0 |
 
@@ -57,6 +59,20 @@ Vérification d'un point : [service Web STF](https://servicescarto.mrnf.gouv.qc.
 Version du 15 octobre 2026 : 17 catégories, une couche FGDB pour chacune (`Terzec_s`, `Terpde_s`, etc.). Champs utiles : `TRQ_NM_TER` (nom), `TRQ_DE_IND` (catégorie) et `TRQ_CO_DRO` (droits, vide pour les parcs et les réserves de conservation).
 
 Une zec peut ne concerner que la pêche au saumon (22 sur 86) : l'afficher comme une zec de chasse serait faux.
+
+## Rôle d'évaluation foncière
+
+Vérifié le 25 décembre 2026. Un point par unité d'évaluation (3 747 008), sans aucun contour. Le nom du propriétaire est retiré des données, et il est interdit de chercher à l'identifier.
+
+- **Propriété d'une municipalité :** exemption `F-2.1`, article `204`, paragraphe `3` (`rl0504a`, `b` et `c` de `B05EX1_B05V_REPAR_FISC`). Selon le [Manuel d'évaluation foncière](https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/affaires-municipales/publications/evaluation_fonciere/manuel_evaluation_fonciere/2022/MEFQ_2022.pdf) (partie 4A, 2.9), l'immeuble est inscrit au nom d'une municipalité et situé sur son territoire. Un terrain qu'une ville possède ailleurs n'y est donc pas.
+- **Utilisation :** `rl0105a` de `B05EX1_B05V_UNITE_EVALN`, codes CUBF. Gardés : 7421 à 7423 et 76xx (parcs et terrains de jeux, 8 091), 9100 et 9220 (terrains non aménagés, 1 ha et plus, 6 460). Un nouveau code 76xx arrête la construction.
+- **Liste incomplète :** un parc classé sous une autre utilisation, comme un aréna, n'y est pas.
+- **Position :** centre visuel de la propriété, parfois déplacé à la main par le ministère. Ne jamais en déduire une limite.
+- **Contours essayés, puis écartés :** ceux des parcs d'OpenStreetMap contiennent de 4 % (Bromont) à 83 % (Laval) des points, selon la ville. Le [cadastre](https://appli.foncier.gouv.qc.ca/Infolot/Info/Licence/D47F) les donnerait, mais sa licence interdit de le redistribuer.
+- **Noms :** le rôle n'en a aucun. Un parc reçoit le nom officiel situé à 100 m ou moins, s'il est le seul et dans la même municipalité : 2 648 parcs sur 8 091. Les noms d'OpenStreetMap porteraient le total à environ la moitié, mais en contredisent quelques-uns. Presque aucune forêt n'a de nom (14 sur 6 460).
+- **Lots :** `rl0103a` de `B05EX1_B05V_LOT_CADST`, pour 14 444 propriétés sur 14 551. Un suffixe (`rl0103b`) veut dire que le lot ne correspond pas à la propriété, qui n'en occupe qu'une partie. Le numéro permet de voir les limites dans Infolot.
+- **Jointures :** les faire en Python. La même requête dans GDAL dépasse cinq minutes, au lieu de quelques secondes.
+- **Chaque année :** l'adresse et le nom du fichier changent. Mettre à jour `SOURCES` et `ROLE` dans `outils/paquets/sources.py`.
 
 ## Imagerie satellite
 
@@ -134,6 +150,7 @@ Zooms 4 à 13. Au zoom 13, aucune simplification et aucun objet retiré.
 | `trq` | 4 à 13 | `c` catégorie, `nom`, `d` droits |
 | `tenure` | 13 | `d` domanialité, `m` mode de gestion (`MODE_GEST` en nombre) |
 | `statut` | 4 à 12 | Mêmes attributs que `tenure`. Version simplifiée, pour l'affichage seulement |
+| `municipal` | 10 à 13 | `u` code d'utilisation du rôle, `s` superficie en m², absente si inconnue, `nom` officiel d'un parc, absent au moindre doute, `lots` cinq premiers numéros séparés par une espace, avec `P` pour une partie de lot, `nl` nombre total s'il y en a plus de cinq. Points |
 | `regions` | 13 | `r` numéro de la région. Aucune région à cet endroit : hors Québec |
 
 - `v` : 1 utilisation multiple, 2 multiple modulée, 3 prioritaire, 4 spécifique, 5 protection, 6 protection stricte, 7 affectation différée.

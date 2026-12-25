@@ -1,5 +1,20 @@
 # Journal des modifications
 
+## 0.1.17 (25 décembre 2026)
+
+### Ajouté
+
+- Nouvelle couche facultative « Propriétés municipales » : elle montre par des points les parcs et les terrains de jeux des municipalités et, au choix, leurs forêts et terrains non aménagés d'un hectare et plus. Touchez un point pour voir son utilisation, sa superficie, son numéro de lot et, pour environ un parc sur trois, son nom officiel. La couche est à activer dans « Couches et légende ».
+
+### Modifié
+
+- Le nom complet de l'application devient « TLQC - Territoire libre du Québec ». Le nom sous l'icône reste « TLQC ».
+
+### À savoir
+
+- Les propriétés municipales demandent une mise à jour des cartes du territoire.
+- Ces points ne montrent pas les limites des terrains, et la liste peut être incomplète. Vérifiez l'accès et les règles auprès de la municipalité.
+
 ## 0.1.16 (25 décembre 2026)
 
 ### Ajouté

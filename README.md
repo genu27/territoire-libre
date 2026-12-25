@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/images/logo.svg" width="112" alt=""></p>
 
-# TLQC - Territoire Libre Québec
+# TLQC - Territoire libre du Québec
 
 Application Android pour consulter le territoire public du Québec sur une carte, **entièrement hors ligne**.
 
@@ -59,6 +59,7 @@ Il faut un téléphone Android 8.0 ou plus récent, et de l'espace libre pour le
 | Donnée | Source | Licence |
 |---|---|---|
 | Territoire public, statut des terres, territoires récréatifs, régions | [Gouvernement du Québec](https://www.donneesquebec.ca), ministère des Ressources naturelles et des Forêts, données adaptées | CC BY 4.0 |
+| Propriétés municipales | [Rôles d'évaluation foncière](https://www.donneesquebec.ca/recherche/dataset/roles-d-evaluation-fonciere-du-quebec), ministère des Affaires municipales et de l'Habitation, et [toponymes officiels](https://www.donneesquebec.ca/recherche/dataset/toponymes-officiels), Commission de toponymie, données adaptées | CC BY 4.0 |
 | Carte de base | © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright), tuiles [Protomaps](https://protomaps.com) | ODbL 1.0 |
 | Imagerie satellite | © [ESA WorldCover](https://esa-worldcover.org) project 2021, contient des données Copernicus Sentinel modifiées (2021) traitées par le consortium ESA WorldCover | CC BY 4.0 |
 

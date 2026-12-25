@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import base  # noqa: E402
 import mvt  # noqa: E402
 import satellite  # noqa: E402
+import territoire  # noqa: E402
 from commun import RACINE  # noqa: E402
 
 
@@ -145,8 +146,49 @@ class Publication(unittest.TestCase):
 
     def test_sources_changees(self):
         publiees = {nom: {"etag": "1", "sha256": "a"} for nom in (*actualiser.SUIVIES, "sda")}
-        self.assertEqual([], actualiser.changees(publiees, "etag", {"patp": "1", "trq": "1", "stf": "1"}))
-        self.assertEqual(["trq"], actualiser.changees(publiees, "sha256", {"patp": "a", "trq": "b", "stf": "a"}))
+        self.assertEqual([], actualiser.changees(publiees, "etag", {"patp": "1", "trq": "1", "stf": "1", "role": "1",
+                                                                  "toponymes": "1"}))
+        self.assertEqual(["trq"], actualiser.changees(publiees, "sha256", {"patp": "a", "trq": "b", "stf": "a", "role": "a",
+                                                                          "toponymes": "a"}))
+        del publiees["role"]
+        self.assertEqual(["role"], actualiser.changees(publiees, "etag", {nom: "1" for nom in actualiser.SUIVIES}))
+
+
+class Municipal(unittest.TestCase):
+    def test_utilisations_gardees(self):
+        self.assertEqual({"u": 7611, "s": 28417}, territoire.objet_municipal("7611", "28417.20"))
+        self.assertEqual({"u": 7421}, territoire.objet_municipal("7421", ""))
+        self.assertEqual({"u": 9220, "s": 10000}, territoire.objet_municipal("9220", "10000"))
+        self.assertIsNone(territoire.objet_municipal("9100", "9999"))
+        self.assertIsNone(territoire.objet_municipal("4843", "50000"))
+
+    def test_lots(self):
+        self.assertEqual({}, territoire.attributs_lots({}))
+        self.assertEqual({"lots": "3461856P 3461900"}, territoire.attributs_lots({"3461900": False, "3461856": True}))
+        self.assertEqual({"lots": "1000000 1000001 1000002 1000003 1000004", "nl": 7},
+                         territoire.attributs_lots({str(1000000 + i): False for i in range(7)}))
+
+    def test_nom_seulement_sans_aucun_doute(self):
+        def lieu(nom, x, y=46.5, code="36033", type_entite="Parc public"):
+            return {"ToponymeRedresse": nom, "Longitude": str(x), "Latitude": str(y), "Code_geographique": code,
+                    "Type_entite": type_entite}
+
+        def chercher(*lieux):
+            return territoire.Noms(lieux).chercher(-72.75, 46.5, "36033")
+
+        proche = lieu("Parc du Rocher", -72.7505)
+        self.assertEqual("Parc du Rocher", chercher(proche))
+        self.assertEqual("Parc du Rocher", chercher(proche, lieu("Parc Loin", -72.76)))
+        self.assertIsNone(chercher(proche, lieu("Parc Briand", -72.7495)))
+        self.assertIsNone(chercher(lieu("Parc voisin", -72.7505, code="36030")))
+        self.assertIsNone(chercher(lieu("Parc industriel", -72.7505, type_entite="Parc industriel")))
+        self.assertIsNone(chercher())
+
+    def test_libelles_de_l_application(self):
+        """Chaque code gardé doit avoir son libellé dans l'application."""
+        source = (RACINE / "app/src/main/java/ca/territoirelibre/app/carte/CouchesMunicipal.kt").read_text("utf-8")
+        for code in territoire.PARCS | territoire.NON_AMENAGES:
+            self.assertIn(f"({code},", source)
 
 
 def _expressions(element):

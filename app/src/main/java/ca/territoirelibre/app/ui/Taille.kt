@@ -20,3 +20,14 @@ internal fun enGo(octets: Long) = octets >= 999_950_000
 
 internal fun nombre(valeur: Double): String =
     NumberFormat.getNumberInstance(Locale.CANADA_FRENCH).apply { maximumFractionDigits = 1 }.format(valeur)
+
+/** En hectares à partir de 1 000 m², comme on parle d'un terrain. */
+@Composable
+fun superficie(metresCarres: Int): String =
+    if (enHectares(metresCarres)) {
+        stringResource(R.string.superficie_ha, nombre(metresCarres / 10_000.0))
+    } else {
+        stringResource(R.string.superficie_m2, nombre(metresCarres.toDouble()))
+    }
+
+internal fun enHectares(metresCarres: Int) = metresCarres >= 1_000

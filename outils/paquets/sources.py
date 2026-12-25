@@ -12,6 +12,10 @@ SOURCES = {
     "stf": "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/LIM_TERRITOIRE_FOREST_PUBLIC/STF/STF_GPKG.zip",
     "trq": f"{RGQ}/Regional/TRQ/FGDB/TRQ.gdb.zip",
     "sda": f"{RGQ}/Regional/SDA_100k/FGDB/BDAT(adm).gdb.zip",
+    # Une adresse par année : la changer quand le rôle suivant est publié (voir docs/DONNEES.md).
+    "role": "https://donneesouvertes.affmunqc.net/role/ROLE2026_FGDB.zip",
+    "toponymes": "https://www.donneesquebec.ca/recherche/dataset/0d7c1c75-4a46-4a65-bf60-5f7847121055/resource/"
+                 "50ed47a8-51dd-4756-81b6-c8b67a0420f1/download/toponymes_officiels.csv",
 }
 ETAT = BRUT / "sources.json"
 
@@ -20,12 +24,14 @@ PATP_P = BRUT / "patp/x/Affectation_p.shp"
 STF = BRUT / "stf/x/STF_GPKG/STF_STF.gpkg"
 TRQ = BRUT / "trq/x/TRQ.gdb"
 SDA = BRUT / "sda/x/BDAT(adm).gdb"
+ROLE = BRUT / "role/x/Role_2026.gdb"
+TOPONYMES = BRUT / "toponymes/source.csv"
 
 
 def construire(_regions):
     etat = lire_json(ETAT) if ETAT.exists() else {}
     for nom, adresse in SOURCES.items():
-        archive = BRUT / nom / "source.zip"
+        archive = TOPONYMES if nom == "toponymes" else BRUT / nom / "source.zip"
         with urllib.request.urlopen(adresse, timeout=60) as reponse:
             etag = reponse.headers["ETag"]
             if archive.exists() and etat.get(nom, {}).get("etag") == etag:
@@ -40,8 +46,9 @@ def construire(_regions):
         # Chaque archive a son propre dossier, vidé avant l'extraction.
         dossier = BRUT / nom / "x"
         shutil.rmtree(dossier, ignore_errors=True)
-        with zipfile.ZipFile(archive) as contenu:
-            contenu.extractall(dossier)
+        if archive.suffix == ".zip":
+            with zipfile.ZipFile(archive) as contenu:
+                contenu.extractall(dossier)
         etat[nom] = {"date": date, "etag": etag, "sha256": sha256(archive)}
         ecrire_json(ETAT, etat)
         print(f"{nom} : version du {date} téléchargée")
