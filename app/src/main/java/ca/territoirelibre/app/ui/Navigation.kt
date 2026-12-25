@@ -1,5 +1,6 @@
 package ca.territoirelibre.app.ui
 
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -9,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -21,6 +23,8 @@ import ca.territoirelibre.app.donnees.EtatInstallation
 import ca.territoirelibre.app.donnees.Installation
 import ca.territoirelibre.app.parametres.EcranAPropos
 import ca.territoirelibre.app.parametres.EcranParametres
+import ca.territoirelibre.app.points.AvisRetablissement
+import ca.territoirelibre.app.points.DialogueImportation
 import ca.territoirelibre.app.points.EcranPoints
 import ca.territoirelibre.app.points.ModifierPoint
 import ca.territoirelibre.app.points.NouveauPoint
@@ -36,8 +40,9 @@ private enum class Ecran(val parent: Ecran?) {
     A_PROPOS(PARAMETRES),
 }
 
+/** [fichierRecu] : fichier GPX ouvert depuis une autre application, à oublier après [apresReception]. */
 @Composable
-fun Navigation() {
+fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
     val contexte = LocalContext.current
     val installation = remember { Installation.instance(contexte) }
     // Conservé pendant une rotation et après un arrêt de l'application par le système.
@@ -57,6 +62,13 @@ fun Navigation() {
     var pointADeplacer by rememberSaveable { mutableStateOf<Long?>(null) }
     var ecranAvantDeplacement by rememberSaveable { mutableStateOf<Ecran?>(null) }
     val etatFormulaire = rememberSaveableStateHolder()
+    var fichierAImporter by rememberSaveable { mutableStateOf<Uri?>(null) }
+    LaunchedEffect(fichierRecu) {
+        if (fichierRecu != null) {
+            fichierAImporter = fichierRecu
+            apresReception()
+        }
+    }
 
     LaunchedEffect(Unit) {
         if (ecran == null) {
@@ -106,6 +118,7 @@ fun Navigation() {
                 ecran = Ecran.CARTE
             },
             modifier = { pointAModifier = it },
+            importer = { fichierAImporter = it },
         )
         Ecran.PARAMETRES -> EcranParametres(
             retour,
@@ -144,4 +157,8 @@ fun Navigation() {
             )
         }
     }
+    fichierAImporter?.let { fichier ->
+        key(fichier) { DialogueImportation(fichier, fermer = { fichierAImporter = null }) }
+    }
+    AvisRetablissement()
 }

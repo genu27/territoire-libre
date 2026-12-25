@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Seul dossier que d'autres applications peuvent lire, un fichier à la fois et après un partage. -->
+<paths>
+    <cache-path name="partage" path="partage/" />
+</paths>

@@ -1,8 +1,12 @@
 package ca.territoirelibre.app.points
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -40,9 +44,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 
-/** Liste des points par groupe. [voir] montre un point sur la carte et [modifier] ouvre son formulaire. */
+/**
+ * Liste des points par groupe. [voir] montre un point sur la carte, [modifier] ouvre son formulaire et
+ * [importer] reçoit le fichier choisi.
+ */
 @Composable
-fun EcranPoints(retour: () -> Unit, voir: (Long) -> Unit, modifier: (Long) -> Unit) {
+fun EcranPoints(retour: () -> Unit, voir: (Long) -> Unit, modifier: (Long) -> Unit, importer: (Uri) -> Unit) {
     val contexte = LocalContext.current
     val acces = remember { BasePoints.acces(contexte) }
     val portee = rememberCoroutineScope()
@@ -53,6 +60,8 @@ fun EcranPoints(retour: () -> Unit, voir: (Long) -> Unit, modifier: (Long) -> Un
     var creerGroupe by rememberSaveable { mutableStateOf(false) }
     var groupeAModifier by rememberSaveable { mutableStateOf<Long?>(null) }
     var erreur by rememberSaveable { mutableStateOf(false) }
+    var exporter by rememberSaveable { mutableStateOf(false) }
+    val choixFichier = rememberLauncherForActivityResult(OpenDocument()) { if (it != null) importer(it) }
 
     PageListe(stringResource(R.string.points_titre), retour) {
         val lues = sections ?: return@PageListe
@@ -63,8 +72,15 @@ fun EcranPoints(retour: () -> Unit, voir: (Long) -> Unit, modifier: (Long) -> Un
                     Text(stringResource(R.string.points_aide), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            TextButton(onClick = { creerGroupe = true }, Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
-                Text(stringResource(R.string.groupe_nouveau))
+            FlowRow(Modifier.padding(4.dp)) {
+                TextButton(onClick = { creerGroupe = true }) { Text(stringResource(R.string.groupe_nouveau)) }
+                // Beaucoup d'applications ne donnent pas le bon type aux fichiers GPX : tous sont offerts.
+                TextButton(onClick = { choixFichier.launch(arrayOf("*/*")) }) {
+                    Text(stringResource(R.string.importer))
+                }
+                TextButton(onClick = { exporter = true }, enabled = lues.any { it.points.isNotEmpty() }) {
+                    Text(stringResource(R.string.exporter))
+                }
             }
             HorizontalDivider()
         }
@@ -95,6 +111,7 @@ fun EcranPoints(retour: () -> Unit, voir: (Long) -> Unit, modifier: (Long) -> Un
     } else if (section?.groupe != null) {
         DialogueGroupe(section.groupe, groupes, section.points.size, fermer = { groupeAModifier = null })
     }
+    if (exporter && sections != null) ExporterPoints(sections.orEmpty(), fermer = { exporter = false })
     if (erreur) DialogueErreur { erreur = false }
 }
 

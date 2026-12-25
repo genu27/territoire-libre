@@ -47,9 +47,6 @@ import ca.territoirelibre.app.R
 import ca.territoirelibre.app.ui.PageSecondaire
 import kotlinx.coroutines.launch
 
-private const val LONGUEUR_NOM = 100
-private const val LONGUEUR_NOTE = 5_000
-
 /** [apresAjout] reçoit le numéro du point enregistré. */
 @Composable
 fun NouveauPoint(latitude: Double, longitude: Double, fermer: () -> Unit, apresAjout: (Long) -> Unit) {

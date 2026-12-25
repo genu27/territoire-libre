@@ -205,6 +205,54 @@
     <string name="groupe_supprimer_points">Supprimer le groupe et ses points</string>
     <string name="points_erreur_titre">Modification non enregistrée</string>
     <string name="points_erreur_texte">Vérifiez l\'espace libre sur l\'appareil, puis réessayez.</string>
+    <string name="importer">Importer</string>
+    <string name="exporter">Exporter</string>
+    <string name="partager">Partager</string>
+    <string name="import_titre">Importer des points</string>
+    <string name="import_lecture">Lecture du fichier…</string>
+    <string name="import_invalide">Ce fichier n\'est pas un fichier GPX valide. Aucun point n\'a été importé.</string>
+    <string name="import_illisible">Impossible de lire ce fichier. Copiez-le sur l\'appareil, puis réessayez.</string>
+    <string name="import_trop_gros">Ce fichier contient plus de 10\u00A0000\u00A0points. Divisez-le en plusieurs fichiers, puis réessayez.</string>
+    <string name="import_aucun">Ce fichier ne contient aucun point d\'intérêt. Les tracés et les itinéraires ne sont pas importés.</string>
+    <string name="import_tout_present">Tous sont déjà enregistrés.</string>
+    <string name="import_groupes">Nouveaux groupes\u00A0: %1$s</string>
+    <string name="import_raccourcis">Les textes trop longs seront raccourcis.</string>
+    <plurals name="import_contenu">
+        <item quantity="one">Ce fichier contient %1$d\u00A0point.</item>
+        <item quantity="many">Ce fichier contient %1$d\u00A0points.</item>
+        <item quantity="other">Ce fichier contient %1$d\u00A0points.</item>
+    </plurals>
+    <plurals name="import_nouveaux">
+        <item quantity="one">%1$d\u00A0point sera ajouté.</item>
+        <item quantity="many">%1$d\u00A0points seront ajoutés.</item>
+        <item quantity="other">%1$d\u00A0points seront ajoutés.</item>
+    </plurals>
+    <plurals name="import_doublons">
+        <item quantity="one">%1$d\u00A0point identique sera ignoré.</item>
+        <item quantity="many">%1$d\u00A0points identiques seront ignorés.</item>
+        <item quantity="other">%1$d\u00A0points identiques seront ignorés.</item>
+    </plurals>
+    <plurals name="import_termine">
+        <item quantity="one">%1$d\u00A0point ajouté.</item>
+        <item quantity="many">%1$d\u00A0points ajoutés.</item>
+        <item quantity="other">%1$d\u00A0points ajoutés.</item>
+    </plurals>
+    <string name="export_titre">Exporter en GPX</string>
+    <string name="export_tous">Tous les points</string>
+    <string name="export_echec">L\'exportation a échoué. Vérifiez l\'espace libre ou choisissez un autre emplacement.</string>
+    <plurals name="export_termine">
+        <item quantity="one">%1$d\u00A0point exporté.</item>
+        <item quantity="many">%1$d\u00A0points exportés.</item>
+        <item quantity="other">%1$d\u00A0points exportés.</item>
+    </plurals>
+    <string name="copie_retablie_titre">Points d\'intérêt rétablis</string>
+    <plurals name="copie_retablie_texte">
+        <item quantity="one">Le fichier de vos points était endommagé. La copie de secours de l\'application a permis de rétablir %1$d\u00A0point. Vos toutes dernières modifications peuvent manquer.</item>
+        <item quantity="many">Le fichier de vos points était endommagé. La copie de secours de l\'application a permis de rétablir %1$d\u00A0points. Vos toutes dernières modifications peuvent manquer.</item>
+        <item quantity="other">Le fichier de vos points était endommagé. La copie de secours de l\'application a permis de rétablir %1$d\u00A0points. Vos toutes dernières modifications peuvent manquer.</item>
+    </plurals>
+    <string name="copie_perdue_titre">Points d\'intérêt perdus</string>
+    <string name="copie_perdue_texte">Le fichier de vos points et sa copie de secours étaient endommagés. Si vous avez déjà exporté vos points, importez ce fichier GPX pour les retrouver.</string>
     <string name="couleur_rouge">Rouge</string>
     <string name="couleur_orange">Orange</string>
     <string name="couleur_jaune">Jaune</string>

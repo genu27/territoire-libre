@@ -2,6 +2,7 @@ package ca.territoirelibre.app.points
 
 import android.content.Context
 import android.database.SQLException
+import android.database.sqlite.SQLiteDatabaseCorruptException
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -10,11 +11,23 @@ import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import androidx.room.RawQuery
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Update
+import androidx.sqlite.db.SimpleSQLiteQuery
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteQuery
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import java.io.IOException
 
 /** [couleur] : code de [CouleurPoint]. [visible] : faux si les points du groupe sont masqués sur la carte. */
 @Entity(tableName = "groupe")
@@ -61,12 +74,33 @@ interface AccesPoints {
     @Query("SELECT * FROM point")
     fun points(): Flow<List<PointInteret>>
 
+    @Query("SELECT * FROM groupe")
+    suspend fun lireGroupes(): List<Groupe>
+
+    @Query("SELECT * FROM point")
+    suspend fun lirePoints(): List<PointInteret>
+
+    @RawQuery
+    suspend fun controler(requete: SupportSQLiteQuery): String
+
+    /** Tous les points et groupes, ou nul si la base est endommagée. */
+    @Transaction
+    suspend fun lireTout(): ContenuPoints? =
+        if (controler(SimpleSQLiteQuery("PRAGMA quick_check(1)")) == "ok") {
+            ContenuPoints(lireGroupes(), lirePoints())
+        } else {
+            null
+        }
+
     @Query("SELECT * FROM point WHERE id = :id")
     suspend fun point(id: Long): PointInteret?
 
     /** Renvoie le numéro attribué. */
     @Insert
     suspend fun ajouter(point: PointInteret): Long
+
+    @Insert
+    suspend fun ajouter(points: List<PointInteret>)
 
     @Update
     suspend fun modifier(point: PointInteret)
@@ -97,6 +131,37 @@ interface AccesPoints {
         supprimerPointsDuGroupe(id)
         supprimerGroupe(id)
     }
+
+    /**
+     * Ajoute les points lus dans un fichier, sauf les doublons, et crée les groupes manquants.
+     * [maintenant] : date des points qui n'en ont pas. Renvoie le nombre de points ajoutés.
+     */
+    @Transaction
+    suspend fun importer(lus: List<PointGpx>, maintenant: Long): Int {
+        val groupes = lireGroupes().toMutableList()
+        val nouveaux = sansDoublons(lus, groupes, lirePoints())
+        val numeros = groupes.associateTo(HashMap()) { cleGroupe(it.nom) to it.id }
+        for (nom in nouveaux.mapNotNull { it.groupe }) {
+            if (cleGroupe(nom) in numeros) continue
+            val groupe = Groupe(nom = nom, couleur = couleurProposee(groupes).code)
+            numeros[cleGroupe(nom)] = ajouter(groupe)
+            groupes += groupe
+        }
+        ajouter(
+            nouveaux.map {
+                PointInteret(
+                    nom = it.nom,
+                    note = it.note,
+                    latitude = it.latitude,
+                    longitude = it.longitude,
+                    altitude = it.altitude,
+                    creeLe = it.creeLe ?: maintenant,
+                    groupeId = it.groupe?.let { nom -> numeros[cleGroupe(nom)] },
+                )
+            },
+        )
+        return nouveaux.size
+    }
 }
 
 /**
@@ -111,13 +176,79 @@ abstract class BasePoints : RoomDatabase() {
         @Volatile
         private var instance: BasePoints? = null
 
+        @Volatile
+        private var copie: CopieSecours? = null
+
         fun acces(contexte: Context): AccesPoints = (
-            instance ?: synchronized(this) {
-                instance ?: Room.databaseBuilder(contexte.applicationContext, BasePoints::class.java, "points.db")
-                    .build()
-                    .also { instance = it }
-            }
+            instance ?: synchronized(this) { instance ?: ouvrir(contexte.applicationContext).also { instance = it } }
             ).acces()
+
+        fun copieSecours(contexte: Context): CopieSecours = copie ?: synchronized(this) {
+            copie ?: contexte.applicationContext.let { application ->
+                // Ce dossier est exclu de toute sauvegarde d'Android.
+                CopieSecours { application.noBackupFilesDir }.also { copie = it }
+            }
+        }
+
+        private fun ouvrir(contexte: Context): BasePoints {
+            val copie = copieSecours(contexte)
+            val base = Room.databaseBuilder(contexte, BasePoints::class.java, "points.db")
+                .addCallback(Retablissement(copie))
+                .build()
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { base.acces().tenirCopie(copie) }
+            return base
+        }
+    }
+}
+
+/**
+ * Une base créée alors qu'une copie existe remplace une base perdue. La copie y est versée dans la
+ * transaction qui crée les tables : si elle échoue, tout est repris à la prochaine ouverture.
+ */
+private class Retablissement(private val copie: CopieSecours) : RoomDatabase.Callback() {
+    override fun onCreate(db: SupportSQLiteDatabase) {
+        val contenu = try {
+            copie.lire() ?: return
+        } catch (_: IOException) {
+            copie.signaler(CopieSecours.ILLISIBLE)
+            return
+        }
+        for (groupe in contenu.groupes) {
+            db.execSQL(
+                "INSERT INTO groupe (id, nom, couleur, visible) VALUES (?, ?, ?, ?)",
+                arrayOf<Any?>(groupe.id, groupe.nom, groupe.couleur, if (groupe.visible) 1 else 0),
+            )
+        }
+        for (point in contenu.points) {
+            db.execSQL(
+                "INSERT INTO point (id, nom, note, latitude, longitude, altitude, creeLe, groupeId) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                arrayOf<Any?>(
+                    point.id, point.nom, point.note, point.latitude, point.longitude, point.altitude,
+                    point.creeLe, point.groupeId,
+                ),
+            )
+        }
+        copie.signaler(contenu.points.size)
+    }
+}
+
+/** Refait la copie peu après chaque changement, et au démarrage si l'application s'est arrêtée avant. */
+private suspend fun AccesPoints.tenirCopie(copie: CopieSecours) {
+    copie.chargerAvis()
+    combine(groupes(), points()) { _, _ -> }.collectLatest {
+        delay(1_000)
+        try {
+            lireTout()?.let(copie::enregistrer)
+        } catch (e: SQLiteDatabaseCorruptException) {
+            // Android vient d'effacer la base et Room garderait une connexion fermée. L'application s'arrête :
+            // la copie sera rétablie à la prochaine ouverture.
+            throw e
+        } catch (_: SQLException) {
+            // Lecture impossible : la dernière bonne copie est gardée.
+        } catch (_: IOException) {
+            // Stockage plein : la copie sera refaite au prochain changement ou démarrage.
+        }
     }
 }
 

@@ -21,7 +21,7 @@ Step 0 (project documents and git setup) is done. Tick each step here in the sam
 - [x] Step 8
 - [x] Step 9
 - [x] Step 10
-- [ ] Step 11
+- [x] Step 11
 - [ ] Step 12
 - [ ] Step 13
 - [ ] Step 14
@@ -84,7 +84,7 @@ Kotlin, Jetpack Compose, one Gradle module, `minSdk 26`, package `ca.territoirel
 
 Versions current on 2026-12-24: MapLibre Android 13.8.1, AGP 9.5.3, Kotlin 2.5.0, Gradle 9.9.4, Compose BOM 2026.12.00, Room 2.8.5, WorkManager 2.12.0, DataStore 1.3.0, KSP 2.3.16. Check mutual compatibility, then pin them in `gradle/libs.versions.toml`.
 
-**Allowed dependencies:** those above plus AndroidX core and activity, and `org.tukaani:xz`. Use platform `LocationManager` (not Play Services), `HttpURLConnection`, `XmlPullParser` and `org.json`. No dependency injection framework, analytics, crash reporting or accounts.
+**Allowed dependencies:** those above plus AndroidX core and activity, and `org.tukaani:xz`. Use platform `LocationManager` (not Play Services), `HttpURLConnection`, the SAX parser (GPX) and `org.json`. No dependency injection framework, analytics, crash reporting or accounts.
 
 ```
 app/src/main/java/ca/territoirelibre/app/
@@ -211,7 +211,7 @@ Before the first push, check `git log --format='%an <%ae>'`. Keep personal names
 
 ## Versions and changelog
 
-No release has been published yet. The app is at 0.1.6.
+No release has been published yet. The app is at 0.1.7.
 
 - While the app is in development, raise only the last number: 0.1.0, 0.1.1, 0.1.2, and so on. After 0.1.9 comes 0.1.10. Move to 0.2.0 or 1.0.0 only when the user asks.
 - Raise the version in the commit that completes a step or fix that changes the app. Changes limited to documents or scripts do not raise it.

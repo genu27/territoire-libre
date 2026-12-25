@@ -40,10 +40,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.territoirelibre.app.R
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-
-private const val LONGUEUR_NOM_GROUPE = 60
 
 /** Couleur d'un groupe, avec un contour visible sur tous les fonds. */
 @Composable
@@ -90,13 +90,7 @@ fun DialogueGroupe(
     val acces = remember { BasePoints.acces(contexte) }
     val portee = rememberCoroutineScope()
     var nom by rememberSaveable { mutableStateOf(groupe?.nom.orEmpty()) }
-    // Propose une couleur encore libre.
-    var couleur by rememberSaveable {
-        val prises = groupes.map { it.couleur }
-        mutableIntStateOf(
-            groupe?.couleur ?: (CouleurPoint.entries.find { it.code !in prises } ?: CouleurPoint.ROUGE).code,
-        )
-    }
+    var couleur by rememberSaveable { mutableIntStateOf(groupe?.couleur ?: couleurProposee(groupes).code) }
     var supprimer by rememberSaveable { mutableStateOf(false) }
     var erreur by rememberSaveable { mutableStateOf(false) }
     var enCours by remember { mutableStateOf(false) }
@@ -223,5 +217,35 @@ fun DialogueErreur(fermer: () -> Unit) {
         title = { Text(stringResource(R.string.points_erreur_titre)) },
         text = { Text(stringResource(R.string.points_erreur_texte)) },
         confirmButton = { TextButton(onClick = fermer) { Text(stringResource(R.string.fermer)) } },
+    )
+}
+
+/** Prévient que les points viennent de la copie de secours, jusqu'à ce que l'utilisateur ferme l'avis. */
+@Composable
+fun AvisRetablissement() {
+    val contexte = LocalContext.current
+    val copie = remember { BasePoints.copieSecours(contexte) }
+    val portee = rememberCoroutineScope()
+    val nombre = copie.avis.collectAsStateWithLifecycle().value ?: return
+    val illisible = nombre == CopieSecours.ILLISIBLE
+    AlertDialog(
+        // Un toucher à côté ne doit pas faire disparaître l'avis.
+        onDismissRequest = {},
+        title = { Text(stringResource(if (illisible) R.string.copie_perdue_titre else R.string.copie_retablie_titre)) },
+        text = {
+            Text(
+                if (illisible) {
+                    stringResource(R.string.copie_perdue_texte)
+                } else {
+                    pluralStringResource(R.plurals.copie_retablie_texte, nombre, nombre)
+                },
+                Modifier.verticalScroll(rememberScrollState()),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { portee.launch(Dispatchers.IO) { copie.fermerAvis() } }) {
+                Text(stringResource(R.string.fermer))
+            }
+        },
     )
 }

@@ -62,6 +62,7 @@ import ca.territoirelibre.app.parametres.lireAffichage
 import ca.territoirelibre.app.points.BasePoints
 import ca.territoirelibre.app.points.DialogueErreur
 import ca.territoirelibre.app.points.EntetePoint
+import ca.territoirelibre.app.points.ExporterPoint
 import ca.territoirelibre.app.points.PanneauDeplacement
 import ca.territoirelibre.app.points.ecrire
 import ca.territoirelibre.app.points.reperes
@@ -166,6 +167,7 @@ fun EcranCarte(
     // Nouvelle place choisie pour le point à déplacer, pas encore enregistrée.
     var nouvelEndroit by rememberSaveable { mutableStateOf<LatLng?>(null) }
     var enregistrement by remember { mutableStateOf(false) }
+    var exporter by rememberSaveable { mutableStateOf(false) }
     var erreur by rememberSaveable { mutableStateOf(false) }
     val enDeplacement = deplacement != null
     val idPoint = deplacement ?: pointChoisi
@@ -343,6 +345,9 @@ fun EcranCarte(
                                         TextButton(onClick = { deplacerPoint(point.id) }) {
                                             Text(stringResource(R.string.point_deplacer))
                                         }
+                                        TextButton(onClick = { exporter = true }) {
+                                            Text(stringResource(R.string.exporter))
+                                        }
                                     }
                                     TextButton(
                                         onClick = {
@@ -411,6 +416,9 @@ fun EcranCarte(
     }
 
     if (erreur) DialogueErreur { erreur = false }
+    if (exporter && point != null) {
+        ExporterPoint(point, groupes.find { it.id == point.groupeId }, fermer = { exporter = false })
+    }
 
     val choix = affichage
     if (panneauOuvert && choix != null && !regions.isNullOrEmpty()) {

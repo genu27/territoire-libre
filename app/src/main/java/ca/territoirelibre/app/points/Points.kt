@@ -10,6 +10,10 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 
+internal const val LONGUEUR_NOM = 100
+internal const val LONGUEUR_NOTE = 5_000
+internal const val LONGUEUR_NOM_GROUPE = 60
+
 /** Couleur d'un groupe. Les codes sont enregistrés avec les groupes : ne jamais les changer. */
 enum class CouleurPoint(val code: Int, val argb: Int, @StringRes val libelle: Int) {
     ROUGE(1, 0xFFC62828.toInt(), R.string.couleur_rouge),
@@ -31,6 +35,12 @@ enum class CouleurPoint(val code: Int, val argb: Int, @StringRes val libelle: In
 }
 
 val Groupe?.argb get() = if (this == null) CouleurPoint.SANS_GROUPE else CouleurPoint.deCode(couleur).argb
+
+/** Couleur d'un nouveau groupe, de préférence encore libre. */
+fun couleurProposee(groupes: List<Groupe>): CouleurPoint {
+    val prises = groupes.map { it.couleur }
+    return CouleurPoint.entries.find { it.code !in prises } ?: CouleurPoint.ROUGE
+}
 
 /** [groupe] est nul pour les points sans groupe. */
 data class Section(val groupe: Groupe?, val points: List<PointInteret>)
