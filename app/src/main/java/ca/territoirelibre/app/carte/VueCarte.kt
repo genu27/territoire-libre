@@ -2,6 +2,7 @@ package ca.territoirelibre.app.carte
 
 import android.content.Context
 import android.view.HapticFeedbackConstants
+import android.view.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -19,13 +20,16 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.donnees.Apercu
 import ca.territoirelibre.app.donnees.MagasinTuiles
 import ca.territoirelibre.app.parametres.Affichage
 import ca.territoirelibre.app.points.Repere
 import ca.territoirelibre.app.position.EtatPosition
+import ca.territoirelibre.app.position.Orientation
 import ca.territoirelibre.app.position.PRECISION_FAIBLE
+import ca.territoirelibre.app.position.suivreOrientation
 import ca.territoirelibre.app.statut.Contour
 import ca.territoirelibre.app.statut.Etendue
 import kotlinx.coroutines.Dispatchers
@@ -211,6 +215,8 @@ fun VueCarte(
     val contoursActuels by rememberUpdatedState(contours)
     val endroitActuel by rememberUpdatedState(endroit)
     val reperesActuels by rememberUpdatedState(reperes)
+    // Lue seulement par les effets : elle change trop souvent pour recomposer l'écran.
+    val orientation = remember { mutableStateOf<Orientation?>(null) }
     val numeroStyle = remember { AtomicInteger() }
     LaunchedEffect(carte, regions, regionsTerritoire, images, sombre) {
         val prete = carte ?: return@LaunchedEffect
@@ -261,7 +267,7 @@ fun VueCarte(
             style.avecContours(sourceTerritoire)
             style.avecPoints(sombre || satellite, ressources.displayMetrics)
             style.avecEndroit()
-            style.avecPosition()
+            style.avecPosition(ressources.displayMetrics)
             prete.setStyle(style) {
                 it.appliquer(affichageActuel, satellite)
                 it.appliquerStatut(affichageActuel, satellite)
@@ -269,6 +275,7 @@ fun VueCarte(
                 it.montrerPoints(reperesActuels)
                 it.montrerEndroit(endroitActuel)
                 it.montrerPosition(positionActuelle)
+                it.montrerOrientation(orientation.value, positionActuelle?.position)
             }
             awaitCancellation()
         }
@@ -281,6 +288,23 @@ fun VueCarte(
     LaunchedEffect(carte, reperes) { carte?.style?.montrerPoints(reperes) }
     LaunchedEffect(carte, endroit) { carte?.style?.montrerEndroit(endroit) }
     LaunchedEffect(carte, position) { carte?.style?.montrerPosition(position) }
+    // Pas de faisceau sur une position ancienne ou approximative.
+    val orientable = position != null && position.exacte && position.minutes == null
+    val cycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(carte, orientable, cycle) {
+        val prete = carte ?: return@LaunchedEffect
+        if (!orientable) {
+            orientation.value = null
+            prete.style?.montrerOrientation(null, null)
+            return@LaunchedEffect
+        }
+        cycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            contexte.suivreOrientation { vue.display?.rotation ?: Surface.ROTATION_0 }.collect {
+                orientation.value = it
+                prete.style?.montrerOrientation(it, positionActuelle?.position)
+            }
+        }
+    }
     val zoomPrecis = if (images.isEmpty()) ZOOM_POSITION else ZOOM_POSITION_SATELLITE
     LaunchedEffect(carte, position, centrer, suivre) {
         val prete = carte

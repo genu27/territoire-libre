@@ -18,6 +18,7 @@ Application Android pour consulter le territoire public du Québec sur une carte
 - Carte de tout le Québec, avec le territoire public coloré selon sa vocation, et les zecs, pourvoiries, réserves et parcs
 - Carte standard ou imagerie satellite
 - Position GPS et statut du lieu : territoire public, terrain privé, zec, réserve faunique, etc. Il suffit de toucher la carte pour connaître le statut d'un autre endroit
+- Direction vers laquelle pointe votre téléphone, montrée sur la carte
 - Carte qui suit votre position, et contour de la zec, du parc ou de la zone où vous êtes
 - Recherche d'un endroit par ses coordonnées, que vous pouvez aussi copier d'un toucher
 - Statut des terres, publiques ou privées, en couleurs sur la carte

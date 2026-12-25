@@ -1,5 +1,16 @@
 # Journal des modifications
 
+## 0.1.16 (à venir)
+
+### Ajouté
+
+- Un faisceau bleu, attaché à votre position, montre la direction vers laquelle pointe le haut du téléphone. Il fonctionne hors ligne et tient compte de l'écart entre le nord magnétique et le nord géographique.
+
+### À savoir
+
+- Le faisceau s'élargit quand la boussole du téléphone est moins précise, et disparaît quand elle n'est pas fiable. Le métal, un véhicule ou un étui aimanté peuvent la fausser.
+- Un téléphone sans boussole n'affiche pas de faisceau.
+
 ## 0.1.15 (25 décembre 2026)
 
 ### Ajouté
