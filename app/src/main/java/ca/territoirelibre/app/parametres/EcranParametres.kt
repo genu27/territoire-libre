@@ -56,7 +56,6 @@ private enum class Dialogue { THEME, COORDONNEES }
 fun EcranParametres(
     installation: Installation,
     retour: () -> Unit,
-    ouvrirCartesInstallees: () -> Unit,
     ouvrirInstallation: () -> Unit,
     ouvrirAPropos: () -> Unit,
 ) {
@@ -82,7 +81,7 @@ fun EcranParametres(
         Section(R.string.parametres_cartes)
         val regions = installes?.keys?.map { it.region }?.toSet()?.size
         Ligne(
-            R.string.cartes_installees_titre,
+            R.string.installation_titre,
             when {
                 regions == null -> null
                 regions == 0 -> stringResource(R.string.carte_vide)
@@ -90,9 +89,8 @@ fun EcranParametres(
                     pluralStringResource(R.plurals.cartes_installees_resume, regions, regions, taille(it))
                 }
             },
-            action = ouvrirCartesInstallees,
+            action = ouvrirInstallation,
         )
-        Ligne(R.string.installation_titre, stringResource(R.string.parametres_telecharger), action = ouvrirInstallation)
         Bascule(R.string.wifi_titre, R.string.wifi_detail, reglages.wifiSeulement) { choix ->
             portee.launch {
                 contexte.changerReglages { it.copy(wifiSeulement = choix) }

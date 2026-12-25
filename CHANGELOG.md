@@ -1,5 +1,18 @@
 # Journal des modifications
 
+## 0.1.12 (25 décembre 2026)
+
+### Modifié
+
+- L'écran de téléchargement montre seulement l'espace nécessaire sur l'appareil.
+- Le téléchargement se suit dans la liste des régions : un anneau se remplit à côté de chaque nom, avec le pourcentage.
+- Les cartes se gèrent dans un seul écran, « Cartes hors ligne ». Une corbeille à côté de chaque région installée permet de la retirer, même sans réseau. La page « Cartes installées » n'existe plus.
+- À la fin d'un téléchargement, un bouton ouvre la carte au lieu de l'afficher d'office.
+
+### Retiré
+
+- Dessin d'animaux dans les écrans de téléchargement et « À propos ».
+
 ## 0.1.11 (25 décembre 2026)
 
 Première version publiée. L'application est encore en développement.

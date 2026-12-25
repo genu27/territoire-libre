@@ -102,7 +102,7 @@ data class Lieu(
     val statutAffiche get() = statut.takeUnless { it == Statut.LIBRE && territoires.isNotEmpty() }
 }
 
-/** Terrain privé : plus foncé que l'« Utilisation spécifique » de la légende. */
+/** Terrain privé : plus foncé que l'« Utilisation spécifique » de la légende. Sert aussi à la corbeille des cartes. */
 internal const val COULEUR_PRIVE = 0xFFB3261E.toInt()
 
 /**

@@ -40,7 +40,7 @@ Each completed step is pushed to GitHub automatically after the checks in `AGENT
 | Satellite | Open Sentinel-2 imagery (ESA WorldCover 2021), never the government files (404 GB, false-colour infrared) |
 | Overlay | PATP coloured by vocation, plus a separate TRQ layer (zecs, pourvoiries, réserves, parcs) |
 | Hosting | GitHub Releases on `github.com/genu27/territoire-libre` (public, exists, empty, branch `main`) |
-| Setup screen | One checkbox per region, none checked at first (changed 2026-12-25, at the user's request: all of Québec is over 5 GB), one "Imagerie satellite" switch, live sizes and total |
+| Setup screen | One checkbox per region, none checked at first (changed 2026-12-25, at the user's request: all of Québec is over 5 GB), one "Imagerie satellite" switch, live space needed on the device. No download sizes, except in the mobile-data warning and the update offer (2026-12-25) |
 | Base map | No contour lines |
 | Export | GPX only: one waypoint, one group, or all |
 | Extras | Dark theme, distance and bearing, tap to identify, on-screen status of the current position |
@@ -146,7 +146,7 @@ Applies to every file downloaded from GitHub, and to the app itself.
 
 - Compression must never degrade what the status lookup relies on: no extra simplification of territory boundaries at zoom 13.
 - `xz` needs one small extra dependency, `org.tukaani:xz` 1.13 (about 170 KB, pure Java). Decompress as a stream with a memory limit, and verify the SHA-256 first.
-- The setup screen shows both download size and space used once installed. Free-space checks include the temporary file.
+- The setup screen shows only the space used once installed. Free-space checks include the temporary file.
 - Record the before and after size of each stage in `docs/DONNEES.md`.
 
 ### Detecting government updates
@@ -198,9 +198,9 @@ Read the zoom 13 territory tile at the position directly from SQLite, decode it 
 - The map fills the screen. Status banner on top; buttons for position, layers, points and settings at bottom right, and search alone at bottom left.
 - **Status banner:** closed, one line with the place, a tree whose colour gives the kind of land, and a `((•))` symbol for GPS quality. Open, an information sheet: coordinates, accuracy, vocation, zone and buttons. Colours and reasons are in `AGENTS.md`.
 - PATP colours follow the government legend: Utilisation multiple `#FBDD7A`, multiple modulée `#CFB7A6`, prioritaire `#C085DB`, spécifique `#ED6262`, Protection `#FFAA00`, Protection stricte `#B3C77E`, différée `#7CBDDE`. "Projetée" variants use the same colour with a dashed outline. TRQ uses outlines and hatching so both layers stay readable.
-- **Logo:** the tree of the status banner, alone, with relief, on a blue gradient (2026-12-25). Deer and moose outlines appear only on the setup and "À propos" screens, since they are unreadable at icon size. Draw original SVG, convert to vector drawables, and provide adaptive and monochrome icons.
+- **Logo:** the tree of the status banner, alone, with relief, on a blue gradient (2026-12-25). It is the only decorative image in the app. Draw original SVG, convert to vector drawables, and provide adaptive and monochrome icons.
 - **Not official:** never use the Québec government logo or signature. "À propos" and the README state "Application indépendante, non affiliée au gouvernement du Québec".
-- **Progress:** real percentage, bytes and current region; steps "Téléchargement", "Vérification", "Installation". No fake progress.
+- **Progress:** shown in the region list itself, never on another screen (2026-12-25): beside each name, a ring in the accent colour that fills with the real percentage, then disappears: the checked box on the left is enough. The overall percentage is at the bottom, without byte counts; steps "Téléchargement", "Vérification", "Installation". No fake progress.
 - **Language:** Québec French following OQLF usage. All text in `strings.xml`. Always credit MRNF, OpenStreetMap, Protomaps, ESA WorldCover and Copernicus Sentinel.
 
 ## Git setup
@@ -239,7 +239,7 @@ First public release: 0.1.11, on 2026-12-25. Newer versions are developed on the
 9. **Waypoints and groups:** create, edit, delete, show/hide by group.
 10. **Distance and bearing** from the current position, and **moving an existing waypoint**. Rules for moving are in "Waypoints".
 11. **GPX import and export, and a local backup copy of the waypoints.** Backup rules are in "Waypoints".
-12. **Settings and update check.** Settings: installed regions and space used, satellite, theme, overlay opacity, coordinate format, keep screen on, Wi-Fi only, check for updates. The update dialog offers "Télécharger", "Plus tard" and the checkbox "Ne plus demander", which is reversible in settings.
+12. **Settings and update check.** Settings: one line for the maps (regions and space used), which opens the single screen where they are downloaded and removed (2026-12-25), satellite, theme, overlay opacity, coordinate format, keep screen on, Wi-Fi only, check for updates. The update dialog offers "Télécharger", "Plus tard" and the checkbox "Ne plus demander", which is reversible in settings.
 13. **Publishing:** all 17 regions, GitHub Release with its `CHANGELOG.md` entry, weekly job, signed APK. **Ask the user** to sign in to `gh` as `genu27` (`gh auth login`), since the SSH key alone cannot create releases, and to approve the first public release. The signing key stays outside git and the user must back it up.
 14. **Logo and final README** in French, with real screenshots, setup, phone installation, data sources, limits and licence.
 15. **Approved 2026-12-24, before the first release.** The map follows the position, on by default, until the user drags it. The open banner outlines the zec, park, reserve or land-use zone, with a button to see all of it. A search button accepts coordinates, and place names later. Coordinates can be copied. Each land use and territory type can be hidden from the map.
