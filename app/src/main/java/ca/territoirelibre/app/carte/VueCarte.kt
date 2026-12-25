@@ -112,7 +112,8 @@ private const val COTE_IMAGE = 256
  * [images] contient les fichiers satellites à afficher; vide pour la carte standard.
  * [auToucher] reçoit l'endroit touché et le rayon du doigt en mètres; [endroit] y place un repère.
  * [reperes] : points d'intérêt à dessiner. [auToucherRepere] reçoit le numéro de celui qui est touché,
- * sauf si [reperesTouchables] est faux, et [auToucherLong] l'endroit où le doigt est resté appuyé.
+ * et [auToucherPropriete] la propriété municipale touchée, sauf si [reperesTouchables] est faux.
+ * [auToucherLong] reçoit l'endroit où le doigt est resté appuyé.
  * [cible] : point d'intérêt où se rendre une fois, avant d'appeler [apresCible].
  * [contours] : territoires à faire ressortir. [cadre] : étendue à montrer en entier, avant d'appeler [apresCadre].
  * Elle s'ouvre à la dernière position connue de l'appareil, ou de Montréal à Québec.
@@ -142,6 +143,7 @@ fun VueCarte(
     reperes: List<Repere>,
     reperesTouchables: Boolean,
     auToucherRepere: (Long) -> Unit,
+    auToucherPropriete: (ProprieteMunicipale) -> Unit,
     auToucherLong: (LatLng) -> Unit,
     cible: LatLng?,
     apresCible: () -> Unit,
@@ -173,6 +175,7 @@ fun VueCarte(
     val auDeplacementActuel by rememberUpdatedState(auDeplacement)
     val auToucherActuel by rememberUpdatedState(auToucher)
     val auToucherRepereActuel by rememberUpdatedState(auToucherRepere)
+    val auToucherProprieteActuel by rememberUpdatedState(auToucherPropriete)
     val reperesTouchablesActuel by rememberUpdatedState(reperesTouchables)
     val auToucherLongActuel by rememberUpdatedState(auToucherLong)
     LaunchedEffect(vue) {
@@ -214,6 +217,15 @@ fun VueCarte(
                 }
                 if (repere != null) {
                     auToucherRepereActuel(repere)
+                    return@addOnMapClickListener true
+                }
+                val propriete = if (reperesTouchablesActuel) {
+                    prete.proprieteTouchee(touche, ressources.displayMetrics.density)
+                } else {
+                    null
+                }
+                if (propriete != null) {
+                    auToucherProprieteActuel(propriete)
                     return@addOnMapClickListener true
                 }
                 val bord = prete.projection.toScreenLocation(touche)
@@ -280,12 +292,14 @@ fun VueCarte(
                 sourceTerritoire, satellite, affichageActuel.opacite, sombre || satellite, ressources.displayMetrics,
             )
             style.avecContours(sourceTerritoire)
+            style.avecMunicipal(sourceTerritoire, ressources.displayMetrics)
             style.avecPoints(sombre || satellite, ressources.displayMetrics)
             style.avecEndroit()
             style.avecPosition(ressources.displayMetrics)
             prete.setStyle(style) {
                 it.appliquer(affichageActuel, satellite)
                 it.appliquerStatut(affichageActuel, satellite)
+                it.appliquerMunicipal(affichageActuel)
                 it.montrerContours(contoursActuels)
                 it.montrerPoints(reperesActuels)
                 it.montrerEndroit(endroitActuel)
@@ -298,6 +312,7 @@ fun VueCarte(
     LaunchedEffect(carte, affichage) {
         carte?.style?.appliquer(affichage, images.isNotEmpty())
         carte?.style?.appliquerStatut(affichage, images.isNotEmpty())
+        carte?.style?.appliquerMunicipal(affichage)
     }
     LaunchedEffect(carte, contours) { carte?.style?.montrerContours(contours) }
     LaunchedEffect(carte, reperes) { carte?.style?.montrerPoints(reperes) }

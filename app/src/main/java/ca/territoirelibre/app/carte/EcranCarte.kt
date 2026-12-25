@@ -223,6 +223,7 @@ fun EcranCarte(
     var destination by remember { mutableStateOf<LatLng?>(null) }
     var endroitCherche by rememberSaveable { mutableStateOf(false) }
     var endroitTouche by rememberSaveable { mutableStateOf<LatLng?>(null) }
+    var proprieteChoisie by rememberSaveable { mutableStateOf<ProprieteMunicipale?>(null) }
     var rayonToucher by rememberSaveable { mutableDoubleStateOf(0.0) }
     // Nouvelle place choisie pour le point à déplacer, pas encore enregistrée.
     var nouvelEndroit by rememberSaveable { mutableStateOf<LatLng?>(null) }
@@ -235,6 +236,8 @@ fun EcranCarte(
     val endroit = remember(point, endroitTouche, nouvelEndroit) {
         nouvelEndroit ?: point?.let { LatLng(it.latitude, it.longitude) } ?: endroitTouche
     }
+    // Oubliée dès qu'un autre endroit est choisi, de quelque façon que ce soit.
+    val propriete = proprieteChoisie?.takeIf { point == null && endroit == LatLng(it.latitude, it.longitude) }
     val tolerance = if (point == null) rayonToucher else 0.0
     val lieuTouche by produceState<Lieu?>(null, recherche, endroit, tolerance) {
         value = endroit?.let { recherche?.chercher(it.latitude, it.longitude, toleranceSite = tolerance) }
@@ -335,6 +338,14 @@ fun EcranCarte(
                     endroitTouche = null
                     choisirPoint(it)
                 },
+                auToucherPropriete = {
+                    choisirPoint(null)
+                    rechercheOuverte = false
+                    proprieteChoisie = it
+                    endroitTouche = LatLng(it.latitude, it.longitude)
+                    endroitCherche = false
+                    rayonToucher = 0.0
+                },
                 auToucherLong = {
                     if (!enDeplacement) ajouterPoint(it) else if (!enregistrement) nouvelEndroit = it
                 },
@@ -365,6 +376,7 @@ fun EcranCarte(
                     }
                     MentionSource(
                         territoire = affichage?.let { it.statut || it.affectation || it.territoires } == true,
+                        municipal = affichage?.municipal == true,
                         satellite = images.isNotEmpty(),
                         ouvrirAPropos = ouvrirAPropos,
                     )
@@ -424,6 +436,7 @@ fun EcranCarte(
                                 latitude = endroit.latitude,
                                 longitude = endroit.longitude,
                                 terrainApart = point != null,
+                                propriete = propriete,
                                 ouvrirInstallation = ouvrirInstallation,
                                 fermer = fermerFiche,
                                 entete = {
@@ -537,6 +550,7 @@ fun EcranCarte(
     val choix = affichage
     if (panneauOuvert && choix != null && regions != null) {
         PanneauCouches(
+            municipalManquant = municipalManquant(regionsTerritoire.orEmpty().values),
             apercuManquant = apercuManquant(regionsTerritoire.orEmpty().values),
             affichage = choix,
             satelliteInstalle = !regionsSatellite.isNullOrEmpty(),
@@ -552,6 +566,7 @@ fun EcranCarte(
 @Composable
 private fun MentionSource(
     territoire: Boolean,
+    municipal: Boolean,
     satellite: Boolean,
     ouvrirAPropos: () -> Unit,
     modifier: Modifier = Modifier,
@@ -566,6 +581,7 @@ private fun MentionSource(
             text = listOfNotNull(
                 stringResource(R.string.mention_osm),
                 if (territoire) stringResource(R.string.mention_mrnf) else null,
+                if (municipal) stringResource(R.string.mention_mamh) else null,
                 if (satellite) stringResource(R.string.mention_satellite) else null,
             ).joinToString(" · "),
             modifier = Modifier

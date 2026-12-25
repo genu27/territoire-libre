@@ -60,6 +60,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.carte.COULEUR_MUNICIPALE
+import ca.territoirelibre.app.carte.ProprieteMunicipale
 import ca.territoirelibre.app.carte.Vocation
 import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.points.coordonnees
@@ -67,6 +69,7 @@ import ca.territoirelibre.app.points.coordonneesACopier
 import ca.territoirelibre.app.position.niveauGps
 import ca.territoirelibre.app.ui.CadreCarte
 import ca.territoirelibre.app.ui.fondPourBlanc
+import ca.territoirelibre.app.ui.superficie
 import kotlin.math.ceil
 
 /**
@@ -276,6 +279,8 @@ fun BandeauImprecis(modifier: Modifier = Modifier) {
  * Tout ce que les données disent de l'endroit touché sur la carte ou d'un point d'intérêt, avec le même arbre que le
  * bandeau. [entete] décrit l'endroit, [mesure] le situe par rapport à la position et [boutons] sont ceux qui lui sont
  * propres. [terrainApart] : vrai si l'en-tête est pris par le nom d'un point, le terrain étant alors décrit dessous.
+ * [propriete] : propriété municipale touchée. Pour les données du statut, elle est privée comme tout ce qui n'est pas à
+ * l'État; le dire ici serait trompeur. Un autre statut est donné, car il compte pour la personne qui s'y rend.
  */
 @Composable
 fun FicheEndroit(
@@ -283,6 +288,7 @@ fun FicheEndroit(
     latitude: Double,
     longitude: Double,
     terrainApart: Boolean,
+    propriete: ProprieteMunicipale?,
     ouvrirInstallation: () -> Unit,
     fermer: () -> Unit,
     modifier: Modifier = Modifier,
@@ -293,7 +299,7 @@ fun FicheEndroit(
     CadreCarte(modifier) {
         Column {
             Entete(
-                couleur = couleurLieu(lieu)?.let { Color(it) },
+                couleur = (if (propriete != null) COULEUR_MUNICIPALE else couleurLieu(lieu))?.let { Color(it) },
                 gps = {
                     IconButton(onClick = fermer) {
                         Icon(painterResource(R.drawable.ic_fermer), stringResource(R.string.fermer))
@@ -303,23 +309,33 @@ fun FicheEndroit(
             ) {
                 Annonce(Alignment.CenterHorizontally) {
                     entete()
-                    if (!terrainApart) Resume(lieu, deplie = true)
+                    if (propriete != null) {
+                        Principal(stringResource(R.string.municipal_propriete))
+                    } else if (!terrainApart) {
+                        Resume(lieu, deplie = true)
+                    }
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 // Change à chaque position reçue : TalkBack l'annoncerait sans arrêt.
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { mesure() }
-                if (terrainApart) {
+                if (terrainApart || propriete != null && (lieu.statut != Statut.PRIVE || lieu.territoires.isNotEmpty())) {
                     Annonce {
                         Titre(stringResource(R.string.point_statut_terrain))
                         Resume(lieu, deplie = true)
                     }
                 }
                 Champs {
+                    if (propriete != null) {
+                        Champ(R.string.champ_utilisation, stringResource(propriete.utilisation.libelle))
+                        propriete.superficie?.let { Champ(R.string.champ_superficie, superficie(it)) }
+                        Champ(R.string.champ_limites, stringResource(R.string.municipal_limites))
+                    }
                     ChampCoordonnees(R.string.champ_coordonnees, latitude, longitude)
                     Affectations(lieu)
                 }
+                if (propriete != null) Ligne(stringResource(R.string.municipal_acces), important = true)
                 if (lieu.statut == Statut.NON_INSTALLE) {
                     Boutons { BoutonSecondaire(R.drawable.ic_telechargement, R.string.carte_choisir, ouvrirInstallation) }
                 }

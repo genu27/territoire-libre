@@ -17,6 +17,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.carte.GroupeStatuts
 import ca.territoirelibre.app.carte.GroupeTerritoires
+import ca.territoirelibre.app.carte.TypeMunicipal
 import ca.territoirelibre.app.carte.Vocation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -37,10 +38,14 @@ data class Affichage(
     val statut: Boolean = false,
     val affectation: Boolean = true,
     val territoires: Boolean = true,
+    /** Propriétés municipales, qui ne font pas partie du territoire public. */
+    val municipal: Boolean = false,
     /** Types que l'utilisateur ne veut pas voir sur la carte. Le statut du lieu, lui, les donne toujours. */
     val statutsMasques: Set<GroupeStatuts> = emptySet(),
     val vocationsMasquees: Set<Vocation> = emptySet(),
     val territoiresMasques: Set<GroupeTerritoires> = emptySet(),
+    /** Les terrains non aménagés sont à activer à part : sans leurs limites, il est facile d'en sortir. */
+    val municipalMasques: Set<TypeMunicipal> = setOf(TypeMunicipal.NON_AMENAGE),
     /** Opacité du territoire en pourcentage, parmi [OPACITES]. */
     val opacite: Int = 50,
 ) {
@@ -83,10 +88,12 @@ private val SATELLITE = booleanPreferencesKey("satellite")
 private val STATUT = booleanPreferencesKey("statut")
 private val AFFECTATION = booleanPreferencesKey("affectation")
 private val TERRITOIRES = booleanPreferencesKey("territoires")
-// Noms de `GroupeStatuts`, de `Vocation` et de `GroupeTerritoires` : ne pas les renommer.
+private val MUNICIPAL = booleanPreferencesKey("municipal")
+// Noms de `GroupeStatuts`, de `Vocation`, de `GroupeTerritoires` et de `TypeMunicipal` : ne pas les renommer.
 private val STATUTS_MASQUES = stringSetPreferencesKey("statuts_masques")
 private val VOCATIONS_MASQUEES = stringSetPreferencesKey("vocations_masquees")
 private val TERRITOIRES_MASQUES = stringSetPreferencesKey("territoires_masques")
+private val MUNICIPAL_MASQUES = stringSetPreferencesKey("municipal_masques")
 private val OPACITE = intPreferencesKey("opacite")
 private val THEME = stringPreferencesKey("theme")
 private val COORDONNEES = stringPreferencesKey("coordonnees")
@@ -103,9 +110,12 @@ private fun Preferences.affichage(): Affichage {
         statut = this[STATUT] ?: defaut.statut,
         affectation = this[AFFECTATION] ?: defaut.affectation,
         territoires = this[TERRITOIRES] ?: defaut.territoires,
+        municipal = this[MUNICIPAL] ?: defaut.municipal,
         statutsMasques = GroupeStatuts.entries.filter { it.name in this[STATUTS_MASQUES].orEmpty() }.toSet(),
         vocationsMasquees = Vocation.entries.filter { it.name in this[VOCATIONS_MASQUEES].orEmpty() }.toSet(),
         territoiresMasques = GroupeTerritoires.entries.filter { it.name in this[TERRITOIRES_MASQUES].orEmpty() }.toSet(),
+        municipalMasques = this[MUNICIPAL_MASQUES]?.let { noms -> TypeMunicipal.entries.filter { it.name in noms }.toSet() }
+            ?: defaut.municipalMasques,
         opacite = this[OPACITE]?.coerceIn(OPACITES) ?: defaut.opacite,
     )
 }
@@ -151,9 +161,11 @@ suspend fun Context.changerAffichage(changer: (Affichage) -> Affichage) = ecrire
     it[STATUT] = nouveau.statut
     it[AFFECTATION] = nouveau.affectation
     it[TERRITOIRES] = nouveau.territoires
+    it[MUNICIPAL] = nouveau.municipal
     it[STATUTS_MASQUES] = nouveau.statutsMasques.map { type -> type.name }.toSet()
     it[VOCATIONS_MASQUEES] = nouveau.vocationsMasquees.map { type -> type.name }.toSet()
     it[TERRITOIRES_MASQUES] = nouveau.territoiresMasques.map { type -> type.name }.toSet()
+    it[MUNICIPAL_MASQUES] = nouveau.municipalMasques.map { type -> type.name }.toSet()
     it[OPACITE] = nouveau.opacite
 }
 

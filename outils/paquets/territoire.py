@@ -1,12 +1,15 @@
-"""Étape « territoire » : statut des terres (STF), affectation (PATP), territoires récréatifs (TRQ) et régions.
+"""Étape « territoire » : statut des terres (STF), affectation (PATP), territoires récréatifs (TRQ), propriétés
+municipales (rôle d'évaluation foncière) et régions.
 
 Les attributs sont des codes numériques, décrits dans docs/DONNEES.md; l'application contient les libellés.
 """
+import csv
+import json
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
 from commun import RACINE, TRAVAIL, creer_tuiles, decouper, ecrire_apercu, executer, nouveau, ouvrir_tuiles, publier
-from sources import PATP_P, PATP_S, SDA, STF, TRQ
+from sources import PATP_P, PATP_S, ROLE, SDA, STF, TRQ
 
 ZOOM = 13
 
@@ -30,6 +33,12 @@ DROITS = {
     "Chasse, pêche et pêche saumon": CHASSE | PECHE | SAUMON,
 }
 DOMANIALITES = {"PU": 1, "PR": 2, "PP": 3}
+
+# Codes d'utilisation du rôle (CUBF) gardés, parmi les propriétés des municipalités. L'application a leurs libellés.
+PARCS = {7421, 7422, 7423, 7610, 7611, 7612, 7613, 7620, 7631, 7639}
+NON_AMENAGES = {9100, 9220}
+SUPERFICIE_MINIMALE = 10_000  # m², pour les terrains non aménagés : les plus petits sont surtout des restes de lots.
+MUNICIPAL_MINIMUM = 10_000  # 14 551 en 2026. Bien moins voudrait dire que le format du rôle a changé.
 
 GEOJSON = TRAVAIL / "territoire"
 QUEBEC = TRAVAIL / "territoire.pmtiles"
@@ -84,6 +93,53 @@ def exports():
     return listes
 
 
+def _table(nom, couche, champs, condition=None, *options):
+    """Lit des colonnes d'une table du rôle. Une jointure dans GDAL prendrait plusieurs minutes."""
+    fichier = GEOJSON / f"role-{nom}.csv"
+    fichier.parent.mkdir(parents=True, exist_ok=True)
+    fichier.unlink(missing_ok=True)
+    filtre = ("-where", condition) if condition else ()
+    try:
+        executer("ogr2ogr", "-q", "-f", "CSV", fichier, ROLE, couche, "-select", champs, *filtre, *options)
+        with open(fichier, encoding="utf-8", newline="") as lignes:
+            yield from csv.DictReader(lignes)
+    finally:
+        fichier.unlink(missing_ok=True)
+
+
+def objet_municipal(utilisation, superficie):
+    """Attributs de la tuile, ou None si cette propriété n'est pas gardée."""
+    code, superficie = int(utilisation), round(float(superficie or 0))
+    if code not in PARCS and (code not in NON_AMENAGES or superficie < SUPERFICIE_MINIMALE):
+        return None
+    return {"u": code} | ({"s": superficie} if superficie else {})
+
+
+def _exporter_municipal():
+    """Un point par propriété : le rôle n'a pas de contour. Le nom du propriétaire en est retiré, mais l'exemption
+    de l'article 204, paragraphe 3, de la Loi sur la fiscalité municipale est celle des municipalités."""
+    inconnus = {int(r["rl0105a"]) for r in _table(
+        "parcs", "B05EX1_B05V_UNITE_EVALN", "rl0105a", "rl0105a LIKE '76%'")} - PARCS
+    _verifier("Utilisation (parcs)", inconnus, ())
+    exemptees = {r["id_provinc"] for r in _table(
+        "exemptions", "B05EX1_B05V_REPAR_FISC", "id_provinc", "rl0504a = 'F-2.1' AND rl0504b = '204' AND rl0504c = '3'")}
+    codes = ", ".join(f"'{code}'" for code in sorted(PARCS | NON_AMENAGES))
+    gardees = {}
+    for r in _table("unites", "B05EX1_B05V_UNITE_EVALN", "id_provinc,rl0105a,rl0302a", f"rl0105a IN ({codes})"):
+        if r["id_provinc"] in exemptees and (objet := objet_municipal(r["rl0105a"], r["rl0302a"])):
+            gardees[r["id_provinc"]] = objet
+    nombre = 0
+    with nouveau(GEOJSON / "municipal.geojsonl") as partiel, open(partiel, "w", encoding="utf-8") as sortie:
+        for r in _table("points", "rol_unite_p", "id_provinc", None, "-t_srs", "EPSG:4326", "-lco", "GEOMETRY=AS_XY"):
+            if objet := gardees.get(r["id_provinc"]):
+                point = {"type": "Point", "coordinates": [round(float(r["X"]), 6), round(float(r["Y"]), 6)]}
+                sortie.write(json.dumps({"type": "Feature", "properties": objet, "geometry": point}) + "\n")
+                nombre += 1
+        if nombre < MUNICIPAL_MINIMUM:
+            raise ValueError(f"Rôle : seulement {nombre} propriétés municipales. Vérifier le format.")
+    print(f"Propriétés municipales : {nombre}", flush=True)
+
+
 # Au zoom 13, rien n'est retiré ni simplifié : la recherche du statut lit ces tuiles.
 INTACT = ("--simplify-only-low-zooms", "--no-tiny-polygon-reduction-at-maximum-zoom")
 # Polygones de mêmes codes réunis, et contours simplifiés d'un demi-pixel : seule la carte lit ces tuiles.
@@ -114,13 +170,16 @@ def _quebec():
         _verifier(couche, valeurs((TRQ,), f"SELECT DISTINCT TRQ_CO_DRO FROM {couche}"), DROITS)
 
     with ThreadPoolExecutor(6) as taches:
+        municipal = taches.submit(_exporter_municipal)
         list(taches.map(lambda e: _exporter(e[0], *e[1]), exports().items()))
+        municipal.result()
     f = GEOJSON
     trq = [f / f"trq-{code:02}.geojsonl" for code in range(1, len(CATEGORIES) + 1)]
     with ThreadPoolExecutor() as taches:
         parties = list(taches.map(lambda a: _tuiler(*a), [
             ("affichage", 4, ZOOM, {"patp": [f / "patp.geojsonl"], "trq": trq}, INTACT),
             ("points", 6, ZOOM, {"patp_points": [f / "patp_points.geojsonl"]}, INTACT),
+            ("municipal", 10, ZOOM, {"municipal": [f / "municipal.geojsonl"]}, INTACT),
             ("apercu", 4, ZOOM - 1, {"statut": [f / "tenure.geojsonl"]}, ALLEGE),
             ("statut", ZOOM, ZOOM, {"tenure": [f / "tenure.geojsonl"], "regions": [f / "regions.geojsonl"]},
              INTACT),

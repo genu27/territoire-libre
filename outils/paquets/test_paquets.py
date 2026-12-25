@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import base  # noqa: E402
 import mvt  # noqa: E402
 import satellite  # noqa: E402
+import territoire  # noqa: E402
 from commun import RACINE  # noqa: E402
 
 
@@ -145,8 +146,25 @@ class Publication(unittest.TestCase):
 
     def test_sources_changees(self):
         publiees = {nom: {"etag": "1", "sha256": "a"} for nom in (*actualiser.SUIVIES, "sda")}
-        self.assertEqual([], actualiser.changees(publiees, "etag", {"patp": "1", "trq": "1", "stf": "1"}))
-        self.assertEqual(["trq"], actualiser.changees(publiees, "sha256", {"patp": "a", "trq": "b", "stf": "a"}))
+        self.assertEqual([], actualiser.changees(publiees, "etag", {"patp": "1", "trq": "1", "stf": "1", "role": "1"}))
+        self.assertEqual(["trq"], actualiser.changees(publiees, "sha256", {"patp": "a", "trq": "b", "stf": "a", "role": "a"}))
+        del publiees["role"]
+        self.assertEqual(["role"], actualiser.changees(publiees, "etag", {nom: "1" for nom in actualiser.SUIVIES}))
+
+
+class Municipal(unittest.TestCase):
+    def test_utilisations_gardees(self):
+        self.assertEqual({"u": 7611, "s": 28417}, territoire.objet_municipal("7611", "28417.20"))
+        self.assertEqual({"u": 7421}, territoire.objet_municipal("7421", ""))
+        self.assertEqual({"u": 9220, "s": 10000}, territoire.objet_municipal("9220", "10000"))
+        self.assertIsNone(territoire.objet_municipal("9100", "9999"))
+        self.assertIsNone(territoire.objet_municipal("4843", "50000"))
+
+    def test_libelles_de_l_application(self):
+        """Chaque code gardé doit avoir son libellé dans l'application."""
+        source = (RACINE / "app/src/main/java/ca/territoirelibre/app/carte/CouchesMunicipal.kt").read_text("utf-8")
+        for code in territoire.PARCS | territoire.NON_AMENAGES:
+            self.assertIn(f"({code},", source)
 
 
 def _expressions(element):

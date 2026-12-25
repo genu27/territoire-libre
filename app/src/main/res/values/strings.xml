@@ -39,6 +39,7 @@
     <string name="carte_description">Carte</string>
     <string name="mention_osm">© OpenStreetMap</string>
     <string name="mention_mrnf">MRNF</string>
+    <string name="mention_mamh">MAMH</string>
     <string name="mention_satellite">ESA WorldCover, Copernicus Sentinel</string>
     <string name="statut_non_installe">Données non installées</string>
     <string name="statut_hors_quebec">Hors Québec</string>
@@ -169,6 +170,32 @@
     <string name="territoires_parc">Parc national, régional ou marin</string>
     <string name="territoires_conservation">Réserve écologique, réserve nationale de faune ou refuge</string>
     <string name="territoires_autre">Autre territoire</string>
+    <string name="municipal_titre">Propriétés municipales</string>
+    <string name="municipal_detail">Parcs et terrains des municipalités, un point par propriété</string>
+    <string name="municipal_parcs">Parcs et terrains de jeux</string>
+    <string name="municipal_non_amenages">Forêts et terrains non aménagés de 1\u00A0ha et plus</string>
+    <string name="municipal_avertissement">Agrandissez la carte pour voir ces points. Ils ne montrent pas les limites des terrains, et la liste peut être incomplète. Une propriété municipale n\'est pas toujours ouverte au public. Vérifiez l\'accès et les règles auprès de la municipalité.</string>
+    <string name="municipal_manquant">Vos cartes actuelles ne contiennent pas toutes ces propriétés. Mettez-les à jour quand une mise à jour est offerte.</string>
+    <string name="municipal_propriete">Propriété municipale</string>
+    <string name="municipal_limites">Inconnues, point central seulement</string>
+    <string name="municipal_acces">Accès et règles à vérifier auprès de la municipalité.</string>
+    <string name="champ_utilisation">Utilisation</string>
+    <string name="champ_superficie">Superficie</string>
+    <string name="champ_limites">Limites</string>
+    <string name="superficie_ha">%1$s\u00A0ha</string>
+    <string name="superficie_m2">%1$s\u00A0m²</string>
+    <string name="utilisation_terrain_amusement">Terrain d\'amusement</string>
+    <string name="utilisation_terrain_jeux">Terrain de jeux</string>
+    <string name="utilisation_terrain_sport">Terrain de sport</string>
+    <string name="utilisation_parc">Parc</string>
+    <string name="utilisation_parc_recreation">Parc récréatif</string>
+    <string name="utilisation_belvedere">Belvédère, halte ou station d\'interprétation</string>
+    <string name="utilisation_parc_animaux">Parc pour animaux de compagnie</string>
+    <string name="utilisation_parc_ornemental">Parc récréatif et ornemental</string>
+    <string name="utilisation_jardin">Jardin communautaire</string>
+    <string name="utilisation_autre_parc">Autre parc</string>
+    <string name="utilisation_terrain_vague">Terrain non aménagé</string>
+    <string name="utilisation_foret">Forêt inexploitée</string>
 
     <string name="installation_titre">Cartes hors ligne</string>
     <string name="installation_canal">Téléchargement des cartes</string>
@@ -384,6 +411,6 @@
     <string name="apropos_independance">Application indépendante, non affiliée au gouvernement du Québec.</string>
     <string name="apropos_avertissement">Les renseignements affichés sont fournis à titre indicatif et n\'ont aucune valeur légale. Vérifiez les limites et les règles applicables auprès des autorités.</string>
     <string name="apropos_confidentialite">L\'application ne contient ni publicité, ni compte, ni collecte de données. Votre position reste sur l\'appareil. Le réseau sert seulement à télécharger les cartes et, si vous le souhaitez, à vérifier les mises à jour des cartes et de l\'application.</string>
-    <string name="apropos_sources">Carte de base\u00A0: © les contributeurs d\'OpenStreetMap (licence ODbL), tuiles Protomaps. Territoire public, zecs, pourvoiries, réserves et parcs\u00A0: ministère des Ressources naturelles et des Forêts du Québec (licence CC\u00A0BY\u00A04.0), données adaptées. Imagerie satellite\u00A0: © ESA WorldCover project 2021 (licence CC\u00A0BY\u00A04.0), contient des données Copernicus Sentinel modifiées de 2021, traitées par le consortium ESA WorldCover. Affichage\u00A0: MapLibre. Police\u00A0: Noto Sans.</string>
+    <string name="apropos_sources">Carte de base\u00A0: © les contributeurs d\'OpenStreetMap (licence ODbL), tuiles Protomaps. Territoire public, zecs, pourvoiries, réserves et parcs\u00A0: ministère des Ressources naturelles et des Forêts du Québec (licence CC\u00A0BY\u00A04.0), données adaptées. Propriétés municipales\u00A0: rôles d\'évaluation foncière, ministère des Affaires municipales et de l\'Habitation du Québec (licence CC\u00A0BY\u00A04.0), données adaptées. Imagerie satellite\u00A0: © ESA WorldCover project 2021 (licence CC\u00A0BY\u00A04.0), contient des données Copernicus Sentinel modifiées de 2021, traitées par le consortium ESA WorldCover. Affichage\u00A0: MapLibre. Police\u00A0: Noto Sans.</string>
     <string name="apropos_licence">Code source distribué sous licence Apache\u00A02.0.</string>
 </resources>

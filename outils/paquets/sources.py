@@ -12,6 +12,8 @@ SOURCES = {
     "stf": "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/LIM_TERRITOIRE_FOREST_PUBLIC/STF/STF_GPKG.zip",
     "trq": f"{RGQ}/Regional/TRQ/FGDB/TRQ.gdb.zip",
     "sda": f"{RGQ}/Regional/SDA_100k/FGDB/BDAT(adm).gdb.zip",
+    # Une adresse par année : la changer quand le rôle suivant est publié (voir docs/DONNEES.md).
+    "role": "https://donneesouvertes.affmunqc.net/role/ROLE2026_FGDB.zip",
 }
 ETAT = BRUT / "sources.json"
 
@@ -20,6 +22,7 @@ PATP_P = BRUT / "patp/x/Affectation_p.shp"
 STF = BRUT / "stf/x/STF_GPKG/STF_STF.gpkg"
 TRQ = BRUT / "trq/x/TRQ.gdb"
 SDA = BRUT / "sda/x/BDAT(adm).gdb"
+ROLE = BRUT / "role/x/Role_2026.gdb"
 
 
 def construire(_regions):

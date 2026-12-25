@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.PathEffect
@@ -60,6 +61,7 @@ fun PanneauCouches(
     affichage: Affichage,
     satelliteInstalle: Boolean,
     apercuManquant: Boolean,
+    municipalManquant: Boolean,
     sombre: Boolean,
     changer: ((Affichage) -> Affichage) -> Unit,
     ouvrirInstallation: () -> Unit,
@@ -176,6 +178,39 @@ fun PanneauCouches(
                             drawRect(motif)
                             drawRect(Color(couleur), style = Stroke(2.dp.toPx()))
                         }
+                    }
+                }
+            }
+            HorizontalDivider()
+            Bascule(R.string.municipal_titre, R.string.municipal_detail, affichage.municipal) { choix ->
+                changer { it.copy(municipal = choix) }
+            }
+            if (affichage.municipal) {
+                val ecran = LocalResources.current.displayMetrics
+                val parc = remember(ecran.density) { dessinerParc(ecran).asImageBitmap() }
+                Legende {
+                    for (type in TypeMunicipal.entries) {
+                        TypeLegende(
+                            type.libelle,
+                            visible = type !in affichage.municipalMasques,
+                            changer = { visible ->
+                                changer { it.copy(municipalMasques = it.municipalMasques.avec(type, !visible)) }
+                            },
+                        ) {
+                            if (type == TypeMunicipal.PARC) {
+                                drawImage(parc, center - Offset(parc.width / 2f, parc.height / 2f))
+                            } else {
+                                drawCircle(Color(COULEUR_MUNICIPALE), radius = 5.5.dp.toPx())
+                                drawCircle(Color(COULEUR_MUNICIPALE_PALE), radius = 4.dp.toPx())
+                            }
+                        }
+                    }
+                    Column(
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (municipalManquant) Detail(stringResource(R.string.municipal_manquant))
+                        Detail(stringResource(R.string.municipal_avertissement))
                     }
                 }
             }
