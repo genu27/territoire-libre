@@ -123,7 +123,7 @@ private const val COTE_IMAGE = 256
  * Tant que [suivre] est vrai, la carte reste centrée sur [position], sans changer le zoom choisi. [auDeplacement] est
  * appelé quand un doigt déplace la carte, mais pas quand deux doigts changent le zoom. [auRepos] reçoit la vue
  * à l'ouverture, puis chaque fois que la carte s'arrête.
- * [apercuSeulement] : ignore les régions installées et le territoire, pour qui a refusé les conditions.
+ * [apercuSeulement] : ignore les régions installées et le territoire, pour qui n'a pas accepté les conditions.
  * Tant que [centrer] est vrai, la carte se centre sur [position] dès qu'elle est connue, puis appelle [apresCentrage].
  */
 @Composable

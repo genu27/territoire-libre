@@ -60,7 +60,6 @@ import ca.territoirelibre.app.donnees.Installation
 import ca.territoirelibre.app.donnees.MagasinTuiles
 import ca.territoirelibre.app.parametres.Affichage
 import ca.territoirelibre.app.parametres.LocalReglages
-import ca.territoirelibre.app.parametres.lireAffichage
 import ca.territoirelibre.app.parametres.retenirConditions
 import ca.territoirelibre.app.parametres.retenirDemandePosition
 import ca.territoirelibre.app.points.AvisRetablissement
@@ -160,24 +159,20 @@ private fun DialogueConditions(accepter: () -> Unit, refuser: () -> Unit, retour
 /** Carte visible derrière l'avis, sans position ni réaction au toucher. */
 @Composable
 private fun ApercuCarte() {
-    val contexte = LocalContext.current
-    val affichage by remember { contexte.lireAffichage() }.collectAsState(null)
     Box(Modifier.fillMaxSize()) {
-        affichage?.let { CarteSimple(it) }
-        Mention(territoire = true, Modifier.align(Alignment.BottomStart).safeDrawingPadding().padding(16.dp))
+        CarteSimple()
+        Mention(Modifier.align(Alignment.BottomStart).safeDrawingPadding().padding(16.dp))
     }
 }
 
-/** Carte qui se déplace et s'agrandit, mais où rien ne se touche. */
+/** Carte incluse dans l'application, sans couche du territoire ni carte téléchargée. Rien ne s'y touche. */
 @Composable
 private fun CarteSimple(
-    affichage: Affichage,
     position: EtatPosition.Connue? = null,
     centrer: Boolean = false,
     apresCentrage: () -> Unit = {},
     suivre: Boolean = false,
     auDeplacement: () -> Unit = {},
-    apercuSeulement: Boolean = false,
 ) {
     val contexte = LocalContext.current
     val base = remember { MagasinTuiles.carteDeBase(contexte) }
@@ -194,7 +189,7 @@ private fun CarteSimple(
                 base = base,
                 territoire = territoire,
                 images = emptyList(),
-                affichage = affichage,
+                affichage = SANS_COUCHE,
                 sombre = isSystemInDarkTheme(),
                 position = position,
                 centrer = centrer,
@@ -216,7 +211,7 @@ private fun CarteSimple(
                 apresCible = {},
                 description = stringResource(R.string.carte_description),
                 modifier = Modifier.fillMaxSize(),
-                apercuSeulement = apercuSeulement,
+                apercuSeulement = true,
             )
         }
     }
@@ -259,7 +254,6 @@ private fun EcranLimite(accepter: () -> Unit) {
     val suivie = suivi && fiable
 
     CarteSimple(
-        affichage = SANS_COUCHE,
         position = connue,
         centrer = positionDemandee,
         // Une position périmée ou approximative garde son avis, comme sur la carte complète.
@@ -269,7 +263,6 @@ private fun EcranLimite(accepter: () -> Unit) {
             positionDemandee = false
             suivi = false
         },
-        apercuSeulement = true,
     )
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
         Column(
@@ -313,7 +306,7 @@ private fun EcranLimite(accepter: () -> Unit) {
                 }
             }
         }
-        Mention(territoire = false, Modifier.align(Alignment.BottomStart).padding(end = 64.dp))
+        Mention(Modifier.align(Alignment.BottomStart).padding(end = 64.dp))
         CadreBouton(
             {
                 if (etat == EtatPosition.NonAutorisee) {
@@ -339,14 +332,11 @@ private fun EcranLimite(accepter: () -> Unit) {
     AvisRetablissement()
 }
 
-/** Mentions exigées par les licences des données affichées. */
+/** Mention exigée par la licence de la carte de base. */
 @Composable
-private fun Mention(territoire: Boolean, modifier: Modifier) {
+private fun Mention(modifier: Modifier) {
     Text(
-        listOfNotNull(
-            stringResource(R.string.mention_osm),
-            if (territoire) stringResource(R.string.mention_mrnf) else null,
-        ).joinToString(" · "),
+        stringResource(R.string.mention_osm),
         modifier
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), RoundedCornerShape(4.dp))
             .padding(horizontal = 6.dp, vertical = 2.dp),
