@@ -80,14 +80,18 @@ def exports():
     return listes
 
 
-def _tuiler(nom, zoom_min, couches, *options):
+# Au zoom 13, rien n'est retiré ni simplifié : la recherche du statut lit ces tuiles.
+INTACT = ("--simplify-only-low-zooms", "--no-tiny-polygon-reduction-at-maximum-zoom")
+# Polygones de mêmes codes réunis, et contours simplifiés d'un demi-pixel : seule la carte lit ces tuiles.
+ALLEGE = ("--coalesce", "--reorder", "-S4")
+
+
+def _tuiler(nom, zoom_min, zoom_max, couches, options):
     sortie = TRAVAIL / f"territoire-{nom}.mbtiles"
     with nouveau(sortie) as partiel:
         entrees = [o for couche, fichiers in couches.items() for f in fichiers for o in ("-L", f"{couche}:{f}")]
-        # Au zoom 13, rien n'est retiré ni simplifié : la recherche du statut lit ces tuiles.
-        executer("tippecanoe", "-q", "-f", "-o", partiel, f"-Z{zoom_min}", f"-z{ZOOM}", "-r1",
-                 "--no-feature-limit", "--no-tile-size-limit", "--simplify-only-low-zooms",
-                 "--no-tiny-polygon-reduction-at-maximum-zoom", "--no-simplification-of-shared-nodes",
+        executer("tippecanoe", "-q", "-f", "-o", partiel, f"-Z{zoom_min}", f"-z{zoom_max}", "-r1",
+                 "--no-feature-limit", "--no-tile-size-limit", "--no-simplification-of-shared-nodes",
                  *options, *entrees)
     return sortie
 
@@ -111,9 +115,11 @@ def _quebec():
     trq = [f / f"trq-{code:02}.geojsonl" for code in range(1, len(CATEGORIES) + 1)]
     with ThreadPoolExecutor() as taches:
         parties = list(taches.map(lambda a: _tuiler(*a), [
-            ("affichage", 4, {"patp": [f / "patp.geojsonl"], "trq": trq}),
-            ("points", 6, {"patp_points": [f / "patp_points.geojsonl"]}),
-            ("statut", ZOOM, {"tenure": [f / "tenure.geojsonl"], "regions": [f / "regions.geojsonl"]}),
+            ("affichage", 4, ZOOM, {"patp": [f / "patp.geojsonl"], "trq": trq}, INTACT),
+            ("points", 6, ZOOM, {"patp_points": [f / "patp_points.geojsonl"]}, INTACT),
+            ("apercu", 4, ZOOM - 1, {"statut": [f / "tenure.geojsonl"]}, ALLEGE),
+            ("statut", ZOOM, ZOOM, {"tenure": [f / "tenure.geojsonl"], "regions": [f / "regions.geojsonl"]},
+             INTACT),
         ]))
     with nouveau(QUEBEC) as partiel:
         executer("tile-join", "-q", "-f", "-pk", "-o", partiel, *parties)

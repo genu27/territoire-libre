@@ -20,7 +20,8 @@ Application Android pour consulter le territoire public du Québec sur une carte
 - Position GPS et statut du lieu : territoire public, terrain privé, zec, réserve faunique, etc. Il suffit de toucher la carte pour connaître le statut d'un autre endroit
 - Carte qui suit votre position, et contour de la zec, du parc ou de la zone où vous êtes
 - Recherche d'un endroit par ses coordonnées, que vous pouvez aussi copier d'un toucher
-- Affichage au choix de chaque vocation et de chaque type de territoire
+- Statut des terres, publiques ou privées, en couleurs sur la carte
+- Affichage au choix de chaque vocation, de chaque statut et de chaque type de territoire
 - Points d'intérêt classés par groupes, avec distance et relèvement
 - Importation et exportation au format GPX
 - Téléchargement par région, avec la taille affichée à l'avance
@@ -30,7 +31,7 @@ L'application ne contient ni publicité, ni compte, ni collecte de données. Le 
 
 ## Installer l'application
 
-Il faut un téléphone Android 8.0 ou plus récent, et de l'espace libre pour les cartes : de 12 Mo pour Laval à 2,2 Go pour le Nord-du-Québec, imagerie comprise. Tout le Québec prend 6,2 Go, ou 2 Go sans l'imagerie.
+Il faut un téléphone Android 8.0 ou plus récent, et de l'espace libre pour les cartes : de 13 Mo pour Laval à 2,2 Go pour le Nord-du-Québec, imagerie comprise. Tout le Québec prend 6,2 Go, ou 2 Go sans l'imagerie.
 
 1. Sur le téléphone, ouvrez la page de la [dernière version](https://github.com/genu27/territoire-libre/releases/latest).
 2. Sous « Assets », touchez le fichier qui se termine par `arm64-v8a.apk`. Il convient à presque tous les téléphones. Si Android refuse de l'installer, prenez celui qui se termine par `armeabi-v7a.apk`, destiné aux appareils plus anciens.

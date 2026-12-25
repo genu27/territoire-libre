@@ -59,6 +59,7 @@ private val FOND_IMAGERIE = Color(0xFF3B4A3A)
 fun PanneauCouches(
     affichage: Affichage,
     satelliteInstalle: Boolean,
+    apercuManquant: Boolean,
     sombre: Boolean,
     changer: ((Affichage) -> Affichage) -> Unit,
     ouvrirInstallation: () -> Unit,
@@ -89,8 +90,37 @@ fun PanneauCouches(
             }
             HorizontalDivider()
             val fond = if (satellite) FOND_IMAGERIE else couleurTerre(sombre)
+            Bascule(R.string.terres_titre, R.string.terres_detail, affichage.statut) { choix ->
+                changer { it.avecStatut(choix) }
+            }
+            if (affichage.statut) {
+                TypesMasques(affichage.statutsMasques.size) { changer { it.copy(statutsMasques = emptySet()) } }
+                Legende {
+                    for (groupe in GroupeStatuts.entries) {
+                        TypeLegende(
+                            groupe.libelle,
+                            visible = groupe !in affichage.statutsMasques,
+                            changer = { visible ->
+                                changer { it.copy(statutsMasques = it.statutsMasques.avec(groupe, !visible)) }
+                            },
+                        ) {
+                            drawRect(fond)
+                            drawRect(Color(groupe.couleur), alpha = opaciteAffectation(affichage.opacite, satellite))
+                            drawRect(Color(groupe.couleur), style = Stroke(2.dp.toPx()))
+                        }
+                    }
+                    Column(
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (apercuManquant) Detail(stringResource(R.string.terres_apercu_manquant))
+                        Detail(stringResource(R.string.terres_avertissement))
+                    }
+                }
+            }
+            HorizontalDivider()
             Bascule(R.string.affectation_titre, R.string.affectation_detail, affichage.affectation) { choix ->
-                changer { it.copy(affectation = choix) }
+                changer { it.avecAffectation(choix) }
             }
             if (affichage.affectation) {
                 TypesMasques(affichage.vocationsMasquees.size) { changer { it.copy(vocationsMasquees = emptySet()) } }

@@ -29,7 +29,7 @@ Step 0 (project documents and git setup) is done. Tick each step here in the sam
 - [x] Step 14
 - [x] Step 15
 - [x] Step 16
-- [ ] Step 17 (later, only when the user asks)
+- [x] Step 17
 
 Each completed step is pushed to GitHub automatically after the checks in `AGENTS.md`, section "Automatic push". Releases and map packs still need the user's approval.
 
@@ -244,7 +244,7 @@ First public release: 0.1.11, on 2026-12-25. Newer versions are developed on the
 14. **Logo and final README** in French, with real screenshots, setup, phone installation, data sources, limits and licence.
 15. **Approved 2026-12-24, before the first release.** The map follows the position, on by default, until the user drags it. The open banner outlines the zec, park, reserve or land-use zone, with a button to see all of it. A search button accepts coordinates, and place names later. Coordinates can be copied. Each land use and territory type can be hidden from the map.
 16. **Approved 2026-12-24, before the first release.** The app tells the user when a newer version of itself exists, during the existing update check, and opens its GitHub page.
-17. **To do later: start only when the user asks.** Public or private land drawn on the map, from the STF data (`tenure`), because PATP colours do not show it. Reuse the rules of `statutTenure`, never draw "libre" from `PU` alone, and account for zecs and parks, where "libre" is not shown. The installed packs only have `tenure` at zoom 13: for lower zooms, add a simplified version and measure the pack size. Options are in `docs/REFLEXIONS.md`, section 2.1.
+17. **Requested 2026-12-25.** Public or private land drawn on the map, from the STF data (`tenure`), because PATP colours do not show it. Reuse the rules of `statutTenure`, never draw "libre" from `PU` alone, and account for zecs and parks, where "libre" is not shown. The installed packs only have `tenure` at zoom 13: for lower zooms, add a simplified version and measure the pack size. Options are in `docs/REFLEXIONS.md`, section 2.1.
 
 Commit messages are in French, describe the change, and contain no attribution line.
 

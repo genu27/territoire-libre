@@ -15,6 +15,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.carte.GroupeStatuts
 import ca.territoirelibre.app.carte.GroupeTerritoires
 import ca.territoirelibre.app.carte.Vocation
 import kotlinx.coroutines.flow.Flow
@@ -31,14 +32,21 @@ private val Context.reglages by preferencesDataStore(
 /** Ce que la carte montre. Conservé d'une utilisation à l'autre. */
 data class Affichage(
     val satellite: Boolean = false,
+    /** Statut des terres, public ou privé. Jamais en même temps que [affectation] : les couleurs se mêleraient. */
+    val statut: Boolean = false,
     val affectation: Boolean = true,
     val territoires: Boolean = true,
     /** Types que l'utilisateur ne veut pas voir sur la carte. Le statut du lieu, lui, les donne toujours. */
+    val statutsMasques: Set<GroupeStatuts> = emptySet(),
     val vocationsMasquees: Set<Vocation> = emptySet(),
     val territoiresMasques: Set<GroupeTerritoires> = emptySet(),
     /** Opacité du territoire en pourcentage, parmi [OPACITES]. */
     val opacite: Int = 50,
-)
+) {
+    fun avecStatut(visible: Boolean) = copy(statut = visible, affectation = affectation && !visible)
+
+    fun avecAffectation(visible: Boolean) = copy(affectation = visible, statut = statut && !visible)
+}
 
 /** Jamais 0 : une couche affichée mais invisible ferait croire à une absence de données. */
 val OPACITES = 10..100
@@ -71,9 +79,11 @@ data class Reglages(
 val LocalReglages = staticCompositionLocalOf { Reglages() }
 
 private val SATELLITE = booleanPreferencesKey("satellite")
+private val STATUT = booleanPreferencesKey("statut")
 private val AFFECTATION = booleanPreferencesKey("affectation")
 private val TERRITOIRES = booleanPreferencesKey("territoires")
-// Noms de `Vocation` et de `GroupeTerritoires` : ne pas les renommer.
+// Noms de `GroupeStatuts`, de `Vocation` et de `GroupeTerritoires` : ne pas les renommer.
+private val STATUTS_MASQUES = stringSetPreferencesKey("statuts_masques")
 private val VOCATIONS_MASQUEES = stringSetPreferencesKey("vocations_masquees")
 private val TERRITOIRES_MASQUES = stringSetPreferencesKey("territoires_masques")
 private val OPACITE = intPreferencesKey("opacite")
@@ -88,8 +98,10 @@ private fun Preferences.affichage(): Affichage {
     val defaut = Affichage()
     return Affichage(
         satellite = this[SATELLITE] ?: defaut.satellite,
+        statut = this[STATUT] ?: defaut.statut,
         affectation = this[AFFECTATION] ?: defaut.affectation,
         territoires = this[TERRITOIRES] ?: defaut.territoires,
+        statutsMasques = GroupeStatuts.entries.filter { it.name in this[STATUTS_MASQUES].orEmpty() }.toSet(),
         vocationsMasquees = Vocation.entries.filter { it.name in this[VOCATIONS_MASQUEES].orEmpty() }.toSet(),
         territoiresMasques = GroupeTerritoires.entries.filter { it.name in this[TERRITOIRES_MASQUES].orEmpty() }.toSet(),
         opacite = this[OPACITE]?.coerceIn(OPACITES) ?: defaut.opacite,
@@ -129,8 +141,10 @@ fun Context.lireReglages(): Flow<Reglages> = lire { it.reglages() }
 suspend fun Context.changerAffichage(changer: (Affichage) -> Affichage) = ecrire {
     val nouveau = changer(it.affichage())
     it[SATELLITE] = nouveau.satellite
+    it[STATUT] = nouveau.statut
     it[AFFECTATION] = nouveau.affectation
     it[TERRITOIRES] = nouveau.territoires
+    it[STATUTS_MASQUES] = nouveau.statutsMasques.map { type -> type.name }.toSet()
     it[VOCATIONS_MASQUEES] = nouveau.vocationsMasquees.map { type -> type.name }.toSet()
     it[TERRITOIRES_MASQUES] = nouveau.territoiresMasques.map { type -> type.name }.toSet()
     it[OPACITE] = nouveau.opacite

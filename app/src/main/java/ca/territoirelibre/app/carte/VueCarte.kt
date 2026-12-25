@@ -229,6 +229,7 @@ fun VueCarte(
                 )
                 style.withLayerBelow(couche, COUCHE_AU_DESSUS)
             }
+            style.avecStatut(sourceTerritoire, satellite, affichageActuel.opacite)
             style.avecTerritoire(
                 sourceTerritoire, satellite, affichageActuel.opacite, sombre || satellite, ressources.displayMetrics,
             )
@@ -238,6 +239,7 @@ fun VueCarte(
             style.avecPosition()
             prete.setStyle(style) {
                 it.appliquer(affichageActuel, satellite)
+                it.appliquerStatut(affichageActuel, satellite)
                 it.montrerContours(contoursActuels)
                 it.montrerPoints(reperesActuels)
                 it.montrerEndroit(endroitActuel)
@@ -246,7 +248,10 @@ fun VueCarte(
             awaitCancellation()
         }
     }
-    LaunchedEffect(carte, affichage) { carte?.style?.appliquer(affichage, images.isNotEmpty()) }
+    LaunchedEffect(carte, affichage) {
+        carte?.style?.appliquer(affichage, images.isNotEmpty())
+        carte?.style?.appliquerStatut(affichage, images.isNotEmpty())
+    }
     LaunchedEffect(carte, contours) { carte?.style?.montrerContours(contours) }
     LaunchedEffect(carte, reperes) { carte?.style?.montrerPoints(reperes) }
     LaunchedEffect(carte, endroit) { carte?.style?.montrerEndroit(endroit) }

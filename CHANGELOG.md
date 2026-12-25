@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## 0.1.13 (25 décembre 2026)
+
+### Ajouté
+
+- Nouvelle couche « Statut des terres » : la carte montre en couleurs le territoire public, les terrains privés et les autres statuts, partout au Québec. Elle s'active dans « Couches et légende », où elle remplace les couleurs de l'affectation. Chaque statut peut être masqué.
+
+### À savoir
+
+- Pour voir cette couche de loin, mettez vos cartes à jour. Avec les anciennes, elle apparaît seulement de près.
+
 ## 0.1.12 (25 décembre 2026)
 
 ### Modifié
