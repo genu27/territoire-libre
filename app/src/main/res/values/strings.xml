@@ -10,6 +10,8 @@
     <string name="supprimer">Supprimer</string>
     <string name="modifier">Modifier</string>
 
+    <string name="accueil_titre">Téléchargez vos cartes pour commencer</string>
+    <string name="accueil_detail">Cette carte est un aperçu. Choisissez vos régions pour voir les détails et le statut des terres, même hors ligne.</string>
     <string name="carte_vide">Aucune carte installée</string>
     <string name="carte_choisir">Choisir les cartes</string>
     <string name="carte_description">Carte</string>

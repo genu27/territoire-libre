@@ -52,7 +52,7 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
     val contexte = LocalContext.current
     val installation = remember { Installation.instance(contexte) }
     // Conservé pendant une rotation et après un arrêt de l'application par le système.
-    // Nul au premier démarrage, le temps de savoir si une carte est installée.
+    // Nul au premier démarrage, le temps de savoir si un téléchargement est en cours.
     var ecran by rememberSaveable { mutableStateOf<Ecran?>(null) }
     // Les cartes s'ouvrent à partir de la carte ou des paramètres : y revenir.
     var avantInstallation by rememberSaveable { mutableStateOf(Ecran.CARTE) }
@@ -87,12 +87,11 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
     LaunchedEffect(Unit) {
         if (ecran == null) {
             installation.ouvrir()
-            val vide = installation.installes.first { it != null }.isNullOrEmpty()
             val aSuivre = when (installation.etat.first()) {
                 EtatInstallation.Inactive, EtatInstallation.Terminee -> false
                 else -> true
             }
-            ecran = if (vide || aSuivre) Ecran.INSTALLATION else Ecran.CARTE
+            ecran = if (aSuivre) Ecran.INSTALLATION else Ecran.CARTE
         }
     }
     val cycle = LocalLifecycleOwner.current.lifecycle

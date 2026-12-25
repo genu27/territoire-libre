@@ -20,6 +20,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.donnees.Apercu
 import ca.territoirelibre.app.donnees.MagasinTuiles
 import ca.territoirelibre.app.parametres.Affichage
 import ca.territoirelibre.app.points.Repere
@@ -59,10 +60,11 @@ private val CAMERA_INITIALE = CameraPosition.Builder().target(LatLng(47.5, -72.5
 
 private const val ZOOM_MAX_TUILES = 15
 
-/** La carte de base du Nord-du-Québec s'arrête à ce zoom, comme le territoire. */
-private const val ZOOM_COMPLET = 13
+/** Plus loin, le vide au-delà des pôles deviendrait visible. */
+private const val ZOOM_MINIMAL = 3.0
 
 private const val ZOOM_MIN_TERRITOIRE = 4
+private const val ZOOM_MAX_TERRITOIRE = 13
 
 private const val ZOOM_POSITION = 14.0
 
@@ -90,6 +92,7 @@ private const val COTE_IMAGE = 256
 
 /**
  * Carte MapLibre, sans aucun accès au réseau : tuiles, polices et icônes sont sur l'appareil.
+ * Là où aucune région n'est installée, elle montre l'[Apercu] inclus dans l'application.
  * [images] contient les fichiers satellites à afficher; vide pour la carte standard.
  * [auToucher] reçoit l'endroit touché et le rayon du doigt en mètres; [endroit] y place un repère.
  * [reperes] : points d'intérêt à dessiner. [auToucherRepere] reçoit le numéro de celui qui est touché,
@@ -144,6 +147,7 @@ fun VueCarte(
     val auToucherLongActuel by rememberUpdatedState(auToucherLong)
     LaunchedEffect(vue) {
         vue.getMapAsync { prete ->
+            prete.setMinZoomPreference(ZOOM_MINIMAL)
             prete.uiSettings.isRotateGesturesEnabled = false
             prete.uiSettings.isTiltGesturesEnabled = false
             prete.addOnCameraIdleListener { camera = prete.cameraPosition }
@@ -211,10 +215,15 @@ fun VueCarte(
         coroutineScope {
             val style = Style.Builder()
                 .fromJson(json)
-                .withSource(CustomVectorSource(source, Fournisseur(base), this, 0, ZOOM_MAX_TUILES))
                 .withSource(
                     CustomVectorSource(
-                        sourceTerritoire, Fournisseur(territoire), this, ZOOM_MIN_TERRITOIRE, ZOOM_COMPLET,
+                        source, FournisseurBase(base, Apercu(contexte.assets)), this, 0, ZOOM_MAX_TUILES,
+                    ),
+                )
+                .withSource(
+                    CustomVectorSource(
+                        sourceTerritoire, FournisseurTerritoire(territoire), this,
+                        ZOOM_MIN_TERRITOIRE, ZOOM_MAX_TERRITOIRE,
                     ),
                 )
                 .withImage("sommet", ressources.getDrawable(R.drawable.ic_carte_sommet, null))
@@ -331,16 +340,23 @@ private fun MapLibreMap.suivre(position: LatLng, vue: MapView, ecart: Float) {
     easeCamera(CameraUpdateFactory.newLatLng(position), DUREE_SUIVI_MS)
 }
 
-private class Fournisseur(private val magasin: MagasinTuiles) : CustomVectorTileProvider {
+private class FournisseurBase(
+    private val magasin: MagasinTuiles,
+    private val apercu: Apercu,
+) : CustomVectorTileProvider {
     /**
      * Une erreur, contrairement à une tuile vide, amène MapLibre à agrandir la tuile d'un zoom inférieur.
-     * C'est ce qui affiche le Nord-du-Québec aux zooms 14 et 15.
+     * C'est ce qui affiche le Nord-du-Québec aux zooms 14 et 15, et l'aperçu autour des régions installées.
+     * Une tuile vide y laisserait un grand rectangle gris.
      */
-    override suspend fun fetchTile(z: Int, x: Int, y: Int): TileData {
-        val tuile = magasin.lire(z, x, y)
-        if (tuile == null && z > ZOOM_COMPLET) throw TuileAbsente()
-        return TileData.Mvt(tuile ?: ByteArray(0))
-    }
+    override suspend fun fetchTile(z: Int, x: Int, y: Int): TileData =
+        TileData.Mvt(magasin.lire(z, x, y) ?: apercu.lire(z, x, y) ?: throw TuileAbsente())
+}
+
+/** Une tuile absente reste vide : agrandir celle d'un zoom inférieur montrerait des limites imprécises. */
+private class FournisseurTerritoire(private val magasin: MagasinTuiles) : CustomVectorTileProvider {
+    override suspend fun fetchTile(z: Int, x: Int, y: Int): TileData =
+        TileData.Mvt(magasin.lire(z, x, y) ?: ByteArray(0))
 }
 
 private class TuileAbsente : Exception("Tuile absente")

@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.core.graphics.toColorInt
 
 private val PALETTE_CLAIRE = mapOf(
-    // Zones sans carte installée : ni terre ni eau, pour ne pas induire en erreur.
+    // Avant la lecture des premières tuiles : ni terre ni eau.
     "fond" to "#E3E5E7",
     "eau" to "#A9CBE3",
     "terre" to "#F4F2EC",

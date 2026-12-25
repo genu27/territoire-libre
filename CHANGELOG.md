@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## 0.1.14 (en préparation)
+
+### Modifié
+
+- Au premier démarrage, l'application ouvre directement une carte simplifiée du Québec, avec une invitation à télécharger vos régions.
+
+### Corrigé
+
+- La carte ne s'arrête plus sur une zone grise quand vous la déplacez ou l'éloignez au-delà des régions installées : une carte simplifiée prend le relais.
+
 ## 0.1.13 (25 décembre 2026)
 
 ### Ajouté

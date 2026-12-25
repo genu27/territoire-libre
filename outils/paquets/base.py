@@ -6,7 +6,7 @@ import urllib.request
 from itertools import groupby
 
 import mvt
-from commun import TRAVAIL, creer_tuiles, decouper, ecrire_json, lire_json, nouveau, ouvrir_tuiles, publier
+from commun import RACINE, TRAVAIL, creer_tuiles, decouper, ecrire_json, lire_json, nouveau, ouvrir_tuiles, publier
 
 # Un seul nom par objet : le premier que l'application peut écrire. Ses polices couvrent le latin et la
 # ponctuation; au Nunavik et en Eeyou Istchee, le nom local est en syllabaire et une forme latine l'accompagne.
@@ -33,6 +33,11 @@ GRILLE = {"landuse": 4, "landcover": 4}
 
 # Au nord, le zoom 15 représenterait des millions de tuiles presque vides.
 ZOOM_MAX = {10: 13}
+
+# Inclus dans l'application, qui l'affiche là où aucune région n'est installée. Le monde entier de très loin,
+# puis de moins en moins large : (zoom minimal, zoom maximal, ouest, sud, est, nord).
+APERCU = RACINE / "app/src/main/assets/apercu"
+ETENDUES_APERCU = [(0, 2, -180, -85, 180, 85), (3, 5, -100, 35, -45, 68), (6, 6, -80, 44.9, -57, 62.6)]
 
 
 def simplifier(anneaux, pas):
@@ -132,6 +137,8 @@ def construire(regions, version):
     if not etat.exists():
         ecrire_json(etat, {"date": derniere_version()})
     date = lire_json(etat)["date"]
+    if not APERCU.exists():
+        _apercu(date)
     for region in regions:
         brut, leger = TRAVAIL / f"base-brut-{region:02}.mbtiles", TRAVAIL / f"base-{region:02}.mbtiles"
         if not brut.exists():
@@ -141,3 +148,17 @@ def construire(regions, version):
             creer_tuiles(partiel, (ligne for ligne in processus.imap(_alleger_ligne, lignes, 64) if ligne[3]),
                          format="pbf")
         publier("base", region, version, leger, compresser=True)
+
+
+def _apercu(date):
+    """Un fichier par tuile : l'application les lit directement dans l'APK, qui les compresse."""
+    with nouveau(APERCU) as partiel:
+        for zoom_min, zoom_max, *etendue in ETENDUES_APERCU:
+            brut = TRAVAIL / f"apercu-{zoom_min}.mbtiles"
+            decouper(adresse(date), None, brut, f"--minzoom={zoom_min}", f"--maxzoom={zoom_max}",
+                     f"--bbox={','.join(map(str, etendue))}")
+            with ouvrir_tuiles(brut) as source:
+                for z, x, rangee, donnees in source.execute("SELECT * FROM tiles"):
+                    tuile = partiel / f"{z}/{x}/{2 ** z - 1 - rangee}.mvt"
+                    tuile.parent.mkdir(parents=True, exist_ok=True)
+                    tuile.write_bytes(alleger(donnees))
