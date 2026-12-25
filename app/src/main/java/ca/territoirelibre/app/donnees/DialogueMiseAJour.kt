@@ -34,15 +34,14 @@ import ca.territoirelibre.app.ui.taille
 
 /** Offre de télécharger la nouvelle version des cartes installées. [apresLancement] : montrer le téléchargement. */
 @Composable
-fun DialogueMiseAJour(installation: Installation, regions: List<Region>, apresLancement: () -> Unit) {
+fun DialogueMiseAJour(installation: Installation, offre: Offre, apresLancement: () -> Unit) {
     val reglages = LocalReglages.current
     var nePlusDemander by rememberSaveable { mutableStateOf(false) }
     var confirmerCellulaire by rememberSaveable { mutableStateOf(false) }
-    val paquets = regions.flatMap { it.paquets }
-    val octets = paquets.sumOf { it.taille }
+    val octets = offre.paquets.sumOf { it.taille }
 
     fun lancer(donneesCellulaires: Boolean) {
-        installation.lancer(paquets.map { it.cle }.toSet(), donneesCellulaires)
+        installation.lancer(offre.paquets.map { it.cle }.toSet(), donneesCellulaires)
         installation.fermerOffre(nePlusDemander)
         apresLancement()
     }
@@ -57,7 +56,7 @@ fun DialogueMiseAJour(installation: Installation, regions: List<Region>, apresLa
         title = { Text(stringResource(R.string.mise_a_jour_titre)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.mise_a_jour_regions, regions.joinToString { it.nom }))
+                Text(stringResource(R.string.mise_a_jour_regions, offre.noms.joinToString()))
                 Text(stringResource(R.string.installation_total, taille(octets)))
                 NePlusDemander(nePlusDemander) { nePlusDemander = it }
             }

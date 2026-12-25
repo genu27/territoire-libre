@@ -49,6 +49,10 @@ data class Affichage(
     val territoiresMasques: Set<GroupeTerritoires> = emptySet(),
     /** Les terrains non aménagés sont à activer à part : sans leurs limites, il est facile d'en sortir. */
     val municipalMasques: Set<TypeMunicipal> = setOf(TypeMunicipal.NON_AMENAGE),
+    /** Couches facultatives cachées. Une couche tout juste installée est donc visible. */
+    val facultativesMasquees: Set<String> = emptySet(),
+    /** Classes de ces couches dont la visibilité est le contraire de celle prévue par le catalogue. */
+    val classesInversees: Set<String> = emptySet(),
     /** Opacité du territoire en pourcentage, parmi [OPACITES]. */
     val opacite: Int = 50,
 ) {
@@ -99,6 +103,8 @@ private val STATUTS_MASQUES = stringSetPreferencesKey("statuts_masques")
 private val VOCATIONS_MASQUEES = stringSetPreferencesKey("vocations_masquees")
 private val TERRITOIRES_MASQUES = stringSetPreferencesKey("territoires_masques")
 private val MUNICIPAL_MASQUES = stringSetPreferencesKey("municipal_masques")
+private val FACULTATIVES_MASQUEES = stringSetPreferencesKey("facultatives_masquees")
+private val CLASSES_INVERSEES = stringSetPreferencesKey("classes_inversees")
 private val OPACITE = intPreferencesKey("opacite")
 private val THEME = stringPreferencesKey("theme")
 private val COORDONNEES = stringPreferencesKey("coordonnees")
@@ -123,6 +129,8 @@ private fun Preferences.affichage(): Affichage {
         territoiresMasques = GroupeTerritoires.entries.filter { it.name in this[TERRITOIRES_MASQUES].orEmpty() }.toSet(),
         municipalMasques = this[MUNICIPAL_MASQUES]?.let { noms -> TypeMunicipal.entries.filter { it.name in noms }.toSet() }
             ?: defaut.municipalMasques,
+        facultativesMasquees = this[FACULTATIVES_MASQUEES] ?: defaut.facultativesMasquees,
+        classesInversees = this[CLASSES_INVERSEES] ?: defaut.classesInversees,
         opacite = this[OPACITE]?.coerceIn(OPACITES) ?: defaut.opacite,
     )
 }
@@ -179,6 +187,8 @@ suspend fun Context.changerAffichage(changer: (Affichage) -> Affichage) = ecrire
     it[VOCATIONS_MASQUEES] = nouveau.vocationsMasquees.map { type -> type.name }.toSet()
     it[TERRITOIRES_MASQUES] = nouveau.territoiresMasques.map { type -> type.name }.toSet()
     it[MUNICIPAL_MASQUES] = nouveau.municipalMasques.map { type -> type.name }.toSet()
+    it[FACULTATIVES_MASQUEES] = nouveau.facultativesMasquees
+    it[CLASSES_INVERSEES] = nouveau.classesInversees
     it[OPACITE] = nouveau.opacite
 }
 

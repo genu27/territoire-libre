@@ -59,8 +59,10 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
     val retour: () -> Unit = {
         (if (ecran == Ecran.INSTALLATION) avantInstallation else ecran?.parent)?.let { ecran = it }
     }
-    fun ouvrirInstallation(origine: Ecran) {
+    var versFacultatives by rememberSaveable { mutableStateOf(false) }
+    fun ouvrirInstallation(origine: Ecran, facultatives: Boolean = false) {
         avantInstallation = origine
+        versFacultatives = facultatives
         ecran = Ecran.INSTALLATION
     }
     // Garde l'endroit affiché par la carte pendant qu'un autre écran la remplace.
@@ -124,9 +126,10 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
                 ouvrirParametres = { ecran = Ecran.PARAMETRES },
                 ouvrirAPropos = { ecran = Ecran.A_PROPOS },
                 ouvrirInstallation = { ouvrirInstallation(Ecran.CARTE) },
+                ouvrirFacultatives = { ouvrirInstallation(Ecran.CARTE, facultatives = true) },
             )
         }
-        Ecran.INSTALLATION -> EcranInstallation(installation, retour, ouvrirCarte = { ecran = Ecran.CARTE })
+        Ecran.INSTALLATION -> EcranInstallation(installation, versFacultatives, retour, ouvrirCarte = { ecran = Ecran.CARTE })
         Ecran.POINTS -> EcranPoints(
             retour,
             voir = {

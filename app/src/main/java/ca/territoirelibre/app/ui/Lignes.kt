@@ -48,7 +48,11 @@ fun Bascule(
     active: Boolean,
     permis: Boolean = true,
     changer: (Boolean) -> Unit,
-) {
+) = Bascule(stringResource(titre), stringResource(detail), active, permis, changer)
+
+/** Pour les textes qui viennent du catalogue des couches. */
+@Composable
+fun Bascule(titre: String, detail: String, active: Boolean, permis: Boolean = true, changer: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -58,8 +62,8 @@ fun Bascule(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(titre), style = MaterialTheme.typography.titleMedium)
-            Detail(stringResource(detail))
+            Text(titre, style = MaterialTheme.typography.titleMedium)
+            Detail(detail)
         }
         Switch(checked = active, onCheckedChange = null, enabled = permis)
     }

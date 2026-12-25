@@ -1,5 +1,6 @@
 package ca.territoirelibre.app.donnees
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -11,11 +12,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import ca.territoirelibre.app.R
 
-/** Retrait d'une région, ou seulement de son imagerie. */
+/** Retrait d'une région, ou seulement de son imagerie. Sert aussi à une couche facultative, avec une autre [action]. */
 @Composable
 fun DialogueRetrait(
     nom: String,
     imagerieSeparee: Boolean,
+    @StringRes action: Int = R.string.retrait_region,
     fermer: () -> Unit,
     /** Reçoit vrai pour ne retirer que l'imagerie. */
     retirer: (Boolean) -> Unit,
@@ -29,7 +31,7 @@ fun DialogueRetrait(
                 TextButton(onClick = { retirer(true) }) { Text(stringResource(R.string.retrait_imagerie)) }
             }
             TextButton(onClick = { retirer(false) }) {
-                Text(stringResource(R.string.retrait_region), color = MaterialTheme.colorScheme.error)
+                Text(stringResource(action), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = { TextButton(onClick = fermer) { Text(stringResource(R.string.annuler)) } },

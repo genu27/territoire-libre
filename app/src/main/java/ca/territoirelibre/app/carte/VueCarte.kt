@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.donnees.Apercu
+import ca.territoirelibre.app.donnees.CoucheInstallee
 import ca.territoirelibre.app.donnees.MagasinTuiles
 import ca.territoirelibre.app.parametres.Affichage
 import ca.territoirelibre.app.points.Repere
@@ -113,7 +114,9 @@ private const val COTE_IMAGE = 256
  * Carte MapLibre, sans aucun accès au réseau : tuiles, polices et icônes sont sur l'appareil.
  * Là où aucune région n'est installée, elle montre l'[Apercu] inclus dans l'application.
  * [images] contient les fichiers satellites à afficher; vide pour la carte standard.
- * [auToucher] reçoit l'endroit touché et le rayon du doigt en mètres; [endroit] y place un repère.
+ * [facultatives] : couches facultatives installées, que [affichage] montre ou cache.
+ * [auToucher] reçoit l'endroit touché, le rayon du doigt en mètres et les objets des couches facultatives sous le doigt;
+ * [endroit] y place un repère.
  * [reperes] : points d'intérêt à dessiner. [auToucherRepere] reçoit le numéro de celui qui est touché,
  * et [auToucherPropriete] la propriété municipale touchée, sauf si [reperesTouchables] est faux.
  * [auToucherLong] reçoit l'endroit où le doigt est resté appuyé.
@@ -130,6 +133,7 @@ private const val COTE_IMAGE = 256
 fun VueCarte(
     base: MagasinTuiles,
     territoire: MagasinTuiles,
+    facultatives: List<CoucheInstallee>,
     images: List<File>,
     affichage: Affichage,
     sombre: Boolean,
@@ -143,7 +147,7 @@ fun VueCarte(
     cadre: Etendue?,
     apresCadre: () -> Unit,
     endroit: LatLng?,
-    auToucher: (LatLng, Double) -> Unit,
+    auToucher: (LatLng, Double, List<ObjetTouche>) -> Unit,
     reperes: List<Repere>,
     reperesTouchables: Boolean,
     auToucherRepere: (Long) -> Unit,
@@ -176,6 +180,7 @@ fun VueCarte(
     var approchee by rememberSaveable(sansRegion) { mutableStateOf(false) }
 
     CycleDeVie(vue, avantDestruction = { carte?.let { camera = it.cameraPosition } })
+    val facultativesActuelles by rememberUpdatedState(facultatives)
     val auReposActuel by rememberUpdatedState(auRepos)
     val auDeplacementActuel by rememberUpdatedState(auDeplacement)
     val auToucherActuel by rememberUpdatedState(auToucher)
@@ -236,7 +241,8 @@ fun VueCarte(
                 }
                 val bord = prete.projection.toScreenLocation(touche)
                 bord.x += RAYON_TOUCHER_DP * ressources.displayMetrics.density
-                auToucherActuel(touche.wrap(), touche.distanceTo(prete.projection.fromScreenLocation(bord)))
+                val objets = prete.objetsTouches(touche, ressources.displayMetrics.density, facultativesActuelles)
+                auToucherActuel(touche.wrap(), touche.distanceTo(prete.projection.fromScreenLocation(bord)), objets)
                 true
             }
             carte = prete
@@ -251,7 +257,7 @@ fun VueCarte(
     // Lue seulement par les effets : elle change trop souvent pour recomposer l'écran.
     val orientation = remember { mutableStateOf<Orientation?>(null) }
     val numeroStyle = remember { AtomicInteger() }
-    LaunchedEffect(carte, regions, regionsTerritoire, images, sombre) {
+    LaunchedEffect(carte, regions, regionsTerritoire, facultatives, images, sombre) {
         val prete = carte ?: return@LaunchedEffect
         // Nom unique à chaque style : MapLibre 13.8 confond deux sources du même nom et garderait
         // les tuiles de la précédente, sans jamais en demander à la nouvelle.
@@ -303,6 +309,17 @@ fun VueCarte(
             style.avecTerritoire(
                 sourceTerritoire, satellite, affichageActuel.opacite, sombre || satellite, ressources.displayMetrics,
             )
+            for ((definition) in facultatives) {
+                val nom = "${definition.couche.id}-$numero"
+                style.withSource(
+                    CustomVectorSource(
+                        nom,
+                        FournisseurFacultatif(MagasinTuiles.facultative(contexte, definition.couche)),
+                        this, definition.zoomMin, definition.zoomMax,
+                    ),
+                )
+                style.avecFacultative(definition, nom, sombre || satellite)
+            }
             style.avecContours(sourceTerritoire)
             style.avecMunicipal(sourceTerritoire)
             style.avecPoints(sombre || satellite, ressources.displayMetrics)
@@ -312,6 +329,7 @@ fun VueCarte(
                 it.appliquer(affichageActuel, satellite)
                 it.appliquerStatut(affichageActuel, satellite)
                 it.appliquerMunicipal(affichageActuel)
+                it.appliquerFacultatives(affichageActuel, facultatives)
                 it.montrerContours(contoursActuels)
                 it.montrerPoints(reperesActuels)
                 it.montrerEndroit(endroitActuel)
@@ -325,6 +343,7 @@ fun VueCarte(
         carte?.style?.appliquer(affichage, images.isNotEmpty())
         carte?.style?.appliquerStatut(affichage, images.isNotEmpty())
         carte?.style?.appliquerMunicipal(affichage)
+        carte?.style?.appliquerFacultatives(affichage, facultatives)
     }
     LaunchedEffect(carte, contours) { carte?.style?.montrerContours(contours) }
     LaunchedEffect(carte, reperes) { carte?.style?.montrerPoints(reperes) }
@@ -451,6 +470,10 @@ private class FournisseurTerritoire(
         if (tuile == null && z in ZOOM_APERCU + 1..ZOOM_APERCU_AGRANDI) throw TuileAbsente()
         return TileData.Mvt(tuile ?: ByteArray(0))
     }
+}
+
+private class FournisseurFacultatif(private val magasin: MagasinTuiles) : CustomVectorTileProvider {
+    override suspend fun fetchTile(z: Int, x: Int, y: Int): TileData = TileData.Mvt(magasin.lire(z, x, y) ?: ByteArray(0))
 }
 
 private fun cameraSur(position: Position, zoomPrecis: Double): CameraPosition {

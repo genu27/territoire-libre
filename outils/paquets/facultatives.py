@@ -1,0 +1,193 @@
+"""Couches facultatives : construites à partir d'une recette de outils/couches/, sans code propre à chacune.
+
+Les tuiles ont une seule couche, « objets ». L'attribut « c » donne la classe, les autres sont ceux de la fiche.
+"""
+import datetime
+import json
+import re
+import subprocess
+import tomllib
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+import mvt
+import sources
+from commun import (BRUT, PAQUETS, RACINE, REGIONS, TRAVAIL, decouper, ecrire_json, executer, fiche_paquet, lire_json,
+                    nouveau, ouvrir_tuiles, publier)
+from territoire import nettoyer, valeurs
+
+RECETTES = RACINE / "outils/couches"
+CATALOGUE = PAQUETS / "catalogue.json"
+SCHEMA = 1
+ZOOM_MAX = 13
+
+# Seules licences permises, selon le code de Données Québec. En ajouter une demande l'accord de l'utilisateur.
+LICENCES = {"cc-by": "CC BY 4.0"}
+FICHE_JEU = "https://www.donneesquebec.ca/recherche/api/3/action/package_show?id="
+
+# Vocabulaire que l'application sait dessiner (donnees/Catalogue.kt). Elle ignore une couche qui en sort.
+MOTIFS = {"ligne": {"plein", "tirets", "pointilles"}, "surface": {"plein"}, "point": {"plein"}}
+CHAMPS = {"nom", "description", "geometrie", "zooms", "avertissement", "source", "licence", "jeu", "adresse", "fichier",
+          "requete", "minimum", "classes", "fiche"}
+CHAMPS_CLASSE = {"valeur", "codes", "nom", "couleur", "couleur_sombre", "motif", "masquee"}
+
+# Fonds de la carte : terre du thème clair, puis terre du thème sombre et forêt de l'imagerie.
+FONDS = {"couleur": ["#F4F2EC"], "couleur_sombre": ["#1C1F21", "#3B4A3A"]}
+CONTRASTE = 3
+TAILLE_MAX = 100_000_000  # Par région. Plus gros : revoir les zooms ou les champs.
+ACCENTS_BRISES = re.compile("\ufffd|Ã.|â€")
+
+OPTIONS = {
+    # Au dernier zoom, rien n'est simplifié. Plus loin, les objets voisins de mêmes attributs sont réunis.
+    "ligne": ("--simplify-only-low-zooms", "--coalesce", "--reorder", "-S4"),
+    "surface": ("--simplify-only-low-zooms", "--coalesce", "--reorder", "-S4", "--no-simplification-of-shared-nodes"),
+    "point": (),
+}
+
+
+def _luminance(couleur):
+    canaux = [int(couleur[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    rouge, vert, bleu = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in canaux)
+    return 0.2126 * rouge + 0.7152 * vert + 0.0722 * bleu
+
+
+def contraste(a, b):
+    clair, fonce = sorted((_luminance(a), _luminance(b)), reverse=True)
+    return (clair + 0.05) / (fonce + 0.05)
+
+
+def verifier_recette(nom, recette):
+    """Refuse tout ce que l'application ou la publication ne saurait pas traiter."""
+    def exiger(condition, message):
+        if not condition:
+            raise ValueError(f"Recette « {nom} » : {message}")
+
+    exiger(re.fullmatch("[a-z]{3,20}", nom) and nom not in ("base", "territoire", "satellite"), "nom de fichier invalide")
+    exiger(set(recette) == CHAMPS, f"champs manquants ou inconnus {sorted(set(recette) ^ CHAMPS)}")
+    exiger(recette["geometrie"] in MOTIFS, "géométrie inconnue")
+    exiger(recette["licence"] in LICENCES.values(), "licence non permise")
+    exiger(recette["adresse"].startswith("https://"), "adresse non sécurisée")
+    minimum, maximum = recette["zooms"]
+    exiger(4 <= minimum <= maximum <= ZOOM_MAX, f"zooms hors de 4 à {ZOOM_MAX}")
+    classes = recette["classes"]
+    exiger(classes and len({c["valeur"] for c in classes}) == len(classes), "valeur de classe répétée ou absente")
+    codes = [code for c in classes for code in c["codes"]]
+    exiger(len(set(codes)) == len(codes), "code répété")
+    for classe in classes:
+        exiger(set(classe) | {"masquee"} == CHAMPS_CLASSE, f"champs de classe {sorted(set(classe) ^ CHAMPS_CLASSE)}")
+        exiger(classe["motif"] in MOTIFS[recette["geometrie"]], f"motif « {classe['motif']} » impossible")
+        for champ, fonds in FONDS.items():
+            exiger(re.fullmatch("#[0-9A-F]{6}", classe[champ]), f"couleur {classe[champ]} invalide")
+            for fond in fonds:
+                exiger(contraste(classe[champ], fond) >= CONTRASTE, f"{classe[champ]} trop peu visible sur {fond}")
+    for champ in recette["fiche"]:
+        exiger(set(champ) == {"champ", "nom"} and re.fullmatch("[a-z]{1,10}", champ["champ"])
+               and champ["champ"] not in ("c", "classe"), "champ de fiche invalide")
+    return recette
+
+
+def lire_recette(nom):
+    return verifier_recette(nom, tomllib.loads((RECETTES / f"{nom}.toml").read_text("utf-8")))
+
+
+def recettes():
+    return sorted(fichier.stem for fichier in RECETTES.glob("*.toml"))
+
+
+def _verifier_licence(recette):
+    with urllib.request.urlopen(FICHE_JEU + recette["jeu"], timeout=60) as reponse:
+        code = json.load(reponse)["result"]["license_id"]
+    if LICENCES.get(code) != recette["licence"]:
+        raise ValueError(f"Licence de la source : « {code} », et non {recette['licence']}. Ne pas publier.")
+
+
+def requete_finale(recette):
+    """Remplace le texte de la classe par sa valeur numérique."""
+    cas = " ".join(f"WHEN '{code}' THEN {c['valeur']}" for c in recette["classes"] for code in c["codes"])
+    champs = "".join(f", {champ['champ']}" for champ in recette["fiche"])
+    return f"SELECT geom, CASE classe {cas} END AS c{champs} FROM ({recette['requete']})"
+
+
+def _exporter(recette, source, sortie):
+    codes = {code for c in recette["classes"] for code in c["codes"]}
+    if inconnus := valeurs((source,), f"SELECT DISTINCT classe FROM ({recette['requete']})") - codes:
+        raise ValueError(f"Classes inconnues {inconnus}. Mettre à jour la recette.")
+    attendus = int(next(iter(valeurs((source,), f"SELECT count(*) FROM ({recette['requete']})"))))
+    with nouveau(sortie) as partiel:
+        executer("ogr2ogr", "-q", "-f", "GeoJSONSeq", partiel, source, "-dialect", "SQLITE", "-sql",
+                 requete_finale(recette), "-t_srs", "EPSG:4326", *(["-makevalid"] if recette["geometrie"] == "surface" else []),
+                 "-lco", "COORDINATE_PRECISION=6", stderr=subprocess.DEVNULL)
+        ecrits = 0
+        with open(partiel, encoding="utf-8") as lignes:
+            for ecrits, ligne in enumerate(lignes, 1):
+                if ACCENTS_BRISES.search(ligne[:500]):
+                    raise ValueError(f"Encodage du texte à vérifier : {ligne[:200]}")
+        if ecrits != attendus or ecrits < recette["minimum"]:
+            raise ValueError(f"{ecrits} objets écrits, {attendus} dans la source, au moins {recette['minimum']} prévus")
+    print(f"{ecrits} objets, comme dans la source", flush=True)
+
+
+def _tuiler(recette, entree, sortie):
+    minimum, maximum = recette["zooms"]
+    with nouveau(sortie) as partiel:
+        executer("tippecanoe", "-q", "-f", "-P", "-o", partiel, f"-Z{minimum}", f"-z{maximum}", "-r1",
+                 "--no-feature-limit", "--no-tile-size-limit", *OPTIONS[recette["geometrie"]], "-L", f"objets:{entree}")
+
+
+def _paquet(nom, region, tuiles, version, zoom):
+    """Retourne les classes trouvées au dernier zoom. Une région sans aucun objet n'a pas de paquet."""
+    fichier = TRAVAIL / f"{nom}-{region:02}.mbtiles"
+    decouper(tuiles, region, fichier)
+    with ouvrir_tuiles(fichier) as base:
+        lignes = base.execute("SELECT tile_data FROM tiles WHERE zoom_level = ? LIMIT 500", (zoom,)).fetchall()
+    if lignes:
+        publier(nom, region, version, nettoyer(fichier), compresser=True)
+        if (taille := lire_json(fiche_paquet(nom, region))["taille"]) > TAILLE_MAX:
+            raise ValueError(f"Paquet de {taille / 1e6:.0f} Mo pour la région {region:02}")
+    else:
+        fiche_paquet(nom, region).unlink(missing_ok=True)
+        print(f"{nom} : rien en région {region:02}", flush=True)
+    fichier.unlink()
+    return {a["c"] for (donnees,) in lignes for _, a, _ in mvt.lire(donnees)["objets"][1]}
+
+
+def construire(nom, version):
+    """Toujours pour les 17 régions, à partir des mêmes tuiles : celles que deux régions partagent sont identiques."""
+    recette = lire_recette(nom)
+    _verifier_licence(recette)
+    dossier = BRUT / nom
+    etat = dossier / "source.json"
+    ecrire_json(etat, sources.obtenir(nom, recette["adresse"], dossier / "source.zip", lire_json(etat) if etat.exists() else None))
+    objets, tuiles = TRAVAIL / f"{nom}.geojsonl", TRAVAIL / f"{nom}.pmtiles"
+    _exporter(recette, dossier / "x" / recette["fichier"], objets)
+    _tuiler(recette, objets, tuiles)
+    objets.unlink()
+    with ThreadPoolExecutor(8) as taches:
+        trouvees = set().union(*taches.map(lambda r: _paquet(nom, r, tuiles, version, recette["zooms"][1]), REGIONS))
+    if trouvees != (attendues := {c["valeur"] for c in recette["classes"]}):
+        raise ValueError(f"Classes dans les tuiles : {trouvees}, au lieu de {attendues}")
+    fiches = [lire_json(fiche_paquet(nom, r)) for r in REGIONS if fiche_paquet(nom, r).exists()]
+    print(f"{nom}, tout le Québec : {sum(f['taille'] for f in fiches) / 1e6:.1f} Mo à télécharger, "
+          f"{sum(f['installe'] for f in fiches) / 1e6:.1f} Mo installés")
+
+
+def entree_catalogue(nom, recette, date, paquets):
+    """Ce que lit l'application. Rien sur la façon de construire la couche."""
+    repris = ("nom", "description", "geometrie", "zooms", "avertissement", "source", "licence", "fiche")
+    classes = [{"valeur": c["valeur"], "nom": c["nom"], "couleur": c["couleur"], "couleurSombre": c["couleur_sombre"],
+                "motif": c["motif"], "masquee": c.get("masquee", False)} for c in recette["classes"]]
+    return {"id": nom, **{cle: recette[cle] for cle in repris}, "date": date, "classes": classes, "paquets": paquets}
+
+
+def ecrire_catalogue():
+    couches = []
+    for nom in recettes():
+        paquets = [{"region": r, **lire_json(fiche_paquet(nom, r))} for r in REGIONS if fiche_paquet(nom, r).exists()]
+        if paquets:
+            couches.append(entree_catalogue(nom, lire_recette(nom), lire_json(BRUT / nom / "source.json")["date"], paquets))
+        else:
+            print(f"{nom} : jamais construite sur ce Mac, omise du catalogue")
+    contenu = {"schema": SCHEMA, "date": datetime.date.today().isoformat(), "couches": couches}
+    with nouveau(CATALOGUE) as partiel:
+        partiel.write_text(json.dumps(contenu, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    print(f"{CATALOGUE.name} : {', '.join(c['id'] for c in couches)}")

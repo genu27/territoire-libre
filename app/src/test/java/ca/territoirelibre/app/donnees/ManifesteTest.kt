@@ -94,6 +94,8 @@ class ManifesteTest {
     fun `les etiquettes redonnent les memes paquets`() {
         val voulus = setOf(ClePaquet(4, Couche.BASE), ClePaquet(16, Couche.SATELLITE))
         assertEquals(voulus, cles(voulus.map(::etiquette).toSet() + "ca.territoirelibre.app.Autre"))
+        // Forme des versions antérieures à 0.1.19.
+        assertEquals(setOf(ClePaquet(4, Couche.BASE)), cles(setOf("paquet:4:BASE")))
     }
 
     @Test
@@ -103,19 +105,19 @@ class ManifesteTest {
         fun avancement(etape: Etape, cle: ClePaquet, recu: Long) = Avancement(etape, cle, "", recu, 0, 0)
 
         assertEquals(
-            mapOf(4 to AvancementRegion(null, 0, 63, false), 14 to AvancementRegion(null, 0, 40, false)),
-            avancementRegions(paquets, emptyMap(), null),
+            mapOf(4 to AvancementGroupe(null, 0, 63, false), 14 to AvancementGroupe(null, 0, 40, false)),
+            avancementPar(ClePaquet::region, paquets, emptyMap(), null),
         )
         val faits = mapOf(base.cle to "1", territoire.cle to "1")
-        val enCours = avancementRegions(paquets, faits, avancement(Etape.TELECHARGEMENT, satellite.cle, 25))
-        assertEquals(AvancementRegion(Etape.TELECHARGEMENT, 38, 63, false), enCours[4])
+        val enCours = avancementPar(ClePaquet::region, paquets, faits, avancement(Etape.TELECHARGEMENT, satellite.cle, 25))
+        assertEquals(AvancementGroupe(Etape.TELECHARGEMENT, 38, 63, false), enCours[4])
         assertEquals(60, enCours.getValue(4).pourcentage)
         // Le territoire est installé, mais encore annoncé : il ne compte qu'une fois.
-        val double = avancementRegions(paquets, faits, avancement(Etape.INSTALLATION, territoire.cle, 3))
-        assertEquals(AvancementRegion(Etape.INSTALLATION, 13, 63, false), double[4])
+        val double = avancementPar(ClePaquet::region, paquets, faits, avancement(Etape.INSTALLATION, territoire.cle, 3))
+        assertEquals(AvancementGroupe(Etape.INSTALLATION, 13, 63, false), double[4])
         // Une ancienne version installée reste à télécharger.
-        assertFalse(avancementRegions(listOf(autre), mapOf(autre.cle to "0"), null).getValue(14).terminee)
-        val fini = avancementRegions(listOf(autre), mapOf(autre.cle to "1"), avancement(Etape.INSTALLATION, autre.cle, 40))
-        assertEquals(AvancementRegion(null, 40, 40, true), fini[14])
+        assertFalse(avancementPar(ClePaquet::region, listOf(autre), mapOf(autre.cle to "0"), null).getValue(14).terminee)
+        val fini = avancementPar(ClePaquet::region, listOf(autre), mapOf(autre.cle to "1"), avancement(Etape.INSTALLATION, autre.cle, 40))
+        assertEquals(AvancementGroupe(null, 40, 40, true), fini[14])
     }
 }

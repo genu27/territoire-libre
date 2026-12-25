@@ -1,6 +1,6 @@
 # Réflexions : améliorations et avenir
 
-Remue-méninges du 24 décembre 2026, après relecture du code, des scripts et des données. **Rien ici n'est approuvé ni commencé.** Une idée retenue passe d'abord dans `PLAN.md`. Les idées courtes restent dans [IDEES.md](IDEES.md).
+Remue-méninges du 24 décembre 2026, après relecture du code, des scripts et des données. **Sauf mention « Fait » ou « Approuvé », rien ici n'est approuvé ni commencé.** Une idée retenue passe d'abord dans `PLAN.md`. Les idées courtes restent dans [IDEES.md](IDEES.md).
 
 Effort, relatif aux étapes déjà faites : **P** petit, **M** moyen (une étape du plan), **G** grand (plusieurs étapes).
 
@@ -14,7 +14,7 @@ Les cinq idées qui changeraient le plus de choses :
 |---|---|---|---|
 | 1 | **Couche « Public ou privé »** (2.1) | La carte ne montre pas quel terrain est public. Les données sont déjà dans le téléphone | P, puis M |
 | 2 | **Annoncer les nouvelles versions de l'application** (2.2) | Sans magasin d'applications, personne ne saura qu'une correction existe | P |
-| 3 | **Catalogue de couches facultatives** (3) | Chaque nouvelle couche deviendrait une recette plutôt qu'un développement | G |
+| 3 | **Catalogue de couches facultatives** (3). *Fait le 25 décembre 2026* | Chaque nouvelle couche est une recette plutôt qu'un développement | G |
 | 4 | **Zones dessinées, nommées, importées et exportées** (4) | Demandé. Permet aussi d'analyser un secteur au complet | G |
 | 5 | **Recherche par nom** (5.1) | On cherche un lac ou une zec, rarement des coordonnées | M |
 
@@ -81,6 +81,8 @@ La copie de secours disparaît avec l'application. **Proposition (P) :** un rapp
 - **Paquets différentiels :** à éviter. Le territoire est petit, et la complexité n'en vaut pas la peine.
 
 ## 3. Des couches facultatives, ajoutées par recette
+
+*Fait le 25 décembre 2026 : étape 24 du plan, avec les chemins multiusages comme première couche. Le format retenu est décrit dans [DONNEES.md](DONNEES.md), « Couches facultatives ». Pas encore faits : la vérification hebdomadaire de ces couches, le classement par usage, les profils, les autres couches de la section 3.6 et les couches personnelles (3.7).*
 
 ### 3.1 Principe
 
@@ -168,7 +170,7 @@ Vérifié le 24 décembre 2026 dans le catalogue de Données Québec. La taille 
 
 | Couche | Source | Taille | Utilité | Avis |
 |---|---|---|---|---|
-| **Chemins multiusages** | [Référentiel du transport terrestre](https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-du-transport-terrestre) | 409 Mo, chaque trimestre | Savoir si on peut **se rendre** : le meilleur ajout | Premier choix. Vérifier les champs (classe, état) et les sentiers de motoneige et de quad |
+| **Chemins multiusages** | [Référentiel du transport terrestre](https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-du-transport-terrestre) | 409 Mo, chaque trimestre | Savoir si on peut **se rendre** : le meilleur ajout | *Fait, étape 24.* Les sentiers de motoneige et de quad sont dans le même fichier : couches possibles plus tard |
 | **Feux de forêt** | [MRNF](https://www.donneesquebec.ca/recherche/dataset/feux-de-foret) | 414 Mo, chaque année | Bleuets, morilles, orignal, zones à éviter | Bon projet pilote : simple, visuel, utile |
 | **Changements du couvert forestier** | [MRNF](https://www.donneesquebec.ca/recherche/dataset/changement-du-couvert-forestier) | 172 Mo, chaque année | Coupes récentes, que l'imagerie de 2021 ne montre pas | Très bon |
 | **Habitats fauniques** | [Environnement](https://www.donneesquebec.ca/recherche/dataset/habitats-fauniques) | 27 Mo | Ravages de cerfs, héronnières | Petit et facile |
@@ -294,7 +296,7 @@ Le plan dit « GPX seulement » : **ce point demande votre décision.** À véri
 2. **Trouver :** statut à tous les zooms, recherche par nom, retour au véhicule, territoire libre le plus proche.
 3. **Fondations :** état de l'écran de la carte, tests sur Android, tests à chaque envoi.
 4. **Zones,** dans l'ordre de la section 4.5.
-5. **Catalogue,** avec deux couches pilotes très différentes : feux (surfaces) et chemins multiusages (lignes). Si les deux passent par la même recette, le modèle est bon.
+5. **Catalogue** (*fait, avec les chemins seulement*), avec deux couches pilotes très différentes : feux (surfaces) et chemins multiusages (lignes). Si les deux passent par la même recette, le modèle est bon.
 6. **La fonction phare :** territoire libre près d'un chemin.
 
 Les étapes 4 et 5 sont indépendantes : l'ordre peut être inversé.
@@ -310,6 +312,6 @@ Les étapes 4 et 5 sont indépendantes : l'ordre peut être inversé.
 ## 9. Ce qui n'a pas été vérifié
 
 - Le contenu détaillé des fichiers de la section 3.6 : seules les fiches du catalogue ont été lues.
-- La taille des futurs paquets et la fluidité avec plusieurs couches facultatives.
+- La taille des futurs paquets, sauf ceux des chemins, et la fluidité avec plusieurs couches facultatives sur un vrai téléphone. Sur l'émulateur, 11 couches affichées ralentissent la carte (voir [DONNEES.md](DONNEES.md)).
 - Les formats acceptés par les autres applications.
 - Les efforts P, M et G sont des jugements, pas des mesures.

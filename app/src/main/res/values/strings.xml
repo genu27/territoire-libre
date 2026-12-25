@@ -140,6 +140,7 @@
         <item quantity="other">%1$d types masqués</item>
     </plurals>
     <string name="couches_tout_afficher">Tout afficher</string>
+    <string name="couches_ajouter">Ajouter des couches</string>
     <string name="couches_satellite_absent">Aucune imagerie installée</string>
     <string name="terres_titre">Statut des terres</string>
     <string name="terres_detail">Public ou privé. Remplace les couleurs de l\'affectation</string>
@@ -190,6 +191,7 @@
     <string name="lots_copier">Copier les numéros de lot</string>
     <string name="lots_copies">Numéros de lot copiés</string>
     <string name="municipal_acces">Accès et règles à vérifier auprès de la municipalité.</string>
+    <string name="champ_type">Type</string>
     <string name="champ_utilisation">Utilisation</string>
     <string name="champ_superficie">Superficie</string>
     <string name="champ_limites">Limites</string>
@@ -218,13 +220,20 @@
     <string name="installation_satellite">Imagerie satellite</string>
     <string name="installation_satellite_taille">%1$s pour les régions choisies</string>
     <string name="installation_satellite_detail">Demande plus d\'espace</string>
+    <string name="facultatives_titre">Couches facultatives</string>
+    <string name="facultatives_intro">Elles se téléchargent pour toutes vos régions, et suivent celles que vous ajouterez. Elles ne changent jamais le statut des terres.</string>
+    <string name="facultative_sans_region">Choisissez d\'abord une région.</string>
+    <string name="facultative_vide">Aucune donnée dans vos régions</string>
+    <string name="facultative_zoom">Agrandissez la carte pour voir cette couche.</string>
+    <string name="facultative_source">Source\u00A0: %1$s, licence %2$s.</string>
+    <string name="facultative_source_date">Source\u00A0: %1$s, licence %2$s, données du %3$s.</string>
     <string name="installation_toutes">Toutes les régions</string>
     <string name="installation_total">Téléchargement\u00A0: %1$s</string>
-    <string name="installation_aucune">Aucune région choisie</string>
+    <string name="installation_aucune">Aucun choix</string>
     <string name="installation_espace_libre">Espace libre\u00A0: %1$s</string>
     <string name="installation_espace_utilise">Espace utilisé\u00A0: %1$s</string>
     <string name="installation_espace">Espace nécessaire\u00A0: %1$s</string>
-    <string name="installation_tout_installe">Toutes les régions offertes sont installées.</string>
+    <string name="installation_tout_installe">Tout ce qui est offert est installé.</string>
     <string name="installation_espace_insuffisant">Espace insuffisant. Libérez %1$s ou choisissez moins de régions.</string>
     <string name="installation_telecharger">Télécharger</string>
     <string name="installation_reessayer">Réessayer</string>
@@ -404,12 +413,13 @@
     <string name="retrait_texte">Pour utiliser ces cartes de nouveau, vous devrez les télécharger. Vos points d\'intérêt sont conservés.</string>
     <string name="retrait_imagerie">Retirer l\'imagerie seulement</string>
     <string name="retrait_region">Retirer la région</string>
+    <string name="retrait_couche">Retirer la couche</string>
     <string name="retrait_en_cours">Retrait en cours…</string>
     <string name="retrait_echec_titre">Cartes non retirées</string>
     <string name="retrait_echec_texte">Le retrait n\'est pas terminé. Vérifiez l\'espace libre sur l\'appareil, puis réessayez.</string>
 
     <string name="mise_a_jour_titre">Mise à jour des cartes</string>
-    <string name="mise_a_jour_regions">De nouvelles cartes sont offertes pour ces régions\u00A0: %1$s.</string>
+    <string name="mise_a_jour_regions">De nouvelles données sont offertes\u00A0: %1$s.</string>
     <string name="mise_a_jour_ne_plus_demander">Ne plus demander</string>
     <string name="version_titre">Nouvelle version de l\'application</string>
     <string name="version_texte">La version %1$s est offerte. Vous utilisez la version %2$s.</string>
@@ -420,7 +430,7 @@
     <string name="apropos_titre">À propos</string>
     <string name="apropos_version">Version\u00A0%1$s</string>
     <string name="apropos_confidentialite">L\'application ne contient ni publicité, ni compte, ni collecte de données. Votre position reste sur l\'appareil. Le réseau sert seulement à télécharger les cartes et, si vous le souhaitez, à vérifier les mises à jour des cartes et de l\'application.</string>
-    <string name="apropos_sources">Carte de base\u00A0: © les contributeurs d\'OpenStreetMap (licence ODbL), tuiles Protomaps. Territoire public, zecs, pourvoiries, réserves et parcs\u00A0: ministère des Ressources naturelles et des Forêts du Québec (licence CC\u00A0BY\u00A04.0), données adaptées. Propriétés municipales\u00A0: rôles d\'évaluation foncière, ministère des Affaires municipales et de l\'Habitation du Québec, et noms de parcs de la Commission de toponymie (licence CC\u00A0BY\u00A04.0), données adaptées. Imagerie satellite\u00A0: © ESA WorldCover project 2021 (licence CC\u00A0BY\u00A04.0), contient des données Copernicus Sentinel modifiées de 2021, traitées par le consortium ESA WorldCover. Affichage\u00A0: MapLibre. Police\u00A0: Noto Sans.</string>
+    <string name="apropos_sources">Carte de base\u00A0: © les contributeurs d\'OpenStreetMap (licence ODbL), tuiles Protomaps. Territoire public, zecs, pourvoiries, réserves et parcs\u00A0: ministère des Ressources naturelles et des Forêts du Québec (licence CC\u00A0BY\u00A04.0), données adaptées. Propriétés municipales\u00A0: rôles d\'évaluation foncière, ministère des Affaires municipales et de l\'Habitation du Québec, et noms de parcs de la Commission de toponymie (licence CC\u00A0BY\u00A04.0), données adaptées. Imagerie satellite\u00A0: © ESA WorldCover project 2021 (licence CC\u00A0BY\u00A04.0), contient des données Copernicus Sentinel modifiées de 2021, traitées par le consortium ESA WorldCover. Couches facultatives\u00A0: données adaptées, dont la source et la licence sont inscrites dans «\u00A0Couches et légende\u00A0». Affichage\u00A0: MapLibre. Police\u00A0: Noto Sans.</string>
     <string name="apropos_licence">Code source distribué sous licence Apache\u00A02.0.</string>
 
     <!-- Avis de la première ouverture, repris dans « À propos ». Si le sens change, augmenter VERSION_CONDITIONS. -->

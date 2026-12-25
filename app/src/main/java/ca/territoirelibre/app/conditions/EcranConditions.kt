@@ -188,6 +188,7 @@ private fun CarteSimple(
             VueCarte(
                 base = base,
                 territoire = territoire,
+                facultatives = emptyList(),
                 images = emptyList(),
                 affichage = SANS_COUCHE,
                 sombre = isSystemInDarkTheme(),
@@ -201,7 +202,7 @@ private fun CarteSimple(
                 cadre = null,
                 apresCadre = {},
                 endroit = null,
-                auToucher = { _, _ -> },
+                auToucher = { _, _, _ -> },
                 reperes = emptyList(),
                 reperesTouchables = false,
                 auToucherRepere = {},

@@ -266,7 +266,7 @@ def construire(regions, version):
     def paquet(region):
         fichier = TRAVAIL / f"territoire-{region:02}.mbtiles"
         decouper(QUEBEC, region, fichier)
-        publier("territoire", region, version, _nettoyer(fichier), compresser=True)
+        publier("territoire", region, version, nettoyer(fichier), compresser=True)
 
     with ThreadPoolExecutor(4) as taches:
         list(taches.map(paquet, regions))
@@ -280,7 +280,7 @@ def _apercu():
     brut.unlink()
 
 
-def _nettoyer(fichier):
+def nettoyer(fichier):
     """Refait le MBTiles avec le schéma minimal, sans les métadonnées inutiles de tile-join."""
     with ouvrir_tuiles(fichier) as source, nouveau(fichier) as partiel:
         creer_tuiles(partiel, source.execute(

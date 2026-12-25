@@ -5,8 +5,24 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
 
-/** Les trois paquets d'une région, dans l'ordre où ils sont installés. */
-enum class Couche { BASE, TERRITOIRE, SATELLITE }
+/** Contenu d'un paquet : l'une des trois couches [ESSENTIELLES], ou une couche facultative du [Catalogue]. */
+@JvmInline
+value class Couche(val id: String) {
+    init {
+        // Sert à former des noms de fichiers et peut venir du réseau.
+        require(NOM.matches(id)) { "Couche invalide" }
+    }
+
+    companion object {
+        private val NOM = Regex("[a-z]{3,20}")
+        val BASE = Couche("base")
+        val TERRITOIRE = Couche("territoire")
+        val SATELLITE = Couche("satellite")
+
+        /** Les trois paquets de chaque région, dans l'ordre où ils sont installés. */
+        val ESSENTIELLES = listOf(BASE, TERRITOIRE, SATELLITE)
+    }
+}
 
 /** Désigne un paquet sans sa version : une région et une couche. */
 data class ClePaquet(val region: Int, val couche: Couche)
@@ -70,22 +86,21 @@ data class Manifeste(val regions: List<Region>, val application: String? = null)
 
         private fun lireRegion(region: JSONObject): Region {
             val numero = region.getInt("region")
-            val paquets = Couche.entries.map { couche ->
-                val fiche = region.getJSONObject(couche.name.lowercase())
-                Paquet(
-                    cle = ClePaquet(numero, couche),
-                    version = fiche.getString("version"),
-                    fichier = fiche.getString("fichier"),
-                    taille = fiche.getLong("taille"),
-                    contenu = fiche.getLong("contenu"),
-                    installe = fiche.getLong("installe"),
-                    sha256 = fiche.getString("sha256"),
-                )
-            }
+            val paquets = Couche.ESSENTIELLES.map { lirePaquet(ClePaquet(numero, it), region.getJSONObject(it.id)) }
             return Region(numero, region.getString("nom"), paquets)
         }
     }
 }
+
+internal fun lirePaquet(cle: ClePaquet, fiche: JSONObject) = Paquet(
+    cle = cle,
+    version = fiche.getString("version"),
+    fichier = fiche.getString("fichier"),
+    taille = fiche.getLong("taille"),
+    contenu = fiche.getLong("contenu"),
+    installe = fiche.getLong("installe"),
+    sha256 = fiche.getString("sha256"),
+)
 
 class ManifesteInvalide(cause: Throwable) : IOException(cause)
 
@@ -126,5 +141,5 @@ fun espaceRequis(paquets: List<Paquet>): Long =
 /** Laisse au téléphone de quoi fonctionner. */
 private const val MARGE = 100_000_000L
 
-/** Les paquets sont publiés à côté du manifeste. */
+/** Les paquets et le catalogue sont publiés à côté du manifeste. */
 fun adressePaquet(fichier: String): String = BuildConfig.ADRESSE_MANIFESTE.substringBeforeLast('/') + "/" + fichier

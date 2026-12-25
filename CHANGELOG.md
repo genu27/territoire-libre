@@ -1,5 +1,16 @@
 # Journal des modifications
 
+## 0.1.19 (25 décembre 2026)
+
+### Ajouté
+
+- Des couches facultatives s'ajoutent maintenant dans « Cartes hors ligne », sous les régions. Elles se téléchargent pour toutes vos régions, suivent celles que vous ajouterez et se retirent en tout temps.
+- Première couche offerte : « Chemins multiusages », soit les chemins forestiers et d'accès aux ressources. Quatre types s'affichent séparément : praticable à deux roues motrices, praticable à quatre roues motrices seulement, impraticable (masqué au départ) et état inconnu. Touchez un chemin pour voir son type et, s'ils sont connus, son nom, son numéro et l'année de son classement.
+
+### À savoir
+
+- L'état réel des chemins n'est pas connu : un chemin peut être fermé, emporté ou bloqué. Un chemin sur la carte ne donne pas le droit d'y passer.
+
 ## 0.1.18 (25 décembre 2026)
 
 ### Ajouté

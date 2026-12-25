@@ -3,6 +3,7 @@
 
     outils/publier-paquets.py --essai    montre ce qui serait envoyé et supprimé, sans rien changer
     outils/publier-paquets.py            publie
+    outils/publier-paquets.py --couches  publie seulement les couches facultatives et catalogue.json
     outils/publier-paquets.py --version-application
                                          annonce seulement la dernière version de l'application
 
@@ -22,12 +23,11 @@ from pathlib import Path
 DEPOT = "genu27/territoire-libre"
 VERSION = "donnees"
 PAQUETS = Path(__file__).resolve().parents[1] / "donnees/paquets"
-COUCHES = ("base", "territoire", "satellite")
 NOTES = """Cartes téléchargées par l'application Territoire Libre. Il n'est pas utile de les télécharger vous-même.
 
 Données modifiées, chacune sous sa propre licence :
 
-- Territoire public et limites : © Gouvernement du Québec, ministère des Ressources naturelles et des Forêts (CC BY 4.0)
+- Territoire public, limites et chemins multiusages : © Gouvernement du Québec, ministère des Ressources naturelles et des Forêts (CC BY 4.0)
 - Carte de base : © les contributeurs d'OpenStreetMap (ODbL 1.0), tuiles Protomaps
 - Imagerie : © ESA WorldCover project 2021 (CC BY 4.0), contient des données Copernicus Sentinel modifiées (2021) \
 traitées par le consortium ESA WorldCover
@@ -53,23 +53,38 @@ def publies():
     return {nom: (taille, empreinte) for nom, taille, empreinte in map(json.loads, lignes.splitlines())}
 
 
+def paquets(liste):
+    """(couche, région, fiche) de chaque paquet d'un manifeste, ou d'un catalogue ramené à la même forme."""
+    for region in liste["regions"]:
+        for couche, fiche in region.items():
+            if isinstance(fiche, dict):
+                yield couche, region.get("region"), fiche
+
+
+def en_manifeste(catalogue):
+    return {"regions": [{"region": p["region"], couche["id"]: p} for couche in catalogue["couches"] for p in couche["paquets"]]}
+
+
+def couches_perdues(catalogue, en_ligne):
+    """Couches publiées qui manquent au nouveau catalogue, par exemple parce qu'un autre Mac les a construites."""
+    return {c["id"] for c in en_ligne["couches"]} - {c["id"] for c in catalogue["couches"]}
+
+
 def a_envoyer(manifeste, en_ligne):
     """Paquets absents de GitHub. Un nom déjà utilisé pour un autre contenu est une erreur : changer la version."""
     absents = []
-    for region in manifeste["regions"]:
-        for fiche in (region[couche] for couche in COUCHES):
-            nom, attendu = fiche["fichier"], (fiche["taille"], f"sha256:{fiche['sha256']}")
-            if nom not in en_ligne:
-                absents.append(fiche)
-            elif en_ligne[nom] != attendu:
-                raise ValueError(f"{nom} existe déjà en ligne avec un autre contenu")
+    for _, _, fiche in paquets(manifeste):
+        nom, attendu = fiche["fichier"], (fiche["taille"], f"sha256:{fiche['sha256']}")
+        if nom not in en_ligne:
+            absents.append(fiche)
+        elif en_ligne[nom] != attendu:
+            raise ValueError(f"{nom} existe déjà en ligne avec un autre contenu")
     return absents
 
 
 def a_supprimer(manifeste, noms):
     """Paquets plus anciens que la version précédente. Tout nom inattendu et toute version plus récente sont gardés."""
-    actuelles = {(couche, region["region"]): region[couche]["version"]
-                 for region in manifeste["regions"] for couche in COUCHES}
+    actuelles = {(couche, region): fiche["version"] for couche, region, fiche in paquets(manifeste)}
     anciens = {}
     for nom in noms:
         trouve = re.fullmatch(r"([a-z]+)-(\d\d)-(\d{8})\.(?:mbtiles\.xz|pmtiles)", nom)
@@ -99,9 +114,9 @@ def avec_application(manifeste, version):
     return {**reste, "application": version} if version else reste
 
 
-def envoyer_manifeste(manifeste):
+def envoyer_manifeste(manifeste, nom="manifest.json"):
     with tempfile.TemporaryDirectory() as dossier:
-        fichier = Path(dossier) / "manifest.json"
+        fichier = Path(dossier) / nom
         fichier.write_text(json.dumps(manifeste, ensure_ascii=False, separators=(",", ":")), "utf-8")
         gh("release", "upload", VERSION, fichier, "-R", DEPOT, "--clobber", check=True)
 
@@ -120,11 +135,20 @@ def main():
     analyse = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     analyse.add_argument("--essai", action="store_true", help="ne rien publier")
     analyse.add_argument("--version-application", action="store_true", help="n'envoyer aucun paquet")
+    analyse.add_argument("--couches", action="store_true", help="ne pas toucher aux cartes ni au manifeste")
     options = analyse.parse_args()
     if options.version_application:
         return annoncer(options.essai)
-    manifeste = json.loads((PAQUETS / "manifest.json").read_text("utf-8"))
     en_ligne = publies()
+    if options.couches:
+        catalogue = json.loads((PAQUETS / "catalogue.json").read_text("utf-8"))
+        if "catalogue.json" in (en_ligne or {}):
+            publie = gh("release", "download", VERSION, "-R", DEPOT, "-p", "catalogue.json", "-O", "-", check=True).stdout
+            if perdues := couches_perdues(catalogue, json.loads(publie)):
+                sys.exit(f"Erreur : {', '.join(sorted(perdues))} disparaîtrait du catalogue. Construire d'abord cette couche ici.")
+        manifeste = en_manifeste(catalogue)
+    else:
+        manifeste = json.loads((PAQUETS / "manifest.json").read_text("utf-8"))
     try:
         fiches = a_envoyer(manifeste, en_ligne or {})
     except ValueError as erreur:
@@ -134,7 +158,7 @@ def main():
         if not fichier.exists() or fichier.stat().st_size != fiche["taille"]:
             sys.exit(f"Erreur : {fichier.name} est absent de ce Mac ou n'a pas la taille prévue")
     total = sum(fiche["taille"] for fiche in fiches)
-    print(f"{len(manifeste['regions'])} régions, {len(fiches)} paquets à envoyer, {total / 1e6:.0f} Mo", flush=True)
+    print(f"{len(fiches)} paquets à envoyer sur {sum(1 for _ in paquets(manifeste))}, {total / 1e6:.0f} Mo", flush=True)
     if options.essai:
         noms = {*(en_ligne or {}), *(fiche["fichier"] for fiche in fiches)}
         anciens = a_supprimer(manifeste, noms)
@@ -153,8 +177,11 @@ def main():
     en_ligne = publies()
     if restants := a_envoyer(manifeste, en_ligne):
         sys.exit(f"Erreur : {len(restants)} paquets manquent encore. Le manifeste n'a pas été publié.")
-    envoyer_manifeste(avec_application(manifeste, version_application()))
-    print("Manifeste publié.", flush=True)
+    if options.couches:
+        envoyer_manifeste(catalogue, "catalogue.json")
+    else:
+        envoyer_manifeste(avec_application(manifeste, version_application()))
+    print("Catalogue publié." if options.couches else "Manifeste publié.", flush=True)
     for nom in a_supprimer(manifeste, en_ligne):
         suppression = gh("release", "delete-asset", VERSION, nom, "-R", DEPOT, "--yes")
         if suppression.returncode:
