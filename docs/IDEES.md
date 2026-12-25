@@ -16,4 +16,3 @@ Une idée par ligne : quoi, pourquoi, étape liée. Retirer la ligne quand l'id�
 - **Aller à des coordonnées** saisies par l'utilisateur.
 - **Enregistrer un tracé GPS.**
 - **Suivre la position en marchant**, en gardant la carte centrée. Le bouton de l'étape 7 ne centre qu'une fois.
-- **Déplacer un point d'intérêt** déjà créé. L'étape 9 permet de changer son nom, sa note et son groupe seulement.

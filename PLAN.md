@@ -182,6 +182,7 @@ Read the zoom 13 territory tile at the position directly from SQLite, decode it 
 
 - `groupe(id, nom, couleur, visible)` and `point(id, nom, note, latitude, longitude, altitude?, creeLe, groupeId?)`. Deleting a group asks whether to delete its points or move them to "Sans groupe".
 - Create by long-press on the map or from the current position.
+- **Move an existing point** (approved 2026-12-24, step 10): from its card or form, choose the new place on the map or use the current position. Show the new coordinates, and change nothing until the user confirms; cancelling keeps the old place. Name, note, group and creation date stay the same. Clear the altitude, which belonged to the old place.
 - GPX 1.1: name in `<name>`, note in `<desc>`, group in `<type>`. Import one or many through the system file picker or "Ouvrir avec"; preview the count; skip exact duplicates. Reject malformed files with a clear message, and disable external entities.
 - Export to a file or the share sheet.
 - **Local backup copy** (approved 2026-12-24, step 11): Android deletes a corrupted database file, which would lose every point. Keep a recent copy of points and groups in the app's private storage, refreshed after changes. If the database is corrupted, restore the copy and tell the user. Never replace a good copy with an empty or damaged one, and never send it off the device. It does not protect against uninstalling the app: only a GPX export does.
@@ -230,7 +231,7 @@ No release has been published yet. The app is at 0.1.5.
 7. **GPS position:** accuracy circle, recentre, clear handling of refused permission or disabled GPS.
 8. **Status banner and tap to identify.**
 9. **Waypoints and groups:** create, edit, delete, show/hide by group.
-10. **Distance and bearing** from the current position.
+10. **Distance and bearing** from the current position, and **moving an existing waypoint**. Rules for moving are in "Waypoints".
 11. **GPX import and export, and a local backup copy of the waypoints.** Backup rules are in "Waypoints".
 12. **Settings and update check.** Settings: installed regions and space used, satellite, theme, overlay opacity, coordinate format, keep screen on, Wi-Fi only, check for updates. The update dialog offers "Télécharger", "Plus tard" and the checkbox "Ne plus demander", which is reversible in settings.
 13. **Publishing:** all 17 regions, GitHub Release with its `CHANGELOG.md` entry, weekly job, signed APK. **Ask the user** to sign in to `gh` as `genu27` (`gh auth login`), since the SSH key alone cannot create releases, and to approve the first public release. The signing key stays outside git and the user must back it up.
