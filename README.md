@@ -37,7 +37,7 @@ Il faut un téléphone Android 8.0 ou plus récent, et de l'espace libre pour le
 1. Sur le téléphone, ouvrez la page de la [dernière version](https://github.com/genu27/territoire-libre/releases/latest).
 2. Sous « Assets », touchez le fichier qui se termine par `arm64-v8a.apk`. Il convient à presque tous les téléphones. Si Android refuse de l'installer, prenez celui qui se termine par `armeabi-v7a.apk`, destiné aux appareils plus anciens.
 3. Ouvrez le fichier téléchargé. Android demande d'autoriser votre navigateur à installer des applications : acceptez, puis revenez en arrière et touchez « Installer ». Play Protect peut aussi afficher un avertissement, car l'application n'est pas distribuée par le Play Store.
-4. Ouvrez TLQC, lisez l'avis et acceptez-le pour accéder à la carte. Choisissez ensuite de télécharger des cartes, cochez vos régions, puis touchez « Télécharger ». Utilisez de préférence un réseau Wi-Fi.
+4. Ouvrez TLQC, lisez l'avis et acceptez-le pour utiliser toutes les fonctions. Choisissez ensuite de télécharger des cartes, cochez vos régions, puis touchez « Télécharger ». Utilisez de préférence un réseau Wi-Fi.
 5. Une fois les cartes installées, l'application fonctionne sans réseau. Avant de partir, vérifiez-le en mode Avion.
 6. Pour libérer de l'espace, retournez dans Paramètres, « Cartes hors ligne », puis touchez la corbeille à côté d'une région.
 

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -57,6 +58,7 @@ import ca.territoirelibre.app.R
 import ca.territoirelibre.app.carte.VueCarte
 import ca.territoirelibre.app.donnees.Installation
 import ca.territoirelibre.app.donnees.MagasinTuiles
+import ca.territoirelibre.app.parametres.Affichage
 import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.parametres.lireAffichage
 import ca.territoirelibre.app.parametres.retenirConditions
@@ -159,29 +161,46 @@ private fun DialogueConditions(accepter: () -> Unit, refuser: () -> Unit, retour
 @Composable
 private fun ApercuCarte() {
     val contexte = LocalContext.current
+    val affichage by remember { contexte.lireAffichage() }.collectAsState(null)
+    Box(Modifier.fillMaxSize()) {
+        affichage?.let { CarteSimple(it) }
+        Mention(territoire = true, Modifier.align(Alignment.BottomStart).safeDrawingPadding().padding(16.dp))
+    }
+}
+
+/** Carte qui se déplace et s'agrandit, mais où rien ne se touche. */
+@Composable
+private fun CarteSimple(
+    affichage: Affichage,
+    position: EtatPosition.Connue? = null,
+    centrer: Boolean = false,
+    apresCentrage: () -> Unit = {},
+    suivre: Boolean = false,
+    auDeplacement: () -> Unit = {},
+    apercuSeulement: Boolean = false,
+) {
+    val contexte = LocalContext.current
     val base = remember { MagasinTuiles.carteDeBase(contexte) }
     val territoire = remember { MagasinTuiles.territoire(contexte) }
     val regions by base.regions.collectAsState()
     val regionsTerritoire by territoire.regions.collectAsState()
-    val affichage by remember { contexte.lireAffichage() }.collectAsState(null)
     LaunchedEffect(base, territoire) {
         territoire.ouvrir()
         base.ouvrir()
     }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) {
-        val choix = affichage
-        if (regions != null && regionsTerritoire != null && choix != null) {
+        if (regions != null && regionsTerritoire != null) {
             VueCarte(
                 base = base,
                 territoire = territoire,
                 images = emptyList(),
-                affichage = choix,
+                affichage = affichage,
                 sombre = isSystemInDarkTheme(),
-                position = null,
-                centrer = false,
-                apresCentrage = {},
-                suivre = false,
-                auDeplacement = {},
+                position = position,
+                centrer = centrer,
+                apresCentrage = apresCentrage,
+                suivre = suivre,
+                auDeplacement = auDeplacement,
                 auRepos = {},
                 contours = emptyList(),
                 cadre = null,
@@ -197,13 +216,18 @@ private fun ApercuCarte() {
                 apresCible = {},
                 description = stringResource(R.string.carte_description),
                 modifier = Modifier.fillMaxSize(),
+                apercuSeulement = apercuSeulement,
             )
         }
-        Mention(Modifier.align(Alignment.BottomStart).safeDrawingPadding().padding(16.dp))
     }
 }
 
-/** Après un refus : le contour du Québec, la position et l'exportation des points, qui restent à l'utilisateur. */
+private val SANS_COUCHE = Affichage(affectation = false, territoires = false)
+
+/**
+ * Après un refus : la carte incluse dans l'application, la position et l'exportation des points, qui restent
+ * à l'utilisateur. Ni couche du territoire, ni carte téléchargée.
+ */
 @Composable
 private fun EcranLimite(accepter: () -> Unit) {
     val contexte = LocalContext.current
@@ -214,6 +238,7 @@ private fun EcranLimite(accepter: () -> Unit) {
     // Augmenté à chaque réponse de l'utilisateur, pour relire les autorisations.
     var reponses by remember { mutableIntStateOf(0) }
     var positionDemandee by rememberSaveable { mutableStateOf(false) }
+    var suivi by rememberSaveable { mutableStateOf(true) }
     var refusDefinitif by rememberSaveable { mutableStateOf(false) }
     val etat by remember(reponses) { contexte.suivrePosition() }.collectAsStateWithLifecycle(null)
     val demandeAutorisation = rememberLauncherForActivityResult(RequestMultiplePermissions()) { accordees ->
@@ -221,98 +246,91 @@ private fun EcranLimite(accepter: () -> Unit) {
             activite?.shouldShowRequestPermissionRationale(ACCESS_FINE_LOCATION) != true
         reponses++
         positionDemandee = true
+        suivi = true
         if (accordees.isNotEmpty()) portee.launch { contexte.retenirDemandePosition() }
     }
     val autoriser = { demandeAutorisation.launch(AUTORISATIONS_POSITION) }
-    val silhouette by produceState<Silhouette?>(null) { value = lireSilhouette(contexte.assets) }
     val sections by produceState(emptyList<Section>()) {
         val acces = BasePoints.acces(contexte)
         combine(acces.groupes(), acces.points(), ::classer).flowOn(Dispatchers.Default).collect { value = it }
     }
     val connue = etat as? EtatPosition.Connue
-    val horsCadre = connue != null && silhouette?.situer(connue.position.latitude, connue.position.longitude) == null
+    val fiable = connue != null && connue.exacte && connue.minutes == null
+    val suivie = suivi && fiable
 
-    BoxWithConstraints(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().padding(16.dp),
-    ) {
-        val hauteurPanneau = if (maxWidth > maxHeight) maxHeight else maxHeight * 0.55f
-        val carte = @Composable { place: Modifier ->
-            Column(place, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    silhouette?.let {
-                        val description = when {
-                            connue == null -> R.string.limite_description
-                            horsCadre -> R.string.limite_hors_carte
-                            else -> R.string.limite_description_position
-                        }
-                        VueSilhouette(it, connue, stringResource(description), Modifier.fillMaxSize())
-                    }
-                }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Mention(Modifier.weight(1f).padding(end = 12.dp))
-                    CadreBouton(
-                        { if (etat == EtatPosition.NonAutorisee) autoriser() else positionDemandee = true },
-                        Modifier.size(52.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(painterResource(R.drawable.ic_position), stringResource(R.string.limite_position))
-                        }
-                    }
-                }
+    CarteSimple(
+        affichage = SANS_COUCHE,
+        position = connue,
+        centrer = positionDemandee,
+        // Une position périmée ou approximative garde son avis, comme sur la carte complète.
+        apresCentrage = { if (fiable) positionDemandee = false },
+        suivre = suivie,
+        auDeplacement = {
+            positionDemandee = false
+            suivi = false
+        },
+        apercuSeulement = true,
+    )
+    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
+        Column(
+            Modifier
+                .align(Alignment.TopStart)
+                // Ne couvre pas le bouton de position : sous le panneau en portrait, à sa droite en paysage.
+                .padding(end = if (maxWidth > maxHeight) 68.dp else 0.dp)
+                .widthIn(max = 480.dp)
+                .heightIn(max = if (maxWidth > maxHeight) maxHeight - 32.dp else maxHeight - 72.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val actuel = etat
+            if (positionDemandee && actuel != null) {
+                AvisPosition(
+                    etat = actuel,
+                    refusDefinitif = refusDefinitif,
+                    autoriser = autoriser,
+                    ouvrirParametresApplication = {
+                        contexte.startActivity(
+                            Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", contexte.packageName, null),
+                            ),
+                        )
+                    },
+                    ouvrirParametresPosition = {
+                        contexte.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                    },
+                    fermer = { positionDemandee = false },
+                )
             }
-        }
-        val panneau = @Composable { place: Modifier ->
-            Column(
-                place
-                    .widthIn(max = 480.dp)
-                    .heightIn(max = hauteurPanneau)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val actuel = etat
-                if (positionDemandee && actuel != null) {
-                    AvisPosition(
-                        etat = actuel,
-                        refusDefinitif = refusDefinitif,
-                        autoriser = autoriser,
-                        ouvrirParametresApplication = {
-                            contexte.startActivity(
-                                Intent(
-                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                    Uri.fromParts("package", contexte.packageName, null),
-                                ),
-                            )
-                        },
-                        ouvrirParametresPosition = {
-                            contexte.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
-                        },
-                        fermer = { positionDemandee = false },
-                    )
-                }
-                CadreCarte {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.limite_titre), style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.limite_detail), style = MaterialTheme.typography.bodyMedium)
-                        if (horsCadre && silhouette != null) {
-                            Text(stringResource(R.string.limite_hors_carte), style = MaterialTheme.typography.bodyMedium)
-                        }
-                        Button({ relire = true }) { Text(stringResource(R.string.limite_relire)) }
-                        if (sections.any { it.points.isNotEmpty() }) {
-                            OutlinedButton({ exporter = true }) { Text(stringResource(R.string.limite_exporter)) }
-                        }
+            CadreCarte {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.limite_titre), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.limite_detail), style = MaterialTheme.typography.bodyMedium)
+                    Button({ relire = true }) { Text(stringResource(R.string.limite_relire)) }
+                    if (sections.any { it.points.isNotEmpty() }) {
+                        OutlinedButton({ exporter = true }) { Text(stringResource(R.string.limite_exporter)) }
                     }
                 }
             }
         }
-        if (maxWidth > maxHeight) {
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                carte(Modifier.weight(1f))
-                panneau(Modifier.weight(1f))
-            }
-        } else {
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                carte(Modifier.weight(1f))
-                panneau(Modifier)
+        Mention(territoire = false, Modifier.align(Alignment.BottomStart).padding(end = 64.dp))
+        CadreBouton(
+            {
+                if (etat == EtatPosition.NonAutorisee) {
+                    autoriser()
+                } else {
+                    positionDemandee = true
+                    suivi = true
+                }
+            },
+            Modifier.align(Alignment.BottomEnd).size(52.dp),
+            actif = suivie,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painterResource(R.drawable.ic_position),
+                    stringResource(if (suivie) R.string.position_suivi else R.string.position_centrer),
+                )
             }
         }
     }
@@ -323,11 +341,16 @@ private fun EcranLimite(accepter: () -> Unit) {
 
 /** Mentions exigées par les licences des données affichées. */
 @Composable
-private fun Mention(modifier: Modifier) {
+private fun Mention(territoire: Boolean, modifier: Modifier) {
     Text(
-        stringResource(R.string.mention_osm) + " · " + stringResource(R.string.mention_mrnf),
-        modifier,
+        listOfNotNull(
+            stringResource(R.string.mention_osm),
+            if (territoire) stringResource(R.string.mention_mrnf) else null,
+        ).joinToString(" · "),
+        modifier
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), RoundedCornerShape(4.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.onSurface,
     )
 }

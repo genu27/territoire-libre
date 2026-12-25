@@ -436,11 +436,7 @@
     <string name="conditions_refuser">Refuser</string>
     <string name="conditions_suite">Lire la suite</string>
     <string name="limite_titre">Accès limité</string>
-    <string name="limite_detail">Pour consulter le territoire, acceptez les conditions.</string>
+    <string name="limite_detail">Pour voir le territoire public et télécharger des cartes, acceptez les conditions.</string>
     <string name="limite_relire">Relire les conditions</string>
     <string name="limite_exporter">Exporter mes points d\'intérêt</string>
-    <string name="limite_position">Voir ma position</string>
-    <string name="limite_description">Contour du Québec</string>
-    <string name="limite_description_position">Contour du Québec et votre position</string>
-    <string name="limite_hors_carte">Votre position est à l\'extérieur de la carte affichée.</string>
 </resources>
