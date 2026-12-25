@@ -75,7 +75,7 @@ class TravailInstallation(contexte: Context, parametres: WorkerParameters) : Cor
         var acquis = faits.sumOf { it.taille }
         for (paquet in restants) {
             val nom = manifeste.nomRegion(paquet.cle.region)
-            installer(paquet) { etape, recu -> annoncer(Avancement(etape, nom, acquis + recu, total)) }
+            installer(paquet) { etape, recu -> annoncer(Avancement(etape, paquet.cle, nom, recu, acquis + recu, total)) }
             acquis += paquet.taille
         }
         dossier.deleteRecursively()
@@ -208,17 +208,30 @@ val Etape.texte: Int
 private const val CLE_ERREUR = "erreur"
 private const val CLE_ETAPE = "etape"
 private const val CLE_REGION = "region"
+private const val CLE_COUCHE = "couche"
+private const val CLE_NOM = "nom"
+private const val CLE_RECU_PAQUET = "recuPaquet"
 private const val CLE_RECU = "recu"
 private const val CLE_TOTAL = "total"
 
-private fun Avancement.versDonnees() =
-    workDataOf(CLE_ETAPE to etape.name, CLE_REGION to nomRegion, CLE_RECU to recu, CLE_TOTAL to total)
+private fun Avancement.versDonnees() = workDataOf(
+    CLE_ETAPE to etape.name,
+    CLE_REGION to cle.region,
+    CLE_COUCHE to cle.couche.name,
+    CLE_NOM to nomRegion,
+    CLE_RECU_PAQUET to recuPaquet,
+    CLE_RECU to recu,
+    CLE_TOTAL to total,
+)
 
 internal fun Data.versAvancement(): Avancement? {
     val etape = getString(CLE_ETAPE) ?: return null
+    val couche = getString(CLE_COUCHE) ?: return null
     return Avancement(
         Etape.valueOf(etape),
-        getString(CLE_REGION).orEmpty(),
+        ClePaquet(getInt(CLE_REGION, 0), Couche.valueOf(couche)),
+        getString(CLE_NOM).orEmpty(),
+        getLong(CLE_RECU_PAQUET, 0),
         getLong(CLE_RECU, 0),
         getLong(CLE_TOTAL, 0),
     )

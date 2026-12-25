@@ -5,7 +5,8 @@
 ### Modifié
 
 - L'écran de téléchargement montre seulement l'espace nécessaire sur l'appareil.
-- Pendant un téléchargement, un cercle se remplit avec le pourcentage.
+- Le téléchargement se suit dans la liste des régions : un anneau se remplit à côté de chaque nom, avec le pourcentage.
+- À la fin d'un téléchargement, un bouton ouvre la carte au lieu de l'afficher d'office.
 
 ### Retiré
 

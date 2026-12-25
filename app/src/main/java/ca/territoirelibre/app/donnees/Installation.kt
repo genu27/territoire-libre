@@ -42,9 +42,42 @@ enum class Etape { TELECHARGEMENT, VERIFICATION, INSTALLATION }
 
 enum class ErreurInstallation { RESEAU, ESPACE, PAQUET, INTERNE }
 
-/** [recu] et [total] comptent les octets téléchargés de tous les paquets demandés. */
-data class Avancement(val etape: Etape, val nomRegion: String, val recu: Long, val total: Long) {
-    val pourcentage: Int get() = if (total > 0) (recu * 100 / total).toInt() else 0
+/** [recuPaquet] compte les octets téléchargés du paquet [cle]; [recu] et [total], ceux de tous les paquets demandés. */
+data class Avancement(
+    val etape: Etape,
+    val cle: ClePaquet,
+    val nomRegion: String,
+    val recuPaquet: Long,
+    val recu: Long,
+    val total: Long,
+) {
+    val pourcentage: Int get() = pourcentage(recu, total)
+}
+
+/** Octets téléchargés d'une région. [etape] est nulle pour une région qui attend son tour ou qui est [terminee]. */
+data class AvancementRegion(val etape: Etape?, val recu: Long, val total: Long, val terminee: Boolean) {
+    val pourcentage: Int get() = pourcentage(recu, total)
+}
+
+private fun pourcentage(recu: Long, total: Long) = if (total > 0) (recu * 100 / total).toInt() else 0
+
+/** Répartit par région l'avancement des [paquets] demandés. */
+fun avancementRegions(
+    paquets: List<Paquet>,
+    installes: Map<ClePaquet, String>,
+    avancement: Avancement?,
+): Map<Int, AvancementRegion> = paquets.groupBy { it.cle.region }.mapValues { (region, demandes) ->
+    val faits = demandes.filter { installes[it.cle] == it.version }
+    val terminee = faits.size == demandes.size
+    // Un paquet tout juste installé peut encore être annoncé en cours : ne pas le compter deux fois.
+    val enCours = if (faits.any { it.cle == avancement?.cle }) 0 else avancement?.recuPaquet ?: 0
+    val active = !terminee && avancement?.cle?.region == region
+    AvancementRegion(
+        etape = if (active) avancement.etape else null,
+        recu = faits.sumOf { it.taille } + if (active) enCours else 0,
+        total = demandes.sumOf { it.taille },
+        terminee = terminee,
+    )
 }
 
 sealed interface EtatInstallation {
@@ -53,7 +86,7 @@ sealed interface EtatInstallation {
     data class EnAttente(val paquets: Set<ClePaquet>, val wifi: Boolean) : EtatInstallation
 
     /** [avancement] est nul pendant la préparation. */
-    data class EnCours(val avancement: Avancement?) : EtatInstallation
+    data class EnCours(val paquets: Set<ClePaquet>, val avancement: Avancement?) : EtatInstallation
     data class Echec(val paquets: Set<ClePaquet>, val erreur: ErreurInstallation) : EtatInstallation
 
     val active: Boolean get() = this is EnAttente || this is EnCours
@@ -274,7 +307,7 @@ class Installation private constructor(private val contexte: Context) {
             cles(info.tags),
             wifi = info.constraints.requiredNetworkType == NetworkType.UNMETERED,
         )
-        WorkInfo.State.RUNNING -> EtatInstallation.EnCours(info.progress.versAvancement())
+        WorkInfo.State.RUNNING -> EtatInstallation.EnCours(cles(info.tags), info.progress.versAvancement())
         WorkInfo.State.FAILED -> EtatInstallation.Echec(cles(info.tags), info.outputData.versErreur())
     }
 
