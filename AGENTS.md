@@ -76,7 +76,7 @@ outils/emulateur.sh              # start the emulator
 ./gradlew installDebug           # install on emulator or phone
 outils/construire-paquets.py     # build and check the map packs (regions 4, 14 and 16 by default)
 outils/paquets/test_paquets.py   # tests of the pack-building code
-outils/publier-paquets.py --essai   # show which packs would be published; without --essai, publish them
+outils/publier-paquets.py --essai   # show which packs would be published and deleted; without --essai, do it
 outils/publier-paquets.py --version-application   # after an app release: announce it to installed apps
 outils/actualiser-territoire.py  # weekly job: rebuild the territory packs if government data changed
 outils/creer-cle.sh              # create the APK signing key, once
@@ -169,6 +169,9 @@ Add dated entries here when a choice is settled.
 - **2026-12-25, land status layer:** `CouchesStatut.kt` colours the map from the same `d` and `m` codes as the banner. Its MapLibre expression is generated from `statutTenure`: change the rules only there. No group is called "libre", because the map does not know whether a place is inside a TRQ area. The river and large lakes (`EAU`) are not coloured. Group names (`GroupeStatuts`) are stored on the device: never rename them.
 - **2026-12-25, status or land use:** the two fills are never shown together (`Affichage.avecStatut`, `avecAffectation`). Land use stays the default, chosen by the user.
 - **2026-12-25, `statut` tiles:** a simplified copy of `tenure` for zooms 4 to 12, for display only. `RechercheStatut` still reads only `tenure`. Packs older than `VERSION_APERCU` lack it, so the layer appears only from zoom 13 and the legend says so. Never publish a territory pack without `statut` under that version or a later one.
+- **2026-12-25, old map packs:** `outils/publier-paquets.py` keeps the current and previous version of each pack on GitHub and deletes older ones, only after the new manifest is online. The weekly job does the same.
+- **2026-12-25, bundled overview:** `assets/apercu/` holds simplified base map tiles (world to zoom 2, Québec to zoom 6, about 2.2 MB in the APK), built by the `base` step if absent. `FournisseurBase` reads the installed regions, then the overview, then throws so that MapLibre enlarges a lower zoom. Never return an empty base tile: it counts as loaded and leaves a grey rectangle. Territory tiles do stay empty when absent: enlarging them would misplace boundaries, and bundled ones would go out of date.
+- **2026-12-25, first launch:** the app always opens on the map, except during a download. Without a region, `InvitationTelechargement` replaces the position banner.
 - **2026-12-24, signing key:** in `~/territoire-libre-signature`, with a copy of its properties in the untracked `keystore.properties`. Never open, print or replace them: Android refuses an update signed with another key.
 - **2026-12-24, APKs:** one per processor type (arm64, armv7), with the same `versionCode`, since they are not distributed by a store.
 - **2026-12-24, weekly job:** runs on macOS so that it uses the same Homebrew tools as the build Mac. It publishes only after every check passes.

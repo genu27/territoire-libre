@@ -267,7 +267,7 @@ fun EcranCarte(
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) {
         val choix = affichage
-        if (!regions.isNullOrEmpty() && regionsTerritoire != null && regionsSatellite != null && choix != null) {
+        if (regions != null && regionsTerritoire != null && regionsSatellite != null && choix != null) {
             VueCarte(
                 base = base,
                 territoire = territoire,
@@ -332,21 +332,21 @@ fun EcranCarte(
                 etroit -> HAUTEUR_BOUTONS
                 else -> HAUTEUR_GAUCHE
             }
-            if (!regions.isNullOrEmpty() && !rechercheOuverte) {
+            if (regions != null && !rechercheOuverte) {
                 // Laisse la place aux boutons de droite.
                 Column(Modifier.align(Alignment.BottomStart).padding(end = 64.dp)) {
                     if (!enDeplacement) {
                         BoutonCarte(R.drawable.ic_recherche, R.string.recherche_ouvrir) { rechercheOuverte = true }
                     }
                     MentionSource(
-                        territoire = affichage?.let { it.statut || it.affectation || it.territoires } == true,
+                        territoire = !regions.isNullOrEmpty() &&
+                            affichage?.let { it.statut || it.affectation || it.territoires } == true,
                         satellite = images.isNotEmpty(),
                         ouvrirAPropos = ouvrirAPropos,
                     )
                 }
             }
-            // Sans carte, un point peut quand même être déplacé à la position.
-            if (!regions.isNullOrEmpty() || enDeplacement) {
+            if (regions != null) {
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopStart)
@@ -436,6 +436,8 @@ fun EcranCarte(
                                 },
                             )
                         }
+                    } else if (regions?.isEmpty() == true) {
+                        InvitationTelechargement(ouvrirInstallation)
                     } else if (etat == EtatPosition.Recherche && !positionDemandee) {
                         BandeauRecherche()
                     } else if (imprecise) {
@@ -467,32 +469,12 @@ fun EcranCarte(
                     }
                 }
             }
-            if (regions?.isEmpty() == true) {
-                if (!enDeplacement) {
-                    BandeauStatut(
-                        texte = stringResource(R.string.statut_non_installe),
-                        modifier = Modifier.align(Alignment.TopCenter),
-                    )
-                }
-                Column(
-                    modifier = Modifier.align(Alignment.Center),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.carte_vide),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Button(onClick = ouvrirInstallation) { Text(stringResource(R.string.carte_choisir)) }
-                }
-            }
             if (!rechercheOuverte) {
                 Column(
                     modifier = Modifier.align(Alignment.BottomEnd),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (!regions.isNullOrEmpty()) {
+                    if (regions != null) {
                         val suivie = suivi && fiable && !enDeplacement
                         BoutonCarte(
                             R.drawable.ic_position,
@@ -506,7 +488,10 @@ fun EcranCarte(
                                 suivi = true
                             }
                         }
-                        BoutonCarte(R.drawable.ic_couches, R.string.couches_titre) { panneauOuvert = true }
+                        // L'aperçu n'a aucune couche à choisir.
+                        if (!regions.isNullOrEmpty()) {
+                            BoutonCarte(R.drawable.ic_couches, R.string.couches_titre) { panneauOuvert = true }
+                        }
                     }
                     if (!enDeplacement) {
                         BoutonCarte(R.drawable.ic_points, R.string.points_titre, action = ouvrirPoints)
@@ -565,14 +550,15 @@ private fun MentionSource(
     }
 }
 
+/** Au premier démarrage, la carte n'est qu'un aperçu : invite à télécharger des régions. */
 @Composable
-private fun BandeauStatut(texte: String, modifier: Modifier = Modifier) {
-    CadreCarte(modifier) {
-        Text(
-            text = texte,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            style = MaterialTheme.typography.titleMedium,
-        )
+private fun InvitationTelechargement(choisir: () -> Unit) {
+    CadreCarte {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.accueil_titre), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.accueil_detail), style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = choisir) { Text(stringResource(R.string.carte_choisir)) }
+        }
     }
 }
 

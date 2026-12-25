@@ -146,6 +146,10 @@ Zooms 4 à 13. Au zoom 13, aucune simplification et aucun objet retiré.
 
 `app/src/main/assets/regions.mvt` (15 Ko) contient les 17 régions dans une seule tuile pour le monde entier, avec les eaux. L'application s'en sert là où aucune tuile n'est installée, pour distinguer « Hors Québec » de « Données non installées ». Les contours sont élargis de 600 m, puis simplifiés à 500 m : aucun endroit du Québec n'est annoncé hors Québec, mais jusqu'à environ 1 km au-delà de la frontière peut être annoncé « Données non installées ». Pour refaire le fichier, le supprimer puis lancer l'étape `zones`.
 
+### Aperçu inclus dans l'application
+
+`app/src/main/assets/apercu/` contient 117 tuiles de la carte de base (environ 2,2 Mo dans l'APK), un fichier `zoom/colonne/rangée.mvt` chacune : le monde aux zooms 0 à 2, le nord-est de l'Amérique du Nord aux zooms 3 à 5, le Québec au zoom 6. L'application les affiche là où aucune région n'est installée. Sans elles, les tuiles d'une région s'arrêtent sur une ligne droite, et le reste est gris. Pour refaire l'aperçu, supprimer le dossier puis lancer l'étape `base`.
+
 ### Manifeste
 
 `fichier` est relatif à l'adresse du manifeste. Tailles en octets : `taille` du téléchargement, `contenu` du fichier décompressé (temporaire), `installe` une fois copié dans l'application. Le satellite n'est pas compressé : les trois tailles sont égales.
@@ -166,7 +170,7 @@ Dans l'extrait du Nord-du-Québec, le nom principal de plusieurs lieux est en sy
 
 ## Publication
 
-`outils/publier-paquets.py` envoie les paquets absents dans la version `donnees` de GitHub, puis le manifeste. `--essai` montre ce qui serait envoyé. Les anciens paquets restent en ligne : une application dont le manifeste est plus ancien peut encore les télécharger.
+`outils/publier-paquets.py` envoie les paquets absents dans la version `donnees` de GitHub, puis le manifeste. `--essai` montre ce qui serait envoyé. Une fois le manifeste publié, il supprime définitivement les paquets plus anciens que la version précédente. Cette dernière reste en ligne : un téléchargement commencé avant la publication peut finir, et un retour en arrière reste possible.
 
 ### Mise à jour hebdomadaire
 

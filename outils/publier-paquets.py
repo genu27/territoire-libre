@@ -1,14 +1,15 @@
 #!/opt/homebrew/bin/python3 -I
 """Publie dans GitHub les paquets décrits par donnees/paquets/manifest.json.
 
-    outils/publier-paquets.py --essai    montre ce qui serait envoyé, sans rien publier
+    outils/publier-paquets.py --essai    montre ce qui serait envoyé et supprimé, sans rien changer
     outils/publier-paquets.py            publie
     outils/publier-paquets.py --version-application
                                          annonce seulement la dernière version de l'application
 
 Demande d'être connecté : gh auth login. Les paquets sont envoyés d'abord et le manifeste à la fin : l'application
 ne voit donc jamais un paquet absent. Une publication interrompue se reprend avec la même commande.
-Les anciens paquets restent en place.
+La version précédente de chaque paquet reste en ligne : un téléchargement commencé avant la publication peut finir.
+Les versions plus anciennes sont supprimées définitivement, une fois le manifeste publié.
 """
 import argparse
 import json
@@ -63,6 +64,18 @@ def a_envoyer(manifeste, en_ligne):
             elif en_ligne[nom] != attendu:
                 raise ValueError(f"{nom} existe déjà en ligne avec un autre contenu")
     return absents
+
+
+def a_supprimer(manifeste, noms):
+    """Paquets plus anciens que la version précédente. Tout nom inattendu et toute version plus récente sont gardés."""
+    actuelles = {(couche, region["region"]): region[couche]["version"]
+                 for region in manifeste["regions"] for couche in COUCHES}
+    anciens = {}
+    for nom in noms:
+        trouve = re.fullmatch(r"([a-z]+)-(\d\d)-(\d{8})\.(?:mbtiles\.xz|pmtiles)", nom)
+        if trouve and trouve[3] < actuelles.get((trouve[1], int(trouve[2])), ""):
+            anciens.setdefault((trouve[1], trouve[2]), []).append((trouve[3], nom))
+    return sorted(nom for versions in anciens.values() for _, nom in sorted(versions)[:-1])
 
 
 def version_application():
@@ -123,6 +136,9 @@ def main():
     total = sum(fiche["taille"] for fiche in fiches)
     print(f"{len(manifeste['regions'])} régions, {len(fiches)} paquets à envoyer, {total / 1e6:.0f} Mo", flush=True)
     if options.essai:
+        noms = {*(en_ligne or {}), *(fiche["fichier"] for fiche in fiches)}
+        anciens = a_supprimer(manifeste, noms)
+        print(f"{len(anciens)} anciens paquets à supprimer", *anciens, sep="\n")
         return
     if en_ligne is None:
         # « latest=false » : la version la plus récente du projet reste celle de l'application.
@@ -134,10 +150,16 @@ def main():
         if envoi.returncode:
             sys.exit(f"Erreur : {envoi.stderr.strip()}\nRelancer la même commande pour continuer.")
         print(f"{i} sur {len(fiches)} : {fiche['fichier']}", flush=True)
-    if restants := a_envoyer(manifeste, publies()):
+    en_ligne = publies()
+    if restants := a_envoyer(manifeste, en_ligne):
         sys.exit(f"Erreur : {len(restants)} paquets manquent encore. Le manifeste n'a pas été publié.")
     envoyer_manifeste(avec_application(manifeste, version_application()))
-    print("Manifeste publié.")
+    print("Manifeste publié.", flush=True)
+    for nom in a_supprimer(manifeste, en_ligne):
+        suppression = gh("release", "delete-asset", VERSION, nom, "-R", DEPOT, "--yes")
+        if suppression.returncode:
+            sys.exit(f"Erreur : {nom} n'a pas été supprimé, mais la publication est terminée.\n{suppression.stderr.strip()}")
+        print(f"Supprimé : {nom}", flush=True)
 
 
 if __name__ == "__main__":

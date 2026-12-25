@@ -85,10 +85,13 @@ def creer_tuiles(chemin, tuiles, **metadonnees):
 
 
 def decouper(source, region, sortie, *options):
-    """Copie les tuiles d'un PMTiles (local ou distant) qui touchent la région, sans les compresser."""
+    """Copie les tuiles d'un PMTiles (local ou distant) qui touchent la région, sans les compresser.
+
+    Sans région, [options] choisit l'étendue."""
+    zone = [f"--region={contour(region)}"] if region else []
     extrait = sortie.with_suffix(".pmtiles")
     try:
-        executer("pmtiles", "extract", source, extrait, f"--region={contour(region)}", *options,
+        executer("pmtiles", "extract", source, extrait, *zone, *options,
                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         with nouveau(sortie) as partiel:
             executer("tile-join", "-q", "-f", "-pk", "-pC", "-o", partiel, extrait)

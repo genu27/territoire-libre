@@ -124,6 +124,17 @@ class Publication(unittest.TestCase):
         with self.assertRaises(ValueError):
             publier.a_envoyer(self.MANIFESTE, {"base": (5, "sha256:cd")})
 
+    def test_seuls_les_paquets_trop_anciens_sont_supprimes(self):
+        fiches = {"base": "20260301", "territoire": "20260401", "satellite": "20260101"}
+        manifeste = {"regions": [{"region": 4, **{c: {"version": v} for c, v in fiches.items()}}]}
+        noms = [f"territoire-04-{v}.mbtiles.xz" for v in ("20260401", "20260101", "20260301", "20260201", "20260501")]
+        gardes = ["base-04-20260301.mbtiles.xz", "base-04-20260201.mbtiles.xz", "satellite-04-20260101.pmtiles",
+                  "territoire-05-20250101.mbtiles.xz", "territoire-05-20250201.mbtiles.xz", "manifest.json",
+                  "autre-04-20200101.pmtiles", "territoire-04-20200101.mbtiles.xz.copie"]
+        self.assertEqual(["territoire-04-20260101.mbtiles.xz", "territoire-04-20260201.mbtiles.xz"],
+                         publier.a_supprimer(manifeste, noms + gardes))
+        self.assertEqual([], publier.a_supprimer(manifeste, gardes))
+
     def test_version_de_l_application(self):
         self.assertEqual("0.1.12", publier.numero_version("v0.1.12"))
         for etiquette in ("donnees", "v0.1", "v0.1.12-essai", ""):
