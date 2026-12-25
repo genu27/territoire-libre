@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.BuildConfig
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.conditions.TexteConditions
 import ca.territoirelibre.app.ui.Logo
 import ca.territoirelibre.app.ui.PageSecondaire
 
@@ -36,8 +37,7 @@ fun EcranAPropos(retour: () -> Unit) {
                     )
                 }
             }
-            Text(stringResource(R.string.apropos_independance), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.apropos_avertissement))
+            TexteConditions()
             Text(stringResource(R.string.apropos_confidentialite))
             Text(stringResource(R.string.apropos_sources))
             Text(stringResource(R.string.apropos_licence))

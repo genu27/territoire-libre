@@ -2,6 +2,11 @@
 
 ## 0.1.18 (25 décembre 2026)
 
+### Ajouté
+
+- À la première ouverture, un avis présente les limites des renseignements affichés, avant la demande d'accès à votre position. Si vous le refusez, l'application montre seulement le contour du Québec et, si vous l'autorisez, votre position. Vous pouvez changer d'idée en tout temps. Vos points d'intérêt sont conservés et peuvent toujours être exportés.
+- Le texte de l'avis se trouve aussi dans « À propos ».
+
 ### Corrigé
 
 - Le nom complet de l'application s'écrit maintenant « TLQC - Territoire Libre du Québec », avec une majuscule à « Libre ».

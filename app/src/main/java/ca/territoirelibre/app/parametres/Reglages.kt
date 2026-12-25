@@ -19,6 +19,9 @@ import ca.territoirelibre.app.carte.GroupeStatuts
 import ca.territoirelibre.app.carte.GroupeTerritoires
 import ca.territoirelibre.app.carte.TypeMunicipal
 import ca.territoirelibre.app.carte.Vocation
+import ca.territoirelibre.app.conditions.ReponseConditions
+import ca.territoirelibre.app.conditions.VERSION_CONDITIONS
+import ca.territoirelibre.app.conditions.reponseEnregistree
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -79,6 +82,8 @@ data class Reglages(
     val verifierMisesAJour: Boolean = true,
     /** Moment de la dernière vérification terminée, en millisecondes, ou 0. */
     val derniereVerification: Long = 0,
+    /** Réponse à l'avis de la première ouverture, ou nul s'il faut le montrer. Changée par [retenirConditions]. */
+    val conditions: ReponseConditions? = null,
 )
 
 /** Réglages actuels, fournis à tous les écrans par l'activité. */
@@ -101,6 +106,8 @@ private val ECRAN_ALLUME = booleanPreferencesKey("ecran_allume")
 private val WIFI_SEULEMENT = booleanPreferencesKey("wifi_seulement")
 private val VERIFIER = booleanPreferencesKey("verifier_mises_a_jour")
 private val DERNIERE_VERIFICATION = longPreferencesKey("derniere_verification")
+private val CONDITIONS = stringPreferencesKey("conditions")
+private val CONDITIONS_VERSION = intPreferencesKey("conditions_version")
 private val POSITION_DEMANDEE = booleanPreferencesKey("position_demandee")
 
 private fun Preferences.affichage(): Affichage {
@@ -129,6 +136,7 @@ private fun Preferences.reglages(): Reglages {
         wifiSeulement = this[WIFI_SEULEMENT] ?: defaut.wifiSeulement,
         verifierMisesAJour = this[VERIFIER] ?: defaut.verifierMisesAJour,
         derniereVerification = this[DERNIERE_VERIFICATION] ?: defaut.derniereVerification,
+        conditions = reponseEnregistree(this[CONDITIONS], this[CONDITIONS_VERSION]),
     )
 }
 
@@ -153,6 +161,11 @@ fun Context.lireReglages(): Flow<Reglages> = lire { it.reglages() }
 suspend fun Context.positionDejaDemandee(): Boolean = lire { it[POSITION_DEMANDEE] == true }.first()
 
 suspend fun Context.retenirDemandePosition() = ecrire { it[POSITION_DEMANDEE] = true }
+
+suspend fun Context.retenirConditions(reponse: ReponseConditions) = ecrire {
+    it[CONDITIONS] = reponse.name
+    it[CONDITIONS_VERSION] = VERSION_CONDITIONS
+}
 
 /** [changer] reçoit les valeurs enregistrées, et non celles de l'écran, pour ne perdre aucun choix rapide. */
 suspend fun Context.changerAffichage(changer: (Affichage) -> Affichage) = ecrire {

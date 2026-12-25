@@ -419,9 +419,28 @@
 
     <string name="apropos_titre">À propos</string>
     <string name="apropos_version">Version\u00A0%1$s</string>
-    <string name="apropos_independance">Application indépendante, non affiliée au gouvernement du Québec.</string>
-    <string name="apropos_avertissement">Les renseignements affichés sont fournis à titre indicatif et n\'ont aucune valeur légale. Vérifiez les limites et les règles applicables auprès des autorités.</string>
     <string name="apropos_confidentialite">L\'application ne contient ni publicité, ni compte, ni collecte de données. Votre position reste sur l\'appareil. Le réseau sert seulement à télécharger les cartes et, si vous le souhaitez, à vérifier les mises à jour des cartes et de l\'application.</string>
     <string name="apropos_sources">Carte de base\u00A0: © les contributeurs d\'OpenStreetMap (licence ODbL), tuiles Protomaps. Territoire public, zecs, pourvoiries, réserves et parcs\u00A0: ministère des Ressources naturelles et des Forêts du Québec (licence CC\u00A0BY\u00A04.0), données adaptées. Propriétés municipales\u00A0: rôles d\'évaluation foncière, ministère des Affaires municipales et de l\'Habitation du Québec, et noms de parcs de la Commission de toponymie (licence CC\u00A0BY\u00A04.0), données adaptées. Imagerie satellite\u00A0: © ESA WorldCover project 2021 (licence CC\u00A0BY\u00A04.0), contient des données Copernicus Sentinel modifiées de 2021, traitées par le consortium ESA WorldCover. Affichage\u00A0: MapLibre. Police\u00A0: Noto Sans.</string>
     <string name="apropos_licence">Code source distribué sous licence Apache\u00A02.0.</string>
+
+    <!-- Avis de la première ouverture, repris dans « À propos ». Si le sens change, augmenter VERSION_CONDITIONS. -->
+    <string name="conditions_titre">Avant de commencer</string>
+    <string name="conditions_introduction">Cette application donne des renseignements à titre indicatif, sans valeur légale.</string>
+    <string-array name="conditions">
+        <item>Les limites et les statuts peuvent être inexacts, incomplets ou périmés.</item>
+        <item>Public ne veut pas dire libre d\'accès.</item>
+        <item>Vous devez vérifier les règles et les autorisations nécessaires auprès des autorités.</item>
+        <item>Application indépendante, non affiliée au gouvernement du Québec.</item>
+    </string-array>
+    <string name="conditions_accepter">J\'ai compris et j\'accepte</string>
+    <string name="conditions_refuser">Refuser</string>
+    <string name="conditions_suite">Lire la suite</string>
+    <string name="limite_titre">Accès limité</string>
+    <string name="limite_detail">Pour consulter le territoire, acceptez les conditions.</string>
+    <string name="limite_relire">Relire les conditions</string>
+    <string name="limite_exporter">Exporter mes points d\'intérêt</string>
+    <string name="limite_position">Voir ma position</string>
+    <string name="limite_description">Contour du Québec</string>
+    <string name="limite_description_position">Contour du Québec et votre position</string>
+    <string name="limite_hors_carte">Votre position est à l\'extérieur de la carte affichée.</string>
 </resources>
