@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="nom_app">TLQC - Territoire libre du Québec</string>
+    <string name="nom_app">TLQC - Territoire Libre du Québec</string>
     <!-- Sous l'icône. -->
     <string name="nom_court" translatable="false">TLQC</string>
     <string name="retour">Retour</string>

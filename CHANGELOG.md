@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 0.1.18 (25 décembre 2026)
+
+### Corrigé
+
+- Le nom complet de l'application s'écrit maintenant « TLQC - Territoire Libre du Québec », avec une majuscule à « Libre ».
+
 ## 0.1.17 (25 décembre 2026)
 
 ### Ajouté

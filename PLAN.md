@@ -1,6 +1,6 @@
 # Territoire Libre: plan
 
-The app is shown to users as "TLQC" under its icon and "TLQC - Territoire libre du Québec" elsewhere (chosen 2026-12-25). The project keeps the name Territoire Libre.
+The app is shown to users as "TLQC" under its icon and "TLQC - Territoire Libre du Québec" elsewhere (chosen 2026-12-25). The project keeps the name Territoire Libre.
 
 ## Context
 
