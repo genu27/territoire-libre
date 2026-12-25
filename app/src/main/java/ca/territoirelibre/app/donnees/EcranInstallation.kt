@@ -72,7 +72,7 @@ fun EcranInstallation(installation: Installation, retour: () -> Unit, ouvrirCart
         installation.chargerManifeste()
     }
 
-    // Tout est coché au départ : on retient donc les régions décochées. Conservé après une annulation.
+    // Rien n'est coché au départ : tout le Québec pèse plus de 5 Go. Conservé après une annulation.
     val choixRegions = rememberSaveable { mutableStateOf(listOf<Int>()) }
     val choixSatellite = rememberSaveable { mutableStateOf(true) }
 
@@ -217,14 +217,14 @@ private fun Selection(
     retour: () -> Unit,
 ) {
     val contexte = LocalContext.current
-    var decochees by choixRegions
+    var cochees by choixRegions
     var satellite by choixSatellite
     val wifiSeulement = LocalReglages.current.wifiSeulement
     var confirmer by rememberSaveable { mutableStateOf(false) }
 
     val offertes = manifeste.regions.associateWith { it.aTelecharger(installes, satellite) }
     val disponibles = offertes.filterValues { it.isNotEmpty() }.keys.map { it.numero }
-    val paquets = offertes.filterKeys { it.numero !in decochees }.values.flatten()
+    val paquets = offertes.filterKeys { it.numero in cochees }.values.flatten()
     val espaceLibre = remember(installes) { installation.espaceLibre }
 
     // Le téléchargement a lieu même en cas de refus : seule la notification sera absente.
@@ -250,7 +250,7 @@ private fun Selection(
         Faune(Modifier.padding(top = 16.dp))
         Text(stringResource(R.string.installation_intro), Modifier.padding(16.dp))
         HorizontalDivider()
-        val octetsSatellite = manifeste.regions.filter { it.numero !in decochees }
+        val octetsSatellite = manifeste.regions.filter { it.numero in cochees }
             .flatMap { it.aTelecharger(installes, satellite = true) }
             .filter { it.cle.couche == Couche.SATELLITE }
             .sumOf { it.taille }
@@ -264,15 +264,18 @@ private fun Selection(
         ) {
             Titre(
                 stringResource(R.string.installation_satellite),
-                stringResource(R.string.installation_satellite_taille, taille(octetsSatellite)),
+                if (octetsSatellite > 0) {
+                    stringResource(R.string.installation_satellite_taille, taille(octetsSatellite))
+                } else {
+                    stringResource(R.string.installation_satellite_detail)
+                },
                 Modifier.weight(1f),
             )
             Switch(checked = satellite, onCheckedChange = null)
         }
         HorizontalDivider()
         if (disponibles.isNotEmpty()) {
-            val cochees = disponibles.count { it !in decochees }
-            val tout = when (cochees) {
+            val tout = when (disponibles.count { it in cochees }) {
                 0 -> ToggleableState.Off
                 disponibles.size -> ToggleableState.On
                 else -> ToggleableState.Indeterminate
@@ -281,7 +284,7 @@ private fun Selection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .triStateToggleable(tout, role = Role.Checkbox) {
-                        decochees = if (tout == ToggleableState.On) decochees + disponibles else decochees - disponibles.toSet()
+                        cochees = if (tout == ToggleableState.On) emptyList() else disponibles
                     }
                     .heightIn(min = 56.dp)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -294,8 +297,8 @@ private fun Selection(
             HorizontalDivider()
         }
         offertes.forEach { (region, manquants) ->
-            LigneRegion(region, manquants, region.numero !in decochees) { cochee ->
-                decochees = if (cochee) decochees - region.numero else decochees + region.numero
+            LigneRegion(region, manquants, region.numero in cochees) { cochee ->
+                cochees = if (cochee) cochees + region.numero else cochees - region.numero
             }
         }
     }
@@ -374,7 +377,11 @@ private fun Total(paquets: List<Paquet>, toutInstalle: Boolean, espaceLibre: Lon
                     Text(stringResource(R.string.installation_tout_installe))
                 } else {
                     Text(
-                        stringResource(R.string.installation_total, taille(paquets.sumOf { it.taille })),
+                        if (paquets.isEmpty()) {
+                            stringResource(R.string.installation_aucune)
+                        } else {
+                            stringResource(R.string.installation_total, taille(paquets.sumOf { it.taille }))
+                        },
                         style = MaterialTheme.typography.titleMedium,
                     )
                     if (manque > 0) {
@@ -385,11 +392,15 @@ private fun Total(paquets: List<Paquet>, toutInstalle: Boolean, espaceLibre: Lon
                         )
                     } else {
                         Text(
-                            stringResource(
-                                R.string.installation_espace,
-                                taille(paquets.sumOf { it.installe }),
-                                taille(espaceLibre),
-                            ),
+                            if (paquets.isEmpty()) {
+                                stringResource(R.string.installation_espace_libre, taille(espaceLibre))
+                            } else {
+                                stringResource(
+                                    R.string.installation_espace,
+                                    taille(paquets.sumOf { it.installe }),
+                                    taille(espaceLibre),
+                                )
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

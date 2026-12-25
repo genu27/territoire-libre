@@ -145,10 +145,13 @@
     <string name="installation_liste_incompatible">Ces cartes exigent une version plus récente de l\'application. Mettez l\'application à jour.</string>
     <string name="installation_satellite">Imagerie satellite</string>
     <string name="installation_satellite_taille">%1$s pour les régions choisies</string>
+    <string name="installation_satellite_detail">Augmente la taille du téléchargement</string>
     <string name="installation_toutes">Toutes les régions</string>
     <string name="installation_region_tailles">À télécharger\u00A0: %1$s. Espace utilisé\u00A0: %2$s.</string>
     <string name="installation_region_installee">Installée</string>
     <string name="installation_total">Téléchargement\u00A0: %1$s</string>
+    <string name="installation_aucune">Aucune région choisie</string>
+    <string name="installation_espace_libre">Espace libre\u00A0: %1$s.</string>
     <string name="installation_espace">Espace utilisé\u00A0: %1$s. Espace libre\u00A0: %2$s.</string>
     <string name="installation_tout_installe">Toutes les régions offertes sont installées.</string>
     <string name="installation_espace_insuffisant">Espace insuffisant. Libérez %1$s ou choisissez moins de régions.</string>

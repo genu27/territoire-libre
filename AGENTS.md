@@ -163,6 +163,7 @@ Add dated entries here when a choice is settled.
 - **2026-12-24, hidden types:** each land use and territory type has its own small switch in the layers panel. It filters only what the map draws, never the banner, the place sheet or the blue outline. Hidden types are stored by enum name (`Vocation`, `GroupeTerritoires`): never rename them.
 - **2026-12-24, search:** `rechercher` (`recherche/Recherche.kt`) returns a list, so place names can be added to it. A longitude typed without a sign or letter is taken as west when it fits Québec.
 - **2026-12-24, app name:** `nom_court` ("TLQC") under the icon, `nom_app` ("TLQC - Territoire Libre Québec") everywhere else. The project, package, repository, GPX creator and signing key keep the name Territoire Libre. The user may revert: restore `nom_app`, remove `nom_court` and the activity's `android:label`.
+- **2026-12-25, region choice:** no region is checked at first on the download screen, so nobody downloads all of Québec (over 5 GB) by accident. "Toutes les régions" still selects everything in one tap.
 - **2026-12-24, signing key:** in `~/territoire-libre-signature`, with a copy of its properties in the untracked `keystore.properties`. Never open, print or replace them: Android refuses an update signed with another key.
 - **2026-12-24, APKs:** one per processor type (arm64, armv7), with the same `versionCode`, since they are not distributed by a store.
 - **2026-12-24, weekly job:** runs on macOS so that it uses the same Homebrew tools as the build Mac. It publishes only after every check passes.

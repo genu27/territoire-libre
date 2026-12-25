@@ -40,7 +40,7 @@ Each completed step is pushed to GitHub automatically after the checks in `AGENT
 | Satellite | Open Sentinel-2 imagery (ESA WorldCover 2021), never the government files (404 GB, false-colour infrared) |
 | Overlay | PATP coloured by vocation, plus a separate TRQ layer (zecs, pourvoiries, réserves, parcs) |
 | Hosting | GitHub Releases on `github.com/genu27/territoire-libre` (public, exists, empty, branch `main`) |
-| Setup screen | One checkbox per region, all checked, one "Imagerie satellite" switch, live sizes and total |
+| Setup screen | One checkbox per region, none checked at first (changed 2026-12-25, at the user's request: all of Québec is over 5 GB), one "Imagerie satellite" switch, live sizes and total |
 | Base map | No contour lines |
 | Export | GPX only: one waypoint, one group, or all |
 | Extras | Dark theme, distance and bearing, tap to identify, on-screen status of the current position |
