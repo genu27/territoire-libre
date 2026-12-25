@@ -166,7 +166,7 @@ Dans l'extrait du Nord-du-Québec, le nom principal de plusieurs lieux est en sy
 
 ## Publication
 
-`outils/publier-paquets.py` envoie les paquets absents dans la version `donnees` de GitHub, puis le manifeste. `--essai` montre ce qui serait envoyé. Les anciens paquets restent en ligne : une application dont le manifeste est plus ancien peut encore les télécharger.
+`outils/publier-paquets.py` envoie les paquets absents dans la version `donnees` de GitHub, puis le manifeste. `--essai` montre ce qui serait envoyé. Une fois le manifeste publié, il supprime définitivement les paquets plus anciens que la version précédente. Cette dernière reste en ligne : un téléchargement commencé avant la publication peut finir, et un retour en arrière reste possible.
 
 ### Mise à jour hebdomadaire
 

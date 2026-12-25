@@ -29,4 +29,4 @@ Read `docs/DONNEES.md` first, then "Pack building" and "Compression" in `PLAN.md
 
 ## Publish
 
-Only when the user asks. Run `outils/publier-paquets.py --essai`, then without `--essai`. Packs go to the `donnees` release with a version in their name. Upload packs first and `manifest.json` last, so the app never sees a missing file. Keep the previous packs until the new manifest has been tested.
+Only when the user asks. Run `outils/publier-paquets.py --essai`, then without `--essai`. Packs go to the `donnees` release with a version in their name. Upload packs first and `manifest.json` last, so the app never sees a missing file. After the manifest, the script permanently deletes packs older than the previous version. Never delete the previous version: interrupted downloads and a rollback need it.

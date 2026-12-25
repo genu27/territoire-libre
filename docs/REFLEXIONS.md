@@ -75,7 +75,7 @@ La copie de secours disparaît avec l'application. **Proposition (P) :** un rapp
 ### 2.8 Entretien des données
 
 - **La carte de base ne se met jamais à jour** : la vérification hebdomadaire ne refait que le territoire. Prévoir une reconstruction une ou deux fois par an, lancée volontairement, car elle ferait retélécharger environ 1 Go à qui a tout installé.
-- **GitHub limite une version à 1 000 fichiers.** Les anciens paquets restent en ligne et chaque mise à jour en ajoute 17. Ce n'est pas urgent, mais il faudra une règle : par exemple garder les deux dernières versions.
+- **GitHub limite une version à 1 000 fichiers.** Fait le 25 décembre 2026 : `outils/publier-paquets.py` ne garde que les deux dernières versions de chaque paquet.
 - **Un seul hébergeur.** Si GitHub retire les fichiers, plus personne n'installe de cartes. Une seconde adresse dans l'application suffirait, puisque l'empreinte SHA-256 vérifie déjà le contenu.
 - **Installer une région depuis un fichier** (carte SD, clé USB, partage entre amis) : précieux dans un camp sans réseau. Il faut alors un manifeste signé, car l'empreinte ne vient plus d'une adresse de confiance. **(M)**
 - **Paquets différentiels :** à éviter. Le territoire est petit, et la complexité n'en vaut pas la peine.
