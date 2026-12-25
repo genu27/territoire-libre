@@ -254,7 +254,7 @@ First public release: 0.1.11, on 2026-12-25. Newer versions are developed on the
 19. **Requested 2026-12-25.** The territory layers cover all of Québec from afar, whatever regions are installed, from a simplified copy bundled in the app. Up close, a notice names the missing region and offers its download.
 20. **Approved 2026-12-25.** A beam on the blue dot shows where the top of the screen points, from the device's own sensors, corrected to true north. It widens when the compass is less reliable, and disappears when it is unusable or when the position is old or approximate.
 21. **Requested 2026-12-25.** The map opens zoomed in on the user's position instead of all of Québec. Location access is requested once, at the first opening.
-22. **Requested 2026-12-25.** Optional "Propriétés municipales" layer, off by default: one point per property, from the property assessment roll. Parks and playgrounds as badges, and woodlots or undeveloped land of 1 ha or more as pale dots with their own switch, off by default. No boundaries exist, so the banner and the land status never use it.
+22. **Requested 2026-12-25.** Optional "Propriétés municipales" layer, off by default: one point per property, from the property assessment roll. Parks and playgrounds as plain dots, without a pictogram, and woodlots or undeveloped land of 1 ha or more as pale dots with their own switch, off by default. No boundaries exist, so the banner and the land status never use it.
 
 Commit messages are in French, describe the change, and contain no attribution line.
 

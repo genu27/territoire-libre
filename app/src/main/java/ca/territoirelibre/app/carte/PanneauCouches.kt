@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.PathEffect
@@ -186,8 +185,6 @@ fun PanneauCouches(
                 changer { it.copy(municipal = choix) }
             }
             if (affichage.municipal) {
-                val ecran = LocalResources.current.displayMetrics
-                val parc = remember(ecran.density) { dessinerParc(ecran).asImageBitmap() }
                 Legende {
                     for (type in TypeMunicipal.entries) {
                         TypeLegende(
@@ -198,7 +195,7 @@ fun PanneauCouches(
                             },
                         ) {
                             if (type == TypeMunicipal.PARC) {
-                                drawImage(parc, center - Offset(parc.width / 2f, parc.height / 2f))
+                                drawCircle(Color(COULEUR_MUNICIPALE), radius = 6.dp.toPx())
                             } else {
                                 drawCircle(Color(COULEUR_MUNICIPALE), radius = 5.5.dp.toPx())
                                 drawCircle(Color(COULEUR_MUNICIPALE_PALE), radius = 4.dp.toPx())

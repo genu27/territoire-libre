@@ -292,7 +292,7 @@ fun VueCarte(
                 sourceTerritoire, satellite, affichageActuel.opacite, sombre || satellite, ressources.displayMetrics,
             )
             style.avecContours(sourceTerritoire)
-            style.avecMunicipal(sourceTerritoire, ressources.displayMetrics)
+            style.avecMunicipal(sourceTerritoire)
             style.avecPoints(sombre || satellite, ressources.displayMetrics)
             style.avecEndroit()
             style.avecPosition(ressources.displayMetrics)
