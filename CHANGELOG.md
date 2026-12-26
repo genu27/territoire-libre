@@ -6,6 +6,10 @@
 
 - Les baux sont maintenant des triangles bleus : pleins pour la villégiature, creux pour les abris sommaires.
 
+### Corrigé
+
+- L'écran ne devient plus blanc un court instant après la réponse à l'avis de la première ouverture.
+
 ### À savoir
 
 - Après la mise à jour de l'application, touchez « Vérifier maintenant » dans les paramètres pour voir les triangles tout de suite.

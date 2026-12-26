@@ -296,7 +296,8 @@ fun EcranCarte(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) {
+    Box(Modifier.fillMaxSize()) {
+        FondCarte()
         val choix = affichage
         val installees = facultatives
         if (regions != null && regionsTerritoire != null && regionsSatellite != null && installees != null && choix != null) {

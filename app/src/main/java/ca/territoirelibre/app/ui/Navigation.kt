@@ -2,10 +2,6 @@ package ca.territoirelibre.app.ui
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -22,6 +18,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import ca.territoirelibre.app.carte.EcranCarte
+import ca.territoirelibre.app.carte.FondCarte
 import ca.territoirelibre.app.donnees.DialogueMiseAJour
 import ca.territoirelibre.app.donnees.DialogueNouvelleVersion
 import ca.territoirelibre.app.donnees.EcranInstallation
@@ -103,7 +100,7 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
     BackHandler(enabled = ecran?.parent != null, onBack = retour)
 
     when (ecran) {
-        null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+        null -> FondCarte()
         Ecran.CARTE -> etatCarte.SaveableStateProvider(Ecran.CARTE.name) {
             EcranCarte(
                 pointChoisi = pointChoisi,
