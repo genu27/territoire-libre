@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import ca.territoirelibre.app.carte.ActionsCarte
 import ca.territoirelibre.app.carte.EcranCarte
 import ca.territoirelibre.app.carte.EtatCarte
 import ca.territoirelibre.app.carte.FondCarte
@@ -114,26 +115,28 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
             EcranCarte(
                 etat = etatCarte,
                 changer = { etatCarte = it(etatCarte) },
-                modifierZone = { zoneAModifier = it },
-                nommerZone = { nommerZone = true },
-                deplacerPoint = {
-                    etatCarte = etatCarte.deplacer(it)
-                    ecranAvantDeplacement = Ecran.CARTE
-                },
-                terminerDeplacement = {
-                    etatCarte = etatCarte.terminer()
-                    centrerPoint = false
-                    ecran = ecranAvantDeplacement ?: Ecran.CARTE
-                },
+                actions = ActionsCarte(
+                    modifierZone = { zoneAModifier = it },
+                    nommerZone = { nommerZone = true },
+                    deplacerPoint = {
+                        etatCarte = etatCarte.deplacer(it)
+                        ecranAvantDeplacement = Ecran.CARTE
+                    },
+                    terminerDeplacement = {
+                        etatCarte = etatCarte.terminer()
+                        centrerPoint = false
+                        ecran = ecranAvantDeplacement ?: Ecran.CARTE
+                    },
+                    ajouterPoint = { nouveauPoint = it },
+                    modifierPoint = { pointAModifier = it },
+                    ouvrirPoints = { ecran = Ecran.POINTS },
+                    ouvrirParametres = { ecran = Ecran.PARAMETRES },
+                    ouvrirAPropos = { ecran = Ecran.A_PROPOS },
+                    ouvrirInstallation = { ouvrirInstallation(Ecran.CARTE) },
+                    ouvrirFacultatives = { ouvrirInstallation(Ecran.CARTE, facultatives = true) },
+                ),
                 centrerPoint = centrerPoint,
                 apresCentragePoint = { centrerPoint = false },
-                ajouterPoint = { nouveauPoint = it },
-                modifierPoint = { pointAModifier = it },
-                ouvrirPoints = { ecran = Ecran.POINTS },
-                ouvrirParametres = { ecran = Ecran.PARAMETRES },
-                ouvrirAPropos = { ecran = Ecran.A_PROPOS },
-                ouvrirInstallation = { ouvrirInstallation(Ecran.CARTE) },
-                ouvrirFacultatives = { ouvrirInstallation(Ecran.CARTE, facultatives = true) },
             )
         }
         Ecran.INSTALLATION -> EcranInstallation(installation, versFacultatives, retour, ouvrirCarte = { ecran = Ecran.CARTE })
