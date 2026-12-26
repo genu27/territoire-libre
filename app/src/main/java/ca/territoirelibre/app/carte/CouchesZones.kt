@@ -19,15 +19,19 @@ import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory.circleBlur
 import org.maplibre.android.style.layers.PropertyFactory.circleColor
+import org.maplibre.android.style.layers.PropertyFactory.circleOpacity
 import org.maplibre.android.style.layers.PropertyFactory.circleRadius
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
+import org.maplibre.android.style.layers.PropertyFactory.circleTranslate
 import org.maplibre.android.style.layers.PropertyFactory.fillColor
 import org.maplibre.android.style.layers.PropertyFactory.fillOpacity
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
 import org.maplibre.android.style.layers.PropertyFactory.lineDasharray
 import org.maplibre.android.style.layers.PropertyFactory.lineJoin
+import org.maplibre.android.style.layers.PropertyFactory.lineOpacity
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.layers.PropertyFactory.textColor
 import org.maplibre.android.style.layers.PropertyFactory.textField
@@ -128,16 +132,16 @@ fun Style.Builder.avecDessin(): Style.Builder {
     fun genre(nom: String) = eq(get("genre"), literal(nom))
     withLayer(
         FillLayer("dessin-fond", DESSIN).withFilter(genre("fond"))
-            .withProperties(fillColor(ROSE), fillOpacity(0.18f)),
+            .withProperties(fillColor(ROSE), fillOpacity(0.14f)),
     )
     withLayer(
         LineLayer("dessin-lisere", DESSIN).withFilter(genre("trait")).withProperties(
-            lineColor(Color.WHITE), lineWidth(5.5f), lineJoin(Property.LINE_JOIN_ROUND),
+            lineColor(Color.WHITE), lineWidth(4.25f), lineOpacity(0.75f), lineJoin(Property.LINE_JOIN_ROUND),
         ),
     )
     withLayer(
         LineLayer("dessin-trait", DESSIN).withFilter(genre("trait")).withProperties(
-            lineColor(ROSE), lineWidth(3f), lineJoin(Property.LINE_JOIN_ROUND),
+            lineColor(ROSE), lineWidth(2.25f), lineJoin(Property.LINE_JOIN_ROUND),
         ),
     )
     // Côté qui fermera la zone.
@@ -146,15 +150,30 @@ fun Style.Builder.avecDessin(): Style.Builder {
             lineColor(ROSE), lineWidth(2f), lineDasharray(arrayOf(2f, 2f)),
         ),
     )
-    fun rond(nom: String, rayon: Float, fond: Int, bord: Int, epaisseur: Float) = withLayer(
-        CircleLayer("dessin-$nom", DESSIN).withFilter(genre(nom)).withProperties(
-            circleRadius(rayon), circleColor(fond), circleStrokeColor(bord), circleStrokeWidth(epaisseur),
-        ),
+    // Plus petits que la surface sensible au doigt, qui dépend de RAYON_COIN_DP et de RAYON_MILIEU_DP.
+    fun halo(nom: String, rayon: Float, opacite: Float) = withLayer(
+        CircleLayer("dessin-$nom-halo", DESSIN).withFilter(genre(nom))
+            .withProperties(circleRadius(rayon), circleColor(ROSE), circleOpacity(opacite)),
     )
-    rond("milieu", 6f, Color.WHITE, ROSE, 2f)
-    rond("coin", 9f, ROSE, Color.WHITE, 3f)
-    rond("depart", 10f, Color.WHITE, ROSE, 4f)
-    rond("choisi", 13f, 0xFFFFC107.toInt(), 0xFF1A1C1E.toInt(), 3f)
+    fun rond(nom: String, rayon: Float, fond: Int, bord: Int, epaisseur: Float) {
+        withLayer(
+            CircleLayer("dessin-$nom-ombre", DESSIN).withFilter(genre(nom)).withProperties(
+                circleRadius(rayon + epaisseur + 2f), circleColor(Color.BLACK), circleOpacity(0.35f), circleBlur(0.8f),
+                circleTranslate(arrayOf(0f, 1f)),
+            ),
+        )
+        withLayer(
+            CircleLayer("dessin-$nom", DESSIN).withFilter(genre(nom)).withProperties(
+                circleRadius(rayon), circleColor(fond), circleStrokeColor(bord), circleStrokeWidth(epaisseur),
+            ),
+        )
+    }
+    rond("milieu", 3f, Color.WHITE, ROSE, 0.75f)
+    rond("coin", 5.5f, Color.WHITE, ROSE, 2f)
+    halo("depart", 15f, 0.25f)
+    rond("depart", 6.5f, Color.WHITE, ROSE, 2.5f)
+    halo("choisi", 18f, 0.25f)
+    rond("choisi", 7.5f, ROSE, Color.WHITE, 2f)
     return this
 }
 
@@ -184,7 +203,7 @@ fun Style.montrerDessin(dessin: Dessin?) {
         coins.forEachIndexed { i, coin ->
             val genre = when {
                 i == dessin.choisi -> "choisi"
-                i == 0 && !dessin.ferme -> "depart"
+                i == 0 && dessin.peutFermer -> "depart"
                 else -> "coin"
             }
             formes += Feature.fromGeometry(point(coin)).apply { addStringProperty("genre", genre) }

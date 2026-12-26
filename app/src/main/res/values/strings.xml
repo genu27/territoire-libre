@@ -381,7 +381,7 @@
     <string name="dessin_aide_debut">Touchez la carte pour placer le premier coin.</string>
     <string name="dessin_aide_suite">Touchez la carte pour placer le coin suivant. Il en faut au moins trois.</string>
     <string name="dessin_aide_fermer">Ajoutez d\'autres coins ou faites-les glisser. Touchez le premier pour fermer la zone.</string>
-    <string name="dessin_aide_ferme">Faites glisser un coin pour ajuster la zone, ou un rond blanc pour ajouter un coin.</string>
+    <string name="dessin_aide_ferme">Faites glisser un coin pour ajuster la zone, ou un petit point entre deux coins pour en ajouter un.</string>
     <string name="dessin_aide_choisi">Faites glisser ce coin ou supprimez-le.</string>
     <string name="dessin_croise">Le contour se croise. Faites glisser ou supprimez un coin.</string>
     <string name="dessin_defaire">Défaire</string>

@@ -12,6 +12,8 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +48,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -63,6 +66,7 @@ import ca.territoirelibre.app.parametres.changerAffichage
 import ca.territoirelibre.app.parametres.lireAffichage
 import ca.territoirelibre.app.parametres.positionDejaDemandee
 import ca.territoirelibre.app.parametres.retenirDemandePosition
+import ca.territoirelibre.app.points.BarrePoints
 import ca.territoirelibre.app.points.BasePoints
 import ca.territoirelibre.app.points.Dessin
 import ca.territoirelibre.app.points.DialogueAbandon
@@ -72,7 +76,6 @@ import ca.territoirelibre.app.points.ExporterPoint
 import ca.territoirelibre.app.points.ExporterZone
 import ca.territoirelibre.app.points.FicheZone
 import ca.territoirelibre.app.points.PanneauDeplacement
-import ca.territoirelibre.app.points.MenuPoints
 import ca.territoirelibre.app.points.PanneauDessin
 import ca.territoirelibre.app.points.PanneauPlacement
 import ca.territoirelibre.app.points.Sommet
@@ -348,6 +351,7 @@ fun EcranCarte(
             !enregistrement -> quitterDeplacement()
         }
     }
+    BackHandler(enabled = menuPoints) { menuPoints = false }
 
     Box(Modifier.fillMaxSize()) {
         FondCarte()
@@ -444,6 +448,10 @@ fun EcranCarte(
                 },
             )
         }
+        // Barre des points ouverte : un toucher sur la carte ne fait que la refermer.
+        if (menuPoints) {
+            Box(Modifier.fillMaxSize().pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume(); menuPoints = false } })
+        }
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
             val etroit = maxWidth < LARGEUR_PANNEAUX + 80.dp
             // Pendant la recherche, le clavier prend la place des boutons, qui sont cachés.
@@ -456,7 +464,10 @@ fun EcranCarte(
                 // Laisse la place aux boutons de droite.
                 Column(Modifier.align(Alignment.BottomStart).padding(end = 64.dp)) {
                     if (!enTravail) {
-                        BoutonCarte(R.drawable.ic_recherche, R.string.recherche_ouvrir) { rechercheOuverte = true }
+                        BoutonCarte(R.drawable.ic_recherche, R.string.recherche_ouvrir) {
+                            menuPoints = false
+                            rechercheOuverte = true
+                        }
                     }
                     MentionSource(
                         territoire = affichage?.let { it.statut || it.affectation || it.territoires } == true,
@@ -640,6 +651,7 @@ fun EcranCarte(
                 Column(
                     modifier = Modifier.align(Alignment.BottomEnd),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalAlignment = Alignment.End,
                 ) {
                     if (regions != null) {
                         val suivie = suivi && fiable && !enTravail
@@ -655,26 +667,30 @@ fun EcranCarte(
                                 suivi = true
                             }
                         }
-                        BoutonCarte(R.drawable.ic_couches, R.string.couches_titre) { panneauOuvert = true }
+                        BoutonCarte(R.drawable.ic_couches, R.string.couches_titre) {
+                            menuPoints = false
+                            panneauOuvert = true
+                        }
                     }
                     if (!enTravail) {
-                        Box {
-                            BoutonCarte(R.drawable.ic_points, R.string.points_titre, actif = menuPoints) { menuPoints = true }
-                            MenuPoints(
-                                ouvert = menuPoints,
-                                fermer = { menuPoints = false },
-                                ajouterPoint = {
-                                    fermerFiche()
-                                    enPlacement = true
-                                },
-                                dessinerZone = {
-                                    fermerFiche()
-                                    dessiner(Dessin())
-                                },
-                                ouvrirListe = ouvrirPoints,
-                            )
+                        BarrePoints(
+                            ouvert = menuPoints,
+                            ouvrir = { menuPoints = true },
+                            fermer = { menuPoints = false },
+                            ajouterPoint = {
+                                fermerFiche()
+                                enPlacement = true
+                            },
+                            dessinerZone = {
+                                fermerFiche()
+                                dessiner(Dessin())
+                            },
+                            ouvrirListe = ouvrirPoints,
+                        )
+                        BoutonCarte(R.drawable.ic_parametres, R.string.parametres_titre) {
+                            menuPoints = false
+                            ouvrirParametres()
                         }
-                        BoutonCarte(R.drawable.ic_parametres, R.string.parametres_titre, action = ouvrirParametres)
                     }
                 }
             }
