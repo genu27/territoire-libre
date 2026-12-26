@@ -9,6 +9,8 @@
 ### Corrigé
 
 - Quand vous touchez un deuxième endroit sans fermer la fiche du premier, celle-ci n'affiche plus, même un instant, le statut de l'endroit précédent. Elle indique « Recherche du statut… ».
+- Une mise à jour des cartes n'est plus proposée pendant que vous cherchez un lieu ou que vous choisissez l'endroit d'un nouveau point.
+- Après une erreur passagère de lecture des cartes, le statut d'un endroit est cherché de nouveau au lieu de rester « inconnu ».
 
 ## 0.1.24 (25 décembre 2026)
 

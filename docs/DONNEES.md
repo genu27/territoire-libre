@@ -253,7 +253,7 @@ Dans l'extrait du Nord-du-Québec, le nom principal de plusieurs lieux est en sy
 
 ### Mise à jour hebdomadaire
 
-`.github/workflows/donnees.yml` s'exécute chaque lundi. `outils/actualiser-territoire.py` compare l'`ETag`, puis le SHA-256 des fichiers PATP, TRQ et STF avec ceux du manifeste publié. Si le contenu a changé, les 17 paquets de territoire sont refaits, vérifiés, puis publiés. La carte de base et le satellite gardent leur version. Une valeur inconnue ou un écart avec le service Web STF arrête tout : rien n'est publié, et GitHub avertit par courriel.
+`.github/workflows/donnees.yml` s'exécute chaque lundi. `outils/actualiser-territoire.py` compare l'`ETag`, puis le SHA-256 des cinq sources suivies (PATP, TRQ, STF, rôle d'évaluation foncière et toponymes officiels) avec ceux du manifeste publié. Si le contenu a changé, les 17 paquets de territoire sont refaits, vérifiés, puis publiés. La carte de base et le satellite gardent leur version. Une valeur inconnue ou un écart avec le service Web STF arrête tout : rien n'est publié, et GitHub avertit par courriel.
 
 **GitHub désactive le travail après 60 jours sans activité dans le dépôt.** Pour le réactiver : page du dépôt, onglet « Actions », « Données du territoire », puis « Enable workflow ». Ou, dans un terminal : `gh workflow enable donnees.yml`. Pour le lancer sans attendre le lundi : `gh workflow run donnees.yml`.
 

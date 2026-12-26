@@ -6,6 +6,21 @@ Pour s'orienter dans le code : [CARTE-DU-CODE.md](CARTE-DU-CODE.md).
 
 **Effort :** **P** petit, **M** moyen, **G** grand. **Risque :** probabilité de casser quelque chose qui marche. Ce sont des jugements, pas des mesures. Sauf mention contraire, les chemins partent de `app/src/main/java/ca/territoirelibre/app/`.
 
+## État au 26 décembre 2026 (version 0.1.25)
+
+**Fait :** B1 à B6, R1 à R6, R8 à R11, R13, et la partie immédiate de R7 et de R12. Les constats, tailles et numéros de ligne ci-dessous décrivent le code **avant** ce travail; [CARTE-DU-CODE.md](CARTE-DU-CODE.md) décrit celui d'aujourd'hui.
+
+**Laissé de côté, car la revue le lie à une condition :**
+
+| Quoi | Quand y revenir |
+|---|---|
+| B7, liste des couches de chaque paquet dans le manifeste | Si une troisième constante `VERSION_…` devenait nécessaire |
+| R7, tronc commun aux points et aux zones | Avant un troisième type d'objet |
+| R10, `MisesAJour.kt` | Si la vérification des mises à jour grandit |
+| R12, tests sur un appareil | Avec votre accord : ils demandent de nouvelles bibliothèques |
+
+**Différences avec les propositions :** `Renseignement` est un champ de la fiche et non une interface, puisqu'aucune donnée n'a encore besoin d'être cherchée à part. Dans le panneau des couches, les propriétés municipales n'ont toujours pas la ligne « types masqués » : les terrains non aménagés sont masqués d'office, et la ligne serait donc toujours là.
+
 ## 1. L'essentiel
 
 Le code est sain : noms clairs, commentaires qui donnent les raisons, logique délicate isolée et testée. Les 172 tests Kotlin, les 30 tests Python et lint passent.

@@ -42,7 +42,7 @@ Step 0 (project documents and git setup) is done. Tick each step here in the sam
 - [x] Step 27
 - [x] Step 28
 - [x] Step 29
-- [ ] Step 30
+- [x] Step 30
 
 Each completed step is pushed to GitHub automatically after the checks in `AGENTS.md`, section "Automatic push". Releases and map packs still need the user's approval.
 
@@ -106,12 +106,16 @@ Versions current on 2026-12-24: MapLibre Android 13.8.1, AGP 9.5.3, Kotlin 2.5.0
 
 ```
 app/src/main/java/ca/territoirelibre/app/
-  carte/       map, layers, style, attribution
-  position/    GPS, distance and bearing
-  statut/      tile lookup, MVT decoding, status rules
-  points/      Room entities, list, groups, GPX, drawn zones, KML and GeoJSON
+  geo/         coordinates, projection, vector tiles, distance; depends on nothing
+  territoire/  codes, colours and names of the government data; depends on nothing
+  carte/       map, layers, style, attribution, state of the map screen
+  position/    GPS, compass
+  statut/      tile lookup, status rules, banner and place sheet
+  recherche/   search by name or coordinates
+  points/      Room entities, list, groups, drawn zones; GPX, KML and GeoJSON in fichiers/
   donnees/     manifest, download, installation, update check
   parametres/  DataStore and screen
+  conditions/  first-launch notice, limited screen after a refusal
   ui/          theme, shared components
 outils/        pack-building scripts (Python and shell)
 ```
@@ -166,7 +170,7 @@ Applies to every file downloaded from GitHub, and to the app itself.
 
 ### Detecting government updates
 
-A weekly GitHub Actions job compares `ETag`/`Last-Modified` for PATP, TRQ and STF. If they changed, it downloads the file and compares SHA-256. If the content really changed, it rebuilds only the territory packs and updates the manifest. The app compares the manifest with its installed version.
+A weekly GitHub Actions job compares `ETag`/`Last-Modified` for five sources: PATP, TRQ, STF, the property assessment roll and the official place names. If they changed, it downloads the file and compares SHA-256. If the content really changed, it rebuilds only the territory packs and updates the manifest. The app compares the manifest with its installed version.
 
 The phone does not check the government file itself, because it could not use the raw file until packs are rebuilt. GitHub disables scheduled jobs after 60 days without repository activity: document this and how to re-enable it.
 

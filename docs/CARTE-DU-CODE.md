@@ -1,9 +1,9 @@
 # Carte du code
 
-Pour trouver vite où se fait chaque chose, et quoi toucher pour en ajouter une. Décrit le code au 25 décembre 2026 (version 0.1.24, commit `caaa3e8`).
+Pour trouver vite où se fait chaque chose, et quoi toucher pour en ajouter une. Décrit le code au 26 décembre 2026 (version 0.1.25).
 
 - Règles et décisions : [AGENTS.md](../AGENTS.md). Plan : [PLAN.md](../PLAN.md). Données et formats : [DONNEES.md](DONNEES.md).
-- Faiblesses connues et remaniements proposés : [REVUE-CODE.md](REVUE-CODE.md).
+- Revue du code, et ce qui en reste à faire : [REVUE-CODE.md](REVUE-CODE.md).
 - Ce document nomme des fichiers et des symboles, jamais des numéros de ligne, qui changent trop vite. Le mettre à jour quand un fichier est ajouté, déplacé ou change de rôle.
 
 Sauf mention contraire, les chemins partent de `app/src/main/java/ca/territoirelibre/app/`.
@@ -18,7 +18,7 @@ L'application est une carte hors ligne. Tout tourne autour de trois questions :
 | **Quel est le statut de cet endroit ?** | `statut/` : relit les tuiles elle-même, sans jamais regarder ce que la carte dessine |
 | **D'où viennent les données ?** | `outils/` les construit en Python, GitHub les héberge, `donnees/` les télécharge |
 
-S'y ajoutent les données de l'utilisateur (`points/`), sa position (`position/`), la recherche (`recherche/`) et les réglages (`parametres/`).
+Tout repose sur deux paquets qui ne dépendent d'aucun autre : `territoire/` (codes, couleurs et règles du statut) et `geo/` (coordonnées, projection, tuiles). S'y ajoutent les données de l'utilisateur (`points/`), sa position (`position/`), la recherche (`recherche/`) et les réglages (`parametres/`).
 
 Un seul module Gradle, Kotlin et Compose. **Ni injection de dépendances, ni bibliothèque de navigation, ni ViewModel** : l'état vit dans les composables avec `rememberSaveable`, et les objets partagés s'obtiennent par `X.instance(contexte)`.
 
@@ -32,7 +32,7 @@ ActivitePrincipale              lit les réglages, reçoit un fichier « Ouvrir 
           └ Navigation          écran actuel, formulaires et dialogues par-dessus
              ├ EcranCarte       l'écran principal
              │  ├ VueCarte      MapLibre
-             │  ├ panneau du haut : recherche, bandeau, fiche ou mode en cours
+             │  ├ PanneauHaut   recherche, bandeau, fiche ou mode en cours, selon EtatCarte
              │  └ PanneauCouches, BarrePoints, boutons
              ├ EcranInstallation, EcranPoints, EcranParametres, EcranAPropos
              └ NouveauPoint, ModifierPoint, NouvelleZone, ModifierZone, DialogueImportation
@@ -45,30 +45,50 @@ ActivitePrincipale              lit les réglages, reçoit un fichier « Ouvrir 
 | Fichier | Rôle |
 |---|---|
 | `ActivitePrincipale` | Seule activité. Barres du système, fichier reçu |
-| `ui/Navigation` | `Ecran` (chaque écran a un parent) et tout l'état partagé entre écrans : point ou zone choisi, dessin, déplacement, formulaires, importation |
+| `Navigation` | `Ecran` (chaque écran a un parent) et tout l'état partagé entre écrans : `EtatCarte`, formulaires, importation |
 | `ui/PageSecondaire` | Gabarit des écrans autres que la carte : `PageSecondaire`, `PageListe` |
 | `ui/CadreCarte` | `CadreCarte` et `CadreBouton` : **tout ce qui est posé sur la carte passe par eux** |
-| `ui/Lignes` | `Choix`, `Bascule`, `Detail` |
+| `ui/Lignes`, `ui/Textes`, `ui/Boutons`, `ui/Dialogues` | `Choix`, `Bascule`, `Detail`; `Principal`, `Ligne`, `annonce()` pour TalkBack; `BoutonPrincipal`, `BoutonSecondaire`; `DialogueConfirmation`, `DialogueMessage` |
 | `ui/Theme`, `ui/Taille`, `ui/Logo` | Couleurs et contraste, nombres lisibles (Mo, ha), logo |
+
+### `territoire/` et `geo/`
+
+Ne dépendent d'aucun autre paquet : `ArchitectureTest` le vérifie, et refuse tout nouveau cercle entre deux paquets.
+
+| Fichier | Rôle |
+|---|---|
+| `territoire/Codes` | `Vocation`, `Categorie`, `Droit`, `GroupeTerritoires`, `TypeMunicipal`, `UtilisationMunicipale`, `GroupeStatuts`, `ObjetTouche` |
+| `territoire/Statut` | Règles pures : `Statut`, `statutTenure`, `Lieu` |
+| `territoire/Couleurs` | `couleurLieu`, et couleurs partagées par la carte, la légende et les fiches |
+| `geo/Endroit` | Seul type de coordonnées. `LatLng` reste dans `VueCarte` et les couches |
+| `geo/Mercator`, `geo/Distance`, `geo/Etendue` | Projection, distance et relèvement, `Contour` et `chercherEtendue`, qui suit un territoire de tuile en tuile |
+| `geo/TuileVectorielle`, `geo/LecteurTuiles` | Décodeur MVT maison; tuiles récentes gardées, sauf après une erreur passagère |
 
 ### `carte/`
 
 | Fichier | Rôle |
 |---|---|
-| `EcranCarte` | Chef d'orchestre : autorisations, position, statuts, recherche, modes, fiches, boutons |
-| `VueCarte` | Enveloppe de MapLibre : création du style, touchers, caméra, cycle de vie, fournisseurs de tuiles |
+| `EtatCarte` | **Ce que fait l'utilisateur** : un `Mode` (consultation, recherche, placement, déplacement, tracé) et une `Selection`. Pur et testé |
+| `EcranCarte` | Assemble les données, la carte, le panneau et les boutons |
+| `PositionCarte`, `TravailCarte` | Autorisation, position et suivi; enregistrement ou abandon d'un dessin ou d'un déplacement |
+| `PanneauHaut`, `BoutonsCarte` | Panneau du haut selon `EtatCarte`; boutons et mention des sources |
+| `ActionsCarte` | Ce que la carte demande à `Navigation` |
+| `VueCarte` | Enveloppe de MapLibre et cycle de vie. Reçoit `ContenuCarte`, `GestesCarte` et `DemandeCamera` |
+| `CouchesCarte` | `COUCHES_CARTE` : **la liste ordonnée des couches**, et ce dont chacune dépend |
+| `StyleComplet`, `FournisseursTuiles` | Construction du style; tuiles installées, aperçu ou agrandissement |
+| `Touches`, `Glissement`, `Camera` | Ordre des touchers, coin déplacé du doigt, mouvements de la carte |
 | `StyleCarte` | Palettes, et transformation du modèle `assets/style.json` |
 | `TransitionCarte` | `FondCarte` : couvre le temps qu'une nouvelle carte se dessine |
 | `PanneauCouches` | Interrupteurs et légende |
 | `CouchesStatut` | Terres publiques et privées. L'expression MapLibre est tirée de `statutTenure` |
-| `CouchesTerritoire` | PATP et TRQ. Contient aussi les codes `Vocation` et `GroupeTerritoires` |
+| `CouchesTerritoire` | PATP et TRQ |
 | `CouchesMunicipal` | Propriétés municipales |
 | `CouchesFacultatives` | **Moteur générique** : dessine n'importe quelle couche du catalogue |
 | `CouchesContour` | Contour bleu du territoire actuel |
 | `CouchesZones` | Zones de l'utilisateur et dessin en cours |
 | `CouchesPoints`, `CoucheEndroit`, `CouchesPosition` | Points, repère touché, position et faisceau |
 
-Chaque fichier de couche suit la même convention, sans interface commune :
+Chaque fichier de couche suit la même convention, et chaque couche est inscrite une seule fois dans `COUCHES_CARTE` :
 
 | Fonction | Quand |
 |---|---|
@@ -76,21 +96,21 @@ Chaque fichier de couche suit la même convention, sans interface commune :
 | `Style.appliquerX(affichage)` ou `Style.montrerX(donnees)` | À chaque changement, sans recharger la carte |
 | `MapLibreMap.xTouche(...)` | Au toucher |
 
-**Ordre du dessin**, du bas vers le haut : carte standard, imagerie, statut, PATP, TRQ, facultatives (surfaces, lignes, points), contour, zones, municipal, points, dessin, endroit, position. Les couches du territoire et l'imagerie se glissent sous la couche `limites` (`COUCHE_AU_DESSUS`).
+**Ordre du dessin**, du bas vers le haut : carte standard, imagerie, statut, PATP, TRQ, facultatives (surfaces, lignes, points), contour, zones, municipal, points, dessin, endroit, position : c'est l'ordre de `COUCHES_CARTE`. Les couches du territoire et l'imagerie se glissent sous la couche `limites` (`COUCHE_AU_DESSUS`).
 
-**Ordre des touchers :** dessin en cours, point, propriété municipale, contour de zone, puis l'endroit lui-même avec les objets facultatifs.
+**Ordre des touchers :** dessin en cours, point, propriété municipale, contour de zone, puis l'endroit lui-même avec les objets facultatifs : `selectionSous`, dans `Touches`.
 
 ### `statut/`
 
 | Fichier | Rôle |
 |---|---|
-| `Statut` | Règles pures : `statutTenure`, `Lieu`, `Categorie`, `Droit`, `couleurLieu`, `avecEau` |
 | `RechercheStatut` | Coordonnées → `Lieu`, à partir des tuiles de zoom 13. Une nouvelle instance quand les régions changent |
-| `TuileVectorielle` | Décodeur MVT maison |
+| `Contours` | Contours du territoire où l'on se trouve |
 | `PlanEau` | Nom du lac ou de la rivière : `eauIci` pour un toucher, `SuiviEau` pour la position |
-| `Etendue` | `Contour`, et `chercherEtendue` qui suit un territoire de tuile en tuile |
 | `Municipalites` | Municipalité d'un endroit, d'après `municipalites.mvt` |
-| `PanneauStatut` | `BandeauPosition`, `FicheEndroit`, indicateur GPS. Contient aussi les boutons `BoutonPrincipal`, `BoutonSecondaire` et `Boutons`, utilisés ailleurs |
+| `BandeauPosition`, `IndicateurGps` | Bandeau de la position et qualité du GPS |
+| `FicheEndroit`, `Sections` | Fiche d'un endroit : le statut en tête, puis des `Section` qui ne le changent jamais |
+| `Resume`, `Champs` | Morceaux communs au bandeau et à la fiche |
 
 ### `donnees/`
 
@@ -104,6 +124,7 @@ Chaque fichier de couche suit la même convention, sans interface commune :
 | `MagasinTuiles` | Un MBTiles par couche vectorielle, régions en masque de bits |
 | `MagasinSatellite` | Un PMTiles par région |
 | `Apercu`, `Tuiles` | Tuiles incluses dans l'APK; rangées TMS, gzip |
+| `Planification` | `planifier` : ce qu'il faut télécharger selon ce qui est coché. Pur et testé |
 | `EcranInstallation`, `DialogueMiseAJour`, `DialogueRetrait` | Interface |
 
 ### `points/`
@@ -111,10 +132,11 @@ Chaque fichier de couche suit la même convention, sans interface commune :
 | Fichier | Rôle |
 |---|---|
 | `BasePoints` | Room : `Groupe`, `PointInteret`, `Zone`, `AccesPoints`, migrations, rétablissement de la copie. `ecrire { }` protège toute écriture |
+| `Execution` | Une écriture à la fois, avec son erreur, pour les formulaires et les dialogues |
 | `CopieSecours` | Copie binaire de secours |
 | `Points`, `Zones` | Logique pure : couleurs, classement, coordonnées en texte, géométrie |
 | `Dessin` | Machine à états pure du dessin d'une zone |
-| `Gpx`, `FichiersZones` | Lecture et écriture GPX, KML, GeoJSON; `lireFichier` reconnaît le format |
+| `fichiers/` | `Gpx`, `Kml`, `GeoJson`; `lireFichier` (`LectureFichier`) reconnaît le format; `ZonesLues` fait respecter les limites |
 | `Importation`, `Exportation` | Dialogues |
 | `EcranPoints`, `FormulairePoint`, `FicheZone`, `BarrePoints`, `PanneauDeplacement`, `PanneauDessin`, `Composants` | Interface |
 
@@ -126,7 +148,7 @@ Chaque fichier de couche suit la même convention, sans interface commune :
 | `recherche/Recherche` | `Resultat`, recherche dans les points et zones, lecture de coordonnées |
 | `recherche/PanneauRecherche` | Interface, `FicheTerritoire`, `TitreLieu` |
 | `position/Position` | GPS : `suivrePosition()`, `EtatPosition`, `dernierePosition()` |
-| `position/Orientation`, `position/Distance`, `position/AvisPosition` | Boussole, distance et relèvement, messages |
+| `position/Orientation`, `position/Distance`, `position/AvisPosition` | Boussole, affichage de la distance, messages |
 | `parametres/Reglages` | DataStore : `Affichage` (ce que montre la carte) et `Reglages` (le reste) |
 | `conditions/EcranConditions` | Avis initial et écran limité après un refus |
 
@@ -135,7 +157,7 @@ Chaque fichier de couche suit la même convention, sans interface commune :
 **Statut de la position**
 
 ```
-GPS → suivrePosition() → EcranCarte.lieuPosition
+GPS → suivrePosition() → PositionCarte → EcranCarte.lieuPosition
   → RechercheStatut.chercher()  tuiles de zoom 13 : tenure, trq, patp, patp_points, regions
   → Lieu.avecEau(SuiviEau.eau())  nom du lac ou de la rivière
   → BandeauPosition
@@ -144,15 +166,15 @@ GPS → suivrePosition() → EcranCarte.lieuPosition
 **Toucher la carte**
 
 ```
-MapLibre → VueCarte : point ? propriété ? zone ? sinon auToucher(endroit, rayon, objets)
-  → EcranCarte.endroitTouche → lieuTouche (RechercheStatut + eauIci)
-  → FicheEndroit
+MapLibre → selectionSous : point ? propriété ? zone ? sinon Selection.Place(endroit, rayon, objets)
+  → EtatCarte.choisir → EcranCarte.lieuTouche (RechercheStatut + eauIci)
+  → PanneauHaut → FicheEndroit
 ```
 
 **Télécharger une région**
 
 ```
-EcranInstallation → Installation.lancer(clés)
+EcranInstallation → planifier() → Installation.lancer(clés)
   → TravailInstallation : télécharger → vérifier SHA-256 → décompresser → MagasinTuiles.ajouter
   → MagasinTuiles.regions change → VueCarte refait le style, EcranCarte refait RechercheStatut
 ```
@@ -160,7 +182,7 @@ EcranInstallation → Installation.lancer(clés)
 **Afficher une tuile**
 
 ```
-MapLibre → CustomVectorSource → fournisseur de VueCarte
+MapLibre → CustomVectorSource → FournisseursTuiles
   → région installée, sinon Apercu, sinon exception : MapLibre agrandit alors un zoom plus petit
 ```
 
@@ -179,8 +201,8 @@ Formulaire → ecrire { AccesPoints.ajouter } → Flow → EcranCarte.reperes �
 | Points, zones, groupes | Room | Tout, avec une copie de secours |
 | Régions et couches installées | MBTiles et PMTiles, exposés par `StateFlow` | Tout |
 | Téléchargement en cours | WorkManager; paquets demandés dans ses étiquettes | Arrêt de l'application |
-| Écran, point ou zone choisi, dessin, formulaire | `Navigation`, `rememberSaveable` | Rotation, arrêt par le système |
-| Endroit touché, recherche, placement, suivi | `EcranCarte`, `rememberSaveable` | Rotation; changement d'écran grâce à `SaveableStateHolder` |
+| Écran, formulaire, et `EtatCarte` : fiche ouverte, recherche, placement, déplacement, dessin | `Navigation`, `rememberSaveable` | Rotation, arrêt par le système |
+| Suivi de la position | `PositionCarte`, `rememberSaveable` | Rotation; changement d'écran grâce à `SaveableStateHolder` |
 | Coin qui glisse, orientation | État lu par un seul panneau ou effet | Rien. **Ne jamais le lire dans tout l'écran** |
 
 Sur le téléphone : `cartes/*.mbtiles` (`base`, `territoire`, `facultative-<id>`), un PMTiles par région, `manifest.json`, `catalogue.json`, `telechargements/`, `points.db`, `points.copie` et `points.avis`, réglages DataStore, et `partage/` dans le cache.
@@ -197,27 +219,28 @@ Sur le téléphone : `cartes/*.mbtiles` (`base`, `territoire`, `facultative-<id>
 
 | Module de `outils/paquets/` | Rôle |
 |---|---|
-| `commun` | Chemins, régions, fichiers temporaires, MBTiles, `publier` |
+| `commun` | Chemins, régions, fichiers temporaires, MBTiles, `valeurs`, `publier` |
 | `sources` → `zones` → `territoire` → `base` → `noms` → `satellite` → `manifeste` → `verifier` | Étapes, dans cet ordre |
 | `facultatives` | Moteur des recettes de `outils/couches/*.toml` |
-| `mvt` | Lecture et écriture de tuiles |
+| `mvt` | Lecture et écriture de tuiles, projection (`monde`, `degres`) |
+| `codes.json` | Codes partagés avec l'application |
 
 ## 7. Accords entre Python et Kotlin
 
-Les deux côtés doivent changer ensemble. **« Vérifié » veut dire qu'un test compare vraiment les deux.**
+Les deux côtés doivent changer ensemble. **« Vérifié » veut dire qu'un test compare vraiment les deux.** Pour les codes, `outils/paquets/codes.json` est lu par `test_paquets.py` et par `CodesPartagesTest`.
 
 | Accord | Python | Kotlin | Vérifié |
 |---|---|---|---|
-| Vocations `v` | `territoire.VOCATIONS` | `Vocation.code` | Non |
-| Catégories TRQ `c` | Ordre de `territoire.CATEGORIES` | **Ordre** de `Categorie`, et `GroupeTerritoires.codes` | Non |
-| Droits `d` | `territoire.DROITS` | `Droit.bit` | Non |
-| Domanialité `d`, mode `m` | `territoire.DOMANIALITES` | `statutTenure` | Non |
-| Utilisations municipales `u` | `territoire.PARCS`, `NON_AMENAGES` | `UtilisationMunicipale` | Oui, `test_paquets.py` lit `CouchesMunicipal.kt` |
+| Vocations `v` | `territoire.VOCATIONS` | `Vocation.code` | Oui |
+| Catégories TRQ `c` | Ordre de `territoire.CATEGORIES` | `Categorie.code` | Oui |
+| Droits `d` | `territoire.DROITS` | `Droit.bit` | Oui |
+| Domanialité `d`, mode `m` | `territoire.DOMANIALITES` | `statutTenure` | Oui |
+| Utilisations municipales `u` | `territoire.PARCS`, `NON_AMENAGES` | `UtilisationMunicipale` | Oui |
 | Couches lues par le style | `base.COUCHES` | `assets/style.json` | Oui |
 | Format de `noms.xz`, règle `plier` | `noms.encoder`, `noms.plier` | `IndexNoms` | Oui, mêmes octets des deux côtés |
-| Motifs et géométries | `facultatives.MOTIFS` | `Motif`, `Geometrie` | Non |
+| Motifs et géométries | `facultatives.MOTIFS` | `Motif`, `Geometrie` | Oui |
 | Table des tuiles installées | `commun.taille_installee` | `MagasinTuiles` | Non |
-| Noms des régions | `commun.REGIONS` | `R.array.regions` | Non |
+| Noms des régions | `commun.REGIONS` | `R.array.regions` | Oui |
 
 ## 8. Recettes : pour ajouter…
 
@@ -227,27 +250,27 @@ Les deux côtés doivent changer ensemble. **« Vérifié » veut dire qu'un tes
 
 1. `outils/paquets/territoire.py` : export, tuilage, vérification. `docs/DONNEES.md` : attributs et codes.
 2. Nouveau `carte/CouchesX.kt` : `avecX`, `appliquerX`, et `xTouche` au besoin.
-3. `carte/VueCarte.kt`, **quatre endroits** : création du style, application au chargement, effet sur `affichage`, toucher.
-4. `parametres/Reglages.kt`, **quatre endroits** : champ d'`Affichage`, clé, lecture, écriture.
-5. `carte/PanneauCouches.kt` : interrupteur et légende. `EcranCarte.kt` : `MentionSource`, et l'avis si les vieux paquets n'ont pas la couche.
+3. `carte/CouchesCarte.kt` : une ligne dans `COUCHES_CARTE`, à sa place. Si elle se touche, `selectionSous` et `Selection`.
+4. `parametres/Reglages.kt` : champ d'`Affichage`, clé, lecture, écriture. `ReglagesTest` échoue si l'une manque.
+5. `carte/PanneauCouches.kt` : une `SectionCouche`. `BoutonsCarte.kt` : `MentionSource`, et l'avis si les vieux paquets n'ont pas la couche.
 6. `strings.xml`, tests.
 
 **Un réglage.** `Reglages.kt` (champ, clé, lecture, écriture), `EcranParametres.kt`, `strings.xml`. Le lire par `LocalReglages.current`.
 
-**Un renseignement dans la fiche d'un endroit.** Le calculer hors du fil principal, l'ajouter à `Lieu` s'il fait partie du statut, sinon le passer à `FicheEndroit`. Penser aussi à `BandeauPosition`.
+**Un renseignement dans la fiche d'un endroit.** Le calculer hors du fil principal, l'ajouter à `Lieu` s'il fait partie du statut, sinon en faire une `Section` passée à `FicheEndroit` par `PanneauHaut`. Penser aussi à `BandeauPosition`.
 
 **Un champ à un point.** `PointInteret`, version de la base, migration et test, fichier de `app/schemas/`; `INSERT` de `Retablissement`; `CopieSecours` (`VERSION`, `encoder`, `decoder`, lecture de l'ancienne version); `PointGpx`, `ecrireGpx`, `LecteurGpx`, clé des doublons; `AccesPoints.importer`; `FormulairePoint`.
 
 **Un écran.** Valeur dans `Ecran`, branche du `when` de `Navigation`, composable bâti sur `PageSecondaire` ou `PageListe`.
 
-**Un mode de la carte** (comme le dessin). État dans `Navigation` s'il doit survivre à un formulaire, sinon dans `EcranCarte`; l'ajouter à `enTravail`, au `BackHandler`, à `auToucher`, au choix du panneau du haut, et à `occupe` dans `Navigation`.
+**Un mode de la carte** (comme le dessin). Une valeur de `Mode` dans `EtatCarte.kt`, avec sa transition et ses tests. Le compilateur signale ensuite chaque `when` à compléter : `PanneauHaut` et `TravailCarte.retour`.
 
 **Un format de fichier.** `lireFichier` (reconnaissance par le contenu), un lecteur et un écrivain purs, `FormatFichier` dans `Exportation.kt`, types du manifeste Android.
 
 ## 9. À ne jamais casser
 
 - Le statut vient de `tenure` au zoom 13, jamais de ce que la carte dessine. Dans le doute : « Statut inconnu ».
-- Ne jamais renuméroter un code, réordonner `Categorie`, ni renommer une valeur enregistrée : `Vocation`, `GroupeTerritoires`, `GroupeStatuts`, `TypeMunicipal`, `Theme`, `FormatCoordonnees`, `ReponseConditions`.
+- Ne jamais renuméroter un code ni renommer une valeur enregistrée : `Vocation`, `GroupeTerritoires`, `GroupeStatuts`, `TypeMunicipal`, `Theme`, `FormatCoordonnees`, `ReponseConditions`.
 - Points et zones : jamais de `fallbackToDestructiveMigration`. La copie de secours évolue avec la base.
 - Un nouveau nom de source à chaque `setStyle`. Aucune lecture de tuile sur le fil principal.
 - Tout texte de l'utilisateur dessiné sur la carte passe par `nomSurCarte`.
@@ -259,10 +282,10 @@ Les raisons sont dans `AGENTS.md`, « Decisions recorded during development ».
 
 | Commande | Contenu |
 |---|---|
-| `./gradlew testDebugUnitTest` | 172 tests JVM : règles du statut, décodeur, eau, étendue, GPX, KML, GeoJSON, géométrie, dessin, copie de secours, manifeste, catalogue, téléchargement, recherche |
+| `./gradlew testDebugUnitTest` | 206 tests JVM : architecture, codes partagés, état de la carte, réglages, plan de téléchargement, règles du statut, décodeur, eau, étendue, GPX, KML, GeoJSON, géométrie, dessin, copie de secours, manifeste, catalogue, téléchargement, recherche |
 | `./gradlew lintDebug` | Analyse statique |
-| `outils/paquets/test_paquets.py` | 30 tests du code Python |
+| `outils/paquets/test_paquets.py` | 36 tests du code Python |
 
-Les tests suivent les mêmes paquets que le code. `statut/TuileEssai.kt` fabrique des tuiles d'essai.
+`.github/workflows/verifications.yml` lance le tout à chaque demande de fusion. Les tests suivent les mêmes paquets que le code. `statut/TuileEssai.kt` fabrique des tuiles d'essai.
 
 **Sans test automatisé :** tout ce qui demande Android, soit les composables, `EcranCarte`, `VueCarte`, `MagasinTuiles`, l'exécution réelle des migrations Room, et la lecture par `org.json`. À vérifier avec le skill `tester-app`.
