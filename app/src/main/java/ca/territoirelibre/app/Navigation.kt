@@ -109,6 +109,9 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
     }
     BackHandler(enabled = ecran?.parent != null, onBack = retour)
 
+    // Pendant un déplacement, le formulaire du point est caché et la carte se voit.
+    val formulaireOuvert = nouveauPoint != null || nommerZone || zoneAModifier != null ||
+        pointAModifier != null && etatCarte.deplacement == null
     when (ecran) {
         null -> FondCarte()
         Ecran.CARTE -> vueCarte.SaveableStateProvider(Ecran.CARTE.name) {
@@ -135,6 +138,7 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
                     ouvrirInstallation = { ouvrirInstallation(Ecran.CARTE) },
                     ouvrirFacultatives = { ouvrirInstallation(Ecran.CARTE, facultatives = true) },
                 ),
+                couverte = formulaireOuvert,
                 centrerPoint = centrerPoint,
                 apresCentragePoint = { centrerPoint = false },
             )

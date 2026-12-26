@@ -171,7 +171,8 @@ Zooms 4 à 13. Au zoom 13, aucune simplification et aucun objet retiré.
 
 | Couche | Zooms | Attributs |
 |---|---|---|
-| `patp` | 4 à 13 | `v` vocation, `p` = 1 si projetée, `nom` de la zone |
+| `patp` | 4 à 13 | `v` vocation, `p` = 1 si projetée, `nom` de la zone à partir du zoom 8 |
+| `patp_zones` | 4 à 7 | Mêmes attributs, avec `nom`. Grandes zones seulement, pour leur contour |
 | `patp_points` | 6 à 13 | Mêmes attributs |
 | `trq` | 4 à 13 | `c` catégorie, `nom`, `d` droits |
 | `tenure` | 13 | `d` domanialité, `m` mode de gestion (`MODE_GEST` en nombre) |
@@ -180,6 +181,7 @@ Zooms 4 à 13. Au zoom 13, aucune simplification et aucun objet retiré.
 | `regions` | 13 | `r` numéro de la région. Aucune région à cet endroit : hors Québec |
 
 - `v` : 1 utilisation multiple, 2 multiple modulée, 3 prioritaire, 4 spécifique, 5 protection, 6 protection stricte, 7 affectation différée.
+- `patp`, zooms 4 à 7 : zones de même vocation réunies et contours simplifiés, comme `statut`. Au zoom 4, 21 objets au lieu de 3 308. Une zone d'au moins 40 km de large ou 100 km de haut est aussi dans `patp_zones`, à partir du zoom où elle peut s'afficher en entier (`zoom_zone`).
 - `statut` : polygones voisins de mêmes codes réunis, contours simplifiés d'environ un demi-pixel, très petits polygones regroupés. Ne jamais y chercher le statut d'un lieu : seule `tenure` est exacte. Les paquets antérieurs à la version `20261225` n'ont pas cette couche.
 - `d` de `tenure` : 1 `PU`, 2 `PR`, 3 `PP`.
 - `d` de `trq`, à additionner : 1 chasse, 2 pêche, 4 piégeage, 8 pêche au saumon. 0 : non précisé.
@@ -213,7 +215,7 @@ Sont exclus les découpages administratifs qui répètent le nom d'une ville (bu
 | Dossier | Contenu | Dans l'APK |
 |---|---|---|
 | `base` | 117 tuiles : le monde aux zooms 0 à 2, le nord-est de l'Amérique du Nord aux zooms 3 à 5, le Québec au zoom 6 | 2,2 Mo |
-| `territoire` | 39 tuiles : tout le Québec aux zooms 4 à 6, identiques à celles des paquets | 2,6 Mo |
+| `territoire` | 39 tuiles : tout le Québec aux zooms 4 à 6, identiques à celles des paquets | 2,1 Mo |
 
 Les tuiles de territoire sont agrandies jusqu'au zoom 9 seulement : leurs limites simplifiées sont décalées de plusieurs centaines de mètres. Pour refaire un aperçu, supprimer son dossier puis lancer l'étape `base` ou `territoire`. Celui du territoire ne suit pas la mise à jour hebdomadaire : le refaire avant de publier l'application si les données ont changé.
 
@@ -259,28 +261,28 @@ Dans l'extrait du Nord-du-Québec, le nom principal de plusieurs lieux est en sy
 
 ## Tailles
 
-Mesures du 25 décembre 2026, en Mo (millions d'octets) : téléchargement, puis espace une fois installé.
+Mesures du 26 décembre 2026, en Mo (millions d'octets) : téléchargement, puis espace une fois installé.
 
 | Région | Base | Territoire | Satellite | Total |
 |---|---|---|---|---|
-| 01 Bas-Saint-Laurent | 24,0 / 46,0 | 5,9 / 8,6 | 82,4 / 82,4 | 112,3 / 136,9 |
-| 02 Saguenay–Lac-Saint-Jean | 87,9 / 165,4 | 21,4 / 31,9 | 373,1 / 373,1 | 482,3 / 570,4 |
-| 03 Capitale-Nationale | 29,5 / 50,7 | 5,1 / 7,3 | 71,8 / 71,8 | 106,3 / 129,8 |
-| 04 Mauricie | 48,9 / 86,6 | 13,7 / 19,0 | 131,5 / 131,5 | 194,2 / 237,1 |
-| 05 Estrie | 27,5 / 44,9 | 2,6 / 3,7 | 42,8 / 42,8 | 73,0 / 91,4 |
-| 06 Montréal | 18,7 / 22,6 | 1,8 / 2,1 | 3,7 / 3,7 | 24,2 / 28,4 |
-| 07 Outaouais | 52,1 / 87,2 | 12,5 / 17,3 | 104,9 / 104,9 | 169,5 / 209,4 |
-| 08 Abitibi-Témiscamingue | 72,2 / 128,1 | 17,2 / 24,3 | 187,8 / 187,8 | 277,1 / 340,2 |
-| 09 Côte-Nord | 214,7 / 397,9 | 22,7 / 39,7 | 1 203,3 / 1 203,3 | 1 440,7 / 1 640,8 |
-| 10 Nord-du-Québec | 352,3 / 509,5 | 22,5 / 51,5 | 1 675,3 / 1 675,3 | 2 050,1 / 2 236,2 |
-| 11 Gaspésie–Îles-de-la-Madeleine | 18,1 / 35,7 | 8,2 / 11,6 | 68,9 / 68,9 | 95,2 / 116,3 |
-| 12 Chaudière-Appalaches | 23,3 / 41,2 | 3,7 / 5,2 | 53,2 / 53,2 | 80,2 / 99,5 |
-| 13 Laval | 7,8 / 9,6 | 1,6 / 1,9 | 1,8 / 1,8 | 11,2 / 13,3 |
-| 14 Lanaudière | 24,8 / 41,3 | 5,4 / 7,3 | 46,2 / 46,2 | 76,3 / 94,8 |
-| 15 Laurentides | 42,0 / 68,9 | 8,8 / 12,0 | 73,7 / 73,7 | 124,5 / 154,7 |
-| 16 Montérégie | 29,6 / 44,5 | 3,1 / 3,9 | 30,3 / 30,3 | 63,0 / 78,8 |
-| 17 Centre-du-Québec | 13,7 / 23,0 | 2,1 / 2,7 | 22,2 / 22,2 | 37,9 / 47,9 |
-| **Tout le Québec** | 1 087,0 / 1 803,0 | 158,3 / 250,1 | 4 172,8 / 4 172,8 | **5 418,1 / 6 225,9** |
+| 01 Bas-Saint-Laurent | 24,0 / 46,0 | 5,6 / 8,3 | 82,4 / 82,4 | 112,0 / 136,6 |
+| 02 Saguenay–Lac-Saint-Jean | 87,9 / 165,4 | 20,9 / 31,4 | 373,1 / 373,1 | 481,8 / 569,9 |
+| 03 Capitale-Nationale | 29,5 / 50,7 | 4,9 / 7,1 | 71,8 / 71,8 | 106,1 / 129,6 |
+| 04 Mauricie | 48,9 / 86,6 | 13,4 / 18,6 | 131,5 / 131,5 | 193,9 / 236,7 |
+| 05 Estrie | 27,5 / 44,9 | 2,5 / 3,6 | 42,8 / 42,8 | 72,9 / 91,3 |
+| 06 Montréal | 18,7 / 22,6 | 1,7 / 2,1 | 3,7 / 3,7 | 24,1 / 28,4 |
+| 07 Outaouais | 52,1 / 87,2 | 12,2 / 17,0 | 104,9 / 104,9 | 169,2 / 209,1 |
+| 08 Abitibi-Témiscamingue | 72,2 / 128,1 | 16,9 / 24,0 | 187,8 / 187,8 | 276,8 / 339,9 |
+| 09 Côte-Nord | 214,7 / 397,9 | 22,3 / 39,2 | 1 203,3 / 1 203,3 | 1 440,3 / 1 640,3 |
+| 10 Nord-du-Québec | 352,3 / 509,5 | 22,1 / 51,0 | 1 675,3 / 1 675,3 | 2 049,7 / 2 235,7 |
+| 11 Gaspésie–Îles-de-la-Madeleine | 18,1 / 35,7 | 7,7 / 11,1 | 68,9 / 68,9 | 94,7 / 115,8 |
+| 12 Chaudière-Appalaches | 23,3 / 41,2 | 3,5 / 5,0 | 53,2 / 53,2 | 80,0 / 99,3 |
+| 13 Laval | 7,8 / 9,6 | 1,5 / 1,8 | 1,8 / 1,8 | 11,1 / 13,2 |
+| 14 Lanaudière | 24,8 / 41,3 | 5,2 / 7,1 | 46,2 / 46,2 | 76,1 / 94,6 |
+| 15 Laurentides | 42,0 / 68,9 | 8,6 / 12,0 | 73,7 / 73,7 | 124,3 / 154,7 |
+| 16 Montérégie | 29,6 / 44,5 | 3,0 / 4,1 | 30,3 / 30,3 | 62,9 / 79,0 |
+| 17 Centre-du-Québec | 13,7 / 23,0 | 1,9 / 2,6 | 22,2 / 22,2 | 37,7 / 47,8 |
+| **Tout le Québec** | 1 087,0 / 1 803,0 | 153,8 / 246,1 | 4 172,8 / 4 172,8 | **5 413,6 / 6 221,9** |
 
 **Chemins multiusages**, en plus, si l'utilisateur les choisit (téléchargement / installé) : 01 5,1 / 7,3; 02 19,0 / 26,9; 03 4,1 / 5,7; 04 8,1 / 11,5; 05 0,2 / 0,3; 06 moins de 0,1; 07 8,2 / 11,7; 08 11,3 / 16,1; 09 8,3 / 11,9; 10 9,0 / 13,0; 11 6,3 / 8,7; 12 0,9 / 1,4; 13 aucun; 14 3,3 / 4,6; 15 5,9 / 8,3; 16 0,1 / 0,1; 17 0,1 / 0,2. Tout le Québec : 90,0 / 127,7.
 

@@ -45,17 +45,21 @@ private const val DEMI_RIVIERE = 10.0
  * y cherche les points officiels de [lacs], sinon la rivière la plus proche, sinon une étiquette d'OpenStreetMap,
  * qui peut être celle d'une simple baie. Ailleurs, un cours d'eau étroit compte à moins de [rayon] mètres, celui du
  * doigt, et une rivière toujours à moins de [DEMI_RIVIERE]. Nul hors de l'eau.
+ * [lacs] n'est appelée qu'une fois une étendue d'eau trouvée : elle charge les noms de tout le Québec.
  */
 suspend fun eauIci(
     latitude: Double,
     longitude: Double,
     rayon: Double,
-    lacs: (Etendue) -> List<LacNomme>,
+    lacs: suspend (Etendue) -> List<LacNomme>,
     lire: SourceTuiles,
 ): Eau? = chercherEau(latitude, longitude, rayon, lacs, lire).eau
 
-/** [plan] : plan d'eau de l'endroit au zoom détaillé, ou nul s'il n'est pas dans une étendue d'eau. */
-private class EauTrouvee(val eau: Eau?, val plan: PlanEau?) {
+/**
+ * [plan] : plan d'eau de l'endroit au zoom détaillé, ou nul s'il n'est pas dans une étendue d'eau.
+ * [terre] : dans ce cas, ce qui a servi à le savoir.
+ */
+private class EauTrouvee(val eau: Eau?, val plan: PlanEau?, val terre: PlanEau? = null) {
     constructor(nom: String?, plan: PlanEau) : this(Eau(nom, GenreEau.ETENDUE), plan)
 }
 
@@ -63,7 +67,7 @@ private suspend fun chercherEau(
     latitude: Double,
     longitude: Double,
     rayon: Double,
-    lacs: (Etendue) -> List<LacNomme>,
+    lacs: suspend (Etendue) -> List<LacNomme>,
     lire: SourceTuiles,
 ): EauTrouvee = withContext(Dispatchers.Default) {
     var riviere = false
@@ -72,7 +76,7 @@ private suspend fun chercherEau(
         val eau = PlanEau(zoom, lire)
         if (!eau.suivre(latitude, longitude)) {
             return@withContext detail?.let { EauTrouvee(it.riviere(latitude, longitude), it) }
-                ?: EauTrouvee(eau.coursEau(latitude, longitude, minOf(rayon, COURS_EAU_MAXIMAL)), null)
+                ?: EauTrouvee(eau.coursEau(latitude, longitude, minOf(rayon, COURS_EAU_MAXIMAL)), null, eau)
         }
         if (detail == null) detail = eau
         // Seul le zoom détaillé, lu en premier, situe bien les rivières.
@@ -102,10 +106,10 @@ private const val DISTANCE_MEME_LAC = 300.0
 
 /**
  * [eauIci] pour une position reçue toutes les deux secondes : la réponse sert tant que la position reste sur la même
- * eau, à moins de [DISTANCE_MEME_LAC] mètres. Créer une nouvelle instance quand les régions installées changent.
+ * eau, à moins de [DISTANCE_MEME_LAC] mètres. Sur la terre ferme, seule la tuile déjà lue sert de nouveau. Créer une nouvelle instance quand les régions installées changent.
  */
 class SuiviEau(
-    private val lacs: suspend () -> (Etendue) -> List<LacNomme>,
+    private val lacs: suspend (Etendue) -> List<LacNomme>,
     private val lire: SourceTuiles,
 ) {
     private class Reponse(val latitude: Double, val longitude: Double, val trouvee: EauTrouvee)
@@ -120,7 +124,14 @@ class SuiviEau(
                 return it.trouvee.eau
             }
         }
-        return chercherEau(latitude, longitude, 0.0, lacs(), lire).also { derniere = Reponse(latitude, longitude, it) }.eau
+        val terre = derniere?.trouvee?.terre
+        if (terre != null && terre.connait(latitude, longitude)) {
+            val encore = withContext(Dispatchers.Default) {
+                if (terre.suivre(latitude, longitude)) null else EauTrouvee(terre.coursEau(latitude, longitude, 0.0), null, terre)
+            }
+            if (encore != null) return encore.also { derniere = Reponse(latitude, longitude, it) }.eau
+        }
+        return chercherEau(latitude, longitude, 0.0, lacs, lire).also { derniere = Reponse(latitude, longitude, it) }.eau
     }
 }
 
@@ -138,6 +149,10 @@ private class PlanEau(private val zoom: Int, private val lire: SourceTuiles) {
     var complet = true
         private set
     val etiquettes = mutableListOf<LacNomme>()
+
+    /** Vrai si la tuile de l'endroit a déjà été lue. Une lecture qui a échoué ne compte pas : elle est à refaire. */
+    fun connait(latitude: Double, longitude: Double) =
+        tuiles[floor(projection.x(longitude)).toInt() to floor(projection.y(latitude)).toInt()] != null
 
     /** Faux si l'endroit n'est pas dans l'eau. */
     suspend fun suivre(latitude: Double, longitude: Double): Boolean {

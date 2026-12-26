@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## 0.1.26 (26 décembre 2026)
+
+### Modifié
+
+- L'application demande beaucoup moins de travail au téléphone. La carte ne se redessine plus quand vous restez au même endroit, et se redessine environ trois fois moins souvent quand vous tournez sur vous-même.
+- La boussole s'arrête quand le faisceau de votre position ne se voit pas : position hors de l'écran, panneau des couches ou formulaire ouvert.
+- Les étiquettes de la carte apparaissent d'un coup, sans fondu.
+- De loin, les zones voisines de même vocation sont réunies en une seule surface. Le contour des grandes zones reste offert par « Voir l'étendue ».
+- L'application se télécharge plus vite : 12,6 Mo au lieu de 20,4 Mo. Une fois installée, elle occupe quelques mégaoctets de plus.
+
 ## 0.1.25 (26 décembre 2026)
 
 ### Modifié

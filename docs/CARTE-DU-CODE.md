@@ -1,6 +1,6 @@
 # Carte du code
 
-Pour trouver vite où se fait chaque chose, et quoi toucher pour en ajouter une. Décrit le code au 26 décembre 2026 (version 0.1.25).
+Pour trouver vite où se fait chaque chose, et quoi toucher pour en ajouter une. Décrit le code au 26 décembre 2026 (version 0.1.26).
 
 - Règles et décisions : [AGENTS.md](../AGENTS.md). Plan : [PLAN.md](../PLAN.md). Données et formats : [DONNEES.md](DONNEES.md).
 - Revue du code, et ce qui en reste à faire : [REVUE-CODE.md](REVUE-CODE.md).
@@ -84,9 +84,9 @@ Ne dépendent d'aucun autre paquet : `ArchitectureTest` le vérifie, et refuse t
 | `CouchesTerritoire` | PATP et TRQ |
 | `CouchesMunicipal` | Propriétés municipales |
 | `CouchesFacultatives` | **Moteur générique** : dessine n'importe quelle couche du catalogue |
-| `CouchesContour` | Contour bleu du territoire actuel |
+| `CouchesContour` | Contour bleu du territoire actuel; de loin, d'après `patp_zones` |
 | `CouchesZones` | Zones de l'utilisateur et dessin en cours |
-| `CouchesPoints`, `CoucheEndroit`, `CouchesPosition` | Points, repère touché, position et faisceau |
+| `CouchesPoints`, `CoucheEndroit`, `CouchesPosition` | Points, repère touché, position et faisceau. `PositionDessinee` évite de redessiner un écart invisible |
 
 Chaque fichier de couche suit la même convention, et chaque couche est inscrite une seule fois dans `COUCHES_CARTE` :
 
@@ -282,9 +282,9 @@ Les raisons sont dans `AGENTS.md`, « Decisions recorded during development ».
 
 | Commande | Contenu |
 |---|---|
-| `./gradlew testDebugUnitTest` | 206 tests JVM : architecture, codes partagés, état de la carte, réglages, plan de téléchargement, règles du statut, décodeur, eau, étendue, GPX, KML, GeoJSON, géométrie, dessin, copie de secours, manifeste, catalogue, téléchargement, recherche |
+| `./gradlew testDebugUnitTest` | 210 tests JVM : architecture, codes partagés, état de la carte, réglages, plan de téléchargement, règles du statut, décodeur, eau, étendue, GPX, KML, GeoJSON, géométrie, dessin, copie de secours, manifeste, catalogue, téléchargement, recherche |
 | `./gradlew lintDebug` | Analyse statique |
-| `outils/paquets/test_paquets.py` | 36 tests du code Python |
+| `outils/paquets/test_paquets.py` | 37 tests du code Python |
 
 `.github/workflows/verifications.yml` lance le tout à chaque demande de fusion. Les tests suivent les mêmes paquets que le code. `statut/TuileEssai.kt` fabrique des tuiles d'essai.
 

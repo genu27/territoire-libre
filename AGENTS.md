@@ -19,7 +19,7 @@ Stated by the user on 2026-12-25: the owner of this project is the app's only us
 3. **Never overstate land status.** Private or public status comes from STF `DOMANIALIT`, never from missing PATP data. Unknown is shown as "Statut inconnu".
 4. **Not official.** Never use the Québec government logo or signature.
 5. **Waypoints and zones belong to the user.** Never lose them in a migration, and never send them anywhere without an explicit export.
-6. **Public repository.** No personal names, emails, absolute local paths, keys, raw data or map packs in commits.
+6. **Public repository.** No personal names, emails, absolute local paths, keys, raw data or map packs in commits. Exception: the owner's own name and email, see "Commits".
 
 ## Conventions
 
@@ -40,6 +40,7 @@ Stated by the user on 2026-12-25: the owner of this project is the app's only us
 - One commit per feature, in French, saying what the change does. Example: `Ajouter l'exportation GPX d'un groupe`.
 - **No AI attribution:** no `Co-Authored-By`, no "Generated with".
 - Identity is `genu27` with the GitHub no-reply address, set locally. Check with `git config user.email` before committing; setup is in `PLAN.md`.
+- **The owner's name and email may be public** (user's decision, 2026-12-26). GitHub adds them as the author of merge commits: do not report it, change the history or block a push or release for it. Commits made locally keep the `genu27` identity, and other people's details stay forbidden.
 - Tick the completed step in `PLAN.md` in the same commit.
 - Publish a release or map packs, or change GitHub settings, only when the user asks.
 
@@ -67,7 +68,7 @@ Push the current branch without asking once a `PLAN.md` step, or a feature or fi
 
 1. Unit tests and lint pass, once they exist. If a check fails or could not be run, do not push: tell the user.
 2. Review everything about to be published with `git log -p origin/main..HEAD`: no keys, passwords, personal names or emails, absolute local paths, raw data, map packs or unexpectedly large files. Check every commit, since a later deletion does not remove content from history.
-3. Every author and committer is `genu27` with the no-reply address: `git log --format='%an <%ae> | %cn <%ce>' origin/main..HEAD`.
+3. Every author and committer is `genu27` with the no-reply address, except in merge commits made by GitHub: `git log --format='%an <%ae> | %cn <%ce>' origin/main..HEAD`.
 4. Use a plain `git push`. Never force-push or bypass a hook. If the push is rejected, stop and explain.
 
 If a secret or personal detail is found, stop and tell the user before changing history. After pushing, tell the user what was published.
@@ -125,6 +126,7 @@ Add dated entries here when a choice is settled, under the package they concern.
 - **2026-12-24, backups:** cloud backup and phone-to-phone transfer are both disabled. Waypoints move to a new phone only through a GPX export, and zones through a KML or GeoJSON export.
 - **2026-12-24, signing key:** in `~/territoire-libre-signature`, with a copy of its properties in the untracked `keystore.properties`. Never open, print or replace them: Android refuses an update signed with another key.
 - **2026-12-24, APKs:** one per processor type (arm64, armv7), with the same `versionCode`, since they are not distributed by a store.
+- **2026-12-26, compressed library:** `useLegacyPackaging` compresses `libmaplibre.so` in the APK (20.4 to 12.6 MB for arm64), because GitHub, unlike a store, compresses nothing. The installed app takes about 4 MB more.
 - **2026-12-24, app name:** `nom_court` ("TLQC") under the icon, `nom_app` ("TLQC - Territoire Libre du Québec") everywhere else (capital L in "Libre" requested by the user; chosen on 2026-12-25 over the plural "Territoires libres du Québec"; "TLQC - Territoire Libre Québec" before). The project, package, repository, GPX creator and signing key keep the name Territoire Libre. The user may revert: restore `nom_app`, remove `nom_court` and the activity's `android:label`.
 - **2026-12-24, logo:** the source is `docs/images/logo.svg`. Change the matching vector drawables (`ic_lanceur_avant`, `ic_lanceur_fond`, `ic_lanceur_monochrome`) at the same time. The logo is the banner's tree (`ic_arbre`) alone, with relief, on a blue gradient (2026-12-25): keep the same outline. The banner's tree and the monochrome icon stay plain. Hills and several trees were rejected as too crowded. **No decorative image other than the logo in the app** (user's decision, 2026-12-25): the wildlife drawing was removed. Icons that carry a function stay.
 
@@ -139,6 +141,7 @@ Add dated entries here when a choice is settled, under the package they concern.
 - **2026-12-24, satellite quality:** WebP quality 80. Region 10 stops at zoom 13 to stay under GitHub's 2 GiB per file: zoom 14 took 3.07 GB even at quality 60, and would have needed about quality 30, which smears ground texture and is less faithful than zoom 13 at 80 in most samples. Contrast and colour are raised by the app when it draws (`VueCarte.kt`), because the same effect in the files doubles their size.
 - **2026-12-25, old map packs:** `outils/publier-paquets.py` keeps the current and previous version of each pack on GitHub and deletes older ones, only after the new manifest is online. The weekly job does the same.
 - **2026-12-24, weekly job:** runs on macOS so that it uses the same Homebrew tools as the build Mac. It publishes only after every check passes.
+- **2026-12-26, land use at low zooms:** at zooms 4 to 7, `patp` is merged by vocation and has no zone name. `patp_zones` keeps the name of the zones too large to be shown whole at zoom 8, each from the zoom where it can fit, only for their outline. `Etendue.kt` starts at zoom 8: never raise `ZOOM_ZONES` above it.
 - **2026-12-26, shared codes:** `outils/paquets/codes.json` lists the codes that Python writes in the tiles and Kotlin reads. Both test suites compare themselves with it: change the three together.
 
 ### Navigation, theme and settings (root, `ui/`, `parametres/`, `conditions/`)
@@ -169,12 +172,13 @@ Add dated entries here when a choice is settled, under the package they concern.
 - **2026-12-24, removing a region:** `Installation.retirer` shares its lock with the download job, and the screen hides removal while a download is active or waiting. Sizes per region come from the manifest and are approximate, because border tiles are shared. The total is measured on disk.
 - **2026-12-24, update check:** on by default. It runs when the app comes to the screen, at most once every 7 days, counted from the user's answer or from a check that found nothing. Failures stay silent and are retried at the next opening. It never runs without an installed region or during a download. Only installed packs are offered.
 - **2026-12-24, new app version:** the manifest's optional `application` field gives the latest published version, compared as numbers with `versionName`. `outils/publier-paquets.py` fills it from the latest GitHub release, never from `build.gradle.kts`, which may hold an unreleased version. After each app release, run it with `--version-application`. The notice opens a fixed address in the browser: the app never installs an APK itself. A map update offer comes first.
-- **2026-12-25, bundled overview:** `assets/apercu/base` (world to zoom 2, Québec to zoom 6) and `assets/apercu/territoire` (zooms 4 to 6), about 4.9 MB in the APK, are built by the `base` and `territoire` steps if absent. The providers in `VueCarte.kt` read the installed regions, then the overview, then throw so that MapLibre enlarges a lower zoom. An empty tile counts as loaded and leaves a hole.
+- **2026-12-25, bundled overview:** `assets/apercu/base` (world to zoom 2, Québec to zoom 6) and `assets/apercu/territoire` (zooms 4 to 6), about 4.5 MB in the APK, are built by the `base` and `territoire` steps if absent. The providers in `VueCarte.kt` read the installed regions, then the overview, then throw so that MapLibre enlarges a lower zoom. An empty tile counts as loaded and leaves a hole.
 - **2026-12-25, overview limits:** territory tiles are enlarged only to zoom 9, because their boundaries are off by several hundred metres and could show private land as public. Closer, `AvisRegionManquante` names the region to download. The status lookup never reads the overview. Before an app release, rebuild `assets/apercu/territoire` if the weekly job has published new territory packs.
 - **2026-12-26, tile reading errors:** `LecteurTuiles` remembers a missing or damaged tile, but not a temporary failure, so it is read again.
 
 ### Map (`carte/`)
 
+- **2026-12-26, no frame rate limit:** `MapView.setMaximumFps` adds its wait to that of the screen. On an emulated 120 Hz screen, a limit of 70 lowered panning from about 40 to 33 images per second. Do not use it without a measurement on a real phone.
 - **2026-12-24, `CustomVectorSource`:** give the source a new name at every `setStyle`, otherwise MapLibre 13.8 keeps the old tiles and never requests new ones. Decompress tiles before returning them, and cancel pending reads on the main thread before replacing the style or destroying the map.
 - **2026-12-24, zooms 14 and 15 in region 10:** `CustomVectorSource` draws nothing for an empty tile. Above zoom 13, the tile provider throws when a tile is missing, and MapLibre then enlarges the zoom 13 tile. MapLibre logs "Failed to load tile" for each one: this is expected.
 - **2026-12-25, replacing a map:** a new `MapView` shows nothing until its first image. `FondCarte` covers it until all visible tiles are drawn, with a still of the previous map (`TransitionCarte`) or the land colour. Any screen that waits for a map must use `FondCarte`, never a theme colour.
@@ -218,6 +222,8 @@ Add dated entries here when a choice is settled, under the package they concern.
 
 - **2026-12-24, position:** `suivrePosition()` (`position/Position.kt`) reads only the platform `GPS_PROVIDER`, never the network or fused provider, which may contact Google. GPS runs only while the map is on screen. A position older than 30 seconds is shown in grey with its age, and dropped after one hour. With approximate permission, Android updates it only every 10 minutes, so the limit is 15 minutes.
 - **2026-12-25, direction beam:** `suivreOrientation` (`position/Orientation.kt`) reads the platform rotation vector, never the game rotation vector, which does not know north. The magnetometer's status and the estimated error set the beam's width; unreliable means no beam. The azimuth comes from the screen's horizontal edge, so it holds with the phone flat or upright. Android gives magnetic north: `montrerOrientation` adds the declination. The sensors run only while the map is on screen with a current, exact position. Never put the orientation in state read by the screen: it changes several times a second. The map itself does not rotate.
+- **2026-12-26, cost of the beam:** any change to a symbol layer redraws the whole map and restarts the fade of its labels, so the style has no fade (`TransitionOptions(0, 0, false)`) and the beam moves at most five times a second. The sensors stop when nothing shows the beam: position off screen or under the top panel (`faisceauVisible`), layers panel or form open.
+- **2026-12-26, unchanged position:** `memeEtat` ignores the time of a position, so a still phone sends nothing new: never count on a new position every two seconds. `PositionDessinee` redraws the position only when it moves by 1 dp or more, and checks again when the map stops, because a zoom can make the gap visible.
 - **2026-12-24, distance and bearing:** computed on a sphere in `geo/Distance.kt` (at most 0.5% off), so it can be unit tested. The bearing is from true north and labelled "Relèvement géographique", not magnetic. Within the GPS accuracy, only "À moins de" is shown, without a bearing. Keep these lines outside TalkBack live regions, because they change with every position.
 
 ### Search (`recherche/`)

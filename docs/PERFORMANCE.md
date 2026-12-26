@@ -1,6 +1,34 @@
 # Performance, batterie et taille : mesures et pistes
 
-25 décembre 2026, version 0.1.24. **Rien ici n'est approuvé ni commencé.** Une piste retenue passe d'abord dans `PLAN.md`.
+Mesures du 25 décembre 2026, version 0.1.24. **Les pistes retenues sont faites dans la version 0.1.26** (étape 31 de `PLAN.md`) : la section 0 donne leurs résultats, et le reste du document décrit l'état d'avant.
+
+## 0. Résultats dans la version 0.1.26
+
+| Piste | État |
+|---|---|
+| P1, P2, P3 | Faites |
+| P4 | **Essayée, écartée.** Sur un écran émulé à 120 Hz, une limite de 70 fait passer le déplacement d'environ 40 à 33 images par seconde : l'attente de MapLibre s'ajoute à celle de l'écran |
+| P5, P6 | À faire seulement après l'essai de la section 7 |
+| M1, M2 | Faites |
+| M3, T2 | Faites, aux zooms 4 à 7 au lieu de 4 à 9 : `Etendue.kt` lit le nom des zones au zoom 8 |
+| M4 | Pas prioritaire |
+| T1 | Faite |
+
+APK de publication, même émulateur, versions 0.1.25 et 0.1.26 mesurées l'une après l'autre, 12 s par essai :
+
+| Situation | 0.1.25 | 0.1.26 |
+|---|---|---|
+| Carte immobile, GPS actif | 7,1 images/s, 17 % d'un cœur | 0 image/s, 0,7 % |
+| Téléphone qui tourne (±30°) | 31 images/s, 75 % | 10 images/s, 21 % |
+| Téléphone qui tourne, position hors de l'écran | 35 images/s, 57 % | 0 image/s, 0 % |
+| Mémoire Java utilisée | 15,2 Mo | 6,2 Mo |
+| Mémoire totale (PSS) | 71 Mo | 52 Mo |
+| APK arm64 | 20,36 Mo | 12,56 Mo |
+| APK armv7 | 17,35 Mo | 12,00 Mo |
+
+- La rotation est simulée autrement qu'à la section 3 : comparer seulement les deux colonnes entre elles. Un vrai GPS bouge un peu : une carte immobile s'y redessinera de temps en temps.
+- **M3 rapporte moins que prévu.** Même APK de débogage, réserve La Vérendrye affichée en entier, affectation et territoires visibles, avant et après la mise à jour du paquet : 201,6 à 189,6 Mo de mémoire, et 46 à 48 images par seconde, soit la marge d'erreur. Les 60 Mo de la section 1 étaient ceux de la couche complètement cachée. Aperçu du territoire dans l'APK : 2,65 à 2,13 Mo.
+- **Toujours pas mesuré :** la batterie d'un vrai téléphone (section 7).
 
 ## 1. En bref
 

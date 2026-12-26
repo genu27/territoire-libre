@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalResources
@@ -12,6 +13,7 @@ import ca.territoirelibre.app.geo.Etendue
 import ca.territoirelibre.app.position.EtatPosition
 import ca.territoirelibre.app.position.PRECISION_FAIBLE
 import ca.territoirelibre.app.position.Position
+import kotlinx.coroutines.delay
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -40,6 +42,9 @@ private const val ZOOM_POSITION_APERCU = 8.0
 /** Écart toléré entre la position et le centre pendant le suivi. */
 private const val RAYON_SUIVI_DP = 8
 private const val DUREE_SUIVI_MS = 800
+
+/** Laisse un zoom finir son élan. */
+private const val DELAI_RECENTRAGE = 1_000L
 
 private const val MARGE_CADRE_DP = 32
 
@@ -71,8 +76,8 @@ internal fun Endroit.versLatLng() = LatLng(latitude, longitude)
 
 /** Ce qui déplace déjà la carte : le suivi attend son tour. */
 internal class Mouvement {
-    var zoom = false
-    private var animation: Any? = null
+    var zoom by mutableStateOf(false)
+    private var animation: Any? by mutableStateOf(null)
     val enCours get() = zoom || animation != null
 
     fun animation() = object : MapLibreMap.CancelableCallback {
@@ -145,6 +150,14 @@ internal fun DeplacerCamera(
             mouvement.animation(),
         )
         if (centrer) apresCamera(DemandeCamera.Position)
+    }
+    // À l'arrêt, aucune nouvelle position n'arrive : recentrer aussi après un zoom ou une animation.
+    val actuelle by rememberUpdatedState(position)
+    val enCours = mouvement.enCours
+    LaunchedEffect(carte, suivre, enCours) {
+        if (carte == null || !suivre || enCours || !approchee) return@LaunchedEffect
+        delay(DELAI_RECENTRAGE)
+        actuelle?.let { carte.suivre(it.position.endroit.versLatLng(), vue, RAYON_SUIVI_DP * densite) }
     }
     LaunchedEffect(carte, demande) {
         if (carte == null) return@LaunchedEffect

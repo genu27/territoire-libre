@@ -7,8 +7,12 @@ import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.hardware.GeomagneticField
 import android.util.DisplayMetrics
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withRotation
+import ca.territoirelibre.app.geo.distance
 import ca.territoirelibre.app.position.EtatPosition
 import ca.territoirelibre.app.position.Fiabilite
 import ca.territoirelibre.app.position.Orientation
@@ -43,6 +47,7 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -55,7 +60,7 @@ private const val POINT = "position-point"
 /** Position qui n'est plus à jour. */
 private const val GRIS = 0xFF6C757D.toInt()
 
-private const val RAYON_FAISCEAU_DP = 48
+internal const val RAYON_FAISCEAU_DP = 48
 
 private const val METRES_PAR_DEGRE = 111_320.0
 private const val COTES_CERCLE = 72
@@ -87,8 +92,47 @@ fun Style.Builder.avecPosition(ecran: DisplayMetrics): Style.Builder {
     return this
 }
 
+/** Un déplacement plus petit, en points d'écran (dp), ne se voit pas : le GPS bouge un peu même à l'arrêt. */
+private const val ECART_VISIBLE = 1.0
+
+/**
+ * Position dessinée dans un style. Redessiner la carte pour un écart invisible userait la pile. Le même écart peut
+ * devenir visible après un zoom : appeler [montrer] aussi quand la carte s'arrête.
+ */
+internal class PositionDessinee(private val metresParPoint: (latitude: Double) -> Double) {
+    private var derniere: EtatPosition.Connue? = null
+
+    fun montrer(style: Style, connue: EtatPosition.Connue?) {
+        val avant = derniere
+        if (avant == null && connue == null) return
+        if (avant != null && connue != null &&
+            semblables(avant, connue, ECART_VISIBLE * metresParPoint(connue.position.latitude))
+        ) {
+            return
+        }
+        style.montrerPosition(connue)
+        derniere = connue
+    }
+}
+
+/** Vrai si les deux se dessinent pareil, à [ecart] mètres près. */
+internal fun semblables(a: EtatPosition.Connue, b: EtatPosition.Connue, ecart: Double): Boolean {
+    if ((a.minutes == null) != (b.minutes == null)) return false
+    val (latitude, longitude, precision) = a.position
+    val autre = b.position.precision
+    val rayons = if (precision == null || autre == null) precision == autre else abs(precision - autre) < ecart
+    return rayons && distance(latitude, longitude, b.position.latitude, b.position.longitude) < ecart
+}
+
+/** Vrai si une partie du faisceau autour de [point] se voit dans la [carte], hors du panneau qui en [cache] une partie. */
+internal fun faisceauVisible(point: Offset, rayon: Float, carte: Size, cache: Rect?): Boolean {
+    val faisceau = Rect(point, rayon)
+    if (!faisceau.overlaps(Rect(Offset.Zero, carte))) return false
+    return cache == null || faisceau.intersect(cache) != faisceau
+}
+
 /** Déplace la position, ou l'efface si elle est inconnue. */
-fun Style.montrerPosition(connue: EtatPosition.Connue?) {
+private fun Style.montrerPosition(connue: EtatPosition.Connue?) {
     val source = getSourceAs<GeoJsonSource>(SOURCE) ?: return
     if (connue == null) {
         source.setGeoJson(FeatureCollection.fromFeatures(emptyList()))

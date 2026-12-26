@@ -1,6 +1,8 @@
 package ca.territoirelibre.app.position
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -37,6 +39,18 @@ class PositionTest {
     fun `le niveau du signal suit la precision`() {
         assertEquals(listOf(3, 3, 2, 1, 1), listOf(4f, 10f, 11f, 31f, null).map { niveauGps(it, perimee = false) })
         assertEquals(0, niveauGps(4f, perimee = true))
+    }
+
+    @Test
+    fun `une position identique mais plus recente n'est pas un changement`() {
+        fun connue(instant: Duration, minutes: Int? = null, latitude: Double = 47.6) =
+            EtatPosition.Connue(position.copy(latitude = latitude, instant = instant), minutes, true)
+        assertTrue(memeEtat(connue(1.minutes), connue(2.minutes)))
+        assertFalse(memeEtat(connue(1.minutes), connue(1.minutes, minutes = 1)))
+        assertFalse(memeEtat(connue(1.minutes, minutes = 1), connue(1.minutes, minutes = 2)))
+        assertFalse(memeEtat(connue(1.minutes), connue(2.minutes, latitude = 47.60001)))
+        assertFalse(memeEtat(connue(1.minutes), EtatPosition.Recherche))
+        assertTrue(memeEtat(EtatPosition.Recherche, EtatPosition.Recherche))
     }
 
     @Test

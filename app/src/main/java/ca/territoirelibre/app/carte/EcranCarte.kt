@@ -29,7 +29,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -78,6 +81,7 @@ private val LARGEUR_PANNEAUX = 480.dp
 /**
  * [etat] : mode et fiche ouverte, gardés par `Navigation` pendant qu'un autre écran ou un formulaire remplace la carte.
  * [changer] reçoit une transition, et non un résultat, pour qu'aucune ne parte d'un état dépassé.
+ * [couverte] : vrai si un formulaire cache toute la carte.
  * [centrerPoint] : vrai pour amener la carte jusqu'au point ou à la zone choisis, puis appeler [apresCentragePoint].
  */
 @Composable
@@ -85,6 +89,7 @@ fun EcranCarte(
     etat: EtatCarte,
     changer: ((EtatCarte) -> EtatCarte) -> Unit,
     actions: ActionsCarte,
+    couverte: Boolean,
     centrerPoint: Boolean,
     apresCentragePoint: () -> Unit,
 ) {
@@ -128,7 +133,7 @@ fun EcranCarte(
     val recherche = remember(regionsTerritoire) {
         regionsTerritoire?.let { RechercheStatut(contexte, territoire, it.keys) }
     }
-    val suiviEau = remember(regions) { SuiviEau({ IndexNoms.instance(contexte)::lacs }, base::lire) }
+    val suiviEau = remember(regions) { SuiviEau({ IndexNoms.instance(contexte).lacs(it) }, base::lire) }
     val planEau = stringResource(R.string.eau_etendue)
     val coursEau = stringResource(R.string.eau_riviere)
     val lieuPosition by produceState<Lieu?>(null, recherche, suiviEau, position.connue?.position, position.imprecise) {
@@ -166,6 +171,8 @@ fun EcranCarte(
     var demande by remember { mutableStateOf<DemandeCamera?>(null) }
     var exporter by rememberSaveable { mutableStateOf(false) }
     val glisse = remember { mutableStateOf<Dessin?>(null) }
+    // Lu seulement par la carte, pour savoir si le faisceau de la position se voit.
+    val cadrePanneau = remember { mutableStateOf<Rect?>(null) }
     var menuPoints by rememberSaveable { mutableStateOf(false) }
     val point = remember(points, actuel) { points.find { it.id == actuel.point } }
     val endroit = remember(point, actuel) {
@@ -177,7 +184,7 @@ fun EcranCarte(
     // le statut d'un autre.
     val trouve by produceState<Pair<Endroit, Lieu>?>(null, recherche, endroit, tolerance) {
         value = endroit?.let {
-            val eau = eauIci(it.latitude, it.longitude, tolerance, IndexNoms.instance(contexte)::lacs, base::lire)
+            val eau = eauIci(it.latitude, it.longitude, tolerance, { cadre -> IndexNoms.instance(contexte).lacs(cadre) }, base::lire)
             recherche?.chercher(it.latitude, it.longitude, toleranceSite = tolerance)
                 ?.let { lieu -> it to lieu.avecEau(eau, planEau, coursEau) }
         }
@@ -258,6 +265,8 @@ fun EcranCarte(
                     reposer = { vueCarte = it },
                 ),
                 suivre = position.suivi && position.fiable && actuel.libre,
+                orienter = !panneauOuvert && !couverte,
+                cache = { cadrePanneau.value },
                 demande = demandeActuelle,
                 apresCamera = {
                     if (it == DemandeCamera.Position) {
@@ -301,6 +310,7 @@ fun EcranCarte(
                         // En mode paysage, ne couvre pas les boutons.
                         .widthIn(max = LARGEUR_PANNEAUX)
                         .heightIn(max = hauteurPanneaux)
+                        .onGloballyPositioned { cadrePanneau.value = it.boundsInRoot() }
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {

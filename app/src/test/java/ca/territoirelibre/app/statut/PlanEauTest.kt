@@ -128,7 +128,7 @@ class PlanEauTest {
     fun `le suivi ne relit pas la carte sur la meme eau, mais quitte le lac a la rive`() = runBlocking {
         var lectures = 0
         val tuile = ecrireTuile(mapOf("water" to listOf(eau(rectangle(100, 100, 3000, 3000)))))
-        val suivi = SuiviEau({ { listOf(lac("Lac", 0.5, 0.5)) } }) { _, colonne, rangee ->
+        val suivi = SuiviEau({ listOf(lac("Lac", 0.5, 0.5)) }) { _, colonne, rangee ->
             lectures++
             tuile.takeIf { colonne == x0 && rangee == y0 }
         }
@@ -138,6 +138,30 @@ class PlanEauTest {
         assertEquals(apres, lectures)
         assertNull(suivi.eau(latitude(0.01), longitude(0.05))?.nom)
         assertEquals("Lac", suivi.eau(latitude(0.05), longitude(0.05))?.nom)
+    }
+
+    @Test
+    fun `sur la terre ferme, ni les noms ni la meme tuile ne sont relus`() = runBlocking {
+        var lectures = 0
+        var recherches = 0
+        val riviere = ObjetEssai(mapOf("kind" to "river", "name" to "Rivière"), listOf(listOf(3500 to 0, 3500 to 4000)), genre = 2)
+        val tuile = ecrireTuile(mapOf("water" to listOf(eau(rectangle(100, 100, 1000, 1000)), riviere)))
+        var panne = true
+        val suivi = SuiviEau({ recherches++; listOf(lac("Lac", 0.1, 0.1)) }) { _, _, _ ->
+            lectures++
+            if (panne) null else tuile
+        }
+        assertNull(suivi.eau(latitude(0.5), longitude(0.5)))
+        panne = false
+        // Une tuile qui manquait est demandée de nouveau.
+        assertNull(suivi.eau(latitude(0.5), longitude(0.5)))
+        assertEquals(2, lectures)
+        assertNull(suivi.eau(latitude(0.5), longitude(0.6)))
+        assertEquals("Rivière", suivi.eau(latitude(0.5), longitude(3500 / 4096.0))?.nom)
+        assertEquals(2 to 0, lectures to recherches)
+        assertEquals("Lac", suivi.eau(latitude(0.1), longitude(0.12))?.nom)
+        assertEquals(1, recherches)
+        assertNull(suivi.eau(latitude(1.5), longitude(0.5)))
     }
 
     @Test

@@ -3,6 +3,7 @@
 import functools
 import importlib.util
 import json
+import math
 import operator
 import sys
 import unittest
@@ -231,6 +232,17 @@ class Recettes(unittest.TestCase):
         self.assertTrue({"requete", "adresse", "minimum"}.isdisjoint(entree))
         self.assertEqual([False, False, True, False], [c["masquee"] for c in entree["classes"]])
         self.assertTrue(all("codes" not in c for c in entree["classes"]))
+
+
+class Affectation(unittest.TestCase):
+    def test_zoom_du_contour_d_une_zone(self):
+        def zone(largeur, hauteur):
+            x, y = largeur / 111.32 / math.cos(math.radians(47)), hauteur / 111.2
+            return {"type": "Polygon", "coordinates": [[[-73, 47 - y / 2], [-73 + x, 47 + y / 2], [-73, 47 - y / 2]]]}
+        self.assertEqual([None, 7, 6, 5, 4, 4], [territoire.zoom_zone(zone(l, 10)) for l in (39, 41, 81, 161, 321, 900)])
+        self.assertEqual([None, 7, 6], [territoire.zoom_zone(zone(10, h)) for h in (99, 101, 201)])
+        multiple = {"type": "MultiPolygon", "coordinates": [zone(1, 1)["coordinates"], [[[-72, 47]]]]}
+        self.assertEqual(7, territoire.zoom_zone(multiple))
 
 
 class Municipal(unittest.TestCase):

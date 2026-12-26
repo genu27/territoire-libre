@@ -18,7 +18,8 @@ import org.maplibre.android.style.layers.PropertyFactory.lineJoin
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.layers.PropertyFactory.visibility
 
-private val COUCHES = listOf("trq", "patp")
+/** Couches de tuiles et celle des [Contour]s à y chercher. De loin, seule `patp_zones` garde le nom des zones. */
+private val COUCHES = mapOf("trq" to "trq", "patp" to "patp", "patp_zones" to "patp")
 private const val LISERE = "contour-lisere-"
 private const val TRAIT = "contour-trait-"
 
@@ -32,7 +33,7 @@ private fun largeur(supplement: Float) = interpolate(
 /** Prépare le contour du territoire où se trouve l'utilisateur, caché jusqu'à [montrerContours]. */
 fun Style.Builder.avecContours(source: String): Style.Builder {
     for ((prefixe, couleur, supplement) in listOf(Triple(LISERE, BLANC, 3f), Triple(TRAIT, BLEU, 0f))) {
-        for (couche in COUCHES) {
+        for (couche in COUCHES.keys) {
             withLayer(
                 LineLayer(prefixe + couche, source).withSourceLayer(couche).withProperties(
                     lineColor(couleur), lineWidth(largeur(supplement)), lineJoin(Property.LINE_JOIN_ROUND),
@@ -45,8 +46,8 @@ fun Style.Builder.avecContours(source: String): Style.Builder {
 }
 
 fun Style.montrerContours(contours: List<Contour>) {
-    for (couche in COUCHES) {
-        val voulus = contours.filter { it.couche == couche }
+    for ((couche, origine) in COUCHES) {
+        val voulus = contours.filter { it.couche == origine }
         for (prefixe in listOf(LISERE, TRAIT)) {
             val ligne = getLayerAs<LineLayer>(prefixe + couche) ?: continue
             if (voulus.isNotEmpty()) {

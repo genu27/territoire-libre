@@ -20,8 +20,8 @@ android {
         applicationId = "ca.territoirelibre.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 26
-        versionName = "0.1.25"
+        versionCode = 27
+        versionName = "0.1.26"
     }
 
     signingConfigs {
@@ -70,6 +70,11 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    packaging {
+        // L'APK vient de GitHub, qui ne compresse rien : la bibliothèque de carte y passe de 11 à 4 Mo.
+        jniLibs.useLegacyPackaging = true
     }
 
     androidResources {
