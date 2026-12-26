@@ -33,6 +33,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -55,6 +56,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.carte.FondCarte
+import ca.territoirelibre.app.carte.LocalTransitionCarte
+import ca.territoirelibre.app.carte.TransitionCarte
 import ca.territoirelibre.app.carte.VueCarte
 import ca.territoirelibre.app.donnees.Installation
 import ca.territoirelibre.app.donnees.MagasinTuiles
@@ -74,6 +78,7 @@ import ca.territoirelibre.app.position.suivrePosition
 import ca.territoirelibre.app.ui.CadreBouton
 import ca.territoirelibre.app.ui.CadreCarte
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
@@ -86,32 +91,42 @@ fun AvecConditions(application: @Composable () -> Unit) {
     val portee = rememberCoroutineScope()
     // Vaut pour cette utilisation même si le stockage plein empêche de l'enregistrer.
     var reponse by rememberSaveable { mutableStateOf<ReponseConditions?>(null) }
+    val transition = remember { TransitionCarte() }
     val repondre = { choix: ReponseConditions ->
-        reponse = choix
         portee.launch {
+            // La réponse remplace la carte par une autre : une image couvre le temps de la dessiner.
+            transition.figer()
+            reponse = choix
             contexte.retenirConditions(choix)
             if (choix == ReponseConditions.REFUSEES) {
                 val installation = Installation.instance(contexte)
                 if (installation.etat.first().active) installation.annuler()
             }
+            // Au cas où aucune carte ne suivrait, comme pendant un téléchargement.
+            delay(DUREE_IMAGE)
+            transition.image = null
         }
         Unit
     }
-    when (reponse ?: LocalReglages.current.conditions) {
-        ReponseConditions.ACCEPTEES -> application()
-        ReponseConditions.REFUSEES -> EcranLimite(accepter = { repondre(ReponseConditions.ACCEPTEES) })
-        null -> {
-            val activite = LocalActivity.current
-            ApercuCarte()
-            DialogueConditions(
-                accepter = { repondre(ReponseConditions.ACCEPTEES) },
-                refuser = { repondre(ReponseConditions.REFUSEES) },
-                // Le retour quitte l'application, sans tenir lieu de réponse.
-                retour = { activite?.finish() },
-            )
+    CompositionLocalProvider(LocalTransitionCarte provides transition) {
+        when (reponse ?: LocalReglages.current.conditions) {
+            ReponseConditions.ACCEPTEES -> application()
+            ReponseConditions.REFUSEES -> EcranLimite(accepter = { repondre(ReponseConditions.ACCEPTEES) })
+            null -> {
+                val activite = LocalActivity.current
+                ApercuCarte()
+                DialogueConditions(
+                    accepter = { repondre(ReponseConditions.ACCEPTEES) },
+                    refuser = { repondre(ReponseConditions.REFUSEES) },
+                    // Le retour quitte l'application, sans tenir lieu de réponse.
+                    retour = { activite?.finish() },
+                )
+            }
         }
     }
 }
+
+private const val DUREE_IMAGE = 3_000L
 
 /** Texte commun à l'avis et à « À propos ». */
 @Composable
@@ -183,7 +198,8 @@ private fun CarteSimple(
         territoire.ouvrir()
         base.ouvrir()
     }
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) {
+    Box(Modifier.fillMaxSize()) {
+        FondCarte()
         if (regions != null && regionsTerritoire != null) {
             VueCarte(
                 base = base,

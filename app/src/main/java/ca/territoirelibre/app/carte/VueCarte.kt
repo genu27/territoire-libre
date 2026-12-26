@@ -3,6 +3,8 @@ package ca.territoirelibre.app.carte
 import android.content.Context
 import android.view.HapticFeedbackConstants
 import android.view.Surface
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -38,7 +40,9 @@ import ca.territoirelibre.app.statut.Etendue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -60,6 +64,7 @@ import org.maplibre.android.style.sources.RasterSource
 import org.maplibre.android.style.sources.TileData
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.resume
 import kotlin.math.hypot
 
 /** De Montréal à Québec, tant que la position est inconnue. De plus loin, les couches deviennent illisibles. */
@@ -175,6 +180,10 @@ fun VueCarte(
     var carte by remember { mutableStateOf<MapLibreMap?>(null) }
     val vue = remember { creerVue(contexte, camera) }
     val mouvement = remember { Mouvement() }
+    // Vrai dès que la carte est entièrement dessinée une première fois. Avant, [FondCarte] la couvre.
+    var dessinee by remember { mutableStateOf(false) }
+    var styleCharge by remember { mutableStateOf(false) }
+    val transition = LocalTransitionCarte.current
     // Au premier suivi, la carte s'approche. Ensuite, le zoom appartient à l'utilisateur.
     // Elle s'approche de nouveau quand la première région est installée.
     var approchee by rememberSaveable(sansRegion) { mutableStateOf(false) }
@@ -327,6 +336,7 @@ fun VueCarte(
             style.avecEndroit()
             style.avecPosition(ressources.displayMetrics)
             prete.setStyle(style) {
+                styleCharge = true
                 it.appliquer(affichageActuel, satellite)
                 it.appliquerStatut(affichageActuel, satellite)
                 it.appliquerMunicipal(affichageActuel)
@@ -339,6 +349,17 @@ fun VueCarte(
             }
             awaitCancellation()
         }
+    }
+    LaunchedEffect(vue, styleCharge) {
+        if (!styleCharge || dessinee) return@LaunchedEffect
+        // Une tuile qui tarde ne doit pas cacher la carte longtemps.
+        withTimeoutOrNull(DELAI_DESSIN) { vue.attendreDessin() }
+        dessinee = true
+        transition.image = null
+        transition.carte = carte
+    }
+    DisposableEffect(transition) {
+        onDispose { if (transition.carte == carte) transition.carte = null }
     }
     LaunchedEffect(carte, affichage) {
         carte?.style?.appliquer(affichage, images.isNotEmpty())
@@ -410,7 +431,25 @@ fun VueCarte(
         apresCadre()
     }
 
-    AndroidView(factory = { vue }, modifier = modifier, update = { it.contentDescription = description })
+    Box(modifier) {
+        AndroidView(factory = { vue }, modifier = Modifier.fillMaxSize(), update = { it.contentDescription = description })
+        if (!dessinee) FondCarte()
+    }
+}
+
+private const val DELAI_DESSIN = 1_500L
+
+/** Attend une image où toutes les tuiles visibles sont dessinées. */
+private suspend fun MapView.attendreDessin() = suspendCancellableCoroutine { suite ->
+    val ecouteur = object : MapView.OnDidFinishRenderingFrameListener {
+        override fun onDidFinishRenderingFrame(complete: Boolean, preparation: Double, dessin: Double) {
+            if (!complete) return
+            removeOnDidFinishRenderingFrameListener(this)
+            if (suite.isActive) suite.resume(Unit)
+        }
+    }
+    addOnDidFinishRenderingFrameListener(ecouteur)
+    suite.invokeOnCancellation { post { removeOnDidFinishRenderingFrameListener(ecouteur) } }
 }
 
 /** Ce qui déplace déjà la carte : le suivi attend son tour. */
