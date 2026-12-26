@@ -5,13 +5,16 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-/** [PLEIN] convient à toutes les géométries : pour un point, c'est un rond. */
-enum class Motif { PLEIN, TIRETS, POINTILLES, TRIANGLE, TRIANGLE_CREUX }
+/**
+ * [PLEIN] convient à toutes les géométries : pour un point, c'est un rond. [BALISE] est un sapin dans un rond dont la pointe
+ * suit l'attribut `cap` des tuiles.
+ */
+enum class Motif { PLEIN, TIRETS, POINTILLES, TRIANGLE, TRIANGLE_CREUX, BALISE, BALISE_CREUSE }
 
 enum class Geometrie(val motifs: Set<Motif>) {
     SURFACE(setOf(Motif.PLEIN)),
     LIGNE(setOf(Motif.PLEIN, Motif.TIRETS, Motif.POINTILLES)),
-    POINT(setOf(Motif.PLEIN, Motif.TRIANGLE, Motif.TRIANGLE_CREUX)),
+    POINT(setOf(Motif.PLEIN, Motif.TRIANGLE, Motif.TRIANGLE_CREUX, Motif.BALISE, Motif.BALISE_CREUSE)),
 }
 
 /** [valeur] : attribut `c` des tuiles. [masquee] : cachée tant que l'utilisateur ne l'affiche pas. */

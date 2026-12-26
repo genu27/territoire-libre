@@ -12,7 +12,7 @@ Sources, structure et pièges connus. Renseignements vérifiés le 24 décembre 
 | [SDA 1/100 000](https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Regional/SDA_100k/FGDB/BDAT(adm).gdb.zip) | Limites des 17 régions et des municipalités | FGDB, 29 Mo | CC BY 4.0 |
 | [Rôle d'évaluation foncière](https://donneesouvertes.affmunqc.net/role/ROLE2026_FGDB.zip) 2026 | Propriétés municipales | FGDB, 575 Mo (3,4 Go décompressé) | CC BY 4.0 |
 | [Toponymes officiels](https://www.donneesquebec.ca/recherche/dataset/toponymes-officiels) | Recherche par nom, noms de parcs municipaux | CSV, 26,5 Mo, UTF-8 avec marque d'ordre | CC BY 4.0 |
-| [Référentiel québécois du transport terrestre](https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-du-transport-terrestre) (RQTT) | Chemins multiusages (couche facultative) | 409 Mo, chaque trimestre | CC BY 4.0 |
+| [Référentiel québécois du transport terrestre](https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-du-transport-terrestre) (RQTT) | Chemins multiusages et portes d'entrée (couches facultatives) | 409 Mo, chaque trimestre | CC BY 4.0 |
 | [Droits fonciers (baux)](https://www.donneesquebec.ca/recherche/dataset/couche-des-droits-fonciers-baux) | Baux de villégiature et d'abri sommaire | SHP, 4,3 Mo, chaque mois | CC BY 4.0 |
 | [Protomaps](https://build.protomaps.com) | Carte de base OpenStreetMap | PMTiles, extraction par région | ODbL 1.0 |
 | [ESA WorldCover](https://esa-worldcover.org) 2021 | Imagerie satellite | GeoTIFF, carreaux d'un degré | CC BY 4.0 |
@@ -235,6 +235,10 @@ Une recette par couche dans `outils/couches/`, un seul moteur : `outils/ajouter-
 
 Dans les tuiles, tout est dans la couche `objets`. L'attribut `c` est la `valeur` de la classe : ne jamais la renuméroter. Les autres attributs sont les champs de la fiche.
 
+`preparation`, facultatif : calcul à faire avant la requête, qui en lit le résultat. `dossier`, facultatif : recette dont la source est la même, pour ne la télécharger qu'une fois. Les motifs `balise` et `balise_creuse` demandent un attribut `cap`, de 0 à 15 : direction de la pointe, en seizièmes de tour depuis le nord.
+
+**Portes d'entrée** (`portes.py`). Les voies praticables du RQTT, sauf celles de gestion privée, sont coupées aux limites du STF et du TRQ. Une porte est un passage vers le territoire public libre (modes `modes_libres` de `codes.json`, hors de tout territoire du TRQ) qui remplit deux conditions : du côté extérieur, au moins 2 km de vraies routes accessibles sans traverser ce territoire; du côté libre, au moins 250 m de voies. Sans elles, chaque pont, chaque enclave et chaque écart de tracé en serait une : 36 340 passages, mais 4 033 portes. Les passages à moins de 300 m entre les deux mêmes réseaux n'en font qu'une, et une autoroute n'en a pas. Sur 600 portes vérifiées avec les polygones d'origine, toutes sont sur une limite du territoire libre, et 97 % des pointes montrent le bon côté à 15 m : les autres sont dans une courbe. La date affichée est celle du RQTT. À refaire à la main après une nouvelle version du STF ou du TRQ, avec l'étape `sources` : environ une minute.
+
 **Fluidité**, sur l'émulateur, en déplaçant la carte dans un secteur chargé : environ 60 images par seconde avec les chemins et leurs quatre types, et autant avec trois couches; environ 22 avec 11 couches affichées, dont les chemins copiés huit fois. À mesurer de nouveau avant d'offrir une dizaine de couches lourdes.
 
 ### Noms autochtones
@@ -287,6 +291,8 @@ Mesures du 26 décembre 2026, en Mo (millions d'octets) : téléchargement, puis
 **Chemins multiusages**, en plus, si l'utilisateur les choisit (téléchargement / installé) : 01 5,1 / 7,3; 02 19,0 / 26,9; 03 4,1 / 5,7; 04 8,1 / 11,5; 05 0,2 / 0,3; 06 moins de 0,1; 07 8,2 / 11,7; 08 11,3 / 16,1; 09 8,3 / 11,9; 10 9,0 / 13,0; 11 6,3 / 8,7; 12 0,9 / 1,4; 13 aucun; 14 3,3 / 4,6; 15 5,9 / 8,3; 16 0,1 / 0,1; 17 0,1 / 0,2. Tout le Québec : 90,0 / 127,7.
 
 **Baux de villégiature et d'abri sommaire**, inclus dans chaque région : au plus 0,6 / 2,1 (région 02). Tout le Québec : 2,7 / 10,6. Aucun à Montréal ni à Laval.
+
+**Portes d'entrée**, en plus, si l'utilisateur les choisit. Tout le Québec : 0,4 / 2,1. Aucune à Montréal ni à Laval.
 
 Les tuiles communes à deux régions voisines sont comptées deux fois : l'espace réel est un peu plus petit. Les régions 09 et 10 forment près de 70 % de l'imagerie.
 

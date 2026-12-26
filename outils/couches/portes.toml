@@ -1,0 +1,52 @@
+# Recette de la couche « Portes d'entrée ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md.
+nom = "Portes d'entrée"
+description = "Où une route ou un chemin mène au territoire public"
+geometrie = "point"
+zooms = [8, 13]
+avertissement = "Le chemin y mène, selon les cartes."
+
+source = "MRNF"
+licence = "CC BY 4.0"
+# Mêmes données que la couche « chemins », téléchargées une seule fois.
+dossier = "chemins"
+jeu = "referentiel-quebecois-du-transport-terrestre"
+adresse = "https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Local/RQTT/OGC(GPKG)/RQTT_GPKG.zip"
+fichier = "OGC(GPKG)/RQTT.gpkg"
+
+# Croise les voies avec le STF et le TRQ (outils/paquets/portes.py). La requête lit le résultat.
+preparation = "portes"
+requete = 'SELECT geometry AS geom, classe, voie, nom, no, avant, cap FROM "portes-points"'
+minimum = 2_000
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["OUI"]
+nom = "Praticable à deux roues motrices"
+couleur = "#1F4D36"
+couleur_sombre = "#A9D8B8"
+motif = "balise"
+
+[[classes]]
+valeur = 2
+codes = ["NON"]
+nom = "Praticable à quatre roues motrices seulement"
+couleur = "#1F4D36"
+couleur_sombre = "#A9D8B8"
+motif = "balise_creuse"
+
+[[fiche]]
+champ = "voie"
+nom = "Type de voie"
+
+[[fiche]]
+champ = "nom"
+nom = "Nom"
+
+[[fiche]]
+champ = "no"
+nom = "Numéro"
+
+[[fiche]]
+champ = "avant"
+nom = "Avant l'entrée"

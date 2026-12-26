@@ -1,5 +1,20 @@
 # Journal des modifications
 
+## 0.1.27 (26 décembre 2026)
+
+### Ajouté
+
+- Couche facultative « Portes d'entrée » : un sapin marque l'endroit où une route ou un chemin praticable mène au territoire public libre, et sa pointe montre de quel côté est ce territoire. Le sapin est plein si la voie est praticable à deux roues motrices, creux si elle demande quatre roues motrices. Touchez-le pour connaître le type de voie, son nom et ce que l'on traverse juste avant, par exemple un terrain privé. À télécharger dans « Cartes hors ligne ».
+
+### Modifié
+
+- Les triangles des baux passent par-dessus les routes au lieu d'être en partie cachés.
+- Les avertissements du panneau des couches sont beaucoup plus courts.
+
+### À savoir
+
+- Le chemin y mène, mais rien ne dit que le passage est permis. Il peut traverser un terrain privé, être fermé ou bloqué.
+
 ## 0.1.26 (26 décembre 2026)
 
 ### Modifié

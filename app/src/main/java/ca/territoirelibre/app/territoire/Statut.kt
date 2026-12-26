@@ -23,7 +23,7 @@ enum class Statut(@param:StringRes val libelle: Int) {
 }
 
 /** Modes de gestion publics sans restriction connue : voir « STF » dans `docs/DONNEES.md`. */
-private val MODES_LIBRES = setOf(
+internal val MODES_LIBRES = setOf(
     1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 28, 48, 55, 58, 64, 65, 66, 68, 69, 70, 79, 80, 81,
 )
 

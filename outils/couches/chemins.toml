@@ -3,8 +3,7 @@ nom = "Chemins multiusages"
 description = "Chemins forestiers et d'accès aux ressources"
 geometrie = "ligne"
 zooms = [8, 13]
-avertissement = """L'état réel des chemins n'est pas connu : un chemin peut être fermé, emporté ou bloqué. Vérifiez sur \
-place. Un chemin sur la carte ne donne pas le droit d'y passer."""
+avertissement = "L'état réel des chemins n'est pas connu."
 
 source = "MRNF"
 licence = "CC BY 4.0"

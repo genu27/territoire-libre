@@ -3,8 +3,7 @@ nom = "Baux de villégiature et d'abri sommaire"
 description = "Terrains publics loués pour un chalet ou un abri en forêt"
 geometrie = "point"
 zooms = [9, 13]
-avertissement = """Un triangle marque un terrain loué, pas ses limites, et sa position peut être approximative. L'absence de triangle \
-ne garantit pas qu'un endroit est libre. Respectez les lieux : le chalet ou l'abri appartient à quelqu'un."""
+avertissement = "L'absence de triangle ne garantit pas qu'un endroit est libre."
 
 # Téléchargée avec chaque région, comme les cartes du territoire, et sans bouton de retrait.
 incluse = true
