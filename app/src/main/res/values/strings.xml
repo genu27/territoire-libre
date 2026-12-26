@@ -271,9 +271,9 @@
     <string name="taille_mo">%1$s\u00A0Mo</string>
     <string name="taille_go">%1$s\u00A0Go</string>
 
-    <string name="points_titre">Points d\'intérêt</string>
-    <string name="points_vide">Aucun point d\'intérêt</string>
-    <string name="points_aide">Pour en ajouter un, maintenez le doigt sur la carte. Pour enregistrer l\'endroit où vous êtes, ouvrez les détails de votre position.</string>
+    <string name="points_titre">Points et zones</string>
+    <string name="points_vide">Aucun point ni aucune zone</string>
+    <string name="points_aide">Pour ajouter un point, maintenez le doigt sur la carte. Pour enregistrer l\'endroit où vous êtes, ouvrez les détails de votre position. Pour délimiter un secteur, dessinez une zone.</string>
     <string name="points_sans_groupe">Sans groupe</string>
     <plurals name="points_nombre">
         <item quantity="one">%1$d\u00A0point</item>
@@ -301,7 +301,7 @@
     <string name="deplacement_ma_position">Utiliser ma position</string>
     <string name="deplacement_confirmer">Déplacer ici</string>
     <string name="point_supprimer_titre">Supprimer ce point?</string>
-    <string name="point_supprimer_texte">«\u00A0%1$s\u00A0» sera supprimé définitivement.</string>
+    <string name="suppression_texte">«\u00A0%1$s\u00A0» sera supprimé définitivement.</string>
     <string name="groupe_nouveau">Nouveau groupe</string>
     <string name="groupe_modifier">Modifier le groupe</string>
     <string name="groupe_modifier_nom">Modifier le groupe %1$s</string>
@@ -311,22 +311,18 @@
     <string name="groupe_nom_pris">Un groupe porte déjà ce nom.</string>
     <string name="groupe_couleur">Couleur</string>
     <string name="groupe_supprimer_titre">Supprimer le groupe «\u00A0%1$s\u00A0»?</string>
-    <string name="groupe_supprimer_vide">Ce groupe ne contient aucun point.</string>
-    <plurals name="groupe_supprimer_texte">
-        <item quantity="one">Ce groupe contient %1$d\u00A0point. Vous pouvez le garder sans groupe ou le supprimer définitivement.</item>
-        <item quantity="many">Ce groupe contient %1$d\u00A0points. Vous pouvez les garder sans groupe ou les supprimer définitivement.</item>
-        <item quantity="other">Ce groupe contient %1$d\u00A0points. Vous pouvez les garder sans groupe ou les supprimer définitivement.</item>
-    </plurals>
+    <string name="groupe_supprimer_vide">Ce groupe est vide.</string>
+    <string name="groupe_supprimer_texte">Contenu du groupe\u00A0: %1$s. Vous pouvez garder ce contenu sans groupe ou le supprimer définitivement.</string>
     <string name="groupe_supprimer_seul">Supprimer le groupe seulement</string>
-    <string name="groupe_supprimer_points">Supprimer le groupe et ses points</string>
+    <string name="groupe_supprimer_contenu">Supprimer le groupe et son contenu</string>
     <string name="points_erreur_titre">Modification non enregistrée</string>
     <string name="points_erreur_texte">Vérifiez l\'espace libre sur l\'appareil, puis réessayez.</string>
     <string name="importer">Importer</string>
     <string name="exporter">Exporter</string>
     <string name="partager">Partager</string>
-    <string name="import_titre">Importer des points</string>
+    <string name="import_titre">Importer un fichier</string>
     <string name="import_lecture">Lecture du fichier…</string>
-    <string name="import_invalide">Ce fichier n\'est pas un fichier GPX valide. Aucun point n\'a été importé.</string>
+    <string name="import_invalide">Ce fichier n\'est pas un fichier GPX, KML ou GeoJSON valide. Rien n\'a été importé.</string>
     <string name="import_illisible">Impossible de lire ce fichier. Copiez-le sur l\'appareil, puis réessayez.</string>
     <string name="import_trop_gros">Ce fichier contient plus de 10\u00A0000\u00A0points. Divisez-le en plusieurs fichiers, puis réessayez.</string>
     <string name="import_aucun">Ce fichier ne contient aucun point d\'intérêt. Les tracés et les itinéraires ne sont pas importés.</string>
@@ -353,22 +349,92 @@
         <item quantity="many">%1$d\u00A0points ajoutés.</item>
         <item quantity="other">%1$d\u00A0points ajoutés.</item>
     </plurals>
-    <string name="export_titre">Exporter en GPX</string>
-    <string name="export_tous">Tous les points</string>
+    <string name="export_titre">Exporter</string>
+    <string name="export_tous">Tout</string>
     <string name="export_echec">L\'exportation a échoué. Vérifiez l\'espace libre ou choisissez un autre emplacement.</string>
     <plurals name="export_termine">
         <item quantity="one">%1$d\u00A0point exporté.</item>
         <item quantity="many">%1$d\u00A0points exportés.</item>
         <item quantity="other">%1$d\u00A0points exportés.</item>
     </plurals>
-    <string name="copie_retablie_titre">Points d\'intérêt rétablis</string>
-    <plurals name="copie_retablie_texte">
-        <item quantity="one">Le fichier de vos points était endommagé. La copie de secours de l\'application a permis de rétablir %1$d\u00A0point. Vos toutes dernières modifications peuvent manquer.</item>
-        <item quantity="many">Le fichier de vos points était endommagé. La copie de secours de l\'application a permis de rétablir %1$d\u00A0points. Vos toutes dernières modifications peuvent manquer.</item>
-        <item quantity="other">Le fichier de vos points était endommagé. La copie de secours de l\'application a permis de rétablir %1$d\u00A0points. Vos toutes dernières modifications peuvent manquer.</item>
+    <string name="zone">Zone</string>
+    <plurals name="zones_nombre">
+        <item quantity="one">%1$d\u00A0zone</item>
+        <item quantity="many">%1$d\u00A0zones</item>
+        <item quantity="other">%1$d\u00A0zones</item>
     </plurals>
-    <string name="copie_perdue_titre">Points d\'intérêt perdus</string>
-    <string name="copie_perdue_texte">Le fichier de vos points et sa copie de secours étaient endommagés. Si vous avez déjà exporté vos points, importez ce fichier GPX pour les retrouver.</string>
+    <string name="zone_dessiner">Dessiner une zone</string>
+    <string name="zone_nouvelle">Nouvelle zone</string>
+    <string name="zone_modifier">Modifier la zone</string>
+    <string name="zone_contour">Contour</string>
+    <string name="zone_modifier_contour">Modifier le contour</string>
+    <string name="zone_contour_complexe">Ce contour importé est trop complexe pour être modifié dans l\'application.</string>
+    <string name="zone_nom_defaut">Zone du %1$s</string>
+    <string name="zone_creee_le">Créée le %1$s</string>
+    <string name="zone_mesures">%1$s · périmètre de %2$s</string>
+    <string name="zone_ici">Dans votre zone «\u00A0%1$s\u00A0»</string>
+    <string name="zone_couleur">Couleur de la zone</string>
+    <string name="zone_couleur_groupe">Comme le groupe</string>
+    <string name="zone_supprimer_titre">Supprimer cette zone?</string>
+    <string name="dessin_aide_debut">Touchez la carte pour placer le premier coin.</string>
+    <string name="dessin_aide_suite">Touchez la carte pour placer le coin suivant. Il en faut au moins trois.</string>
+    <string name="dessin_aide_fermer">Ajoutez d\'autres coins, ou touchez le premier pour fermer la zone.</string>
+    <string name="dessin_aide_ferme">Touchez un coin pour le déplacer, ou un petit rond blanc pour ajouter un coin.</string>
+    <string name="dessin_aide_choisi">Touchez la nouvelle place de ce coin.</string>
+    <string name="dessin_croise">Le contour se croise. Déplacez ou supprimez un coin.</string>
+    <string name="dessin_defaire">Défaire</string>
+    <string name="dessin_supprimer_coin">Supprimer le coin</string>
+    <string name="dessin_fermer">Fermer la zone</string>
+    <string name="dessin_continuer">Continuer</string>
+    <string name="dessin_abandonner">Abandonner</string>
+    <string name="dessin_poursuivre">Poursuivre le dessin</string>
+    <string name="dessin_abandonner_titre">Abandonner le dessin?</string>
+    <string name="dessin_abandonner_nouvelle">Cette zone ne sera pas enregistrée.</string>
+    <string name="dessin_abandonner_modification">Le contour restera comme avant.</string>
+    <string name="export_gpx">Points, en GPX</string>
+    <string name="export_kml">Zones, en KML (Google Earth et autres)</string>
+    <string name="export_geojson">Zones, en GeoJSON (logiciels de cartographie)</string>
+    <plurals name="export_zones_termine">
+        <item quantity="one">%1$d\u00A0zone exportée.</item>
+        <item quantity="many">%1$d\u00A0zones exportées.</item>
+        <item quantity="other">%1$d\u00A0zones exportées.</item>
+    </plurals>
+    <plurals name="import_zones_contenu">
+        <item quantity="one">Ce fichier contient %1$d\u00A0zone.</item>
+        <item quantity="many">Ce fichier contient %1$d\u00A0zones.</item>
+        <item quantity="other">Ce fichier contient %1$d\u00A0zones.</item>
+    </plurals>
+    <plurals name="import_zones_nouvelles">
+        <item quantity="one">%1$d\u00A0zone sera ajoutée.</item>
+        <item quantity="many">%1$d\u00A0zones seront ajoutées.</item>
+        <item quantity="other">%1$d\u00A0zones seront ajoutées.</item>
+    </plurals>
+    <plurals name="import_zones_doublons">
+        <item quantity="one">%1$d\u00A0zone identique sera ignorée.</item>
+        <item quantity="many">%1$d\u00A0zones identiques seront ignorées.</item>
+        <item quantity="other">%1$d\u00A0zones identiques seront ignorées.</item>
+    </plurals>
+    <plurals name="import_zones_termine">
+        <item quantity="one">%1$d\u00A0zone ajoutée.</item>
+        <item quantity="many">%1$d\u00A0zones ajoutées.</item>
+        <item quantity="other">%1$d\u00A0zones ajoutées.</item>
+    </plurals>
+    <plurals name="import_zones_ignores">
+        <item quantity="one">%1$d\u00A0autre objet, comme un point ou une ligne, ne sera pas importé.</item>
+        <item quantity="many">%1$d\u00A0autres objets, comme des points ou des lignes, ne seront pas importés.</item>
+        <item quantity="other">%1$d\u00A0autres objets, comme des points ou des lignes, ne seront pas importés.</item>
+    </plurals>
+    <string name="import_zones_aucune">Ce fichier ne contient aucune zone. Les points et les lignes des fichiers KML et GeoJSON ne sont pas importés.</string>
+    <string name="import_zones_presentes">Toutes sont déjà enregistrées.</string>
+    <string name="import_zones_trop_grosses">Ce fichier contient trop de zones ou des contours trop détaillés. Divisez-le ou simplifiez-le, puis réessayez.</string>
+    <string name="copie_retablie_titre">Points et zones rétablis</string>
+    <plurals name="copie_retablie_texte">
+        <item quantity="one">Le fichier de vos points et de vos zones était endommagé. La copie de secours de l\'application a permis de rétablir %1$d\u00A0élément. Vos toutes dernières modifications peuvent manquer.</item>
+        <item quantity="many">Le fichier de vos points et de vos zones était endommagé. La copie de secours de l\'application a permis de rétablir %1$d\u00A0éléments. Vos toutes dernières modifications peuvent manquer.</item>
+        <item quantity="other">Le fichier de vos points et de vos zones était endommagé. La copie de secours de l\'application a permis de rétablir %1$d\u00A0éléments. Vos toutes dernières modifications peuvent manquer.</item>
+    </plurals>
+    <string name="copie_perdue_titre">Points et zones perdus</string>
+    <string name="copie_perdue_texte">Le fichier de vos points et de vos zones et sa copie de secours étaient endommagés. Si vous les avez déjà exportés, importez les fichiers obtenus pour les retrouver.</string>
     <string name="couleur_rouge">Rouge</string>
     <string name="couleur_orange">Orange</string>
     <string name="couleur_jaune">Jaune</string>
@@ -410,7 +476,7 @@
     </plurals>
     <string name="retrait_region_nom">Retirer %1$s</string>
     <string name="retrait_titre">Retirer %1$s?</string>
-    <string name="retrait_texte">Pour utiliser ces cartes de nouveau, vous devrez les télécharger. Vos points d\'intérêt sont conservés.</string>
+    <string name="retrait_texte">Pour utiliser ces cartes de nouveau, vous devrez les télécharger. Vos points d\'intérêt et vos zones sont conservés.</string>
     <string name="retrait_imagerie">Retirer l\'imagerie seulement</string>
     <string name="retrait_region">Retirer la région</string>
     <string name="retrait_couche">Retirer la couche</string>
@@ -423,7 +489,7 @@
     <string name="mise_a_jour_ne_plus_demander">Ne plus demander</string>
     <string name="version_titre">Nouvelle version de l\'application</string>
     <string name="version_texte">La version %1$s est offerte. Vous utilisez la version %2$s.</string>
-    <string name="version_conservation">Installez-la par-dessus l\'ancienne\u00A0: vos cartes et vos points d\'intérêt seront conservés.</string>
+    <string name="version_conservation">Installez-la par-dessus l\'ancienne\u00A0: vos cartes, vos points d\'intérêt et vos zones seront conservés.</string>
     <string name="version_voir">Voir la version</string>
     <string name="mise_a_jour_plus_tard">Plus tard</string>
 
@@ -448,5 +514,5 @@
     <string name="limite_titre">Accès limité</string>
     <string name="limite_detail">Pour voir le territoire public et télécharger des cartes, acceptez les conditions.</string>
     <string name="limite_relire">Relire les conditions</string>
-    <string name="limite_exporter">Exporter mes points d\'intérêt</string>
+    <string name="limite_exporter">Exporter mes points et mes zones</string>
 </resources>

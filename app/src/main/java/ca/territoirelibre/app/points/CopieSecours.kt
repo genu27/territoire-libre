@@ -15,12 +15,19 @@ import java.util.zip.CRC32
 private const val SIGNATURE = 0x544C5053 // « TLPS »
 
 /** À augmenter si la structure change. [decoder] doit continuer à lire les anciennes copies. */
-private const val VERSION = 1
+private const val VERSION = 2
 
-data class ContenuPoints(val groupes: List<Groupe>, val points: List<PointInteret>)
+/** Copie faite avant l'ajout des zones. */
+private const val VERSION_SANS_ZONES = 1
+
+data class ContenuPoints(
+    val groupes: List<Groupe>,
+    val points: List<PointInteret>,
+    val zones: List<Zone> = emptyList(),
+)
 
 /**
- * Copie des points d'intérêt dans l'espace privé de l'application. Android efface une base de données
+ * Copie des points d'intérêt et des zones dans l'espace privé de l'application. Android efface une base de données
  * endommagée : la copie permet alors de la rétablir. Elle ne quitte jamais l'appareil et disparaît avec
  * l'application. [dossier] n'est lu que hors du fil principal.
  */
@@ -30,13 +37,13 @@ class CopieSecours(dossier: () -> File) {
 
     private val avisModifiable = MutableStateFlow<Int?>(null)
 
-    /** Nombre de points rétablis dont l'utilisateur n'a pas encore été prévenu, ou [ILLISIBLE]. */
+    /** Nombre de points et de zones rétablis dont l'utilisateur n'a pas encore été prévenu, ou [ILLISIBLE]. */
     val avis: StateFlow<Int?> = avisModifiable.asStateFlow()
 
     /** Ne remplace jamais la copie par une liste vide, qui peut venir d'une base perdue. */
     @Throws(IOException::class)
     fun enregistrer(contenu: ContenuPoints) {
-        if (contenu.groupes.isEmpty() && contenu.points.isEmpty()) return
+        if (contenu.groupes.isEmpty() && contenu.points.isEmpty() && contenu.zones.isEmpty()) return
         val octets = encoder(contenu)
         if (fichier.exists() && fichier.readBytes().contentEquals(octets)) return
         // L'ancienne copie reste intacte tant que la nouvelle n'est pas entièrement écrite.
@@ -107,6 +114,18 @@ internal fun encoder(contenu: ContenuPoints): ByteArray {
         sortie.writeBoolean(point.groupeId != null)
         point.groupeId?.let(sortie::writeLong)
     }
+    sortie.writeInt(contenu.zones.size)
+    for (zone in contenu.zones) {
+        sortie.writeLong(zone.id)
+        sortie.ecrireTexte(zone.nom)
+        sortie.ecrireTexte(zone.note)
+        sortie.ecrireTexte(ConversionForme().ecrire(zone.forme))
+        sortie.writeLong(zone.creeLe)
+        sortie.writeBoolean(zone.groupeId != null)
+        zone.groupeId?.let(sortie::writeLong)
+        // 0 ne désigne aucune couleur.
+        sortie.writeInt(zone.couleur ?: 0)
+    }
     sortie.writeLong(somme(octets.toByteArray()))
     return octets.toByteArray()
 }
@@ -119,7 +138,9 @@ internal fun decoder(octets: ByteArray): ContenuPoints {
     val attendue = DataInputStream(ByteArrayInputStream(octets, taille, Long.SIZE_BYTES)).readLong()
     if (somme(octets.copyOf(taille)) != attendue) throw IOException("Copie endommagée")
     val entree = DataInputStream(ByteArrayInputStream(octets, 0, taille))
-    if (entree.readInt() != SIGNATURE || entree.readInt() != VERSION) throw IOException("Copie inconnue")
+    if (entree.readInt() != SIGNATURE) throw IOException("Copie inconnue")
+    val version = entree.readInt()
+    if (version !in VERSION_SANS_ZONES..VERSION) throw IOException("Copie inconnue")
     val groupes = List(entree.readInt()) {
         Groupe(
             id = entree.readLong(),
@@ -140,7 +161,18 @@ internal fun decoder(octets: ByteArray): ContenuPoints {
             groupeId = if (entree.readBoolean()) entree.readLong() else null,
         )
     }
-    return ContenuPoints(groupes, points)
+    val zones = List(if (version == VERSION_SANS_ZONES) 0 else entree.readInt()) {
+        Zone(
+            id = entree.readLong(),
+            nom = entree.lireTexte(),
+            note = entree.lireTexte(),
+            forme = ConversionForme().lire(entree.lireTexte()),
+            creeLe = entree.readLong(),
+            groupeId = if (entree.readBoolean()) entree.readLong() else null,
+            couleur = entree.readInt().takeIf { it != 0 },
+        )
+    }
+    return ContenuPoints(groupes, points, zones)
 }
 
 private fun somme(octets: ByteArray) = CRC32().apply { update(octets) }.value

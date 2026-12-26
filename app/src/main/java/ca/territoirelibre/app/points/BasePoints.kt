@@ -15,7 +15,9 @@ import androidx.room.RawQuery
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
+import androidx.room.TypeConverters
 import androidx.room.Update
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteQuery
@@ -66,6 +68,30 @@ data class PointInteret(
     val groupeId: Long? = null,
 )
 
+/** Surface dessinée par l'utilisateur ou lue dans un fichier. Mêmes groupes que les points. */
+@Entity(
+    tableName = "zone",
+    foreignKeys = [
+        ForeignKey(
+            entity = Groupe::class,
+            parentColumns = ["id"],
+            childColumns = ["groupeId"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
+    ],
+    indices = [Index("groupeId")],
+)
+data class Zone(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val nom: String,
+    val note: String = "",
+    val forme: Forme,
+    val creeLe: Long,
+    val groupeId: Long? = null,
+    /** Code de [CouleurPoint] choisi pour cette zone, ou nul pour suivre la couleur du groupe. */
+    val couleur: Int? = null,
+)
+
 @Dao
 interface AccesPoints {
     @Query("SELECT * FROM groupe")
@@ -80,14 +106,20 @@ interface AccesPoints {
     @Query("SELECT * FROM point")
     suspend fun lirePoints(): List<PointInteret>
 
+    @Query("SELECT * FROM zone")
+    fun zones(): Flow<List<Zone>>
+
+    @Query("SELECT * FROM zone")
+    suspend fun lireZones(): List<Zone>
+
     @RawQuery
     suspend fun controler(requete: SupportSQLiteQuery): String
 
-    /** Tous les points et groupes, ou nul si la base est endommagée. */
+    /** Tous les points, zones et groupes, ou nul si la base est endommagée. */
     @Transaction
     suspend fun lireTout(): ContenuPoints? =
         if (controler(SimpleSQLiteQuery("PRAGMA quick_check(1)")) == "ok") {
-            ContenuPoints(lireGroupes(), lirePoints())
+            ContenuPoints(lireGroupes(), lirePoints(), lireZones())
         } else {
             null
         }
@@ -112,6 +144,23 @@ interface AccesPoints {
     @Query("DELETE FROM point WHERE id = :id")
     suspend fun supprimerPoint(id: Long)
 
+    @Query("SELECT * FROM zone WHERE id = :id")
+    suspend fun zone(id: Long): Zone?
+
+    /** Renvoie le numéro attribué. */
+    @Insert
+    suspend fun ajouter(zone: Zone): Long
+
+    /** Ne touche ni à la forme, ni à la date. */
+    @Query("UPDATE zone SET nom = :nom, note = :note, groupeId = :groupeId, couleur = :couleur WHERE id = :id")
+    suspend fun modifierZone(id: Long, nom: String, note: String, groupeId: Long?, couleur: Int?)
+
+    @Query("UPDATE zone SET forme = :forme WHERE id = :id")
+    suspend fun modifierForme(id: Long, forme: Forme)
+
+    @Query("DELETE FROM zone WHERE id = :id")
+    suspend fun supprimerZone(id: Long)
+
     /** Renvoie le numéro attribué. */
     @Insert
     suspend fun ajouter(groupe: Groupe): Long
@@ -119,16 +168,20 @@ interface AccesPoints {
     @Update
     suspend fun modifier(groupe: Groupe)
 
-    /** Les points du groupe deviennent sans groupe. */
+    /** Les points et les zones du groupe deviennent sans groupe. */
     @Query("DELETE FROM groupe WHERE id = :id")
     suspend fun supprimerGroupe(id: Long)
 
     @Query("DELETE FROM point WHERE groupeId = :id")
     suspend fun supprimerPointsDuGroupe(id: Long)
 
+    @Query("DELETE FROM zone WHERE groupeId = :id")
+    suspend fun supprimerZonesDuGroupe(id: Long)
+
     @Transaction
-    suspend fun supprimerGroupeEtPoints(id: Long) {
+    suspend fun supprimerGroupeEtContenu(id: Long) {
         supprimerPointsDuGroupe(id)
+        supprimerZonesDuGroupe(id)
         supprimerGroupe(id)
     }
 
@@ -138,15 +191,9 @@ interface AccesPoints {
      */
     @Transaction
     suspend fun importer(lus: List<PointGpx>, maintenant: Long): Int {
-        val groupes = lireGroupes().toMutableList()
+        val groupes = lireGroupes()
         val nouveaux = sansDoublons(lus, groupes, lirePoints())
-        val numeros = groupes.associateTo(HashMap()) { cleGroupe(it.nom) to it.id }
-        for (nom in nouveaux.mapNotNull { it.groupe }) {
-            if (cleGroupe(nom) in numeros) continue
-            val groupe = Groupe(nom = nom, couleur = couleurProposee(groupes).code)
-            numeros[cleGroupe(nom)] = ajouter(groupe)
-            groupes += groupe
-        }
+        val numeros = creerGroupesManquants(nouveaux.mapNotNull { it.groupe }, groupes)
         ajouter(
             nouveaux.map {
                 PointInteret(
@@ -162,13 +209,61 @@ interface AccesPoints {
         )
         return nouveaux.size
     }
+
+    /** Même règle que [importer], pour les zones. */
+    @Transaction
+    suspend fun importerZones(lues: List<ZoneLue>, maintenant: Long): Int {
+        val groupes = lireGroupes()
+        val nouvelles = zonesSansDoublons(lues, groupes, lireZones())
+        val numeros = creerGroupesManquants(nouvelles.mapNotNull { it.groupe }, groupes)
+        for (zone in nouvelles) {
+            ajouter(
+                Zone(
+                    nom = zone.nom,
+                    note = zone.note,
+                    forme = zone.forme,
+                    creeLe = zone.creeLe ?: maintenant,
+                    groupeId = zone.groupe?.let { nom -> numeros[cleGroupe(nom)] },
+                    couleur = zone.couleur,
+                ),
+            )
+        }
+        return nouvelles.size
+    }
+
+    /** Crée les groupes de [noms] absents de [groupes]. Renvoie le numéro de tous les groupes, selon [cleGroupe]. */
+    @Transaction
+    suspend fun creerGroupesManquants(noms: List<String>, groupes: List<Groupe>): Map<String, Long> {
+        val tous = groupes.toMutableList()
+        val numeros = groupes.associateTo(HashMap()) { cleGroupe(it.nom) to it.id }
+        for (nom in noms) {
+            if (cleGroupe(nom) in numeros) continue
+            val groupe = Groupe(nom = nom, couleur = couleurProposee(tous).code)
+            numeros[cleGroupe(nom)] = ajouter(groupe)
+            tous += groupe
+        }
+        return numeros
+    }
+}
+
+/** Ajoute les zones. Les groupes et les points ne sont pas touchés. */
+internal val CREATION_ZONES = listOf(
+    "CREATE TABLE IF NOT EXISTS `zone` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nom` TEXT NOT NULL, " +
+        "`note` TEXT NOT NULL, `forme` TEXT NOT NULL, `creeLe` INTEGER NOT NULL, `groupeId` INTEGER, `couleur` INTEGER, " +
+        "FOREIGN KEY(`groupeId`) REFERENCES `groupe`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+    "CREATE INDEX IF NOT EXISTS `index_zone_groupeId` ON `zone` (`groupeId`)",
+)
+
+private val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) = CREATION_ZONES.forEach(db::execSQL)
 }
 
 /**
- * Points d'intérêt de l'utilisateur. Ils n'existent nulle part ailleurs : toute nouvelle version exige une
+ * Points d'intérêt et zones de l'utilisateur. Ils n'existent nulle part ailleurs : toute nouvelle version exige une
  * migration, et `fallbackToDestructiveMigration`, qui efface tout, ne doit jamais être utilisé.
  */
-@Database(entities = [Groupe::class, PointInteret::class], version = 1)
+@Database(entities = [Groupe::class, PointInteret::class, Zone::class], version = 2)
+@TypeConverters(ConversionForme::class)
 abstract class BasePoints : RoomDatabase() {
     abstract fun acces(): AccesPoints
 
@@ -193,6 +288,7 @@ abstract class BasePoints : RoomDatabase() {
         private fun ouvrir(contexte: Context): BasePoints {
             val copie = copieSecours(contexte)
             val base = Room.databaseBuilder(contexte, BasePoints::class.java, "points.db")
+                .addMigrations(MIGRATION_1_2)
                 .addCallback(Retablissement(copie))
                 .build()
             CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { base.acces().tenirCopie(copie) }
@@ -229,14 +325,23 @@ private class Retablissement(private val copie: CopieSecours) : RoomDatabase.Cal
                 ),
             )
         }
-        copie.signaler(contenu.points.size)
+        for (zone in contenu.zones) {
+            db.execSQL(
+                "INSERT INTO zone (id, nom, note, forme, creeLe, groupeId, couleur) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                arrayOf<Any?>(
+                    zone.id, zone.nom, zone.note, ConversionForme().ecrire(zone.forme), zone.creeLe, zone.groupeId,
+                    zone.couleur,
+                ),
+            )
+        }
+        copie.signaler(contenu.points.size + contenu.zones.size)
     }
 }
 
 /** Refait la copie peu après chaque changement, et au démarrage si l'application s'est arrêtée avant. */
 private suspend fun AccesPoints.tenirCopie(copie: CopieSecours) {
     copie.chargerAvis()
-    combine(groupes(), points()) { _, _ -> }.collectLatest {
+    combine(groupes(), points(), zones()) { _, _, _ -> }.collectLatest {
         delay(1_000)
         try {
             lireTout()?.let(copie::enregistrer)

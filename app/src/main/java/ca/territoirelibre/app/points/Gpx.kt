@@ -20,7 +20,7 @@ import javax.xml.parsers.SAXParserFactory
 const val MAXIMUM_POINTS_GPX = 10_000
 
 /** Espace gardé pour les blancs autour d'un texte, retirés ensuite. */
-private const val MAXIMUM_CARACTERES = 2 * LONGUEUR_NOTE
+internal const val MAXIMUM_CARACTERES = 2 * LONGUEUR_NOTE
 
 /** Point lu dans un fichier GPX. [creeLe] et [groupe] sont nuls si le fichier ne les donne pas. */
 data class PointGpx(
@@ -36,7 +36,7 @@ data class PointGpx(
 /** [raccourcis] : vrai si un texte dépassait la longueur permise. */
 data class ContenuGpx(val points: List<PointGpx>, val raccourcis: Boolean)
 
-/** Le fichier n'est pas un fichier GPX valide. */
+/** Le fichier n'est pas un fichier GPX, KML ou GeoJSON valide. */
 open class GpxInvalide(message: String) : SAXException(message)
 
 class GpxTropGros : GpxInvalide("Plus de $MAXIMUM_POINTS_GPX points")
@@ -60,10 +60,10 @@ fun ecrireGpx(points: List<PointInteret>, groupes: List<Groupe>): String = build
 }
 
 /** Sans exposant, que le format interdit, ni perte de précision. */
-private fun decimal(valeur: Double) = BigDecimal(valeur.toString()).toPlainString()
+internal fun decimal(valeur: Double) = BigDecimal(valeur.toString()).toPlainString()
 
 /** Retire aussi les caractères qu'un fichier XML ne peut pas contenir. */
-private fun echapper(texte: String) = buildString {
+internal fun echapper(texte: String) = buildString {
     var i = 0
     while (i < texte.length) {
         val code = texte.codePointAt(i)
@@ -90,6 +90,12 @@ private fun echapper(texte: String) = buildString {
 @Throws(GpxInvalide::class, IOException::class)
 fun lireGpx(flux: InputStream): ContenuGpx {
     val lecteur = LecteurGpx()
+    analyserXml(flux, lecteur)
+    return lecteur.contenu
+}
+
+/** Lecture prudente d'un fichier XML venu de n'importe où. [lecteur] doit refuser toute déclaration DOCTYPE. */
+internal fun analyserXml(flux: InputStream, lecteur: DefaultHandler2) {
     try {
         val xml = SAXParserFactory.newInstance().apply { isNamespaceAware = true }.newSAXParser().xmlReader
         xml.contentHandler = lecteur
@@ -104,12 +110,12 @@ fun lireGpx(flux: InputStream): ContenuGpx {
     } catch (e: ParserConfigurationException) {
         throw GpxInvalide(e.toString())
     }
-    return ContenuGpx(lecteur.points, lecteur.raccourcis)
 }
 
-private class LecteurGpx : DefaultHandler2() {
-    val points = mutableListOf<PointGpx>()
-    var raccourcis = false
+internal class LecteurGpx : DefaultHandler2() {
+    private val points = mutableListOf<PointGpx>()
+    private var raccourcis = false
+    val contenu get() = ContenuGpx(points, raccourcis)
 
     private var niveau = 0
     private var latitude = 0.0
@@ -165,22 +171,26 @@ private class LecteurGpx : DefaultHandler2() {
     )
 
     private fun couper(texte: String, longueur: Int): String {
-        if (texte.length <= longueur) return texte
-        raccourcis = true
-        // Ne coupe pas un émoji en deux.
-        val fin = if (texte[longueur - 1].isHighSurrogate()) longueur - 1 else longueur
-        return texte.substring(0, fin).trim()
+        if (texte.length > longueur) raccourcis = true
+        return raccourcir(texte, longueur)
     }
 }
 
-private fun degres(valeur: String?, maximum: Double): Double =
+internal fun raccourcir(texte: String, longueur: Int): String {
+    if (texte.length <= longueur) return texte
+    // Ne coupe pas un émoji en deux.
+    val fin = if (texte[longueur - 1].isHighSurrogate()) longueur - 1 else longueur
+    return texte.substring(0, fin).trim()
+}
+
+internal fun degres(valeur: String?, maximum: Double): Double =
     valeur?.trim()?.toDoubleOrNull()?.takeIf { it >= -maximum && it <= maximum }
         ?: throw GpxInvalide("Coordonnée $valeur")
 
-private fun uneLigne(texte: String) = texte.replace(Regex("\\s*[\\r\\n\\t]\\s*"), " ").trim()
+internal fun uneLigne(texte: String) = texte.replace(Regex("\\s*[\\r\\n\\t]\\s*"), " ").trim()
 
 /** Sans fuseau, l'heure est en temps universel, comme le veut le format. Nul si la date est illisible. */
-private fun moment(texte: String): Long? = try {
+internal fun moment(texte: String): Long? = try {
     val instant = try {
         OffsetDateTime.parse(texte).toInstant()
     } catch (_: DateTimeParseException) {
@@ -218,8 +228,8 @@ fun sansDoublons(lus: List<PointGpx>, groupes: List<Groupe>, points: List<PointI
 }
 
 /** Nom proposé pour un fichier, sans les caractères refusés par les systèmes de fichiers. */
-fun nomFichierGpx(sujet: String): String {
+fun nomFichier(sujet: String, extension: String): String {
     val propre = sujet.map { if (it.isISOControl() || it in "\\/:*?\"<>|") ' ' else it }.joinToString("")
         .replace(Regex(" {2,}"), " ").trim()
-    return "Territoire Libre - $propre.gpx"
+    return "Territoire Libre - $propre.$extension"
 }

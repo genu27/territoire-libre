@@ -1,5 +1,22 @@
 # Journal des modifications
 
+## 0.1.21 (25 décembre 2026)
+
+### Ajouté
+
+- Zones dessinées sur la carte, un coin à la fois : touchez la carte pour placer chaque coin, puis le premier coin pour fermer la zone. La superficie et le périmètre s'affichent pendant le dessin. Commencez par « Dessiner une zone », dans « Points et zones » ou dans la fiche d'un endroit touché.
+- Une zone a un nom, une note, un groupe et, si vous le voulez, sa propre couleur. Son contour se modifie en tout temps : déplacez, ajoutez ou supprimez un coin.
+- Importation et exportation des zones en KML (Google Earth et autres) et en GeoJSON (logiciels de cartographie).
+
+### Modifié
+
+- « Points d'intérêt » s'appelle maintenant « Points et zones ». Un groupe peut contenir les deux.
+
+### À savoir
+
+- Une zone est un repère personnel : elle ne change pas le statut des terres affiché. Touchez l'intérieur d'une zone pour voir le statut de l'endroit, ou son contour ou son nom pour ouvrir sa fiche.
+- Les points s'exportent en GPX et les zones en KML ou en GeoJSON. Pour tout sauvegarder, faites donc deux exportations.
+
 ## 0.1.20 (25 décembre 2026)
 
 ### Modifié

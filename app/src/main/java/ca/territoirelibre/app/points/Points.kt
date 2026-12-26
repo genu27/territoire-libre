@@ -44,17 +44,21 @@ fun couleurProposee(groupes: List<Groupe>): CouleurPoint {
     return CouleurPoint.entries.find { it.code !in prises } ?: CouleurPoint.ROUGE
 }
 
-/** [groupe] est nul pour les points sans groupe. */
-data class Section(val groupe: Groupe?, val points: List<PointInteret>)
+/** [groupe] est nul pour les points et les zones sans groupe. */
+data class Section(val groupe: Groupe?, val points: List<PointInteret>, val zones: List<Zone> = emptyList()) {
+    val vide get() = points.isEmpty() && zones.isEmpty()
+}
 
-/** Un groupe vide a sa section; les points sans groupe viennent à la fin, s'il y en a. */
-fun classer(groupes: List<Groupe>, points: List<PointInteret>): List<Section> {
+/** Un groupe vide a sa section; les points et les zones sans groupe viennent à la fin, s'il y en a. */
+fun classer(groupes: List<Groupe>, points: List<PointInteret>, zones: List<Zone> = emptyList()): List<Section> {
     val ordre = Collator.getInstance(Locale.CANADA_FRENCH)
-    val parGroupe = points.sortedWith(compareBy(ordre) { it.nom }).groupBy { it.groupeId }
-    val sections = groupes.sortedWith(compareBy(ordre) { it.nom }).map { Section(it, parGroupe[it.id].orEmpty()) }
     val connus = groupes.map { it.id }.toSet()
-    val sansGroupe = parGroupe.filterKeys { it == null || it !in connus }.values.flatten()
-    return if (sansGroupe.isEmpty()) sections else sections + Section(null, sansGroupe)
+    val pointsParGroupe = points.sortedWith(compareBy(ordre) { it.nom }).groupBy { it.groupeId.takeIf(connus::contains) }
+    val zonesParGroupe = zones.sortedWith(compareBy(ordre) { it.nom }).groupBy { it.groupeId.takeIf(connus::contains) }
+    val sections = (groupes.sortedWith(compareBy(ordre) { it.nom }) + null).map {
+        Section(it, pointsParGroupe[it?.id].orEmpty(), zonesParGroupe[it?.id].orEmpty())
+    }
+    return sections.filter { it.groupe != null || !it.vide }
 }
 
 /** Point à dessiner sur la carte. */

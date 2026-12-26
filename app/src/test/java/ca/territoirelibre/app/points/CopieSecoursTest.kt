@@ -19,6 +19,10 @@ class CopieSecoursTest {
             PointInteret(5, "Camp", "Note\nlongue", 47.1, -73.2, 312.5, 1_798_122_600_123, 3),
             PointInteret(8, "Sans groupe", "", -1.0, 2.0, null, 0, null),
         ),
+        listOf(
+            Zone(4, "Secteur", "Note", formeSimple(listOf(Sommet(47.0, -73.0), Sommet(47.1, -73.0), Sommet(47.0, -72.9))), 7, 3, 6),
+            Zone(6, "Autre", "", formeSimple(listOf(Sommet(1.0, 1.0), Sommet(1.0, 2.0), Sommet(2.0, 1.0))), 8),
+        ),
     )
 
     private fun copie() = CopieSecours { dossier.root }
@@ -31,6 +35,19 @@ class CopieSecoursTest {
         val suite = contenu.copy(points = contenu.points.take(1))
         copie().enregistrer(suite)
         assertEquals(suite, copie().lire())
+    }
+
+    /** Même suite d'octets que celle de la version 0.1.20 de l'application. */
+    @Test
+    fun `une copie faite avant les zones est encore lue`() {
+        val ancienne = java.util.Base64.getDecoder().decode("VExQUwAAAAEAAAABAAAAAAAAAAMAAAAFw4l0w6kAAAAIAAAAAAEAAAAAAAAABQAAAARDYW1wAAAABE5vdGVAR4zMzMzMzcBSTMzMzMzNAUBziAAAAAAAAAABoqh1drsBAAAAAAAAAAMAAAAAZAVykA==")
+        assertEquals(
+            ContenuPoints(
+                listOf(Groupe(3, "Été", 8, visible = false)),
+                listOf(PointInteret(5, "Camp", "Note", 47.1, -73.2, 312.5, 1_798_122_600_123, 3)),
+            ),
+            decoder(ancienne),
+        )
     }
 
     @Test

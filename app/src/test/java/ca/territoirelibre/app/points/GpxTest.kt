@@ -140,6 +140,6 @@ class GpxTest {
 
     @Test
     fun `le nom de fichier ne contient aucun caractère refusé`() {
-        assertEquals("Territoire Libre - Camp 1 2.gpx", nomFichierGpx("Camp 1/2:?"))
+        assertEquals("Territoire Libre - Camp 1 2.gpx", nomFichier("Camp 1/2:?", "gpx"))
     }
 }
