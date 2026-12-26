@@ -123,21 +123,26 @@ private val STATUTS_REMPLACES_PAR_L_EAU =
 /** Terrain privé : plus foncé que l'« Utilisation spécifique » de la légende. Sert aussi à la corbeille des cartes. */
 internal const val COULEUR_PRIVE = 0xFFB3261E.toInt()
 
+/** Lac ou rivière. Plus vif que le bleu de l'application, qui est aussi celui des réserves fauniques. */
+internal const val COULEUR_EAU = 0xFF1F7FBF.toInt()
+
 /**
- * Couleur de l'arbre du bandeau : rouge pour un terrain privé, sinon celle de la zec, du parc ou de la réserve sur la
+ * Couleur de l'arbre du bandeau : bleu sur un lac ou une rivière, même près de la rive, rouge pour un terrain privé, sinon celle de la zec, du parc ou de la réserve sur la
  * carte, sinon celle de l'affectation. Nulle quand les données ne tranchent pas, pour ne rien laisser croire de faux.
  */
 fun couleurLieu(lieu: Lieu): Int? = when {
+    lieu.nomEau != null && lieu.statut in STATUTS_REMPLACES_PAR_L_EAU -> COULEUR_EAU
     lieu.limiteProche -> null
-    lieu.statut == Statut.PRIVE && lieu.nomEau == null -> COULEUR_PRIVE
-    lieu.statut !in STATUTS_COLORES && (lieu.nomEau == null || lieu.statut !in STATUTS_REMPLACES_PAR_L_EAU) -> null
+    lieu.statut == Statut.EAU -> COULEUR_EAU
+    lieu.statut == Statut.PRIVE -> COULEUR_PRIVE
+    lieu.statut !in STATUTS_COLORES -> null
     lieu.territoires.isNotEmpty() ->
         lieu.territoires.map { groupe(it.categorie) }.distinct().singleOrNull()?.couleur(fondFonce = false)
     lieu.statut == Statut.FEDERAL -> null
     else -> lieu.affectations.filter { !it.projetee && !it.site }.map { it.vocation }.distinct().singleOrNull()?.couleur
 }
 
-private val STATUTS_COLORES = setOf(Statut.LIBRE, Statut.PROTEGE, Statut.ATTRIBUE, Statut.EAU, Statut.FEDERAL)
+private val STATUTS_COLORES = setOf(Statut.LIBRE, Statut.PROTEGE, Statut.ATTRIBUE, Statut.FEDERAL)
 
 private fun groupe(categorie: Categorie?): GroupeTerritoires {
     val code = categorie?.let { it.ordinal + 1 }

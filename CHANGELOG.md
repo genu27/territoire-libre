@@ -11,7 +11,7 @@
 
 ### Modifié
 
-- Quand vous touchez un lac ou une rivière, ou que vous êtes dessus, son nom remplace le statut du terrain dans le haut de la fiche ou du bandeau, dans les régions installées. Une rivière ou un lac ne s'affiche plus jamais comme « Terrain privé », même sans nom connu. Pour un ruisseau, touchez le trait : son nom s'affiche avec le statut du terrain.
+- Quand vous touchez un lac ou une rivière, ou que vous êtes dessus, son nom remplace le statut du terrain dans le haut de la fiche ou du bandeau, dans les régions installées. Une rivière ou un lac ne s'affiche plus jamais comme « Terrain privé », même sans nom connu, et son icône est bleue. Pour un ruisseau, touchez le trait : son nom s'affiche avec le statut du terrain.
 - Après une recherche, le repère reste visible sous la fiche.
 
 ### À savoir

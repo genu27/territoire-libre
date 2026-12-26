@@ -139,7 +139,7 @@ class PlanEauTest {
             for (nom in listOf(null, "Nom")) {
                 val lieu = prive.avecEau(Eau(nom, genre), "Étendue", "Rivière")
                 assertNull(lieu.statutAffiche)
-                assertNull(couleurLieu(lieu))
+                assertEquals(COULEUR_EAU, couleurLieu(lieu))
             }
         }
         assertEquals("Rivière", prive.avecEau(Eau(null, GenreEau.RIVIERE), "Étendue", "Rivière").nomEau)
@@ -154,6 +154,9 @@ class PlanEauTest {
         assertNull(Lieu(Statut.PRIVE, nomEau = "Lac").statutAffiche)
         assertEquals(Statut.RESERVE_INDIENNE, Lieu(Statut.RESERVE_INDIENNE, nomEau = "Lac").statutAffiche)
         assertEquals(COULEUR_PRIVE, couleurLieu(Lieu(Statut.PRIVE)))
-        assertNull(couleurLieu(Lieu(Statut.PRIVE, nomEau = "Lac")))
+        assertEquals(COULEUR_EAU, couleurLieu(Lieu(Statut.PRIVE, nomEau = "Lac", limiteProche = true)))
+        assertEquals(COULEUR_EAU, couleurLieu(Lieu(Statut.EAU)))
+        assertNull(couleurLieu(Lieu(Statut.RESERVE_INDIENNE, nomEau = "Lac")))
+        assertEquals(COULEUR_PRIVE, couleurLieu(Lieu(Statut.PRIVE, ruisseau = "Ruisseau")))
     }
 }
