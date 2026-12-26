@@ -1,17 +1,16 @@
 package ca.territoirelibre.app.statut
 
-import android.database.sqlite.SQLiteException
 import ca.territoirelibre.app.geo.CoucheTuile
 import ca.territoirelibre.app.geo.Etendue
 import ca.territoirelibre.app.geo.Mercator
 import ca.territoirelibre.app.geo.Objet
+import ca.territoirelibre.app.geo.SourceTuiles
 import ca.territoirelibre.app.geo.distance
-import ca.territoirelibre.app.geo.lireTuile
+import ca.territoirelibre.app.geo.lireSeule
 import ca.territoirelibre.app.territoire.Eau
 import ca.territoirelibre.app.territoire.GenreEau
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.IOException
 import kotlin.math.floor
 import kotlin.math.hypot
 
@@ -52,7 +51,7 @@ suspend fun eauIci(
     longitude: Double,
     rayon: Double,
     lacs: (Etendue) -> List<LacNomme>,
-    lire: suspend (z: Int, x: Int, y: Int) -> ByteArray?,
+    lire: SourceTuiles,
 ): Eau? = chercherEau(latitude, longitude, rayon, lacs, lire).eau
 
 /** [plan] : plan d'eau de l'endroit au zoom détaillé, ou nul s'il n'est pas dans une étendue d'eau. */
@@ -65,7 +64,7 @@ private suspend fun chercherEau(
     longitude: Double,
     rayon: Double,
     lacs: (Etendue) -> List<LacNomme>,
-    lire: suspend (z: Int, x: Int, y: Int) -> ByteArray?,
+    lire: SourceTuiles,
 ): EauTrouvee = withContext(Dispatchers.Default) {
     var riviere = false
     var detail: PlanEau? = null
@@ -107,7 +106,7 @@ private const val DISTANCE_MEME_LAC = 300.0
  */
 class SuiviEau(
     private val lacs: suspend () -> (Etendue) -> List<LacNomme>,
-    private val lire: suspend (z: Int, x: Int, y: Int) -> ByteArray?,
+    private val lire: SourceTuiles,
 ) {
     private class Reponse(val latitude: Double, val longitude: Double, val trouvee: EauTrouvee)
 
@@ -126,7 +125,7 @@ class SuiviEau(
 }
 
 /** Eau reliée à un endroit : polygones de tuiles voisines qui se continuent au même endroit de leur bord commun. */
-private class PlanEau(private val zoom: Int, private val lire: suspend (z: Int, x: Int, y: Int) -> ByteArray?) {
+private class PlanEau(private val zoom: Int, private val lire: SourceTuiles) {
     private val projection = Mercator.auZoom(zoom)
 
     private class Tuile(val etendue: Int, val eaux: List<Objet>, val noms: List<Objet>, val rivieres: List<Objet>)
@@ -272,15 +271,7 @@ private class PlanEau(private val zoom: Int, private val lire: suspend (z: Int, 
                 complet = false
                 return null
             }
-            tuiles[cle] = try {
-                lire(zoom, colonne, rangee)?.let { lireTuile(it, setOf("water"))["water"] }?.let(::trier)
-            } catch (_: SQLiteException) {
-                null
-            } catch (_: IOException) {
-                null
-            } catch (_: RuntimeException) {
-                null
-            }
+            tuiles[cle] = lire.lireSeule(zoom, colonne, rangee, "water")?.let(::trier)
         }
         return tuiles[cle]
     }

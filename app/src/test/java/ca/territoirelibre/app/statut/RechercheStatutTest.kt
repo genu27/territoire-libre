@@ -130,6 +130,17 @@ class RechercheStatutTest {
     }
 
     @Test
+    fun `une erreur passagere n'est pas gardee`() = runBlocking {
+        var essais = 0
+        val recherche = RechercheStatut(setOf(4), { ByteArray(0) }) { _, _, _ ->
+            if (essais++ == 0) throw IOException() else tuile
+        }
+        assertEquals(Statut.INCONNU, recherche.a(9, 9).statut)
+        assertEquals(recherche().a(9, 9), recherche.a(9, 9))
+        assertEquals(2, essais)
+    }
+
+    @Test
     fun `sans tuile, les contours distinguent hors Quebec et non installe`() = runBlocking {
         fun statut(latitude: Double, longitude: Double, vararg installees: Int) = runBlocking {
             recherche(emptyMap(), installees.toSet()).chercher(latitude, longitude).statut

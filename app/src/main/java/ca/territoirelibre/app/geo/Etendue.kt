@@ -1,9 +1,7 @@
 package ca.territoirelibre.app.geo
 
-import android.database.sqlite.SQLiteException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.IOException
 import java.io.Serializable
 import kotlin.math.floor
 
@@ -28,7 +26,7 @@ suspend fun chercherEtendue(
     contours: List<Contour>,
     latitude: Double,
     longitude: Double,
-    lire: suspend (z: Int, x: Int, y: Int) -> ByteArray?,
+    lire: SourceTuiles,
 ): Etendue? = withContext(Dispatchers.Default) {
     contours.mapNotNull { contour ->
         ZOOMS.firstNotNullOfOrNull { suivre(contour, it, latitude, longitude, lire) }
@@ -54,7 +52,7 @@ private suspend fun suivre(
     zoom: Int,
     latitude: Double,
     longitude: Double,
-    lire: suspend (z: Int, x: Int, y: Int) -> ByteArray?,
+    lire: SourceTuiles,
 ): Etendue? {
     val projection = Mercator.auZoom(zoom)
     val x = projection.x(longitude)
@@ -63,15 +61,7 @@ private suspend fun suivre(
     suspend fun tuile(colonne: Int, rangee: Int): CoucheTuile? {
         val cle = colonne to rangee
         if (cle !in lues && lues.size < TUILES_MAXIMALES) {
-            lues[cle] = try {
-                lire(zoom, colonne, rangee)?.let { lireTuile(it, setOf(contour.couche))[contour.couche] }
-            } catch (_: SQLiteException) {
-                null
-            } catch (_: IOException) {
-                null
-            } catch (_: RuntimeException) {
-                null
-            }
+            lues[cle] = lire.lireSeule(zoom, colonne, rangee, contour.couche)
         }
         return lues[cle]
     }
