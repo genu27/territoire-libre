@@ -1,0 +1,67 @@
+# Recette de la couche « Chemins multiusages ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md.
+nom = "Chemins multiusages"
+description = "Chemins forestiers et d'accès aux ressources"
+geometrie = "ligne"
+zooms = [8, 13]
+avertissement = """L'état réel des chemins n'est pas connu : un chemin peut être fermé, emporté ou bloqué. Vérifiez sur \
+place. Un chemin sur la carte ne donne pas le droit d'y passer."""
+
+source = "MRNF"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "referentiel-quebecois-du-transport-terrestre"
+adresse = "https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Local/RQTT/OGC(GPKG)/RQTT_GPKG.zip"
+fichier = "OGC(GPKG)/RQTT.gpkg"
+
+# « classe » est comparée aux codes ci-dessous. Les autres champs sont ceux de la fiche.
+requete = """
+SELECT geom, CarRte AS classe, NULLIF(NomRte, '') AS nom, NULLIF(No_Chefor, '') AS no,
+       CASE WHEN An_Classi GLOB '[12]*' THEN CAST(An_Classi AS INTEGER) END AS an
+FROM Reseau_routier WHERE Che_Multi = 'OUI'"""
+minimum = 900_000 # 944 719 tronçons en juillet 2026. Bien moins voudrait dire que le format a changé.
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["OUI"]
+nom = "Praticable à deux roues motrices"
+couleur = "#5B2A0C"
+couleur_sombre = "#FFD9A8"
+motif = "plein"
+
+[[classes]]
+valeur = 2
+codes = ["NON"]
+nom = "Praticable à quatre roues motrices seulement"
+couleur = "#C03A00"
+couleur_sombre = "#FF9A5C"
+motif = "tirets"
+
+[[classes]]
+valeur = 3
+codes = ["IMP"]
+nom = "Impraticable (chemin d'hiver, refermé ou emporté)"
+couleur = "#5F6368"
+couleur_sombre = "#B9BEC4"
+motif = "pointilles"
+masquee = true
+
+[[classes]]
+valeur = 4
+codes = ["INC"]
+nom = "État inconnu"
+couleur = "#7A5BA6"
+couleur_sombre = "#CDB4F0"
+motif = "tirets"
+
+[[fiche]]
+champ = "nom"
+nom = "Nom"
+
+[[fiche]]
+champ = "no"
+nom = "Numéro"
+
+[[fiche]]
+champ = "an"
+nom = "Classé en"

@@ -62,7 +62,8 @@ class TravailInstallation(contexte: Context, parametres: WorkerParameters) : Cor
     private suspend fun installerTout() {
         installation.ouvrir()
         val manifeste = installation.relireManifeste()
-        val paquets = manifeste.paquets(cles(tags))
+        val catalogue = installation.catalogue.first { it != null }!!
+        val paquets = manifeste.paquets(cles(tags)) + catalogue.paquets(cles(tags))
         val total = paquets.sumOf { it.taille }
         val installes = installation.installes.first { it != null }.orEmpty()
         val (faits, restants) = paquets.partition { installes[it.cle] == it.version }
@@ -74,7 +75,7 @@ class TravailInstallation(contexte: Context, parametres: WorkerParameters) : Cor
 
         var acquis = faits.sumOf { it.taille }
         for (paquet in restants) {
-            val nom = manifeste.nomRegion(paquet.cle.region)
+            val nom = catalogue.trouver(paquet.cle.couche)?.nom ?: manifeste.nomRegion(paquet.cle.region)
             installer(paquet) { etape, recu -> annoncer(Avancement(etape, paquet.cle, nom, recu, acquis + recu, total)) }
             acquis += paquet.taille
         }
@@ -170,7 +171,7 @@ class TravailInstallation(contexte: Context, parametres: WorkerParameters) : Cor
         return Notification.Builder(contexte, CANAL)
             .setSmallIcon(R.drawable.ic_telechargement)
             .setContentTitle(contexte.getString(R.string.installation_canal))
-            .setContentText(avancement?.let { contexte.getString(it.etape.texte, it.nomRegion) })
+            .setContentText(avancement?.let { contexte.getString(it.etape.texte, it.nom) })
             .setProgress(100, avancement?.pourcentage ?: 0, avancement == null)
             .setContentIntent(ouvrir)
             .setOngoing(true)
@@ -217,8 +218,8 @@ private const val CLE_TOTAL = "total"
 private fun Avancement.versDonnees() = workDataOf(
     CLE_ETAPE to etape.name,
     CLE_REGION to cle.region,
-    CLE_COUCHE to cle.couche.name,
-    CLE_NOM to nomRegion,
+    CLE_COUCHE to cle.couche.id,
+    CLE_NOM to nom,
     CLE_RECU_PAQUET to recuPaquet,
     CLE_RECU to recu,
     CLE_TOTAL to total,
@@ -229,7 +230,7 @@ internal fun Data.versAvancement(): Avancement? {
     val couche = getString(CLE_COUCHE) ?: return null
     return Avancement(
         Etape.valueOf(etape),
-        ClePaquet(getInt(CLE_REGION, 0), Couche.valueOf(couche)),
+        ClePaquet(getInt(CLE_REGION, 0), Couche(couche)),
         getString(CLE_NOM).orEmpty(),
         getLong(CLE_RECU_PAQUET, 0),
         getLong(CLE_RECU, 0),

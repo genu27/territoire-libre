@@ -35,6 +35,9 @@ Step 0 (project documents and git setup) is done. Tick each step here in the sam
 - [x] Step 20
 - [x] Step 21
 - [x] Step 22
+- [x] Step 23
+- [x] Step 24
+- [x] Step 25
 
 Each completed step is pushed to GitHub automatically after the checks in `AGENTS.md`, section "Automatic push". Releases and map packs still need the user's approval.
 
@@ -120,6 +123,8 @@ Settled in step 3; measurements and reasons are in `docs/DONNEES.md`.
 - MBTiles rows are TMS (Y is flipped).
 
 - Never open these files with MapLibre's `mbtiles://` source: it stopped the app in three of four tests when a region was added while the map was displayed.
+
+**Optional layers: one MBTiles file per layer** (`facultative-<id>.mbtiles`), with the same merge, region bitmask and removal.
 
 **Satellite: one PMTiles file per region** (`pmtiles://file://`), because `CustomVectorSource` only accepts vector tiles. Installing means renaming a verified file, and removing means deleting it. Each region adds a single raster layer. Put the version in the file name, because MapLibre remembers the header of a path it has already opened.
 
@@ -256,6 +261,8 @@ First public release: 0.1.11, on 2026-12-25. Newer versions are developed on the
 21. **Requested 2026-12-25.** The map opens zoomed in on the user's position instead of all of Québec. Location access is requested once, at the first opening.
 22. **Requested 2026-12-25.** Optional "Propriétés municipales" layer, off by default: one point per property, from the property assessment roll. Parks and playgrounds as plain dots, without a pictogram, and woodlots or undeveloped land of 1 ha or more as pale dots with their own switch, off by default. No boundaries exist, so the banner and the land status never use it.
 23. **Requested 2026-12-25.** A notice at the first opening, over the map and before the location request, states the limits of the data. The user accepts or refuses. After a refusal, the app shows only the simplified map bundled in it, without layers or downloaded maps, the position if allowed, a way to read the notice again, and the export of existing waypoints. Done.
+24. **Requested 2026-12-25.** Catalogue of optional layers: a new layer is a recipe, not app development. One engine builds the packs, `catalogue.json` describes the layers, and the app draws lines, areas or points from it, with a legend, switches and a sheet. Chosen in "Cartes hors ligne", downloaded for every installed region. First layer: chemins multiusages. Not included: a weekly rebuild of these layers, and layers imported by the user.
+25. **Requested 2026-12-25.** "Baux de villégiature et d'abri sommaire": leases of public land for a cabin or a forest shelter, one point per lease, with two switches. A default layer: it comes with every region and is visible at first. Built as a recipe marked `incluse`, so its monthly update weighs under 0.5 MB per region instead of a whole territory pack.
 
 Commit messages are in French, describe the change, and contain no attribution line.
 

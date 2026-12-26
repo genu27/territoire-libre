@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.view.WindowCompat
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.donnees.Installation
 import ca.territoirelibre.app.donnees.MagasinSatellite
 import ca.territoirelibre.app.donnees.MagasinTuiles
 import ca.territoirelibre.app.parametres.LocalReglages
@@ -122,6 +123,8 @@ fun EcranCarte(
     ouvrirParametres: () -> Unit,
     ouvrirAPropos: () -> Unit,
     ouvrirInstallation: () -> Unit,
+    /** Même écran, à la section des couches facultatives. */
+    ouvrirFacultatives: () -> Unit,
 ) {
     val contexte = LocalContext.current
     val base = remember { MagasinTuiles.carteDeBase(contexte) }
@@ -131,11 +134,9 @@ fun EcranCarte(
     val regions by base.regions.collectAsState()
     val regionsTerritoire by territoire.regions.collectAsState()
     val regionsSatellite by satellite.regions.collectAsState()
-    LaunchedEffect(base, territoire, satellite) {
-        territoire.ouvrir()
-        satellite.ouvrir()
-        base.ouvrir()
-    }
+    val installation = remember { Installation.instance(contexte) }
+    val facultatives by installation.couchesInstallees.collectAsState(null)
+    LaunchedEffect(installation) { installation.ouvrir() }
     val affichage by remember { contexte.lireAffichage() }.collectAsState(null)
     val images = remember(regionsSatellite, affichage?.satellite) {
         if (affichage?.satellite == true) satellite.images(regionsSatellite.orEmpty()) else emptyList()
@@ -224,6 +225,8 @@ fun EcranCarte(
     var endroitCherche by rememberSaveable { mutableStateOf(false) }
     var endroitTouche by rememberSaveable { mutableStateOf<LatLng?>(null) }
     var proprieteChoisie by rememberSaveable { mutableStateOf<ProprieteMunicipale?>(null) }
+    // Objets des couches facultatives à [endroitTouche].
+    var objetsTouches by rememberSaveable { mutableStateOf<List<ObjetTouche>>(emptyList()) }
     var rayonToucher by rememberSaveable { mutableDoubleStateOf(0.0) }
     // Nouvelle place choisie pour le point à déplacer, pas encore enregistrée.
     var nouvelEndroit by rememberSaveable { mutableStateOf<LatLng?>(null) }
@@ -280,6 +283,7 @@ fun EcranCarte(
         rechercheOuverte = false
         choisirPoint(null)
         endroitTouche = LatLng(resultat.latitude, resultat.longitude)
+        objetsTouches = emptyList()
         endroitCherche = true
         rayonToucher = 0.0
         destination = endroitTouche
@@ -294,10 +298,12 @@ fun EcranCarte(
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) {
         val choix = affichage
-        if (regions != null && regionsTerritoire != null && regionsSatellite != null && choix != null) {
+        val installees = facultatives
+        if (regions != null && regionsTerritoire != null && regionsSatellite != null && installees != null && choix != null) {
             VueCarte(
                 base = base,
                 territoire = territoire,
+                facultatives = installees,
                 images = images,
                 affichage = choix,
                 sombre = sombre,
@@ -320,13 +326,14 @@ fun EcranCarte(
                     cadre = null
                 },
                 endroit = endroit,
-                auToucher = { touche, rayon ->
+                auToucher = { touche, rayon, objets ->
                     if (enDeplacement) {
                         if (!enregistrement) nouvelEndroit = touche
                     } else {
                         choisirPoint(null)
                         rechercheOuverte = false
                         endroitTouche = touche
+                        objetsTouches = objets
                         endroitCherche = false
                         rayonToucher = rayon
                     }
@@ -342,6 +349,7 @@ fun EcranCarte(
                     choisirPoint(null)
                     rechercheOuverte = false
                     proprieteChoisie = it
+                    objetsTouches = emptyList()
                     endroitTouche = LatLng(it.latitude, it.longitude)
                     endroitCherche = false
                     rayonToucher = 0.0
@@ -378,6 +386,8 @@ fun EcranCarte(
                         territoire = affichage?.let { it.statut || it.affectation || it.territoires } == true,
                         municipal = affichage?.municipal == true,
                         satellite = images.isNotEmpty(),
+                        facultatives = facultatives.orEmpty().map { it.definition }
+                            .filter { affichage?.montre(it) == true }.map { it.source },
                         ouvrirAPropos = ouvrirAPropos,
                     )
                 }
@@ -437,6 +447,8 @@ fun EcranCarte(
                                 longitude = endroit.longitude,
                                 terrainApart = point != null,
                                 propriete = propriete,
+                                objets = if (point == null) objetsTouches else emptyList(),
+                                fondFonce = sombre,
                                 ouvrirInstallation = ouvrirInstallation,
                                 fermer = fermerFiche,
                                 entete = {
@@ -552,11 +564,20 @@ fun EcranCarte(
         PanneauCouches(
             municipalManquant = municipalManquant(regionsTerritoire.orEmpty().values),
             apercuManquant = apercuManquant(regionsTerritoire.orEmpty().values),
+            facultatives = facultatives.orEmpty(),
             affichage = choix,
             satelliteInstalle = !regionsSatellite.isNullOrEmpty(),
             sombre = sombre,
             changer = { portee.launch { contexte.changerAffichage(it) } },
-            ouvrirInstallation = ouvrirInstallation,
+            // Au retour, la carte est visible, et non le panneau.
+            ouvrirInstallation = {
+                panneauOuvert = false
+                ouvrirInstallation()
+            },
+            ouvrirFacultatives = {
+                panneauOuvert = false
+                ouvrirFacultatives()
+            },
             fermer = { panneauOuvert = false },
         )
     }
@@ -568,6 +589,7 @@ private fun MentionSource(
     territoire: Boolean,
     municipal: Boolean,
     satellite: Boolean,
+    facultatives: List<String>,
     ouvrirAPropos: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -578,12 +600,12 @@ private fun MentionSource(
         contentAlignment = Alignment.BottomStart,
     ) {
         Text(
-            text = listOfNotNull(
+            text = (listOfNotNull(
                 stringResource(R.string.mention_osm),
                 if (territoire) stringResource(R.string.mention_mrnf) else null,
                 if (municipal) stringResource(R.string.mention_mamh) else null,
                 if (satellite) stringResource(R.string.mention_satellite) else null,
-            ).joinToString(" · "),
+            ) + facultatives).distinct().joinToString(" · "),
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), RoundedCornerShape(4.dp))
                 .padding(horizontal = 6.dp, vertical = 2.dp),

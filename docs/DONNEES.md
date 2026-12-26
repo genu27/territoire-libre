@@ -12,6 +12,8 @@ Sources, structure et pièges connus. Renseignements vérifiés le 24 décembre 
 | [SDA 1/100 000](https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Regional/SDA_100k/FGDB/BDAT(adm).gdb.zip) | Limites des 17 régions | FGDB, 29 Mo | CC BY 4.0 |
 | [Rôle d'évaluation foncière](https://donneesouvertes.affmunqc.net/role/ROLE2026_FGDB.zip) 2026 | Propriétés municipales | FGDB, 575 Mo (3,4 Go décompressé) | CC BY 4.0 |
 | [Toponymes officiels](https://www.donneesquebec.ca/recherche/dataset/toponymes-officiels) | Noms de parcs municipaux | CSV, 26,5 Mo, UTF-8 avec marque d'ordre | CC BY 4.0 |
+| [Référentiel québécois du transport terrestre](https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-du-transport-terrestre) (RQTT) | Chemins multiusages (couche facultative) | 409 Mo, chaque trimestre | CC BY 4.0 |
+| [Droits fonciers (baux)](https://www.donneesquebec.ca/recherche/dataset/couche-des-droits-fonciers-baux) | Baux de villégiature et d'abri sommaire | SHP, 4,3 Mo, chaque mois | CC BY 4.0 |
 | [Protomaps](https://build.protomaps.com) | Carte de base OpenStreetMap | PMTiles, extraction par région | ODbL 1.0 |
 | [ESA WorldCover](https://esa-worldcover.org) 2021 | Imagerie satellite | GeoTIFF, carreaux d'un degré | CC BY 4.0 |
 
@@ -73,6 +75,29 @@ Vérifié le 25 décembre 2026. Un point par unité d'évaluation (3 747 008), s
 - **Lots :** `rl0103a` de `B05EX1_B05V_LOT_CADST`, pour 14 444 propriétés sur 14 551. Un suffixe (`rl0103b`) veut dire que le lot ne correspond pas à la propriété, qui n'en occupe qu'une partie. Le numéro permet de voir les limites dans Infolot.
 - **Jointures :** les faire en Python. La même requête dans GDAL dépasse cinq minutes, au lieu de quelques secondes.
 - **Chaque année :** l'adresse et le nom du fichier changent. Mettre à jour `SOURCES` et `ROLE` dans `outils/paquets/sources.py`.
+
+## Chemins multiusages (RQTT)
+
+Vérifié le 25 décembre 2026, données du 3 juillet 2026. Ce sont les chemins forestiers et d'accès aux ressources (`Che_Multi = 'OUI'`), pas les rues ni les routes : 944 719 segments, environ 484 000 km.
+
+| `CarRte` | Sens | Longueur |
+|---|---|---|
+| `OUI` | Praticable à deux roues motrices | 226 397 km |
+| `NON` | Praticable à quatre roues motrices seulement | 55 152 km |
+| `IMP` | Impraticable, masqué au départ | 116 558 km |
+| `INC` | État inconnu | 85 883 km |
+
+- **État réel inconnu :** la source le dit elle-même. `An_Classi`, l'année du classement, est connue pour environ 84 % des segments et remonte parfois aux années 1960.
+- Les sentiers de motoneige et de quad sont dans le même fichier, mais ne sont pas repris.
+
+## Droits fonciers (baux)
+
+Vérifié le 25 décembre 2026, données du 18 décembre 2026. Baux de location sur les terres du domaine de l'État, accordés par le ministère, les MRC ou des villes. Les baux sur des terrains privés n'y sont pas.
+
+- **Gardés :** codes `CO_PRECS_N` 002 (villégiature, 33 132), 005 et 006 (abri sommaire de 20 et 30 m², 9 838). Les autres usages (résidence principale, pourvoirie, éoliennes, etc.) sont laissés de côté.
+- **Deux fichiers complémentaires :** `Baux_p` (points) et `Baux_s` (contours). Les 776 baux de villégiature de `Baux_s` ne sont pas dans `Baux_p` : lire les deux. Ces contours deviennent des points.
+- **Texte en UTF-8**, contrairement au PATP.
+- **Échéance :** presque toujours dans l'année qui vient, et déjà passée pour environ 8 % des baux. Elle n'est pas montrée.
 
 ## Imagerie satellite
 
@@ -180,6 +205,18 @@ Les tuiles de territoire sont agrandies jusqu'au zoom 9 seulement : leurs limite
 
 `application`, facultatif, est la dernière version publiée de l'application. `outils/publier-paquets.py` l'ajoute à l'envoi, d'après GitHub. Après la publication d'une version de l'application, `outils/publier-paquets.py --version-application` met à jour ce seul champ.
 
+### Couches facultatives
+
+Une recette par couche dans `outils/couches/`, un seul moteur : `outils/ajouter-couche.py`. Il vérifie la licence auprès de Données Québec, puis s'arrête si une classe est inconnue, si des objets manquent, si des accents sont brisés, si une couleur se voit mal ou si un paquet dépasse 100 Mo.
+
+`catalogue.json`, à côté du manifeste, décrit chaque couche : textes, source, licence, date, `geometrie` (`ligne`, `surface` ou `point`), `zooms`, `classes`, `fiche` (champs montrés au toucher) et `paquets`, dans le même format que ceux du manifeste. Une région sans donnée n'a pas de paquet. L'application ignore une couche dont elle ne connaît pas un motif ou une géométrie, et garde les autres.
+
+`incluse`, facultatif dans la recette : la couche accompagne chaque région, sans être choisie. Une région déjà installée la reçoit par une mise à jour.
+
+Dans les tuiles, tout est dans la couche `objets`. L'attribut `c` est la `valeur` de la classe : ne jamais la renuméroter. Les autres attributs sont les champs de la fiche.
+
+**Fluidité**, sur l'émulateur, en déplaçant la carte dans un secteur chargé : environ 60 images par seconde avec les chemins et leurs quatre types, et autant avec trois couches; environ 22 avec 11 couches affichées, dont les chemins copiés huit fois. À mesurer de nouveau avant d'offrir une dizaine de couches lourdes.
+
 ### Noms autochtones
 
 Dans l'extrait du Nord-du-Québec, le nom principal de plusieurs lieux est en syllabaire, mais presque tous ont aussi un nom en caractères latins. Le paquet ne garde qu'un nom par lieu : le français, sinon la première forme latine. Aucune police supplémentaire n'est donc nécessaire. Un lieu-dit n'a aucune forme latine et reste sans étiquette.
@@ -194,7 +231,7 @@ Dans l'extrait du Nord-du-Québec, le nom principal de plusieurs lieux est en sy
 
 ## Publication
 
-`outils/publier-paquets.py` envoie les paquets absents dans la version `donnees` de GitHub, puis le manifeste. `--essai` montre ce qui serait envoyé. Une fois le manifeste publié, il supprime définitivement les paquets plus anciens que la version précédente. Cette dernière reste en ligne : un téléchargement commencé avant la publication peut finir, et un retour en arrière reste possible.
+`outils/publier-paquets.py` envoie les paquets absents dans la version `donnees` de GitHub, puis le manifeste. `--essai` montre ce qui serait envoyé. Une fois le manifeste publié, il supprime définitivement les paquets plus anciens que la version précédente. `--couches` fait la même chose pour les couches facultatives et leur catalogue. La version précédente reste en ligne : un téléchargement commencé avant la publication peut finir, et un retour en arrière reste possible.
 
 ### Mise à jour hebdomadaire
 
@@ -226,6 +263,10 @@ Mesures du 25 décembre 2026, en Mo (millions d'octets) : téléchargement, puis
 | 16 Montérégie | 29,6 / 44,5 | 3,1 / 3,9 | 30,3 / 30,3 | 63,0 / 78,8 |
 | 17 Centre-du-Québec | 13,7 / 23,0 | 2,1 / 2,7 | 22,2 / 22,2 | 37,9 / 47,9 |
 | **Tout le Québec** | 1 087,0 / 1 803,0 | 158,3 / 250,1 | 4 172,8 / 4 172,8 | **5 418,1 / 6 225,9** |
+
+**Chemins multiusages**, en plus, si l'utilisateur les choisit (téléchargement / installé) : 01 5,1 / 7,3; 02 19,0 / 26,9; 03 4,1 / 5,7; 04 8,1 / 11,5; 05 0,2 / 0,3; 06 moins de 0,1; 07 8,2 / 11,7; 08 11,3 / 16,1; 09 8,3 / 11,9; 10 9,0 / 13,0; 11 6,3 / 8,7; 12 0,9 / 1,4; 13 aucun; 14 3,3 / 4,6; 15 5,9 / 8,3; 16 0,1 / 0,1; 17 0,1 / 0,2. Tout le Québec : 90,0 / 127,7.
+
+**Baux de villégiature et d'abri sommaire**, inclus dans chaque région : au plus 0,4 / 1,1 (Saguenay–Lac-Saint-Jean). Tout le Québec : 1,6 / 5,4. Aucun à Montréal ni à Laval.
 
 Les tuiles communes à deux régions voisines sont comptées deux fois : l'espace réel est un peu plus petit. Les régions 09 et 10 forment près de 70 % de l'imagerie.
 

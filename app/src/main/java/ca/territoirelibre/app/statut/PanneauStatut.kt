@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.carte.COULEUR_MUNICIPALE
+import ca.territoirelibre.app.carte.ObjetTouche
 import ca.territoirelibre.app.carte.ProprieteMunicipale
 import ca.territoirelibre.app.carte.Vocation
 import ca.territoirelibre.app.carte.numeroLisible
@@ -283,6 +284,7 @@ fun BandeauImprecis(modifier: Modifier = Modifier) {
  * propres. [terrainApart] : vrai si l'en-tête est pris par le nom d'un point, le terrain étant alors décrit dessous.
  * [propriete] : propriété municipale touchée. Pour les données du statut, elle est privée comme tout ce qui n'est pas à
  * l'État; le dire ici serait trompeur. Un autre statut est donné, car il compte pour la personne qui s'y rend.
+ * [objets] : objets des couches facultatives touchés, montrés à part : ils ne changent jamais le statut.
  */
 @Composable
 fun FicheEndroit(
@@ -291,6 +293,8 @@ fun FicheEndroit(
     longitude: Double,
     terrainApart: Boolean,
     propriete: ProprieteMunicipale?,
+    objets: List<ObjetTouche>,
+    fondFonce: Boolean,
     ouvrirInstallation: () -> Unit,
     fermer: () -> Unit,
     modifier: Modifier = Modifier,
@@ -346,6 +350,22 @@ fun FicheEndroit(
                     Affectations(lieu)
                 }
                 if (propriete != null) Ligne(stringResource(R.string.municipal_acces), important = true)
+                for (objet in objets) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Annonce {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Titre(objet.couche)
+                            Champs {
+                                Champ(
+                                    stringResource(R.string.champ_type), objet.classe,
+                                    couleur = if (fondFonce) objet.couleurSombre else objet.couleur,
+                                )
+                                for ((nom, valeur) in objet.champs) Champ(nom, valeur)
+                            }
+                            Detail(objet.avertissement)
+                        }
+                    }
+                }
                 if (lieu.statut == Statut.NON_INSTALLE) {
                     Boutons { BoutonSecondaire(R.drawable.ic_telechargement, R.string.carte_choisir, ouvrirInstallation) }
                 }
@@ -441,16 +461,25 @@ private fun Champ(
     important: Boolean = false,
     couleur: Int? = null,
     modifier: Modifier = Modifier,
+) = Champ(stringResource(libelle), valeur, important, couleur, modifier)
+
+@Composable
+private fun Champ(
+    libelle: String,
+    valeur: String,
+    important: Boolean = false,
+    couleur: Int? = null,
+    modifier: Modifier = Modifier,
 ) {
     val fusion = modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
     if (grandTexte()) {
         Column(fusion) {
-            Detail(stringResource(libelle))
+            Detail(libelle)
             Valeur(valeur, important, couleur)
         }
     } else {
         Row(fusion, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.width(96.dp)) { Detail(stringResource(libelle)) }
+            Box(Modifier.width(96.dp)) { Detail(libelle) }
             Box(Modifier.weight(1f)) { Valeur(valeur, important, couleur) }
         }
     }

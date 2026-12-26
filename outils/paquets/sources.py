@@ -28,27 +28,32 @@ ROLE = BRUT / "role/x/Role_2026.gdb"
 TOPONYMES = BRUT / "toponymes/source.csv"
 
 
+def obtenir(nom, adresse, archive, connu):
+    """Télécharge l'archive si elle a changé, puis l'extrait. Retourne sa date et ses empreintes."""
+    with urllib.request.urlopen(adresse, timeout=60) as reponse:
+        etag = reponse.headers["ETag"]
+        if archive.exists() and connu and connu["etag"] == etag:
+            print(f"{nom} : à jour ({connu['date']})")
+            return connu
+        with nouveau(archive) as partiel, open(partiel, "wb") as sortie:
+            shutil.copyfileobj(reponse, sortie, 1 << 20)
+            sortie.flush()
+            if partiel.stat().st_size != int(reponse.headers["Content-Length"]):
+                raise OSError(f"Téléchargement incomplet : {nom}")
+        date = email.utils.parsedate_to_datetime(reponse.headers["Last-Modified"]).date().isoformat()
+    # Chaque archive a son propre dossier, vidé avant l'extraction.
+    dossier = archive.parent / "x"
+    shutil.rmtree(dossier, ignore_errors=True)
+    if archive.suffix == ".zip":
+        with zipfile.ZipFile(archive) as contenu:
+            contenu.extractall(dossier)
+    print(f"{nom} : version du {date} téléchargée")
+    return {"date": date, "etag": etag, "sha256": sha256(archive)}
+
+
 def construire(_regions):
     etat = lire_json(ETAT) if ETAT.exists() else {}
     for nom, adresse in SOURCES.items():
         archive = TOPONYMES if nom == "toponymes" else BRUT / nom / "source.zip"
-        with urllib.request.urlopen(adresse, timeout=60) as reponse:
-            etag = reponse.headers["ETag"]
-            if archive.exists() and etat.get(nom, {}).get("etag") == etag:
-                print(f"{nom} : à jour ({etat[nom]['date']})")
-                continue
-            with nouveau(archive) as partiel, open(partiel, "wb") as sortie:
-                shutil.copyfileobj(reponse, sortie, 1 << 20)
-                sortie.flush()
-                if partiel.stat().st_size != int(reponse.headers["Content-Length"]):
-                    raise OSError(f"Téléchargement incomplet : {nom}")
-            date = email.utils.parsedate_to_datetime(reponse.headers["Last-Modified"]).date().isoformat()
-        # Chaque archive a son propre dossier, vidé avant l'extraction.
-        dossier = BRUT / nom / "x"
-        shutil.rmtree(dossier, ignore_errors=True)
-        if archive.suffix == ".zip":
-            with zipfile.ZipFile(archive) as contenu:
-                contenu.extractall(dossier)
-        etat[nom] = {"date": date, "etag": etag, "sha256": sha256(archive)}
+        etat[nom] = obtenir(nom, adresse, archive, etat.get(nom))
         ecrire_json(ETAT, etat)
-        print(f"{nom} : version du {date} téléchargée")

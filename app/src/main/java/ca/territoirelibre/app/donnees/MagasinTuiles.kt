@@ -48,7 +48,10 @@ class MagasinTuiles(private val fichier: File) {
         }
     }
 
-    suspend fun ouvrir() = withContext(Dispatchers.IO) { actualiserRegions() }
+    /** Ne crée pas le fichier : une couche facultative peut ne jamais être téléchargée. */
+    suspend fun ouvrir() = withContext(Dispatchers.IO) {
+        if (fichier.exists()) actualiserRegions() else etatRegions.value = emptyMap()
+    }
 
     /** Tuile décompressée, en numérotation XYZ, ou nul si elle n'est pas installée. */
     suspend fun lire(z: Int, x: Int, y: Int): ByteArray? = withContext(Dispatchers.IO) {
@@ -147,5 +150,7 @@ class MagasinTuiles(private val fichier: File) {
         fun carteDeBase(contexte: Context): MagasinTuiles = magasin(contexte, "base")
 
         fun territoire(contexte: Context): MagasinTuiles = magasin(contexte, "territoire")
+
+        fun facultative(contexte: Context, couche: Couche): MagasinTuiles = magasin(contexte, "facultative-${couche.id}")
     }
 }

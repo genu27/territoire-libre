@@ -4,6 +4,14 @@ Offline Android app, in Québec French, that shows public land on a map of all Q
 
 **Read `PLAN.md` before any work.** It holds the decisions, architecture, design rules and ordered steps. Work on the first unticked step unless asked otherwise. Data details are in `docs/DONNEES.md`.
 
+## Current stage: in development, one user
+
+Stated by the user on 2026-12-25: the owner of this project is the app's only user, even though releases are public on GitHub. The user will say when the app is shared with other people; update this section then.
+
+- Do not design, test or delay work for an existing user base: no gradual rollout, no compatibility with old app versions or old map packs, and no explanations about "current users", unless the user asks.
+- Prefer the simplest change, even if the user must download maps again or redo settings. Say so when it happens.
+- Still in force: the rules below, including never losing the user's own waypoints, the signing key, and asking before a release.
+
 ## Non-negotiable rules
 
 1. **Offline.** Network use is limited to downloading map packs and the optional update check. No analytics, accounts, ads or Google Play Services.
@@ -78,6 +86,8 @@ outils/construire-paquets.py     # build and check the map packs (regions 4, 14 
 outils/paquets/test_paquets.py   # tests of the pack-building code
 outils/publier-paquets.py --essai   # show which packs would be published and deleted; without --essai, do it
 outils/publier-paquets.py --version-application   # after an app release: announce it to installed apps
+outils/ajouter-couche.py chemins   # build an optional layer from outils/couches/chemins.toml; without a name, only rewrite catalogue.json
+outils/publier-paquets.py --couches --essai   # same check for the optional layers; without --essai, publish them
 outils/actualiser-territoire.py  # weekly job: rebuild the territory packs if government data changed
 outils/creer-cle.sh              # create the APK signing key, once
 ./gradlew assembleRelease        # signed APKs, one per processor type
@@ -178,6 +188,10 @@ Add dated entries here when a choice is settled.
 - **2026-12-25, municipal properties:** `CouchesMunicipal.kt` draws the `municipal` points of the territory packs. They come from a tax exemption, not from an owner's name, and have no boundaries: never use them for the banner or the land status, never call them public or "libre", and never draw a circle sized by area, which would look like a limit. Plain dots only (user's decision, 2026-12-25): a bench pictogram was rejected, because it suggests facilities such as a boat ramp that the data does not know about. A park's official name is matched by distance, left out at the slightest doubt, and shown only in its sheet, never on the map (user's decision). Lot numbers are there too, so the user can find the boundaries in Infolot: the app itself never opens that site. The sheet of a tapped property leaves out "Terrain privé", which STF gives to all land outside the State's domain, but shows any other status. Undeveloped land has its own switch, off by default. Names of `TypeMunicipal` are stored on the device: never rename them. Never publish a territory pack without `municipal` under `VERSION_MUNICIPAL` or a later version. The colour is reserved for this layer.
 - **2026-12-25, conditions notice:** `AvecConditions` (`conditions/EcranConditions.kt`) wraps `Navigation`, so nothing in the app runs before acceptance: no location request, update check or GPX import. A received GPX file waits in the activity. The buttons come after the text, so it must be read through on a small screen. "À propos" shows the same text. Raise `VERSION_CONDITIONS` only when its meaning changes, because everyone must then answer again. `ReponseConditions` names are stored on the device: never rename them.
 - **2026-12-25, conditions not accepted:** behind the notice and after a refusal (`EcranLimite`), `CarteSimple` shows the bundled base overview through `VueCarte(apercuSeulement = true)`: it can be moved and zoomed (to 10), but reads neither installed regions nor any territory tile, even if maps are on the phone. A plain outline of Québec was rejected by the user as less professional. Waypoints are kept and can still be exported (rule 5). A refusal stops a download in progress.
+- **2026-12-25, optional layers:** each one is a recipe (`outils/couches/*.toml`) built by one engine and listed in `catalogue.json`, separate from `manifest.json`. Use the `ajouter-couche` skill. They never affect the banner or the land status. The app interprets a closed vocabulary (`Catalogue.kt`, `CouchesFacultatives.kt`) and ignores a layer it does not understand, without failing the catalogue. Never renumber class values or rename an `id`: installed packs and saved switches use them.
+- **2026-12-25, optional layers on the phone:** one tap downloads a layer for every installed region, and regions added later bring it too (user's choice). They are chosen in "Cartes hors ligne", under the regions. An installed layer that leaves the catalogue is kept, marked `offerte: false`, until the user removes it.
+- **2026-12-25, chemins multiusages:** the first optional layer, only `Che_Multi = 'OUI'` of the RQTT, in four classes chosen by the user, "Impraticable" hidden at first. The year is when the road was classified, not a proof of its present condition: keep the warning.
+- **2026-12-25, leases layer:** `outils/couches/baux.toml`, a catalogue layer marked `incluse`: downloaded with every region, counted in its size, offered as an update to regions that lack it, and never removable alone. Kept out of the territory pack because its source changes monthly. Expiry dates are left out: nearly all leases renew within a year, and a date could suggest that a place is becoming free. A lease does not change the banner or the land status. A "Bail à proximité" warning in the banner was rejected by the user as unnecessary. Points are drawn above lines, and lines above areas.
 - **2026-12-24, signing key:** in `~/territoire-libre-signature`, with a copy of its properties in the untracked `keystore.properties`. Never open, print or replace them: Android refuses an update signed with another key.
 - **2026-12-24, APKs:** one per processor type (arm64, armv7), with the same `versionCode`, since they are not distributed by a store.
 - **2026-12-24, weekly job:** runs on macOS so that it uses the same Homebrew tools as the build Mac. It publishes only after every check passes.

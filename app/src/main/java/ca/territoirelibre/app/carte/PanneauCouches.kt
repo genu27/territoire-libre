@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.PathEffect
@@ -45,10 +46,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.donnees.CoucheInstallee
+import ca.territoirelibre.app.donnees.Geometrie
 import ca.territoirelibre.app.parametres.Affichage
 import ca.territoirelibre.app.ui.Bascule
 import ca.territoirelibre.app.ui.Choix
 import ca.territoirelibre.app.ui.Detail
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.util.Locale
 
 /** Teinte moyenne de la forêt sur l'imagerie. */
 private val FOND_IMAGERIE = Color(0xFF3B4A3A)
@@ -61,9 +68,11 @@ fun PanneauCouches(
     satelliteInstalle: Boolean,
     apercuManquant: Boolean,
     municipalManquant: Boolean,
+    facultatives: List<CoucheInstallee>,
     sombre: Boolean,
     changer: ((Affichage) -> Affichage) -> Unit,
     ouvrirInstallation: () -> Unit,
+    ouvrirFacultatives: () -> Unit,
     fermer: () -> Unit,
 ) {
     val satellite = affichage.satellite && satelliteInstalle
@@ -211,8 +220,81 @@ fun PanneauCouches(
                     }
                 }
             }
+            // Les couches incluses suivent celles du territoire.
+            for (couche in facultatives.sortedByDescending { it.definition.incluse }) {
+                HorizontalDivider()
+                Facultative(couche, affichage, fond, fondFonce = sombre || satellite, changer)
+            }
+            HorizontalDivider()
+            TextButton(onClick = ouvrirFacultatives, Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
+                Text(stringResource(R.string.couches_ajouter))
+            }
         }
     }
+}
+
+/** Tout vient du catalogue, y compris les textes. */
+@Composable
+private fun Facultative(
+    couche: CoucheInstallee,
+    affichage: Affichage,
+    fond: Color,
+    fondFonce: Boolean,
+    changer: ((Affichage) -> Affichage) -> Unit,
+) {
+    val definition = couche.definition
+    val visible = affichage.montre(definition)
+    Bascule(definition.nom, definition.description, visible) { choix -> changer { it.avecFacultative(definition, choix) } }
+    if (!visible) return
+    TypesMasques(definition.classes.count { !affichage.montre(definition, it) }) {
+        changer { it.avecClasses(definition, definition.classes, visible = true) }
+    }
+    Legende {
+        for (classe in definition.classes) {
+            val couleur = Color(classe.couleur(fondFonce))
+            TypeLegende(
+                classe.nom,
+                visible = affichage.montre(definition, classe),
+                changer = { choix -> changer { it.avecClasses(definition, listOf(classe), choix) } },
+            ) {
+                drawRect(fond)
+                when (definition.geometrie) {
+                    Geometrie.LIGNE -> {
+                        val largeur = 3.dp.toPx()
+                        val tirets = classe.motif.tirets?.let { t -> PathEffect.dashPathEffect(FloatArray(t.size) { t[it] * largeur }) }
+                        drawLine(couleur, Offset(0f, center.y), Offset(size.width, center.y), largeur, pathEffect = tirets)
+                    }
+                    Geometrie.SURFACE -> {
+                        drawRect(couleur, alpha = 0.45f)
+                        drawRect(couleur, style = Stroke(2.dp.toPx()))
+                    }
+                    Geometrie.POINT -> drawCircle(couleur, radius = 6.dp.toPx())
+                }
+            }
+        }
+        Column(
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Detail(stringResource(R.string.facultative_zoom))
+            Detail(definition.avertissement)
+            Detail(
+                if (couche.aJour) {
+                    stringResource(R.string.facultative_source_date, definition.source, definition.licence, dateLisible(definition.date))
+                } else {
+                    // La date du catalogue n'est pas celle des données installées.
+                    stringResource(R.string.facultative_source, definition.source, definition.licence)
+                },
+            )
+        }
+    }
+}
+
+/** « 2026-07-03 » devient « 3 juillet 2026 ». Une date illisible est montrée telle quelle. */
+private fun dateLisible(date: String): String = try {
+    LocalDate.parse(date).format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.CANADA_FRENCH))
+} catch (_: DateTimeParseException) {
+    date
 }
 
 @Composable
@@ -249,6 +331,14 @@ private fun TypeLegende(
     visible: Boolean,
     changer: (Boolean) -> Unit,
     dessin: DrawScope.() -> Unit,
+) = TypeLegende(stringResource(libelle), visible, changer, dessin)
+
+@Composable
+private fun TypeLegende(
+    libelle: String,
+    visible: Boolean,
+    changer: (Boolean) -> Unit,
+    dessin: DrawScope.() -> Unit,
 ) {
     Row(
         Modifier
@@ -261,7 +351,7 @@ private fun TypeLegende(
     ) {
         Canvas(Modifier.size(36.dp, 22.dp).alpha(if (visible) 1f else 0.35f), dessin)
         Text(
-            stringResource(libelle),
+            libelle,
             Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
             color = with(MaterialTheme.colorScheme) { if (visible) onSurface else onSurfaceVariant },

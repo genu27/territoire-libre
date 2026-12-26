@@ -1,0 +1,47 @@
+# Recette de la couche « Baux de villégiature et d'abri sommaire ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md.
+nom = "Baux de villégiature et d'abri sommaire"
+description = "Terrains publics loués pour un chalet ou un abri en forêt"
+geometrie = "point"
+zooms = [9, 13]
+avertissement = """Un point marque un terrain loué, pas ses limites, et sa position peut être approximative. L'absence de point \
+ne garantit pas qu'un endroit est libre. Respectez les lieux : le chalet ou l'abri appartient à quelqu'un."""
+
+# Téléchargée avec chaque région, comme les cartes du territoire, et sans bouton de retrait.
+incluse = true
+
+source = "MRNF"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "couche-des-droits-fonciers-baux"
+adresse = "https://diffusion.mern.gouv.qc.ca/Diffusion/RGQ/Vectoriel/Theme/Local/Baux/SHP/baux.zip"
+fichier = "." # Deux fichiers : un bail est dans Baux_p (points) ou dans Baux_s (contours), jamais dans les deux.
+
+# Choisis par leur description, pour qu'un nouveau code arrête la construction. Le 065 est l'accessoire d'un autre bail.
+requete = """
+SELECT geometry AS geom, CO_PRECS_N AS classe, CAST(substr(DA_PRISE_E, 1, 4) AS INTEGER) AS an FROM Baux_p
+WHERE (DE_PRECS_N LIKE '%villégiature%' OR DE_PRECS_N LIKE '%abri sommaire%') AND CO_PRECS_N <> '065'
+UNION ALL
+SELECT ST_PointOnSurface(geometry), CO_PRECS_N, CAST(substr(DA_PRISE_E, 1, 4) AS INTEGER) FROM Baux_s
+WHERE (DE_PRECS_N LIKE '%villégiature%' OR DE_PRECS_N LIKE '%abri sommaire%') AND CO_PRECS_N <> '065'"""
+minimum = 38_000 # 42 970 baux en décembre 2026. Bien moins voudrait dire que le format a changé.
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["002"]
+nom = "Villégiature (chalet)"
+couleur = "#1F1F1F" # Noir, comme les bâtiments des cartes topographiques. Le rose est réservé aux propriétés municipales.
+couleur_sombre = "#FFFFFF"
+motif = "plein"
+
+[[classes]]
+valeur = 2
+codes = ["005", "006"] # 20 et 30 mètres carrés.
+nom = "Abri sommaire en forêt"
+couleur = "#00606B"
+couleur_sombre = "#6FE0EC"
+motif = "plein"
+
+[[fiche]]
+champ = "an"
+nom = "Bail depuis"

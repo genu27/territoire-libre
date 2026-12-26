@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import base  # noqa: E402
+import facultatives  # noqa: E402
 import mvt  # noqa: E402
 import satellite  # noqa: E402
 import territoire  # noqa: E402
@@ -114,7 +115,7 @@ class Satellite(unittest.TestCase):
 
 
 class Publication(unittest.TestCase):
-    MANIFESTE = {"regions": [{c: {"fichier": c, "taille": 5, "sha256": "ab"} for c in publier.COUCHES}]}
+    MANIFESTE = {"regions": [{c: {"fichier": c, "taille": 5, "sha256": "ab"} for c in ("base", "territoire", "satellite")}]}
 
     def test_seuls_les_paquets_absents_sont_envoyes(self):
         en_ligne = {"base": (5, "sha256:ab"), "ancien": (9, "sha256:cd")}
@@ -136,6 +137,19 @@ class Publication(unittest.TestCase):
                          publier.a_supprimer(manifeste, noms + gardes))
         self.assertEqual([], publier.a_supprimer(manifeste, gardes))
 
+    def test_catalogue(self):
+        """Les couches facultatives suivent les mêmes règles que les cartes, sans jamais y toucher."""
+        def fiche(region, version):
+            return {"region": region, "version": version, "fichier": f"chemins-{region:02}-{version}.mbtiles.xz", "taille": 5,
+                    "sha256": "ab"}
+
+        catalogue = {"couches": [{"id": "chemins", "paquets": [fiche(4, "20260301"), fiche(14, "20260301")]}]}
+        liste = publier.en_manifeste(catalogue)
+        self.assertEqual([14], [f["region"] for f in publier.a_envoyer(liste, {fiche(4, "20260301")["fichier"]: (5, "sha256:ab")})])
+        noms = [fiche(4, v)["fichier"] for v in ("20260101", "20260201", "20260301")] + ["base-04-20200101.mbtiles.xz"]
+        self.assertEqual(["chemins-04-20260101.mbtiles.xz"], publier.a_supprimer(liste, noms))
+        self.assertEqual({"feux"}, publier.couches_perdues(catalogue, {"couches": [{"id": "chemins"}, {"id": "feux"}]}))
+
     def test_version_de_l_application(self):
         self.assertEqual("0.1.12", publier.numero_version("v0.1.12"))
         for etiquette in ("donnees", "v0.1", "v0.1.12-essai", ""):
@@ -152,6 +166,50 @@ class Publication(unittest.TestCase):
                                                                           "toponymes": "a"}))
         del publiees["role"]
         self.assertEqual(["role"], actualiser.changees(publiees, "etag", {nom: "1" for nom in actualiser.SUIVIES}))
+
+
+class Recettes(unittest.TestCase):
+    def refuse(self, message, **changements):
+        with self.assertRaisesRegex(ValueError, message):
+            facultatives.verifier_recette("chemins", facultatives.lire_recette("chemins") | changements)
+
+    def test_recettes_du_depot(self):
+        for nom in facultatives.recettes():
+            facultatives.lire_recette(nom)
+
+    def test_ce_que_l_application_ne_sait_pas_dessiner(self):
+        classe = facultatives.lire_recette("chemins")["classes"][0]
+        self.refuse("licence", licence="CC BY-NC-ND 4.0")
+        self.refuse("géométrie", geometrie="image")
+        self.refuse("zooms", zooms=[8, 14])
+        self.refuse("répétée", classes=[classe, classe])
+        self.refuse("code répété", classes=[classe, classe | {"valeur": 9}])
+        self.refuse("motif", classes=[classe | {"motif": "zigzag"}])
+        self.refuse("motif", geometrie="surface", classes=[classe | {"motif": "tirets"}])
+        self.refuse("trop peu visible", classes=[classe | {"couleur": "#FFF1C2"}])
+        self.refuse("fiche", fiche=[{"champ": "c", "nom": "Classe"}])
+        self.refuse("champs", couleur="#000000")
+        with self.assertRaisesRegex(ValueError, "nom de fichier"):
+            facultatives.verifier_recette("base", facultatives.lire_recette("chemins"))
+
+    def test_contraste(self):
+        self.assertAlmostEqual(21, facultatives.contraste("#000000", "#FFFFFF"))
+        self.assertAlmostEqual(1, facultatives.contraste("#5B2A0C", "#5B2A0C"))
+
+    def test_classes_en_nombres(self):
+        recette = {"classes": [{"valeur": 1, "codes": ["A", "B"]}, {"valeur": 2, "codes": ["C"]}],
+                   "fiche": [{"champ": "nom", "nom": "Nom"}], "requete": "SELECT 1"}
+        self.assertEqual("SELECT geom, CASE classe WHEN 'A' THEN 1 WHEN 'B' THEN 1 WHEN 'C' THEN 2 END AS c, nom FROM (SELECT 1)",
+                         facultatives.requete_finale(recette))
+
+    def test_catalogue_sans_details_de_construction(self):
+        entree = facultatives.entree_catalogue("chemins", facultatives.lire_recette("chemins"), "2026-07-03", [])
+        self.assertFalse(entree["incluse"])
+        self.assertTrue(facultatives.entree_catalogue("baux", facultatives.lire_recette("baux"), "2026-12-18", [])["incluse"])
+        self.assertEqual("chemins", entree["id"])
+        self.assertTrue({"requete", "adresse", "minimum"}.isdisjoint(entree))
+        self.assertEqual([False, False, True, False], [c["masquee"] for c in entree["classes"]])
+        self.assertTrue(all("codes" not in c for c in entree["classes"]))
 
 
 class Municipal(unittest.TestCase):
