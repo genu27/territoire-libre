@@ -10,7 +10,8 @@ import math
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
-from commun import RACINE, TRAVAIL, creer_tuiles, decouper, ecrire_apercu, executer, nouveau, ouvrir_tuiles, publier
+from commun import (RACINE, TRAVAIL, decouper, ecrire_apercu, executer, nettoyer, nouveau, ouvrir_tuiles,
+                    publier, valeurs)
 from sources import PATP_P, PATP_S, ROLE, SDA, STF, TOPONYMES, TRQ
 
 ZOOM = 13
@@ -60,14 +61,6 @@ QUEBEC = TRAVAIL / "territoire.pmtiles"
 # Inclus dans l'application, qui l'affiche de loin là où une région n'est pas installée.
 APERCU = RACINE / "app/src/main/assets/apercu/territoire"
 ZOOM_APERCU = 6
-
-
-def valeurs(source, requete):
-    """Valeurs distinctes de la première colonne; une chaîne vide compte comme une absence."""
-    sortie = subprocess.run(
-        ["ogr2ogr", "-f", "CSV", "/vsistdout/", *map(str, source), "-dialect", "SQLITE", "-sql", requete],
-        check=True, capture_output=True).stdout.decode("utf-8")
-    return {ligne.strip('"') or None for ligne in sortie.splitlines()[1:]}
 
 
 def _verifier(nom, trouvees, connues):
@@ -278,11 +271,3 @@ def _apercu():
     with ouvrir_tuiles(brut) as source, nouveau(APERCU) as partiel:
         ecrire_apercu(partiel, source.execute("SELECT * FROM tiles"))
     brut.unlink()
-
-
-def nettoyer(fichier):
-    """Refait le MBTiles avec le schéma minimal, sans les métadonnées inutiles de tile-join."""
-    with ouvrir_tuiles(fichier) as source, nouveau(fichier) as partiel:
-        creer_tuiles(partiel, source.execute(
-            "SELECT zoom_level, tile_column, tile_row, tile_data FROM tiles ORDER BY 1, 2, 3"), format="pbf")
-    return fichier

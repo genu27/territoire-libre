@@ -2,6 +2,7 @@ package ca.territoirelibre.app.ui
 
 import android.content.res.Configuration
 import android.view.ContextThemeWrapper
+import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -14,7 +15,15 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import ca.territoirelibre.app.R
-import ca.territoirelibre.app.parametres.Theme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+/** Les noms de ces choix sont enregistrés sur l'appareil : ne pas les renommer. */
+enum class Theme(@param:StringRes val libelle: Int) {
+    SYSTEME(R.string.theme_systeme),
+    CLAIR(R.string.theme_clair),
+    SOMBRE(R.string.theme_sombre),
+}
 
 /**
  * Fonce [couleur] juste assez pour qu'un dessin blanc y ressorte (contraste de 3 pour 1). Retire autant à chaque

@@ -2,9 +2,9 @@ package ca.territoirelibre.app.carte
 
 import android.graphics.Color
 import android.graphics.RectF
+import ca.territoirelibre.app.geo.Endroit
 import ca.territoirelibre.app.points.Dessin
 import ca.territoirelibre.app.points.PartieTouchee
-import ca.territoirelibre.app.points.Sommet
 import ca.territoirelibre.app.points.ZoneTracee
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
@@ -45,8 +45,8 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
-import org.maplibre.geojson.Point
 import org.maplibre.geojson.MultiPolygon
+import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
 import kotlin.math.hypot
 
@@ -92,8 +92,8 @@ fun Style.Builder.avecZones(fondFonce: Boolean): Style.Builder {
             textFont(arrayOf("Noto Sans Medium")),
             textSize(13f),
             textMaxWidth(9f),
-            textColor(if (fondFonce) Color.WHITE else 0xFF1A1C1E.toInt()),
-            textHaloColor(if (fondFonce) 0xFF101214.toInt() else Color.WHITE),
+            textColor(couleurTexte(fondFonce)),
+            textHaloColor(couleurHalo(fondFonce)),
             textHaloWidth(1.6f),
         ),
     )
@@ -215,7 +215,7 @@ fun Style.montrerDessin(dessin: Dessin?) {
 /** Coin sous le doigt, sinon milieu d'un côté si la zone est fermée. */
 fun MapLibreMap.partieTouchee(touche: LatLng, dessin: Dessin, densite: Float): PartieTouchee? {
     val doigt = projection.toScreenLocation(touche)
-    fun proche(sommets: List<Sommet>, rayonDp: Int): Int? {
+    fun proche(sommets: List<Endroit>, rayonDp: Int): Int? {
         val ecarts = sommets.map {
             val ecran = projection.toScreenLocation(LatLng(it.latitude, it.longitude))
             hypot(ecran.x - doigt.x, ecran.y - doigt.y)
@@ -227,7 +227,7 @@ fun MapLibreMap.partieTouchee(touche: LatLng, dessin: Dessin, densite: Float): P
     return proche(dessin.coins.indices.map(dessin::milieu), RAYON_MILIEU_DP)?.let { PartieTouchee(it, milieu = true) }
 }
 
-private fun point(sommet: Sommet) = Point.fromLngLat(sommet.longitude, sommet.latitude)
+private fun point(sommet: Endroit) = Point.fromLngLat(sommet.longitude, sommet.latitude)
 
 /** Un anneau GeoJSON répète son premier sommet à la fin. */
-private fun anneau(contour: List<Sommet>) = (contour + contour.first()).map(::point)
+private fun anneau(contour: List<Endroit>) = (contour + contour.first()).map(::point)

@@ -1,5 +1,9 @@
 package ca.territoirelibre.app.statut
 
+import ca.territoirelibre.app.geo.ObjetEssai
+import ca.territoirelibre.app.geo.ecrireTuile
+import ca.territoirelibre.app.geo.lireTuile
+import ca.territoirelibre.app.geo.rectangle
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

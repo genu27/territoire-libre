@@ -1,10 +1,11 @@
 package ca.territoirelibre.app.recherche
 
+import ca.territoirelibre.app.geo.Endroit
+import ca.territoirelibre.app.geo.Etendue
+import ca.territoirelibre.app.parametres.FormatCoordonnees
 import ca.territoirelibre.app.points.Groupe
 import ca.territoirelibre.app.points.PointInteret
-import ca.territoirelibre.app.parametres.FormatCoordonnees
-import ca.territoirelibre.app.statut.Categorie
-import ca.territoirelibre.app.statut.Etendue
+import ca.territoirelibre.app.territoire.Categorie
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -22,10 +23,10 @@ class IndexNomsTest {
                 IndexNoms.lire(it) { c -> if (c == Categorie.ZEC) "Zec" else c.name }
             }
         }
-        val LA_TUQUE = 47.44 to -72.78
+        val LA_TUQUE = Endroit(47.44, -72.78)
     }
 
-    private fun chercher(texte: String, origine: Pair<Double, Double>? = LA_TUQUE) =
+    private fun chercher(texte: String, origine: Endroit? = LA_TUQUE) =
         runBlocking { INDEX.chercher(texte, origine) }
 
     @Test

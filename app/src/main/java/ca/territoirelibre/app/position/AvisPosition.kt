@@ -1,5 +1,9 @@
 package ca.territoirelibre.app.position
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -10,13 +14,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.ui.CadreCarte
+import ca.territoirelibre.app.ui.annonce
 
 /** Dit pourquoi la position manque ou n'est pas fiable, et comment y remédier. Rien si elle est bonne. */
 @Composable
@@ -25,13 +28,12 @@ fun AvisPosition(
     /** Vrai si Android n'affichera plus sa demande : il ne reste que les paramètres de l'application. */
     refusDefinitif: Boolean,
     autoriser: () -> Unit,
-    ouvrirParametresApplication: () -> Unit,
-    ouvrirParametresPosition: () -> Unit,
     fermer: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val contexte = LocalContext.current
     val autorisation = if (refusDefinitif) {
-        R.string.position_ouvrir_parametres to ouvrirParametresApplication
+        R.string.position_ouvrir_parametres to contexte::ouvrirParametresApplication
     } else {
         R.string.position_autoriser to autoriser
     }
@@ -39,7 +41,7 @@ fun AvisPosition(
         EtatPosition.NonAutorisee -> stringResource(R.string.position_non_autorisee) to autorisation
         EtatPosition.SansGps -> stringResource(R.string.position_sans_gps) to null
         EtatPosition.Desactivee -> stringResource(R.string.position_desactivee) to
-            (R.string.position_activer to ouvrirParametresPosition)
+            (R.string.position_activer to contexte::ouvrirParametresPosition)
         EtatPosition.Recherche -> stringResource(R.string.position_recherche) to null
         is EtatPosition.Connue -> when {
             !etat.exacte -> stringResource(R.string.position_approximative) to autorisation
@@ -51,7 +53,7 @@ fun AvisPosition(
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp)) {
             Text(
                 texte,
-                Modifier.padding(end = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                Modifier.padding(end = 8.dp).annonce(),
                 style = MaterialTheme.typography.bodyLarge,
             )
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -61,3 +63,9 @@ fun AvisPosition(
         }
     }
 }
+
+private fun Context.ouvrirParametresApplication() = startActivity(
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
+)
+
+private fun Context.ouvrirParametresPosition() = startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))

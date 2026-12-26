@@ -1,0 +1,33 @@
+# Tests et analyse statique, à chaque demande de fusion. Les essais sur un téléphone restent à faire à la main.
+name: Vérifications
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verifications-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  application:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tester et analyser l'application
+        run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew testDebugUnitTest lintDebug
+
+  outils:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tester le code de construction
+        run: python3 -I outils/paquets/test_paquets.py

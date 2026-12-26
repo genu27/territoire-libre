@@ -11,14 +11,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.geo.Endroit
 import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.ui.CadreCarte
-import org.maplibre.android.geometry.LatLng
+import ca.territoirelibre.app.ui.annonce
 
 /**
  * Remplace la fiche d'un point pendant que l'utilisateur choisit sa nouvelle place.
@@ -27,7 +25,7 @@ import org.maplibre.android.geometry.LatLng
 @Composable
 fun PanneauDeplacement(
     point: PointInteret,
-    nouvelEndroit: LatLng?,
+    nouvelEndroit: Endroit?,
     positionImprecise: Boolean,
     utiliserPosition: () -> Unit,
     annuler: () -> Unit,
@@ -40,7 +38,7 @@ fun PanneauDeplacement(
             Column(
                 Modifier
                     .padding(start = 16.dp, end = 16.dp, top = 12.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
+                    .annonce(),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(

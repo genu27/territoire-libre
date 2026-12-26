@@ -1,26 +1,35 @@
 package ca.territoirelibre.app.statut
 
 import android.content.Context
-import android.database.sqlite.SQLiteException
-import ca.territoirelibre.app.carte.Vocation
 import ca.territoirelibre.app.donnees.MagasinTuiles
+import ca.territoirelibre.app.geo.LectureTuile
+import ca.territoirelibre.app.geo.Mercator
+import ca.territoirelibre.app.geo.Objet
+import ca.territoirelibre.app.geo.SourceTuiles
+import ca.territoirelibre.app.geo.lireCouches
+import ca.territoirelibre.app.geo.lireTuile
+import ca.territoirelibre.app.territoire.Affectation
+import ca.territoirelibre.app.territoire.Categorie
+import ca.territoirelibre.app.territoire.Droit
+import ca.territoirelibre.app.territoire.Lieu
+import ca.territoirelibre.app.territoire.Municipalite
+import ca.territoirelibre.app.territoire.Statut
+import ca.territoirelibre.app.territoire.Territoire
+import ca.territoirelibre.app.territoire.Vocation
+import ca.territoirelibre.app.territoire.statutTenure
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.IOException
 import kotlin.math.PI
-import kotlin.math.asinh
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.sin
-import kotlin.math.tan
 
 /** Seul zoom sans aucune simplification, donc le seul qui permet de situer une limite. */
 private const val ZOOM = 13
-private const val TUILES_PAR_COTE = 1 shl ZOOM
-private const val CIRCONFERENCE = 40_075_016.686
+private val PROJECTION = Mercator.auZoom(ZOOM)
 
 private val COUCHES = setOf("tenure", "trq", "patp", "patp_points", "regions")
 
@@ -43,7 +52,7 @@ class RechercheStatut(
     /** Contours simplifiés des 17 régions : une seule tuile, pour le monde entier. */
     private val contours: () -> ByteArray,
     private val municipalites: (latitude: Double, longitude: Double) -> List<Municipalite> = { _, _ -> emptyList() },
-    private val lire: suspend (z: Int, x: Int, y: Int) -> ByteArray?,
+    private val lire: SourceTuiles,
 ) {
     constructor(contexte: Context, magasin: MagasinTuiles, installees: Set<Int>) : this(
         installees,
@@ -52,11 +61,9 @@ class RechercheStatut(
         magasin::lire,
     )
 
-    private class Tuile(val couches: Map<String, CoucheTuile>)
-
     private val verrou = Mutex()
-    private val tuiles = object : LinkedHashMap<Pair<Int, Int>, Tuile?>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: Map.Entry<Pair<Int, Int>, Tuile?>) = size > TUILES_GARDEES
+    private val tuiles = object : LinkedHashMap<Pair<Int, Int>, LectureTuile>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: Map.Entry<Pair<Int, Int>, LectureTuile>) = size > TUILES_GARDEES
     }
     private val regions by lazy { lireTuile(contours(), setOf("regions")).getValue("regions") }
 
@@ -71,16 +78,21 @@ class RechercheStatut(
         toleranceSite: Double = 0.0,
     ): Lieu = withContext(Dispatchers.Default) {
         verrou.withLock {
-            val x = colonne(longitude)
-            val y = rangee(latitude)
-            // Largeur d'un mètre à cette latitude, en tuiles.
-            val metre = TUILES_PAR_COTE / (CIRCONFERENCE * cos(latitude * PI / 180))
-            val lieu = examiner(x, y)
-            lieu.copy(
-                affectations = lieu.affectations + sites(x, y, minOf(toleranceSite, TOLERANCE_SITE_MAXIMALE) * metre),
-                municipalites = municipalites(latitude, longitude),
-                limiteProche = precision != null && limiteProche(lieu, x, y, precision * metre),
-            )
+            try {
+                val x = PROJECTION.x(longitude)
+                val y = PROJECTION.y(latitude)
+                // Largeur d'un mètre à cette latitude, en tuiles.
+                val metre = 1 / PROJECTION.metres(latitude)
+                val lieu = examiner(x, y)
+                lieu.copy(
+                    affectations = lieu.affectations + sites(x, y, minOf(toleranceSite, TOLERANCE_SITE_MAXIMALE) * metre),
+                    municipalites = municipalites(latitude, longitude),
+                    limiteProche = precision != null && limiteProche(lieu, x, y, precision * metre),
+                )
+            } finally {
+                // Gardée le temps d'une recherche, qui examine la même tuile des dizaines de fois, puis relue.
+                tuiles.values.removeAll { it == LectureTuile.Echec }
+            }
         }
     }
 
@@ -103,14 +115,18 @@ class RechercheStatut(
     private suspend fun examiner(x: Double, y: Double): Lieu {
         val colonne = floor(x).toInt()
         val rangee = floor(y).toInt()
-        val tuile = tuile(colonne, rangee) ?: return Lieu(sansTuile(x, y))
-        fun a(couche: String) = tuile.couches[couche]?.let { c ->
+        val couches = when (val tuile = tuile(colonne, rangee)) {
+            is LectureTuile.Lue -> tuile.couches
+            LectureTuile.Absente -> return Lieu(sansTuile(x, y))
+            // Inconnu, plutôt que « hors Québec ».
+            LectureTuile.Endommagee, LectureTuile.Echec -> return Lieu(Statut.INCONNU)
+        }
+        fun a(couche: String) = couches[couche]?.let { c ->
             val u = (x - colonne) * c.etendue
             val v = (y - rangee) * c.etendue
             c.objets.filter { it.contient(u, v) }
         }.orEmpty()
 
-        if (tuile === ILLISIBLE) return Lieu(Statut.INCONNU)
         if (a("regions").isEmpty()) return Lieu(Statut.HORS_QUEBEC)
         return Lieu(
             statut = a("tenure").minOfOrNull { statutTenure(it.entier("d"), it.entier("m")) } ?: Statut.INCONNU,
@@ -132,7 +148,7 @@ class RechercheStatut(
         val trouves = mutableListOf<Affectation>()
         for (colonne in floor(x - rayon).toInt()..floor(x + rayon).toInt()) {
             for (rangee in floor(y - rayon).toInt()..floor(y + rayon).toInt()) {
-                val couche = tuile(colonne, rangee)?.couches?.get("patp_points") ?: continue
+                val couche = (tuile(colonne, rangee) as? LectureTuile.Lue)?.couches?.get("patp_points") ?: continue
                 couche.objets.filterTo(mutableListOf()) { objet ->
                     objet.parties.any {
                         val dx = colonne + it[0].toDouble() / couche.etendue - x
@@ -152,13 +168,13 @@ class RechercheStatut(
     }
 
     private fun regionsA(x: Double, y: Double): List<Int?> {
-        val echelle = regions.etendue.toDouble() / TUILES_PAR_COTE
+        val echelle = regions.etendue.toDouble() / (1 shl ZOOM)
         return regions.objets.filter { it.contient(x * echelle, y * echelle) }.map { it.entier("r") }
     }
 
     /** Région à télécharger pour cet endroit, ou nul s'il est déjà couvert ou hors du Québec. */
     suspend fun regionManquante(latitude: Double, longitude: Double): Int? = withContext(Dispatchers.Default) {
-        val ici = regionsA(colonne(longitude), rangee(latitude))
+        val ici = regionsA(PROJECTION.x(longitude), PROJECTION.y(latitude))
         // Les contours se chevauchent un peu : près d'une limite, une région installée suffit.
         if (ici.any { it in installees }) null else ici.firstOrNull()
     }
@@ -174,35 +190,10 @@ class RechercheStatut(
         }
     }
 
-    private suspend fun tuile(x: Int, y: Int): Tuile? {
+    private suspend fun tuile(x: Int, y: Int): LectureTuile {
         val cle = x to y
-        if (cle !in tuiles) tuiles[cle] = charger(x, y)
-        return tuiles[cle]
-    }
-
-    private suspend fun charger(x: Int, y: Int): Tuile? {
-        val donnees = try {
-            lire(ZOOM, x, y) ?: return null
-        } catch (_: SQLiteException) {
-            return ILLISIBLE
-        } catch (_: IOException) {
-            return ILLISIBLE
-        }
-        return try {
-            Tuile(lireTuile(donnees, COUCHES))
-        } catch (_: RuntimeException) {
-            ILLISIBLE
-        }
-    }
-
-    private companion object {
-        /** Tuile endommagée : le statut est inconnu, plutôt que « hors Québec ». */
-        val ILLISIBLE = Tuile(emptyMap())
+        return tuiles[cle] ?: lire.lireCouches(ZOOM, x, y, COUCHES).also { tuiles[cle] = it }
     }
 }
-
-private fun colonne(longitude: Double) = (longitude + 180) / 360 * TUILES_PAR_COTE
-
-private fun rangee(latitude: Double) = (1 - asinh(tan(latitude * PI / 180)) / PI) / 2 * TUILES_PAR_COTE
 
 private fun Set<Int>.containsAll(numeros: List<Int?>) = numeros.all { it in this }

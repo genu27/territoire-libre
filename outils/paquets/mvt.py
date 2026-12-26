@@ -1,4 +1,5 @@
 """Lecture et écriture de tuiles vectorielles (Mapbox Vector Tile 2), sans dépendance."""
+import math
 import struct
 
 POINT, LIGNE, POLYGONE = 1, 2, 3
@@ -209,3 +210,13 @@ def contient(parties, x, y):
             if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
                 dedans = not dedans
     return dedans
+
+
+def monde(longitude, latitude):
+    """Projection Web Mercator : place dans le monde entier, de 0 à 1 vers l'est et vers le sud."""
+    return (longitude + 180) / 360, (1 - math.asinh(math.tan(math.radians(latitude))) / math.pi) / 2
+
+
+def degres(x, y):
+    """Inverse de [monde] : (longitude, latitude)."""
+    return x * 360 - 180, math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y))))

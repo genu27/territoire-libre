@@ -1,12 +1,6 @@
 package ca.territoirelibre.app.conditions
 
-import android.Manifest.permission.ACCESS_FINE_LOCATION
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
 import androidx.activity.compose.LocalActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -20,14 +14,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -37,7 +29,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -47,41 +38,38 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.carte.AvisPosition
+import ca.territoirelibre.app.carte.BoutonPosition
+import ca.territoirelibre.app.carte.ContenuCarte
+import ca.territoirelibre.app.carte.DemandeCamera
 import ca.territoirelibre.app.carte.FondCarte
+import ca.territoirelibre.app.carte.GestesCarte
 import ca.territoirelibre.app.carte.LocalTransitionCarte
+import ca.territoirelibre.app.carte.PositionCarte
 import ca.territoirelibre.app.carte.TransitionCarte
 import ca.territoirelibre.app.carte.VueCarte
+import ca.territoirelibre.app.carte.rememberPositionCarte
 import ca.territoirelibre.app.donnees.Installation
 import ca.territoirelibre.app.donnees.MagasinTuiles
 import ca.territoirelibre.app.parametres.Affichage
 import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.parametres.retenirConditions
-import ca.territoirelibre.app.parametres.retenirDemandePosition
 import ca.territoirelibre.app.points.AvisRetablissement
 import ca.territoirelibre.app.points.BasePoints
 import ca.territoirelibre.app.points.ExporterPoints
 import ca.territoirelibre.app.points.Section
-import ca.territoirelibre.app.points.classer
-import ca.territoirelibre.app.position.AUTORISATIONS_POSITION
+import ca.territoirelibre.app.points.sections
 import ca.territoirelibre.app.position.AvisPosition
-import ca.territoirelibre.app.position.EtatPosition
-import ca.territoirelibre.app.position.suivrePosition
-import ca.territoirelibre.app.ui.CadreBouton
 import ca.territoirelibre.app.ui.CadreCarte
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 
 /** Ne montre l'[application] qu'à qui a accepté les conditions. Rien n'est demandé à Android avant la réponse. */
@@ -182,13 +170,7 @@ private fun ApercuCarte() {
 
 /** Carte incluse dans l'application, sans couche du territoire ni carte téléchargée. Rien ne s'y touche. */
 @Composable
-private fun CarteSimple(
-    position: EtatPosition.Connue? = null,
-    centrer: Boolean = false,
-    apresCentrage: () -> Unit = {},
-    suivre: Boolean = false,
-    auDeplacement: () -> Unit = {},
-) {
+private fun CarteSimple(position: PositionCarte? = null, suivre: Boolean = false) {
     val contexte = LocalContext.current
     val base = remember { MagasinTuiles.carteDeBase(contexte) }
     val territoire = remember { MagasinTuiles.territoire(contexte) }
@@ -204,31 +186,13 @@ private fun CarteSimple(
             VueCarte(
                 base = base,
                 territoire = territoire,
-                facultatives = emptyList(),
-                images = emptyList(),
-                affichage = SANS_COUCHE,
                 sombre = isSystemInDarkTheme(),
-                position = position,
-                centrer = centrer,
-                apresCentrage = apresCentrage,
-                suivre = suivre,
-                auDeplacement = auDeplacement,
-                auRepos = {},
-                contours = emptyList(),
-                cadre = null,
-                apresCadre = {},
-                endroit = null,
-                auToucher = { _, _, _ -> },
-                reperes = emptyList(),
-                reperesTouchables = false,
-                auToucherRepere = {},
-                auToucherPropriete = {},
-                auToucherLong = {},
-                cible = null,
-                zoomCible = null,
-                apresCible = {},
-                description = stringResource(R.string.carte_description),
+                contenu = ContenuCarte(SANS_COUCHE, position?.connue),
                 modifier = Modifier.fillMaxSize(),
+                gestes = GestesCarte(deplacer = { position?.lacher() }),
+                suivre = suivre,
+                demande = DemandeCamera.Position.takeIf { position?.demandee == true },
+                apresCamera = { position?.centree() },
                 apercuSeulement = true,
             )
         }
@@ -244,44 +208,15 @@ private val SANS_COUCHE = Affichage(affectation = false, territoires = false)
 @Composable
 private fun EcranLimite(accepter: () -> Unit) {
     val contexte = LocalContext.current
-    val activite = LocalActivity.current
-    val portee = rememberCoroutineScope()
     var relire by rememberSaveable { mutableStateOf(false) }
     var exporter by rememberSaveable { mutableStateOf(false) }
-    // Augmenté à chaque réponse de l'utilisateur, pour relire les autorisations.
-    var reponses by remember { mutableIntStateOf(0) }
-    var positionDemandee by rememberSaveable { mutableStateOf(false) }
-    var suivi by rememberSaveable { mutableStateOf(true) }
-    var refusDefinitif by rememberSaveable { mutableStateOf(false) }
-    val etat by remember(reponses) { contexte.suivrePosition() }.collectAsStateWithLifecycle(null)
-    val demandeAutorisation = rememberLauncherForActivityResult(RequestMultiplePermissions()) { accordees ->
-        refusDefinitif = accordees[ACCESS_FINE_LOCATION] != true &&
-            activite?.shouldShowRequestPermissionRationale(ACCESS_FINE_LOCATION) != true
-        reponses++
-        positionDemandee = true
-        suivi = true
-        if (accordees.isNotEmpty()) portee.launch { contexte.retenirDemandePosition() }
-    }
-    val autoriser = { demandeAutorisation.launch(AUTORISATIONS_POSITION) }
+    val position = rememberPositionCarte(demanderAOuverture = false)
     val sections by produceState(emptyList<Section>()) {
-        val acces = BasePoints.acces(contexte)
-        combine(acces.groupes(), acces.points(), acces.zones(), ::classer).flowOn(Dispatchers.Default).collect { value = it }
+        BasePoints.acces(contexte).sections().collect { value = it }
     }
-    val connue = etat as? EtatPosition.Connue
-    val fiable = connue != null && connue.exacte && connue.minutes == null
-    val suivie = suivi && fiable
+    val suivie = position.suivi && position.fiable
 
-    CarteSimple(
-        position = connue,
-        centrer = positionDemandee,
-        // Une position périmée ou approximative garde son avis, comme sur la carte complète.
-        apresCentrage = { if (fiable) positionDemandee = false },
-        suivre = suivie,
-        auDeplacement = {
-            positionDemandee = false
-            suivi = false
-        },
-    )
+    CarteSimple(position, suivie)
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
         Column(
             Modifier
@@ -293,26 +228,7 @@ private fun EcranLimite(accepter: () -> Unit) {
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            val actuel = etat
-            if (positionDemandee && actuel != null) {
-                AvisPosition(
-                    etat = actuel,
-                    refusDefinitif = refusDefinitif,
-                    autoriser = autoriser,
-                    ouvrirParametresApplication = {
-                        contexte.startActivity(
-                            Intent(
-                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                Uri.fromParts("package", contexte.packageName, null),
-                            ),
-                        )
-                    },
-                    ouvrirParametresPosition = {
-                        contexte.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
-                    },
-                    fermer = { positionDemandee = false },
-                )
-            }
+            AvisPosition(position)
             CadreCarte {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.limite_titre), style = MaterialTheme.typography.titleMedium)
@@ -325,25 +241,7 @@ private fun EcranLimite(accepter: () -> Unit) {
             }
         }
         Mention(Modifier.align(Alignment.BottomStart).padding(end = 64.dp))
-        CadreBouton(
-            {
-                if (etat == EtatPosition.NonAutorisee) {
-                    autoriser()
-                } else {
-                    positionDemandee = true
-                    suivi = true
-                }
-            },
-            Modifier.align(Alignment.BottomEnd).size(52.dp),
-            actif = suivie,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    painterResource(R.drawable.ic_position),
-                    stringResource(if (suivie) R.string.position_suivi else R.string.position_centrer),
-                )
-            }
-        }
+        BoutonPosition(position, suivie, Modifier.align(Alignment.BottomEnd))
     }
     if (exporter && sections.isNotEmpty()) ExporterPoints(sections, fermer = { exporter = false })
     if (relire) DialogueConditions(accepter, refuser = { relire = false }, retour = { relire = false })

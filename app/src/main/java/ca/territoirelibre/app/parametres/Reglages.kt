@@ -15,13 +15,14 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import ca.territoirelibre.app.R
-import ca.territoirelibre.app.carte.GroupeStatuts
-import ca.territoirelibre.app.carte.GroupeTerritoires
-import ca.territoirelibre.app.carte.TypeMunicipal
-import ca.territoirelibre.app.carte.Vocation
 import ca.territoirelibre.app.conditions.ReponseConditions
 import ca.territoirelibre.app.conditions.VERSION_CONDITIONS
 import ca.territoirelibre.app.conditions.reponseEnregistree
+import ca.territoirelibre.app.territoire.GroupeStatuts
+import ca.territoirelibre.app.territoire.GroupeTerritoires
+import ca.territoirelibre.app.territoire.TypeMunicipal
+import ca.territoirelibre.app.territoire.Vocation
+import ca.territoirelibre.app.ui.Theme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -63,13 +64,6 @@ data class Affichage(
 
 /** Jamais 0 : une couche affichée mais invisible ferait croire à une absence de données. */
 val OPACITES = 10..100
-
-/** Les noms de ces choix sont enregistrés sur l'appareil : ne pas les renommer. */
-enum class Theme(@param:StringRes val libelle: Int) {
-    SYSTEME(R.string.theme_systeme),
-    CLAIR(R.string.theme_clair),
-    SOMBRE(R.string.theme_sombre),
-}
 
 enum class FormatCoordonnees(@param:StringRes val libelle: Int) {
     DECIMAL(R.string.coordonnees_decimal),
@@ -116,7 +110,15 @@ private val CONDITIONS = stringPreferencesKey("conditions")
 private val CONDITIONS_VERSION = intPreferencesKey("conditions_version")
 private val POSITION_DEMANDEE = booleanPreferencesKey("position_demandee")
 
-private fun Preferences.affichage(): Affichage {
+/** Types enregistrés par leur nom. Un nom que cette version ne connaît pas est ignoré. */
+private inline fun <reified T : Enum<T>> Preferences.types(cle: Preferences.Key<Set<String>>, defaut: Set<T>): Set<T> =
+    this[cle]?.let { noms -> enumValues<T>().filter { it.name in noms }.toSet() } ?: defaut
+
+private fun <T : Enum<T>> MutablePreferences.retenir(cle: Preferences.Key<Set<String>>, types: Set<T>) {
+    this[cle] = types.map { it.name }.toSet()
+}
+
+internal fun Preferences.affichage(): Affichage {
     val defaut = Affichage()
     return Affichage(
         satellite = this[SATELLITE] ?: defaut.satellite,
@@ -124,18 +126,17 @@ private fun Preferences.affichage(): Affichage {
         affectation = this[AFFECTATION] ?: defaut.affectation,
         territoires = this[TERRITOIRES] ?: defaut.territoires,
         municipal = this[MUNICIPAL] ?: defaut.municipal,
-        statutsMasques = GroupeStatuts.entries.filter { it.name in this[STATUTS_MASQUES].orEmpty() }.toSet(),
-        vocationsMasquees = Vocation.entries.filter { it.name in this[VOCATIONS_MASQUEES].orEmpty() }.toSet(),
-        territoiresMasques = GroupeTerritoires.entries.filter { it.name in this[TERRITOIRES_MASQUES].orEmpty() }.toSet(),
-        municipalMasques = this[MUNICIPAL_MASQUES]?.let { noms -> TypeMunicipal.entries.filter { it.name in noms }.toSet() }
-            ?: defaut.municipalMasques,
+        statutsMasques = types(STATUTS_MASQUES, defaut.statutsMasques),
+        vocationsMasquees = types(VOCATIONS_MASQUEES, defaut.vocationsMasquees),
+        territoiresMasques = types(TERRITOIRES_MASQUES, defaut.territoiresMasques),
+        municipalMasques = types(MUNICIPAL_MASQUES, defaut.municipalMasques),
         facultativesMasquees = this[FACULTATIVES_MASQUEES] ?: defaut.facultativesMasquees,
         classesInversees = this[CLASSES_INVERSEES] ?: defaut.classesInversees,
         opacite = this[OPACITE]?.coerceIn(OPACITES) ?: defaut.opacite,
     )
 }
 
-private fun Preferences.reglages(): Reglages {
+internal fun Preferences.reglages(): Reglages {
     val defaut = Reglages()
     return Reglages(
         theme = Theme.entries.find { it.name == this[THEME] } ?: defaut.theme,
@@ -175,30 +176,34 @@ suspend fun Context.retenirConditions(reponse: ReponseConditions) = ecrire {
     it[CONDITIONS_VERSION] = VERSION_CONDITIONS
 }
 
-/** [changer] reçoit les valeurs enregistrées, et non celles de l'écran, pour ne perdre aucun choix rapide. */
-suspend fun Context.changerAffichage(changer: (Affichage) -> Affichage) = ecrire {
-    val nouveau = changer(it.affichage())
-    it[SATELLITE] = nouveau.satellite
-    it[STATUT] = nouveau.statut
-    it[AFFECTATION] = nouveau.affectation
-    it[TERRITOIRES] = nouveau.territoires
-    it[MUNICIPAL] = nouveau.municipal
-    it[STATUTS_MASQUES] = nouveau.statutsMasques.map { type -> type.name }.toSet()
-    it[VOCATIONS_MASQUEES] = nouveau.vocationsMasquees.map { type -> type.name }.toSet()
-    it[TERRITOIRES_MASQUES] = nouveau.territoiresMasques.map { type -> type.name }.toSet()
-    it[MUNICIPAL_MASQUES] = nouveau.municipalMasques.map { type -> type.name }.toSet()
-    it[FACULTATIVES_MASQUEES] = nouveau.facultativesMasquees
-    it[CLASSES_INVERSEES] = nouveau.classesInversees
-    it[OPACITE] = nouveau.opacite
+/** Chaque champ d'[Affichage] doit être écrit ici et lu dans [affichage] : un test le vérifie. */
+internal fun MutablePreferences.retenir(affichage: Affichage) {
+    this[SATELLITE] = affichage.satellite
+    this[STATUT] = affichage.statut
+    this[AFFECTATION] = affichage.affectation
+    this[TERRITOIRES] = affichage.territoires
+    this[MUNICIPAL] = affichage.municipal
+    retenir(STATUTS_MASQUES, affichage.statutsMasques)
+    retenir(VOCATIONS_MASQUEES, affichage.vocationsMasquees)
+    retenir(TERRITOIRES_MASQUES, affichage.territoiresMasques)
+    retenir(MUNICIPAL_MASQUES, affichage.municipalMasques)
+    this[FACULTATIVES_MASQUEES] = affichage.facultativesMasquees
+    this[CLASSES_INVERSEES] = affichage.classesInversees
+    this[OPACITE] = affichage.opacite
 }
 
-/** Même principe que [changerAffichage]. */
-suspend fun Context.changerReglages(changer: (Reglages) -> Reglages) = ecrire {
-    val nouveau = changer(it.reglages())
-    it[THEME] = nouveau.theme.name
-    it[COORDONNEES] = nouveau.coordonnees.name
-    it[ECRAN_ALLUME] = nouveau.ecranAllume
-    it[WIFI_SEULEMENT] = nouveau.wifiSeulement
-    it[VERIFIER] = nouveau.verifierMisesAJour
-    it[DERNIERE_VERIFICATION] = nouveau.derniereVerification
+/** Tous les champs de [Reglages], sauf la réponse aux conditions. */
+internal fun MutablePreferences.retenir(reglages: Reglages) {
+    this[THEME] = reglages.theme.name
+    this[COORDONNEES] = reglages.coordonnees.name
+    this[ECRAN_ALLUME] = reglages.ecranAllume
+    this[WIFI_SEULEMENT] = reglages.wifiSeulement
+    this[VERIFIER] = reglages.verifierMisesAJour
+    this[DERNIERE_VERIFICATION] = reglages.derniereVerification
 }
+
+/** [changer] reçoit les valeurs enregistrées, et non celles de l'écran, pour ne perdre aucun choix rapide. */
+suspend fun Context.changerAffichage(changer: (Affichage) -> Affichage) = ecrire { it.retenir(changer(it.affichage())) }
+
+/** Même principe que [changerAffichage]. */
+suspend fun Context.changerReglages(changer: (Reglages) -> Reglages) = ecrire { it.retenir(changer(it.reglages())) }

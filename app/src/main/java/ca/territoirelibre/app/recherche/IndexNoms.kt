@@ -1,10 +1,11 @@
 package ca.territoirelibre.app.recherche
 
 import android.content.Context
-import ca.territoirelibre.app.position.distance
-import ca.territoirelibre.app.statut.Categorie
-import ca.territoirelibre.app.statut.Etendue
+import ca.territoirelibre.app.geo.Endroit
+import ca.territoirelibre.app.geo.Etendue
+import ca.territoirelibre.app.geo.distance
 import ca.territoirelibre.app.statut.LacNomme
+import ca.territoirelibre.app.territoire.Categorie
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -25,7 +26,7 @@ private val MOTS_VIDES = setOf("a", "au", "aux", "d", "de", "des", "du", "en", "
 private val ABREGES = mapOf("st" to "saint", "ste" to "sainte")
 
 /** Un petit lac aménagé ne passe pas avant les autres lacs du même nom. */
-private val PETIT_LAC = (Categorie.PETIT_LAC.ordinal + 1).toByte()
+private val PETIT_LAC = Categorie.PETIT_LAC.code.toByte()
 
 /** Lacs et étangs dont le nom peut désigner un plan d'eau touché sur la carte. */
 private val TYPES_LAC = setOf(
@@ -74,7 +75,7 @@ class IndexNoms private constructor(
      * Les meilleurs lieux d'abord : nom exact, puis tous les mots, puis débuts de mots, puis mots trouvés dans le type
      * ou la municipalité. À égalité, les villes, les territoires et les grands lacs, puis les plus proches de [origine].
      */
-    suspend fun chercher(texte: String, origine: Pair<Double, Double>?): List<Resultat.Lieu> = withContext(Dispatchers.Default) {
+    suspend fun chercher(texte: String, origine: Endroit?): List<Resultat.Lieu> = withContext(Dispatchers.Default) {
         val mots = motsCherches(texte)
         if (mots.isEmpty()) return@withContext emptyList()
         val typesTrouves = mots.map { mot -> BooleanArray(types.size) { contientMot(types[it], mot) } }

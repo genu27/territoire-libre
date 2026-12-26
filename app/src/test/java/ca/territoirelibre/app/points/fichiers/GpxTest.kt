@@ -1,5 +1,12 @@
-package ca.territoirelibre.app.points
+package ca.territoirelibre.app.points.fichiers
 
+import ca.territoirelibre.app.points.CouleurPoint
+import ca.territoirelibre.app.points.Groupe
+import ca.territoirelibre.app.points.LONGUEUR_NOM
+import ca.territoirelibre.app.points.LONGUEUR_NOTE
+import ca.territoirelibre.app.points.PointInteret
+import ca.territoirelibre.app.points.contient
+import ca.territoirelibre.app.points.coordonnees
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -108,14 +115,14 @@ class GpxTest {
             gpx("<wpt lat='nord' lon='-73'/>"),
             gpx("<wpt lat='1' lon='1'><name>&inconnue;</name></wpt>"),
         )
-        for (fichier in fichiers) assertThrows(fichier, GpxInvalide::class.java) { lire(fichier) }
+        for (fichier in fichiers) assertThrows(fichier, FichierInvalide::class.java) { lire(fichier) }
     }
 
     @Test
     fun `une déclaration DOCTYPE est refusée, donc aucune entité n'est lue`() {
         val corps = gpx("<wpt lat='1' lon='1'><name>&x;</name></wpt>")
         for (dtd in listOf("[<!ENTITY x SYSTEM 'file:///etc/hosts'>]", "SYSTEM 'http://localhost:1/x.dtd'")) {
-            val erreur = assertThrows(GpxInvalide::class.java) { lire("<!DOCTYPE gpx $dtd>$corps") }
+            val erreur = assertThrows(FichierInvalide::class.java) { lire("<!DOCTYPE gpx $dtd>$corps") }
             assertEquals("DOCTYPE", erreur.message)
         }
     }

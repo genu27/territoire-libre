@@ -1,6 +1,12 @@
 package ca.territoirelibre.app.statut
 
-import ca.territoirelibre.app.carte.Vocation
+import ca.territoirelibre.app.geo.ObjetEssai
+import ca.territoirelibre.app.geo.ecrireTuile
+import ca.territoirelibre.app.geo.lireTuile
+import ca.territoirelibre.app.geo.rectangle
+import ca.territoirelibre.app.territoire.Affectation
+import ca.territoirelibre.app.territoire.Statut
+import ca.territoirelibre.app.territoire.Vocation
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -121,6 +127,17 @@ class RechercheStatutTest {
         assertEquals(Statut.INCONNU, recherche(mapOf((X to Y) to tuile.copyOf(50))).a(9, 9).statut)
         val erreur = RechercheStatut(setOf(4), { ByteArray(0) }) { _, _, _ -> throw IOException() }
         assertEquals(Statut.INCONNU, erreur.a(9, 9).statut)
+    }
+
+    @Test
+    fun `une erreur passagere n'est pas gardee`() = runBlocking {
+        var essais = 0
+        val recherche = RechercheStatut(setOf(4), { ByteArray(0) }) { _, _, _ ->
+            if (essais++ == 0) throw IOException() else tuile
+        }
+        assertEquals(Statut.INCONNU, recherche.a(9, 9).statut)
+        assertEquals(recherche().a(9, 9), recherche.a(9, 9))
+        assertEquals(2, essais)
     }
 
     @Test

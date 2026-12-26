@@ -20,8 +20,8 @@ android {
         applicationId = "ca.territoirelibre.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 25
-        versionName = "0.1.24"
+        versionCode = 26
+        versionName = "0.1.25"
     }
 
     signingConfigs {
@@ -81,6 +81,13 @@ android {
         // Timber n'est présent que parce que MapLibre en dépend.
         disable += "LogNotTimber"
     }
+}
+
+// Fichiers lus par CodesPartagesTest et ArchitectureTest : sans eux, Gradle reprendrait un ancien résultat.
+tasks.withType<Test>().configureEach {
+    inputs.file(rootProject.file("outils/paquets/codes.json")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir("src/main/java").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file("src/main/res/values/strings.xml").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 ksp {

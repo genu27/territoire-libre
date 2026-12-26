@@ -3,7 +3,6 @@
 Écrit aussi regions.mvt, inclus dans l'application : les 17 régions, très simplifiées.
 """
 import json
-import math
 from concurrent.futures import ThreadPoolExecutor
 
 import mvt
@@ -72,5 +71,5 @@ def _contours_application():
 
 
 def _unites(longitude, latitude):
-    y = (1 - math.asinh(math.tan(math.radians(latitude))) / math.pi) / 2
-    return round((longitude + 180) / 360 * ETENDUE), round(y * ETENDUE)
+    x, y = mvt.monde(longitude, latitude)
+    return round(x * ETENDUE), round(y * ETENDUE)

@@ -64,6 +64,8 @@ La copie de secours disparaît avec l'application. **Proposition (P) :** un rapp
 
 ### 2.7 Entretien du code
 
+*Remplacé le 26 décembre 2026 par [REVUE-CODE.md](REVUE-CODE.md), plus récente. Il reste les tests sur un appareil.*
+
 | Constat | Proposition | Effort |
 |---|---|---|
 | `EcranCarte.kt` (590 lignes) gère la position, la recherche, le déplacement, les fiches et le suivi, avec une vingtaine d'états liés | Le remplacer par un état unique (« consultation », « recherche », « déplacement », bientôt « dessin »). **Préalable au dessin de zones** | M |

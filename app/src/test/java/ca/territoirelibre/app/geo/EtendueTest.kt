@@ -1,6 +1,5 @@
-package ca.territoirelibre.app.statut
+package ca.territoirelibre.app.geo
 
-import ca.territoirelibre.app.carte.Vocation
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -55,16 +54,5 @@ class EtendueTest {
         assertNull(chercher(8, mapOf((X to Y) to tuile(objet("Zec B", 0, 0, 4096, 4096)))))
         assertNull(chercher(8, mapOf((X to Y) to byteArrayOf(0x1A, 0x7F, 1))))
         assertNull(chercher(8, emptyMap()))
-    }
-
-    @Test
-    fun `le contour est celui du territoire, sinon de la zone`() {
-        val zec = Territoire(Categorie.ZEC, "Zec A", emptySet())
-        val zones = listOf(Affectation(Vocation.MULTIPLE, false, "Zone", false), Affectation(Vocation.PROTECTION, true, "Projet", false))
-        assertEquals(listOf(zecA), contours(Lieu(Statut.LIBRE, listOf(zec), zones)))
-        assertEquals(listOf(zecA), contours(Lieu(Statut.PRIVE, listOf(zec), zones)))
-        assertEquals(listOf(Contour("patp", "v", 1, "Zone")), contours(Lieu(Statut.LIBRE, affectations = zones)))
-        assertEquals(emptyList<Contour>(), contours(Lieu(Statut.PRIVE, affectations = zones)))
-        assertEquals(emptyList<Contour>(), contours(Lieu(Statut.LIBRE)))
     }
 }

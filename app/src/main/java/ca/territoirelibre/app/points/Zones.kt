@@ -1,28 +1,26 @@
 package ca.territoirelibre.app.points
 
 import androidx.room.TypeConverter
-import ca.territoirelibre.app.position.RAYON_TERRE
-import ca.territoirelibre.app.position.distance
-import ca.territoirelibre.app.statut.Etendue
-import java.io.Serializable
+import ca.territoirelibre.app.geo.Endroit
+import ca.territoirelibre.app.geo.Etendue
+import ca.territoirelibre.app.geo.RAYON_TERRE
+import ca.territoirelibre.app.geo.distance
 import kotlin.math.abs
 import kotlin.math.sin
 
 /** Au-delà, la zone est refusée à l'importation : une ligne de la base doit rester lisible d'un seul coup. */
 const val MAXIMUM_SOMMETS = 10_000
 
-data class Sommet(val latitude: Double, val longitude: Double) : Serializable
-
 /**
  * Surface d'une zone : un ou plusieurs polygones, faits chacun d'un contour puis de ses trous. Un contour ne répète
  * pas son premier sommet à la fin. L'application ne dessine qu'un polygone sans trou, mais garde tout ce qu'un
  * fichier contient.
  */
-data class Forme(val polygones: List<List<List<Sommet>>>) {
+data class Forme(val polygones: List<List<List<Endroit>>>) {
     val sommets get() = polygones.sumOf { polygone -> polygone.sumOf { it.size } }
 }
 
-fun formeSimple(contour: List<Sommet>) = Forme(listOf(listOf(contour)))
+fun formeSimple(contour: List<Endroit>) = Forme(listOf(listOf(contour)))
 
 /** Écriture d'une [Forme] dans la base et la copie de secours : ne jamais la changer sans migration. */
 class ConversionForme {
@@ -38,7 +36,7 @@ class ConversionForme {
             polygone.split(';').map { contour ->
                 contour.split(' ').map {
                     val virgule = it.indexOf(',')
-                    Sommet(it.substring(0, virgule).toDouble(), it.substring(virgule + 1).toDouble())
+                    Endroit(it.substring(0, virgule).toDouble(), it.substring(virgule + 1).toDouble())
                 }
             }
         },
@@ -49,7 +47,7 @@ class ConversionForme {
  * Contour sans sommets répétés de suite, ni retour au premier sommet à la fin.
  * Nul s'il ne reste pas assez de sommets pour entourer une surface.
  */
-internal fun contourPropre(sommets: List<Sommet>): List<Sommet>? {
+internal fun contourPropre(sommets: List<Endroit>): List<Endroit>? {
     val propres = sommets.filterIndexed { i, sommet -> i == 0 || sommet != sommets[i - 1] }.toMutableList()
     while (propres.size > 1 && propres.first() == propres.last()) propres.removeAt(propres.lastIndex)
     return propres.takeIf { it.toSet().size >= 3 }
@@ -60,7 +58,7 @@ fun superficie(forme: Forme): Double = forme.polygones.sumOf { polygone ->
     (aire(polygone.first()) - polygone.drop(1).sumOf(::aire)).coerceAtLeast(0.0)
 }
 
-private fun aire(contour: List<Sommet>): Double {
+private fun aire(contour: List<Endroit>): Double {
     var somme = 0.0
     for (i in contour.indices) {
         val a = contour[i]
@@ -87,7 +85,7 @@ fun contient(forme: Forme, latitude: Double, longitude: Double): Boolean = forme
     polygone.sumOf { traversees(it, latitude, longitude) } % 2 == 1
 }
 
-private fun traversees(contour: List<Sommet>, latitude: Double, longitude: Double): Int = contour.indices.count { i ->
+private fun traversees(contour: List<Endroit>, latitude: Double, longitude: Double): Int = contour.indices.count { i ->
     val a = contour[i]
     val b = contour[(i + 1) % contour.size]
     (a.latitude > latitude) != (b.latitude > latitude) &&
@@ -105,7 +103,7 @@ fun etendue(forme: Forme): Etendue {
 }
 
 /** Vrai si le contour, une fois fermé, se croise ou se touche lui-même. */
-fun seCroise(contour: List<Sommet>): Boolean {
+fun seCroise(contour: List<Endroit>): Boolean {
     val n = contour.size
     for (i in 0 until n) {
         val a = contour[i]
@@ -122,15 +120,15 @@ fun seCroise(contour: List<Sommet>): Boolean {
 }
 
 /** Positif, négatif ou nul selon que [p] est d'un côté de la droite [a]-[b], de l'autre ou dessus. */
-private fun cote(a: Sommet, b: Sommet, p: Sommet) =
+private fun cote(a: Endroit, b: Endroit, p: Endroit) =
     (b.longitude - a.longitude) * (p.latitude - a.latitude) - (b.latitude - a.latitude) * (p.longitude - a.longitude)
 
 /** Pour un [p] déjà sur la droite [a]-[b]. */
-private fun surSegment(a: Sommet, b: Sommet, p: Sommet) =
+private fun surSegment(a: Endroit, b: Endroit, p: Endroit) =
     p.latitude in minOf(a.latitude, b.latitude)..maxOf(a.latitude, b.latitude) &&
         p.longitude in minOf(a.longitude, b.longitude)..maxOf(a.longitude, b.longitude)
 
-private fun seTouchent(a: Sommet, b: Sommet, c: Sommet, d: Sommet): Boolean {
+private fun seTouchent(a: Endroit, b: Endroit, c: Endroit, d: Endroit): Boolean {
     val c1 = cote(a, b, c)
     val d1 = cote(a, b, d)
     val a1 = cote(c, d, a)

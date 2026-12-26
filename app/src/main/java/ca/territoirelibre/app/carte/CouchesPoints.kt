@@ -59,8 +59,8 @@ fun Style.Builder.avecPoints(fondFonce: Boolean, ecran: DisplayMetrics): Style.B
             textOffset(arrayOf(0f, 0.7f)),
             textMaxWidth(9f),
             textOptional(true),
-            textColor(if (fondFonce) Color.WHITE else 0xFF1A1C1E.toInt()),
-            textHaloColor(if (fondFonce) 0xFF101214.toInt() else Color.WHITE),
+            textColor(couleurTexte(fondFonce)),
+            textHaloColor(couleurHalo(fondFonce)),
             textHaloWidth(1.6f),
         ),
     )

@@ -1,7 +1,5 @@
-package ca.territoirelibre.app.statut
+package ca.territoirelibre.app.territoire
 
-import ca.territoirelibre.app.carte.GroupeTerritoires
-import ca.territoirelibre.app.carte.Vocation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

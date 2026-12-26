@@ -4,9 +4,10 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.util.DisplayMetrics
-import androidx.annotation.StringRes
-import ca.territoirelibre.app.R
 import ca.territoirelibre.app.parametres.Affichage
+import ca.territoirelibre.app.territoire.GroupeTerritoires
+import ca.territoirelibre.app.territoire.Hachures
+import ca.territoirelibre.app.territoire.Vocation
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.expressions.Expression.all
@@ -33,47 +34,6 @@ import org.maplibre.android.style.layers.PropertyFactory.lineColor
 import org.maplibre.android.style.layers.PropertyFactory.lineDasharray
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.layers.PropertyFactory.visibility
-
-/** Vocations du PATP. Les codes sont ceux des tuiles et les couleurs, celles de la légende du gouvernement. */
-enum class Vocation(val code: Int, val couleur: Int, @param:StringRes val libelle: Int) {
-    MULTIPLE(1, 0xFFFBDD7A.toInt(), R.string.vocation_multiple),
-    MULTIPLE_MODULEE(2, 0xFFCFB7A6.toInt(), R.string.vocation_multiple_modulee),
-    PRIORITAIRE(3, 0xFFC085DB.toInt(), R.string.vocation_prioritaire),
-    SPECIFIQUE(4, 0xFFED6262.toInt(), R.string.vocation_specifique),
-    PROTECTION(5, 0xFFFFAA00.toInt(), R.string.vocation_protection),
-    PROTECTION_STRICTE(6, 0xFFB3C77E.toInt(), R.string.vocation_protection_stricte),
-    DIFFEREE(7, 0xFF7CBDDE.toInt(), R.string.vocation_differee),
-}
-
-enum class Hachures { MONTANTES, DESCENDANTES, HORIZONTALES, VERTICALES, CROISEES, POINTS }
-
-/** Catégories du TRQ réunies pour l'affichage. [codes] : valeurs de `c`, décrites dans `docs/DONNEES.md`. */
-enum class GroupeTerritoires(
-    val codes: List<Int>,
-    val hachures: Hachures,
-    private val surFondClair: Int,
-    private val surFondFonce: Int,
-    @param:StringRes val libelle: Int,
-) {
-    ZEC(listOf(1), Hachures.MONTANTES, 0xFF1E6B34.toInt(), 0xFF8FE0A3.toInt(), R.string.territoires_zec),
-    POURVOIRIE(
-        listOf(2), Hachures.DESCENDANTES, 0xFF8C3B12.toInt(), 0xFFFFB08A.toInt(), R.string.territoires_pourvoirie,
-    ),
-    RESERVE_FAUNIQUE(
-        listOf(3), Hachures.HORIZONTALES, 0xFF1B4B8F.toInt(), 0xFF9DC4FF.toInt(), R.string.territoires_reserve_faunique,
-    ),
-    PARC(listOf(4, 5, 6, 11), Hachures.CROISEES, 0xFF6A2C86.toInt(), 0xFFDDB0F5.toInt(), R.string.territoires_parc),
-    CONSERVATION(
-        listOf(7, 8, 9, 10), Hachures.VERTICALES, 0xFF00666B.toInt(), 0xFF7FE0E0.toInt(),
-        R.string.territoires_conservation,
-    ),
-    AUTRE(
-        listOf(12, 13, 14, 15, 16, 17), Hachures.POINTS, 0xFF4A4F55.toInt(), 0xFFD5DADF.toInt(),
-        R.string.territoires_autre,
-    );
-
-    fun couleur(fondFonce: Boolean) = if (fondFonce) surFondFonce else surFondClair
-}
 
 /** [opacite] en pourcentage. Moins opaque sur l'imagerie, pour laisser voir le terrain. */
 fun opaciteAffectation(opacite: Int, satellite: Boolean) = opacite / 100f * if (satellite) 0.7f else 1f

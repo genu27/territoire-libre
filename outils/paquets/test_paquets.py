@@ -1,7 +1,9 @@
 #!/opt/homebrew/bin/python3 -I
 """Tests des calculs purs : outils/paquets/test_paquets.py"""
+import functools
 import importlib.util
 import json
+import operator
 import sys
 import unittest
 from pathlib import Path
@@ -14,7 +16,7 @@ import mvt  # noqa: E402
 import noms  # noqa: E402
 import satellite  # noqa: E402
 import territoire  # noqa: E402
-from commun import RACINE  # noqa: E402
+from commun import RACINE, REGIONS, lire_json  # noqa: E402
 
 
 def _script(nom):
@@ -54,6 +56,24 @@ class Mvt(unittest.TestCase):
     def test_aire(self):
         self.assertGreater(mvt.aire(CARRE), 0)
         self.assertLess(mvt.aire(TROU), 0)
+
+
+class Projection(unittest.TestCase):
+    def test_reference(self):
+        self.assertEqual((0.5, 0.5), mvt.monde(0, 0))
+        x, y = mvt.monde(-71.2, 46.8)  # Québec, dans la tuile 9/154/180
+        self.assertEqual((154, 180), (int(x * 512), int(y * 512)))
+
+    def test_inverse(self):
+        for point in ((-79.5, 45), (-57.1, 51.4), (-74, 62.5)):
+            for attendu, obtenu in zip(point, mvt.degres(*mvt.monde(*point))):
+                self.assertAlmostEqual(attendu, obtenu, places=9)
+
+
+class EtapePrecedente(unittest.TestCase):
+    def test_fichier_absent(self):
+        with self.assertRaisesRegex(ValueError, "étape « base »"):
+            noms._exiger(Path("/absent/base-01.mbtiles"), "base")
 
 
 class Simplification(unittest.TestCase):
@@ -243,11 +263,30 @@ class Municipal(unittest.TestCase):
         self.assertIsNone(chercher(lieu("Parc industriel", -72.7505, type_entite="Parc industriel")))
         self.assertIsNone(chercher())
 
-    def test_libelles_de_l_application(self):
-        """Chaque code gardé doit avoir son libellé dans l'application."""
-        source = (RACINE / "app/src/main/java/ca/territoirelibre/app/carte/CouchesMunicipal.kt").read_text("utf-8")
-        for code in territoire.PARCS | territoire.NON_AMENAGES:
-            self.assertIn(f"({code},", source)
+
+class Codes(unittest.TestCase):
+    """codes.json est aussi lu par CodesPartagesTest.kt : une inversion d'un seul côté y paraît tout de suite."""
+    CODES = lire_json(RACINE / "outils/paquets/codes.json")
+
+    def _codes(self, liste):
+        return {element["source"]: element["code"] for element in self.CODES[liste]}
+
+    def test_territoire(self):
+        self.assertEqual(self._codes("vocations"), territoire.VOCATIONS)
+        self.assertEqual(self._codes("categories"), {c: i for i, c in enumerate(territoire.CATEGORIES, 1)})
+        self.assertEqual(self._codes("domanialites"), territoire.DOMANIALITES)
+        self.assertEqual(self.CODES["droits"], {nom: getattr(territoire, nom) for nom in self.CODES["droits"]})
+        self.assertEqual(sum(self.CODES["droits"].values()), functools.reduce(operator.or_, territoire.DROITS.values()))
+
+    def test_municipal(self):
+        municipal = {"PARC": territoire.PARCS, "NON_AMENAGE": territoire.NON_AMENAGES}
+        self.assertEqual({nom: set(codes) for nom, codes in self.CODES["municipal"].items()}, municipal)
+
+    def test_motifs(self):
+        self.assertEqual({nom: set(motifs) for nom, motifs in self.CODES["motifs"].items()}, facultatives.MOTIFS)
+
+    def test_regions(self):
+        self.assertEqual({region["code"]: region["nom"] for region in self.CODES["regions"]}, REGIONS)
 
 
 class Noms(unittest.TestCase):

@@ -123,3 +123,6 @@ fun dateEtHeure(millisecondes: Long, fuseau: ZoneId = ZoneId.systemDefault()): S
     val jour = if (moment.dayOfMonth == 1) "1er" else "${moment.dayOfMonth}"
     return jour + moment.format(DateTimeFormatter.ofPattern(" MMMM uuuu, H'\u00A0h\u00A0'mm", Locale.CANADA_FRENCH))
 }
+
+/** Deux noms de groupe qui ne diffèrent que par la casse désignent le même groupe. */
+fun cleGroupe(nom: String): String = nom.trim().map { it.uppercaseChar().lowercaseChar() }.joinToString("")

@@ -50,6 +50,12 @@ import ca.territoirelibre.app.donnees.CoucheInstallee
 import ca.territoirelibre.app.donnees.Geometrie
 import ca.territoirelibre.app.donnees.Motif
 import ca.territoirelibre.app.parametres.Affichage
+import ca.territoirelibre.app.territoire.COULEUR_MUNICIPALE
+import ca.territoirelibre.app.territoire.COULEUR_MUNICIPALE_PALE
+import ca.territoirelibre.app.territoire.GroupeStatuts
+import ca.territoirelibre.app.territoire.GroupeTerritoires
+import ca.territoirelibre.app.territoire.TypeMunicipal
+import ca.territoirelibre.app.territoire.Vocation
 import ca.territoirelibre.app.ui.Bascule
 import ca.territoirelibre.app.ui.Choix
 import ca.territoirelibre.app.ui.Detail
@@ -101,123 +107,101 @@ fun PanneauCouches(
             }
             HorizontalDivider()
             val fond = if (satellite) FOND_IMAGERIE else couleurTerre(sombre)
-            Bascule(R.string.terres_titre, R.string.terres_detail, affichage.statut) { choix ->
-                changer { it.avecStatut(choix) }
-            }
-            if (affichage.statut) {
-                TypesMasques(affichage.statutsMasques.size) { changer { it.copy(statutsMasques = emptySet()) } }
-                Legende {
-                    for (groupe in GroupeStatuts.entries) {
-                        TypeLegende(
-                            groupe.libelle,
-                            visible = groupe !in affichage.statutsMasques,
-                            changer = { visible ->
-                                changer { it.copy(statutsMasques = it.statutsMasques.avec(groupe, !visible)) }
-                            },
-                        ) {
-                            drawRect(fond)
-                            drawRect(Color(groupe.couleur), alpha = opaciteAffectation(affichage.opacite, satellite))
-                            drawRect(Color(groupe.couleur), style = Stroke(2.dp.toPx()))
-                        }
-                    }
-                    Column(
-                        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        if (apercuManquant) Detail(stringResource(R.string.terres_apercu_manquant))
-                        Detail(stringResource(R.string.terres_avertissement))
-                    }
+            SectionCouche(
+                R.string.terres_titre, R.string.terres_detail, affichage.statut,
+                basculer = { choix -> changer { it.avecStatut(choix) } },
+                masques = affichage.statutsMasques.size,
+                toutAfficher = { changer { it.copy(statutsMasques = emptySet()) } },
+                avertissements = listOfNotNull(
+                    if (apercuManquant) stringResource(R.string.terres_apercu_manquant) else null,
+                    stringResource(R.string.terres_avertissement),
+                ),
+            ) {
+                for (groupe in GroupeStatuts.entries) {
+                    TypeLegende(
+                        stringResource(groupe.libelle),
+                        visible = groupe !in affichage.statutsMasques,
+                        changer = { visible -> changer { it.copy(statutsMasques = it.statutsMasques.avec(groupe, !visible)) } },
+                        dessin = surface(fond, Color(groupe.couleur), affichage.opacite, satellite),
+                    )
                 }
             }
             HorizontalDivider()
-            Bascule(R.string.affectation_titre, R.string.affectation_detail, affichage.affectation) { choix ->
-                changer { it.avecAffectation(choix) }
-            }
-            if (affichage.affectation) {
-                TypesMasques(affichage.vocationsMasquees.size) { changer { it.copy(vocationsMasquees = emptySet()) } }
-                Legende {
-                    for (vocation in Vocation.entries) {
-                        TypeLegende(
-                            vocation.libelle,
-                            visible = vocation !in affichage.vocationsMasquees,
-                            changer = { visible ->
-                                changer { it.copy(vocationsMasquees = it.vocationsMasquees.avec(vocation, !visible)) }
-                            },
-                        ) {
-                            drawRect(fond)
-                            drawRect(Color(vocation.couleur), alpha = opaciteAffectation(affichage.opacite, satellite))
-                            drawRect(Color(vocation.couleur), style = Stroke(2.dp.toPx()))
-                        }
-                    }
-                    val trait = MaterialTheme.colorScheme.onSurface
-                    LigneLegende(R.string.affectation_projetee) {
-                        val tirets = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 3.dp.toPx()))
-                        drawRect(trait, style = Stroke(1.5.dp.toPx(), pathEffect = tirets))
-                    }
-                    LigneLegende(R.string.affectation_point) {
-                        drawCircle(trait, radius = 5.dp.toPx(), style = Stroke(1.5.dp.toPx()))
-                    }
-                    Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
-                        Detail(stringResource(R.string.affectation_avertissement))
-                    }
+            SectionCouche(
+                R.string.affectation_titre, R.string.affectation_detail, affichage.affectation,
+                basculer = { choix -> changer { it.avecAffectation(choix) } },
+                masques = affichage.vocationsMasquees.size,
+                toutAfficher = { changer { it.copy(vocationsMasquees = emptySet()) } },
+                avertissements = listOf(stringResource(R.string.affectation_avertissement)),
+            ) {
+                for (vocation in Vocation.entries) {
+                    TypeLegende(
+                        stringResource(vocation.libelle),
+                        visible = vocation !in affichage.vocationsMasquees,
+                        changer = { visible ->
+                            changer { it.copy(vocationsMasquees = it.vocationsMasquees.avec(vocation, !visible)) }
+                        },
+                        dessin = surface(fond, Color(vocation.couleur), affichage.opacite, satellite),
+                    )
+                }
+                val trait = MaterialTheme.colorScheme.onSurface
+                LigneLegende(R.string.affectation_projetee) {
+                    val tirets = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 3.dp.toPx()))
+                    drawRect(trait, style = Stroke(1.5.dp.toPx(), pathEffect = tirets))
+                }
+                LigneLegende(R.string.affectation_point) {
+                    drawCircle(trait, radius = 5.dp.toPx(), style = Stroke(1.5.dp.toPx()))
                 }
             }
             HorizontalDivider()
-            Bascule(R.string.territoires_titre, R.string.territoires_detail, affichage.territoires) { choix ->
-                changer { it.copy(territoires = choix) }
-            }
-            if (affichage.territoires) {
-                TypesMasques(affichage.territoiresMasques.size) { changer { it.copy(territoiresMasques = emptySet()) } }
+            SectionCouche(
+                R.string.territoires_titre, R.string.territoires_detail, affichage.territoires,
+                basculer = { choix -> changer { it.copy(territoires = choix) } },
+                masques = affichage.territoiresMasques.size,
+                toutAfficher = { changer { it.copy(territoiresMasques = emptySet()) } },
+            ) {
                 val ecran = LocalResources.current.displayMetrics
-                Legende {
-                    for (groupe in GroupeTerritoires.entries) {
-                        val couleur = groupe.couleur(fondFonce = sombre || satellite)
-                        val motif = remember(couleur, ecran.density) {
-                            val image = dessinerHachures(groupe.hachures, couleur, ecran).asImageBitmap()
-                            ShaderBrush(ImageShader(image, TileMode.Repeated, TileMode.Repeated))
-                        }
-                        TypeLegende(
-                            groupe.libelle,
-                            visible = groupe !in affichage.territoiresMasques,
-                            changer = { visible ->
-                                changer { it.copy(territoiresMasques = it.territoiresMasques.avec(groupe, !visible)) }
-                            },
-                        ) {
-                            drawRect(fond)
-                            drawRect(motif)
-                            drawRect(Color(couleur), style = Stroke(2.dp.toPx()))
-                        }
+                for (groupe in GroupeTerritoires.entries) {
+                    val couleur = groupe.couleur(fondFonce = sombre || satellite)
+                    val motif = remember(couleur, ecran.density) {
+                        val image = dessinerHachures(groupe.hachures, couleur, ecran).asImageBitmap()
+                        ShaderBrush(ImageShader(image, TileMode.Repeated, TileMode.Repeated))
+                    }
+                    TypeLegende(
+                        stringResource(groupe.libelle),
+                        visible = groupe !in affichage.territoiresMasques,
+                        changer = { visible ->
+                            changer { it.copy(territoiresMasques = it.territoiresMasques.avec(groupe, !visible)) }
+                        },
+                    ) {
+                        drawRect(fond)
+                        drawRect(motif)
+                        drawRect(Color(couleur), style = Stroke(2.dp.toPx()))
                     }
                 }
             }
             HorizontalDivider()
-            Bascule(R.string.municipal_titre, R.string.municipal_detail, affichage.municipal) { choix ->
-                changer { it.copy(municipal = choix) }
-            }
-            if (affichage.municipal) {
-                Legende {
-                    for (type in TypeMunicipal.entries) {
-                        TypeLegende(
-                            type.libelle,
-                            visible = type !in affichage.municipalMasques,
-                            changer = { visible ->
-                                changer { it.copy(municipalMasques = it.municipalMasques.avec(type, !visible)) }
-                            },
-                        ) {
-                            if (type == TypeMunicipal.PARC) {
-                                drawCircle(Color(COULEUR_MUNICIPALE), radius = 6.dp.toPx())
-                            } else {
-                                drawCircle(Color(COULEUR_MUNICIPALE), radius = 5.5.dp.toPx())
-                                drawCircle(Color(COULEUR_MUNICIPALE_PALE), radius = 4.dp.toPx())
-                            }
-                        }
-                    }
-                    Column(
-                        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+            // Sans rappel des types masqués : les terrains non aménagés le sont d'office.
+            SectionCouche(
+                R.string.municipal_titre, R.string.municipal_detail, affichage.municipal,
+                basculer = { choix -> changer { it.copy(municipal = choix) } },
+                avertissements = listOfNotNull(
+                    if (municipalManquant) stringResource(R.string.municipal_manquant) else null,
+                    stringResource(R.string.municipal_avertissement),
+                ),
+            ) {
+                for (type in TypeMunicipal.entries) {
+                    TypeLegende(
+                        stringResource(type.libelle),
+                        visible = type !in affichage.municipalMasques,
+                        changer = { visible -> changer { it.copy(municipalMasques = it.municipalMasques.avec(type, !visible)) } },
                     ) {
-                        if (municipalManquant) Detail(stringResource(R.string.municipal_manquant))
-                        Detail(stringResource(R.string.municipal_avertissement))
+                        if (type == TypeMunicipal.PARC) {
+                            drawCircle(Color(COULEUR_MUNICIPALE), radius = 6.dp.toPx())
+                        } else {
+                            drawCircle(Color(COULEUR_MUNICIPALE), radius = 5.5.dp.toPx())
+                            drawCircle(Color(COULEUR_MUNICIPALE_PALE), radius = 4.dp.toPx())
+                        }
                     }
                 }
             }
@@ -244,13 +228,22 @@ private fun Facultative(
     changer: ((Affichage) -> Affichage) -> Unit,
 ) {
     val definition = couche.definition
-    val visible = affichage.montre(definition)
-    Bascule(definition.nom, definition.description, visible) { choix -> changer { it.avecFacultative(definition, choix) } }
-    if (!visible) return
-    TypesMasques(definition.classes.count { !affichage.montre(definition, it) }) {
-        changer { it.avecClasses(definition, definition.classes, visible = true) }
-    }
-    Legende {
+    SectionCouche(
+        definition.nom, definition.description, affichage.montre(definition),
+        basculer = { choix -> changer { it.avecFacultative(definition, choix) } },
+        masques = definition.classes.count { !affichage.montre(definition, it) },
+        toutAfficher = { changer { it.avecClasses(definition, definition.classes, visible = true) } },
+        avertissements = listOf(
+            stringResource(R.string.facultative_zoom),
+            definition.avertissement,
+            if (couche.aJour) {
+                stringResource(R.string.facultative_source_date, definition.source, definition.licence, dateLisible(definition.date))
+            } else {
+                // La date du catalogue n'est pas celle des données installées.
+                stringResource(R.string.facultative_source, definition.source, definition.licence)
+            },
+        ),
+    ) {
         for (classe in definition.classes) {
             val couleur = Color(classe.couleur(fondFonce))
             val ecran = LocalResources.current.displayMetrics
@@ -285,21 +278,6 @@ private fun Facultative(
                 }
             }
         }
-        Column(
-            Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Detail(stringResource(R.string.facultative_zoom))
-            Detail(definition.avertissement)
-            Detail(
-                if (couche.aJour) {
-                    stringResource(R.string.facultative_source_date, definition.source, definition.licence, dateLisible(definition.date))
-                } else {
-                    // La date du catalogue n'est pas celle des données installées.
-                    stringResource(R.string.facultative_source, definition.source, definition.licence)
-                },
-            )
-        }
     }
 }
 
@@ -311,10 +289,48 @@ private fun dateLisible(date: String): String = try {
 }
 
 @Composable
-private fun Legende(contenu: @Composable () -> Unit) {
-    Column(
-        Modifier.padding(bottom = 16.dp),
-    ) { contenu() }
+private fun SectionCouche(
+    @StringRes titre: Int,
+    @StringRes detail: Int,
+    active: Boolean,
+    basculer: (Boolean) -> Unit,
+    masques: Int = 0,
+    toutAfficher: () -> Unit = {},
+    avertissements: List<String> = emptyList(),
+    types: @Composable () -> Unit,
+) = SectionCouche(stringResource(titre), stringResource(detail), active, basculer, masques, toutAfficher, avertissements, types)
+
+/** Couche intégrée ou facultative : son interrupteur puis, si elle est active, sa légende et ses avertissements. */
+@Composable
+private fun SectionCouche(
+    titre: String,
+    detail: String,
+    active: Boolean,
+    basculer: (Boolean) -> Unit,
+    masques: Int,
+    toutAfficher: () -> Unit,
+    avertissements: List<String>,
+    types: @Composable () -> Unit,
+) {
+    Bascule(titre, detail, active, changer = basculer)
+    if (!active) return
+    TypesMasques(masques, toutAfficher)
+    Column(Modifier.padding(bottom = 16.dp)) {
+        types()
+        if (avertissements.isNotEmpty()) {
+            Column(
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) { for (texte in avertissements) Detail(texte) }
+        }
+    }
+}
+
+/** Surface telle que la carte la montre, sur la couleur de la terre ou de l'imagerie. */
+private fun surface(fond: Color, couleur: Color, opacite: Int, satellite: Boolean): DrawScope.() -> Unit = {
+    drawRect(fond)
+    drawRect(couleur, alpha = opaciteAffectation(opacite, satellite))
+    drawRect(couleur, style = Stroke(2.dp.toPx()))
 }
 
 private fun <T> Set<T>.avec(element: T, present: Boolean) = if (present) this + element else this - element
@@ -338,14 +354,6 @@ private fun TypesMasques(nombre: Int, toutAfficher: () -> Unit) {
 }
 
 /** Ligne de légende avec un petit interrupteur, qui montre ou cache ce type sur la carte. */
-@Composable
-private fun TypeLegende(
-    @StringRes libelle: Int,
-    visible: Boolean,
-    changer: (Boolean) -> Unit,
-    dessin: DrawScope.() -> Unit,
-) = TypeLegende(stringResource(libelle), visible, changer, dessin)
-
 @Composable
 private fun TypeLegende(
     libelle: String,

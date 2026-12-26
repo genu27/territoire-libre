@@ -2,9 +2,13 @@ package ca.territoirelibre.app.carte
 
 import android.graphics.Color
 import android.graphics.RectF
-import androidx.annotation.StringRes
-import ca.territoirelibre.app.R
 import ca.territoirelibre.app.parametres.Affichage
+import ca.territoirelibre.app.territoire.COULEUR_MUNICIPALE
+import ca.territoirelibre.app.territoire.COULEUR_MUNICIPALE_PALE
+import ca.territoirelibre.app.territoire.ProprieteMunicipale
+import ca.territoirelibre.app.territoire.TypeMunicipal
+import ca.territoirelibre.app.territoire.UtilisationMunicipale
+import ca.territoirelibre.app.territoire.lireLots
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
@@ -24,61 +28,7 @@ import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
 import org.maplibre.android.style.layers.PropertyFactory.visibility
 import org.maplibre.geojson.Point
-import java.io.Serializable
 import kotlin.math.hypot
-
-/** Aucune autre couche ni aucun groupe de points n'a cette couleur. */
-const val COULEUR_MUNICIPALE = 0xFFC2187A.toInt()
-
-/** Fond des terrains non aménagés, plus discret que celui des parcs. */
-const val COULEUR_MUNICIPALE_PALE = 0xFFF8CFE4.toInt()
-
-/** Types de propriétés municipales. Les noms sont enregistrés sur l'appareil : ne pas les renommer. */
-enum class TypeMunicipal(@param:StringRes val libelle: Int) {
-    PARC(R.string.municipal_parcs),
-    NON_AMENAGE(R.string.municipal_non_amenages),
-}
-
-/** [code] : utilisation inscrite au rôle d'évaluation foncière (`u` dans les tuiles, voir `docs/DONNEES.md`). */
-enum class UtilisationMunicipale(val code: Int, @param:StringRes val libelle: Int, val type: TypeMunicipal) {
-    TERRAIN_AMUSEMENT(7421, R.string.utilisation_terrain_amusement, TypeMunicipal.PARC),
-    TERRAIN_JEUX(7422, R.string.utilisation_terrain_jeux, TypeMunicipal.PARC),
-    TERRAIN_SPORT(7423, R.string.utilisation_terrain_sport, TypeMunicipal.PARC),
-    PARC(7610, R.string.utilisation_parc, TypeMunicipal.PARC),
-    PARC_RECREATION(7611, R.string.utilisation_parc_recreation, TypeMunicipal.PARC),
-    BELVEDERE(7612, R.string.utilisation_belvedere, TypeMunicipal.PARC),
-    PARC_ANIMAUX(7613, R.string.utilisation_parc_animaux, TypeMunicipal.PARC),
-    PARC_ORNEMENTAL(7620, R.string.utilisation_parc_ornemental, TypeMunicipal.PARC),
-    JARDIN(7631, R.string.utilisation_jardin, TypeMunicipal.PARC),
-    AUTRE_PARC(7639, R.string.utilisation_autre_parc, TypeMunicipal.PARC),
-    TERRAIN_VAGUE(9100, R.string.utilisation_terrain_vague, TypeMunicipal.NON_AMENAGE),
-    FORET(9220, R.string.utilisation_foret, TypeMunicipal.NON_AMENAGE),
-}
-
-/** Lot du cadastre du Québec. [enPartie] : la propriété n'en occupe qu'une partie. */
-data class Lot(val numero: String, val enPartie: Boolean) : Serializable
-
-/** Lit `lots` : des numéros séparés par des espaces, suivis de « P » pour une partie de lot. */
-internal fun lireLots(texte: String?): List<Lot> =
-    texte.orEmpty().split(' ').filter { it.isNotEmpty() }.map { Lot(it.removeSuffix("P"), it.endsWith('P')) }
-
-/** Exemple : 3 461 856, comme sur les documents du cadastre. */
-internal fun numeroLisible(numero: String) = numero.reversed().chunked(3).joinToString("\u00A0").reversed()
-
-/** Propriété touchée sur la carte. Ses limites sont inconnues : le rôle ne donne que ce point. */
-data class ProprieteMunicipale(
-    val latitude: Double,
-    val longitude: Double,
-    val utilisation: UtilisationMunicipale,
-    /** En mètres carrés, nulle si le rôle ne la donne pas. */
-    val superficie: Int?,
-    /** Nom officiel du parc, retrouvé par la distance; nul au moindre doute. Jamais écrit sur la carte. */
-    val nom: String?,
-    /** Premiers lots du cadastre, vide si le rôle n'en donne pas. */
-    val lots: List<Lot>,
-    /** Lots qui ne sont pas dans [lots]. */
-    val autresLots: Int,
-) : Serializable
 
 /** Premiers paquets de territoire qui contiennent les propriétés municipales. */
 private const val VERSION_MUNICIPAL = "20261226"

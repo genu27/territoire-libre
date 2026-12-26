@@ -1,4 +1,4 @@
-package ca.territoirelibre.app.statut
+package ca.territoirelibre.app.geo
 
 import java.io.ByteArrayOutputStream
 

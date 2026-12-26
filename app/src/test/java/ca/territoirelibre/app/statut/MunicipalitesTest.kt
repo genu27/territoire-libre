@@ -1,5 +1,7 @@
 package ca.territoirelibre.app.statut
 
+import ca.territoirelibre.app.territoire.GenreMunicipalite
+import ca.territoirelibre.app.territoire.Municipalite
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

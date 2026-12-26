@@ -13,8 +13,8 @@ class RechercheTest {
         for (texte in textes) {
             val lu = lireCoordonnees(texte)
             assertNotNull(texte, lu)
-            assertEquals(texte, latitude, lu!!.first, 1e-4)
-            assertEquals(texte, longitude, lu.second, 1e-4)
+            assertEquals(texte, latitude, lu!!.latitude, 1e-4)
+            assertEquals(texte, longitude, lu.longitude, 1e-4)
         }
     }
 

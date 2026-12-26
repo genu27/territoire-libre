@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.ui.DialogueMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -82,25 +83,16 @@ fun DialogueGroupe(
 ) {
     val contexte = LocalContext.current
     val acces = remember { BasePoints.acces(contexte) }
-    val portee = rememberCoroutineScope()
     var nom by rememberSaveable { mutableStateOf(groupe?.nom.orEmpty()) }
     var couleur by rememberSaveable { mutableIntStateOf(groupe?.couleur ?: couleurProposee(groupes).code) }
     var supprimer by rememberSaveable { mutableStateOf(false) }
-    var erreur by rememberSaveable { mutableStateOf(false) }
-    var enCours by remember { mutableStateOf(false) }
+    val execution = rememberExecution()
     val pris = nomDejaPris(nom, groupes, groupe?.id)
 
-    fun executer(action: suspend () -> Unit) {
-        if (enCours) return
-        enCours = true
-        portee.launch {
-            if (ecrire(action)) fermer() else erreur = true
-            enCours = false
-        }
-    }
+    fun executer(action: suspend () -> Unit) = execution.lancer(apres = fermer, action)
 
-    if (erreur) {
-        DialogueErreur { erreur = false }
+    if (execution.erreur) {
+        DialogueErreur { execution.erreur = false }
     } else if (supprimer && groupe != null) {
         AlertDialog(
             onDismissRequest = { supprimer = false },
@@ -175,7 +167,7 @@ fun DialogueGroupe(
                             }
                         }
                     },
-                    enabled = nom.isNotBlank() && !pris && !enCours,
+                    enabled = nom.isNotBlank() && !pris && !execution.enCours,
                 ) { Text(stringResource(R.string.enregistrer)) }
             },
             dismissButton = { TextButton(onClick = fermer) { Text(stringResource(R.string.annuler)) } },
@@ -212,21 +204,14 @@ fun compte(points: Int, zones: Int): String? = listOfNotNull(
 ).joinToString(" · ").ifEmpty { null }
 
 @Composable
-fun DialogueErreur(fermer: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = fermer,
-        title = { Text(stringResource(R.string.points_erreur_titre)) },
-        text = { Text(stringResource(R.string.points_erreur_texte)) },
-        confirmButton = { TextButton(onClick = fermer) { Text(stringResource(R.string.fermer)) } },
-    )
-}
+fun DialogueErreur(fermer: () -> Unit) = DialogueMessage(R.string.points_erreur_titre, R.string.points_erreur_texte, fermer)
 
 /** Prévient que les points viennent de la copie de secours, jusqu'à ce que l'utilisateur ferme l'avis. */
 @Composable
 fun AvisRetablissement() {
+    val portee = rememberCoroutineScope()
     val contexte = LocalContext.current
     val copie = remember { BasePoints.copieSecours(contexte) }
-    val portee = rememberCoroutineScope()
     val nombre = copie.avis.collectAsStateWithLifecycle().value ?: return
     val illisible = nombre == CopieSecours.ILLISIBLE
     AlertDialog(

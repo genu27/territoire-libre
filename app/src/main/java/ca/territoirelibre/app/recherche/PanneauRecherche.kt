@@ -35,21 +35,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.geo.Endroit
+import ca.territoirelibre.app.geo.distance
 import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.points.Groupe
 import ca.territoirelibre.app.points.PointInteret
 import ca.territoirelibre.app.points.Zone
 import ca.territoirelibre.app.points.argb
-import ca.territoirelibre.app.position.distance
 import ca.territoirelibre.app.position.longueur
 import ca.territoirelibre.app.ui.CadreCarte
+import ca.territoirelibre.app.ui.annonce
 
 /** Lieux trouvés pour [texte], qui n'est peut-être plus celui du champ. */
 private data class Trouves(val texte: String, val lieux: List<Resultat.Lieu>)
@@ -63,8 +62,8 @@ fun PanneauRecherche(
     groupes: List<Groupe>,
     points: List<PointInteret>,
     zones: List<Zone>,
-    position: Pair<Double, Double>?,
-    centre: Pair<Double, Double>?,
+    position: Endroit?,
+    centre: Endroit?,
     choisir: (Resultat) -> Unit,
     fermer: () -> Unit,
     modifier: Modifier = Modifier,
@@ -142,14 +141,14 @@ private fun Message(texte: String, annoncer: Boolean = false, erreur: Boolean = 
         texte,
         Modifier
             .padding(horizontal = 16.dp, vertical = 12.dp)
-            .then(if (annoncer) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
+            .then(if (annoncer) Modifier.annonce() else Modifier),
         color = if (erreur) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyMedium,
     )
 }
 
 @Composable
-private fun LigneResultat(resultat: Resultat, origine: Pair<Double, Double>?, choisir: () -> Unit) {
+private fun LigneResultat(resultat: Resultat, origine: Endroit?, choisir: () -> Unit) {
     @Composable
     fun loin(latitude: Double, longitude: Double) = origine?.let { (y, x) ->
         stringResource(R.string.recherche_distance, longueur(distance(y, x, latitude, longitude)))
@@ -238,7 +237,7 @@ fun FicheTerritoire(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).padding(vertical = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
+                Column(Modifier.weight(1f).padding(vertical = 12.dp).annonce()) {
                     Text(territoire.nom, style = MaterialTheme.typography.titleMedium)
                     Details(listOf(territoire.type))
                 }

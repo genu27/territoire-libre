@@ -1,6 +1,6 @@
 package ca.territoirelibre.app.carte
 
-import ca.territoirelibre.app.statut.Contour
+import ca.territoirelibre.app.geo.Contour
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression.all
 import org.maplibre.android.style.expressions.Expression.any
@@ -23,8 +23,6 @@ private const val LISERE = "contour-lisere-"
 private const val TRAIT = "contour-trait-"
 
 /** Le bleu de la position : « le territoire où vous êtes ». Le liseré blanc le détache de l'imagerie. */
-private const val BLEU = 0xFF1668D6.toInt()
-private const val BLANC = 0xFFFFFFFF.toInt()
 
 /** Plus mince de loin, où les petites enclaves d'une zone se toucheraient. */
 private fun largeur(supplement: Float) = interpolate(

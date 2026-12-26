@@ -1,4 +1,4 @@
-package ca.territoirelibre.app.statut
+package ca.territoirelibre.app.geo
 
 /** Objet d'une tuile. Chaque partie est une suite `x0, y0, x1, y1…`; un anneau n'y est pas refermé. */
 class Objet(val attributs: Map<String, Any>, val parties: List<IntArray>) {

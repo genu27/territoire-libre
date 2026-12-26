@@ -1,7 +1,9 @@
 package ca.territoirelibre.app.points
 
+import ca.territoirelibre.app.geo.Endroit
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Rule
@@ -20,8 +22,8 @@ class CopieSecoursTest {
             PointInteret(8, "Sans groupe", "", -1.0, 2.0, null, 0, null),
         ),
         listOf(
-            Zone(4, "Secteur", "Note", formeSimple(listOf(Sommet(47.0, -73.0), Sommet(47.1, -73.0), Sommet(47.0, -72.9))), 7, 3, 6),
-            Zone(6, "Autre", "", formeSimple(listOf(Sommet(1.0, 1.0), Sommet(1.0, 2.0), Sommet(2.0, 1.0))), 8),
+            Zone(4, "Secteur", "Note", formeSimple(listOf(Endroit(47.0, -73.0), Endroit(47.1, -73.0), Endroit(47.0, -72.9))), 7, 3, 6),
+            Zone(6, "Autre", "", formeSimple(listOf(Endroit(1.0, 1.0), Endroit(1.0, 2.0), Endroit(2.0, 1.0))), 8),
         ),
     )
 
@@ -35,6 +37,23 @@ class CopieSecoursTest {
         val suite = contenu.copy(points = contenu.points.take(1))
         copie().enregistrer(suite)
         assertEquals(suite, copie().lire())
+    }
+
+    /** Sans ce test, un champ ajouté à une entité mais oublié dans la copie serait perdu en silence. */
+    @Test
+    fun `l'exemple donne à chaque champ une autre valeur que celle par défaut`() {
+        val vide = formeSimple(emptyList())
+        val paires = listOf(
+            contenu.groupes[0] to Groupe(nom = "", couleur = 0),
+            contenu.points[0] to PointInteret(nom = "", latitude = 0.0, longitude = 0.0, creeLe = 0),
+            contenu.zones[0] to Zone(nom = "", forme = vide, creeLe = 0),
+        )
+        for ((exemple, defaut) in paires) {
+            for (champ in exemple.javaClass.declaredFields.filter { !it.isSynthetic && '$' !in it.name }) {
+                champ.isAccessible = true
+                assertNotEquals("Donner une valeur à ${champ.name}", champ.get(defaut), champ.get(exemple))
+            }
+        }
     }
 
     /** Même suite d'octets que celle de la version 0.1.20 de l'application. */

@@ -42,6 +42,7 @@ Step 0 (project documents and git setup) is done. Tick each step here in the sam
 - [x] Step 27
 - [x] Step 28
 - [x] Step 29
+- [x] Step 30
 
 Each completed step is pushed to GitHub automatically after the checks in `AGENTS.md`, section "Automatic push". Releases and map packs still need the user's approval.
 
@@ -105,12 +106,16 @@ Versions current on 2026-12-24: MapLibre Android 13.8.1, AGP 9.5.3, Kotlin 2.5.0
 
 ```
 app/src/main/java/ca/territoirelibre/app/
-  carte/       map, layers, style, attribution
-  position/    GPS, distance and bearing
-  statut/      tile lookup, MVT decoding, status rules
-  points/      Room entities, list, groups, GPX, drawn zones, KML and GeoJSON
+  geo/         coordinates, projection, vector tiles, distance; depends on nothing
+  territoire/  codes, colours and names of the government data; depends on nothing
+  carte/       map, layers, style, attribution, state of the map screen
+  position/    GPS, compass
+  statut/      tile lookup, status rules, banner and place sheet
+  recherche/   search by name or coordinates
+  points/      Room entities, list, groups, drawn zones; GPX, KML and GeoJSON in fichiers/
   donnees/     manifest, download, installation, update check
   parametres/  DataStore and screen
+  conditions/  first-launch notice, limited screen after a refusal
   ui/          theme, shared components
 outils/        pack-building scripts (Python and shell)
 ```
@@ -165,7 +170,7 @@ Applies to every file downloaded from GitHub, and to the app itself.
 
 ### Detecting government updates
 
-A weekly GitHub Actions job compares `ETag`/`Last-Modified` for PATP, TRQ and STF. If they changed, it downloads the file and compares SHA-256. If the content really changed, it rebuilds only the territory packs and updates the manifest. The app compares the manifest with its installed version.
+A weekly GitHub Actions job compares `ETag`/`Last-Modified` for five sources: PATP, TRQ, STF, the property assessment roll and the official place names. If they changed, it downloads the file and compares SHA-256. If the content really changed, it rebuilds only the territory packs and updates the manifest. The app compares the manifest with its installed version.
 
 The phone does not check the government file itself, because it could not use the raw file until packs are rebuilt. GitHub disables scheduled jobs after 60 days without repository activity: document this and how to re-enable it.
 
@@ -271,6 +276,7 @@ First public release: 0.1.11, on 2026-12-25. Newer versions are developed on the
 27. **Requested 2026-12-25.** Zone corners are dragged with the finger, instead of a tap on the corner then on its new place. The map button for waypoints opens a menu beside it: add a waypoint, draw a zone (polygon icon with visible corners) or see the list.
 28. **Requested 2026-12-25.** The waypoint and zone button widens to the left into one connected bar of three icons, instead of opening a separate menu. While a zone is drawn, its line and corners are finer.
 29. **Requested 2026-12-25.** Search by name: official place names (lakes, rivers, municipalities, townships, unorganized territories and more), the zecs, parks, reserves and outfitters of the TRQ, and the user's own waypoints and zones. The names are bundled in the app, so all of Québec can be searched offline. A territory found by name is outlined and shown whole. The sheet of a place also gives its municipality or unorganized territory, and a lake or river, tapped or under the user's position, shows its name instead of the land status. Not included: streets and addresses.
+30. **Requested 2026-12-26.** The improvements of `docs/REVUE-CODE.md`, one commit per lot: fix the defects found (B1 to B6), compare the codes shared by Python and Kotlin, check the package dependencies and run the checks on GitHub, then split `EcranCarte`, `VueCarte`, the sheet of a place and the shared components. What the app does stays the same, apart from the fixes. Left out, as the review itself advises: a third kind of user object, the list of layers in the manifest, a separate file for the update check, and the tests on a device, which need new libraries.
 
 Commit messages are in French, describe the change, and contain no attribution line.
 

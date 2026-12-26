@@ -15,7 +15,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -24,8 +23,14 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.points.fichiers.ContenuFichier
+import ca.territoirelibre.app.points.fichiers.FichierInvalide
+import ca.territoirelibre.app.points.fichiers.GpxTropGros
+import ca.territoirelibre.app.points.fichiers.ZonesTropGrosses
+import ca.territoirelibre.app.points.fichiers.lireFichier
+import ca.territoirelibre.app.points.fichiers.sansDoublons
+import ca.territoirelibre.app.points.fichiers.zonesSansDoublons
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
@@ -75,7 +80,7 @@ private suspend fun lireApercu(contexte: Context, fichier: Uri): Apercu = withCo
         Apercu.Refuse(R.string.import_trop_gros)
     } catch (_: ZonesTropGrosses) {
         Apercu.Refuse(R.string.import_zones_trop_grosses)
-    } catch (_: GpxInvalide) {
+    } catch (_: FichierInvalide) {
         Apercu.Refuse(R.string.import_invalide)
     } catch (_: IOException) {
         Apercu.Refuse(R.string.import_illisible)
@@ -89,16 +94,14 @@ private suspend fun lireApercu(contexte: Context, fichier: Uri): Apercu = withCo
 @Composable
 fun DialogueImportation(fichier: Uri, fermer: () -> Unit) {
     val contexte = LocalContext.current
-    val portee = rememberCoroutineScope()
     var apercu by remember { mutableStateOf<Apercu?>(null) }
     var ajoutes by rememberSaveable { mutableStateOf<Int?>(null) }
     var deZones by rememberSaveable { mutableStateOf(false) }
-    var erreur by rememberSaveable { mutableStateOf(false) }
-    var enCours by remember { mutableStateOf(false) }
+    val execution = rememberExecution()
     LaunchedEffect(fichier) { if (ajoutes == null) apercu = lireApercu(contexte, fichier) }
 
-    if (erreur) {
-        DialogueErreur { erreur = false }
+    if (execution.erreur) {
+        DialogueErreur { execution.erreur = false }
         return
     }
     val lu = apercu
@@ -126,29 +129,24 @@ fun DialogueImportation(fichier: Uri, fermer: () -> Unit) {
             if (importable) {
                 TextButton(
                     onClick = {
-                        enCours = true
-                        portee.launch {
-                            val reussi = ecrire {
-                                val acces = BasePoints.acces(contexte)
-                                val maintenant = System.currentTimeMillis()
-                                deZones = lu.zones
-                                ajoutes = when (val contenu = lu.contenu) {
-                                    is ContenuFichier.Points -> acces.importer(contenu.contenu.points, maintenant)
-                                    is ContenuFichier.Zones -> acces.importerZones(contenu.contenu.zones, maintenant)
-                                }
+                        execution.lancer {
+                            val acces = BasePoints.acces(contexte)
+                            val maintenant = System.currentTimeMillis()
+                            deZones = lu.zones
+                            ajoutes = when (val contenu = lu.contenu) {
+                                is ContenuFichier.Points -> acces.importer(contenu.contenu.points, maintenant)
+                                is ContenuFichier.Zones -> acces.importerZones(contenu.contenu.zones, maintenant)
                             }
-                            if (!reussi) erreur = true
-                            enCours = false
                         }
                     },
-                    enabled = !enCours,
+                    enabled = !execution.enCours,
                 ) { Text(stringResource(R.string.importer)) }
             } else {
                 TextButton(onClick = fermer) { Text(stringResource(R.string.fermer)) }
             }
         },
         dismissButton = if (importable) {
-            { TextButton(onClick = fermer, enabled = !enCours) { Text(stringResource(R.string.annuler)) } }
+            { TextButton(onClick = fermer, enabled = !execution.enCours) { Text(stringResource(R.string.annuler)) } }
         } else {
             null
         },

@@ -1,6 +1,8 @@
 package ca.territoirelibre.app.carte
 
 import ca.territoirelibre.app.parametres.OPACITES
+import ca.territoirelibre.app.territoire.GroupeTerritoires
+import ca.territoirelibre.app.territoire.Vocation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

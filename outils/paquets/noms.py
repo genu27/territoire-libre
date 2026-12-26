@@ -6,7 +6,6 @@ docs/DONNEES.md. municipalites.mvt dit dans quelle municipalité ou quel territo
 import collections
 import csv
 import json
-import math
 import struct
 import subprocess
 import unicodedata
@@ -63,13 +62,18 @@ def plier(texte):
     return " ".join("".join(c if c.isalnum() else " " for c in lettres).split())
 
 
+def _exiger(fichier, etape):
+    """Fichier laissé par une autre étape, qui n'est pas relancée d'ici."""
+    if not fichier.exists():
+        raise ValueError(f"{fichier.name} est absent : construire d'abord l'étape « {etape} ».")
+    return fichier
+
+
 def _territoires():
     """[(nom, catégorie, latitude, longitude, (nord, sud, est, ouest))], une fois par nom et catégorie."""
     trouves = {}
     for code in range(1, len(CATEGORIES) + 1):
-        fichier = GEOJSON / f"trq-{code:02}.geojsonl"
-        if not fichier.exists():
-            raise ValueError(f"{fichier.name} est absent : construire d'abord l'étape « territoire ».")
+        fichier = _exiger(GEOJSON / f"trq-{code:02}.geojsonl", "territoire")
         lignes = subprocess.run(
             ["ogr2ogr", "-q", "-f", "CSV", "/vsistdout/", fichier, "-dialect", "SQLITE", "-sql", f"""
              SELECT nom, ST_Area(geometry) AS aire, ST_Y(ST_PointOnSurface(geometry)) AS y,
@@ -105,7 +109,7 @@ def _grands_lacs():
     """{nom plié: [(latitude, longitude)]} des étiquettes d'eau de la carte de base, vue de loin."""
     grands = collections.defaultdict(set)
     for region in REGIONS:
-        with ouvrir_tuiles(TRAVAIL / f"base-{region:02}.mbtiles") as source:
+        with ouvrir_tuiles(_exiger(TRAVAIL / f"base-{region:02}.mbtiles", "base")) as source:
             for z, x, rangee, donnees in source.execute(
                     "SELECT zoom_level, tile_column, tile_row, tile_data FROM tiles WHERE zoom_level BETWEEN ? AND ?",
                     ZOOMS_GRANDS):
@@ -114,9 +118,8 @@ def _grands_lacs():
                 for genre, attributs, parties in objets:
                     if genre == mvt.POINT and attributs.get("name"):
                         px, py = parties[0][0]
-                        y = (n - 1 - rangee + py / etendue) / n
-                        grands[plier(attributs["name"])].add((
-                            math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y)))), (x + px / etendue) / n * 360 - 180))
+                        longitude, latitude = mvt.degres((x + px / etendue) / n, (n - 1 - rangee + py / etendue) / n)
+                        grands[plier(attributs["name"])].add((latitude, longitude))
     return grands
 
 
@@ -206,8 +209,8 @@ def _ecrire_municipalites():
 def _anneau(anneau):
     points = []
     for longitude, latitude, *_ in anneau[:-1]:
-        y = (1 - math.asinh(math.tan(math.radians(latitude))) / math.pi) / 2
-        point = round((longitude + 180) / 360 * ETENDUE), round(y * ETENDUE)
+        x, y = mvt.monde(longitude, latitude)
+        point = round(x * ETENDUE), round(y * ETENDUE)
         if not points or points[-1] != point:
             points.append(point)
     return points
