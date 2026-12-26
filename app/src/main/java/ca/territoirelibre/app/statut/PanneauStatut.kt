@@ -337,7 +337,7 @@ fun FicheEndroit(
                 Champs {
                     if (propriete != null) {
                         Champ(R.string.champ_utilisation, stringResource(propriete.utilisation.libelle))
-                        propriete.superficie?.let { Champ(R.string.champ_superficie, superficie(it)) }
+                        propriete.superficie?.let { Champ(R.string.champ_superficie, superficie(it.toDouble())) }
                         if (propriete.lots.isNotEmpty()) ChampLots(propriete)
                         Champ(
                             R.string.champ_limites,

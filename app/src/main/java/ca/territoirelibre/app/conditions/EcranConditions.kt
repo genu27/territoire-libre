@@ -264,7 +264,7 @@ private fun EcranLimite(accepter: () -> Unit) {
     val autoriser = { demandeAutorisation.launch(AUTORISATIONS_POSITION) }
     val sections by produceState(emptyList<Section>()) {
         val acces = BasePoints.acces(contexte)
-        combine(acces.groupes(), acces.points(), ::classer).flowOn(Dispatchers.Default).collect { value = it }
+        combine(acces.groupes(), acces.points(), acces.zones(), ::classer).flowOn(Dispatchers.Default).collect { value = it }
     }
     val connue = etat as? EtatPosition.Connue
     val fiable = connue != null && connue.exacte && connue.minutes == null
@@ -317,7 +317,7 @@ private fun EcranLimite(accepter: () -> Unit) {
                     Text(stringResource(R.string.limite_titre), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.limite_detail), style = MaterialTheme.typography.bodyMedium)
                     Button({ relire = true }) { Text(stringResource(R.string.limite_relire)) }
-                    if (sections.any { it.points.isNotEmpty() }) {
+                    if (sections.any { !it.vide }) {
                         OutlinedButton({ exporter = true }) { Text(stringResource(R.string.limite_exporter)) }
                     }
                 }

@@ -15,7 +15,7 @@ Les cinq idées qui changeraient le plus de choses :
 | 1 | **Couche « Public ou privé »** (2.1) | La carte ne montre pas quel terrain est public. Les données sont déjà dans le téléphone | P, puis M |
 | 2 | **Annoncer les nouvelles versions de l'application** (2.2) | Sans magasin d'applications, personne ne saura qu'une correction existe | P |
 | 3 | **Catalogue de couches facultatives** (3). *Fait le 25 décembre 2026* | Chaque nouvelle couche est une recette plutôt qu'un développement | G |
-| 4 | **Zones dessinées, nommées, importées et exportées** (4) | Demandé. Permet aussi d'analyser un secteur au complet | G |
+| 4 | **Zones dessinées, nommées, importées et exportées** (4). *Fait le 25 décembre 2026, sauf l'analyse* | Demandé. Permet aussi d'analyser un secteur au complet | G |
 | 5 | **Recherche par nom** (5.1) | On cherche un lac ou une zec, rarement des coordonnées | M |
 
 ## 2. Ce qui pourrait être amélioré dans l'existant
@@ -199,6 +199,8 @@ Ouvrir un fichier et l'afficher en lecture seule, avec un nom et une couleur : l
 - **PDF géoréférencés :** populaires, mais difficiles à lire correctement. Plutôt un outil de conversion sur ordinateur.
 
 ## 4. Dessiner et enregistrer des zones
+
+*Fait le 25 décembre 2026 : étape 26 du plan. Choix de l'utilisateur : un coin par toucher plutôt qu'un viseur, KML et GeoJSON, mêmes groupes que les points, couleur propre au besoin. Restent des idées : l'analyse du statut d'une zone, le contour à la marche, les tracés et les fichiers KMZ.*
 
 ### 4.1 À quoi cela servirait
 

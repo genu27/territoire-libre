@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -45,17 +46,25 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 
 /**
- * Liste des points par groupe. [voir] montre un point sur la carte, [modifier] ouvre son formulaire et
- * [importer] reçoit le fichier choisi.
+ * Liste des points et des zones par groupe. [voir] montre un point sur la carte, [modifier] ouvre son formulaire;
+ * [voirZone] et [modifierZone] font de même pour une zone. [importer] reçoit le fichier choisi.
  */
 @Composable
-fun EcranPoints(retour: () -> Unit, voir: (Long) -> Unit, modifier: (Long) -> Unit, importer: (Uri) -> Unit) {
+fun EcranPoints(
+    retour: () -> Unit,
+    voir: (Long) -> Unit,
+    modifier: (Long) -> Unit,
+    voirZone: (Long) -> Unit,
+    modifierZone: (Long) -> Unit,
+    dessinerZone: () -> Unit,
+    importer: (Uri) -> Unit,
+) {
     val contexte = LocalContext.current
     val acces = remember { BasePoints.acces(contexte) }
     val portee = rememberCoroutineScope()
     // Nul tant que la base n'a pas été lue, pour ne pas annoncer à tort une liste vide.
     val sections by produceState<List<Section>?>(null) {
-        combine(acces.groupes(), acces.points(), ::classer).flowOn(Dispatchers.Default).collect { value = it }
+        combine(acces.groupes(), acces.points(), acces.zones(), ::classer).flowOn(Dispatchers.Default).collect { value = it }
     }
     var creerGroupe by rememberSaveable { mutableStateOf(false) }
     var groupeAModifier by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -66,29 +75,30 @@ fun EcranPoints(retour: () -> Unit, voir: (Long) -> Unit, modifier: (Long) -> Un
     PageListe(stringResource(R.string.points_titre), retour) {
         val lues = sections ?: return@PageListe
         item {
-            if (lues.all { it.points.isEmpty() }) {
+            if (lues.all { it.vide }) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.points_vide), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.points_aide), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             FlowRow(Modifier.padding(4.dp)) {
+                TextButton(onClick = dessinerZone) { Text(stringResource(R.string.zone_dessiner)) }
                 TextButton(onClick = { creerGroupe = true }) { Text(stringResource(R.string.groupe_nouveau)) }
-                // Beaucoup d'applications ne donnent pas le bon type aux fichiers GPX : tous sont offerts.
+                // Beaucoup d'applications ne donnent pas le bon type à ces fichiers : tous sont offerts.
                 TextButton(onClick = { choixFichier.launch(arrayOf("*/*")) }) {
                     Text(stringResource(R.string.importer))
                 }
-                TextButton(onClick = { exporter = true }, enabled = lues.any { it.points.isNotEmpty() }) {
+                TextButton(onClick = { exporter = true }, enabled = lues.any { !it.vide }) {
                     Text(stringResource(R.string.exporter))
                 }
             }
             HorizontalDivider()
         }
-        for ((groupe, points) in lues) {
+        for ((groupe, points, zones) in lues) {
             item(key = "groupe-${groupe?.id}") {
                 EnteteGroupe(
                     groupe = groupe,
-                    nombre = points.size,
+                    compte = compte(points.size, zones.size),
                     montrer = { visible ->
                         if (groupe != null) {
                             portee.launch { if (!ecrire { acces.modifier(groupe.copy(visible = visible)) }) erreur = true }
@@ -97,8 +107,14 @@ fun EcranPoints(retour: () -> Unit, voir: (Long) -> Unit, modifier: (Long) -> Un
                     modifier = { groupeAModifier = groupe?.id },
                 )
             }
-            items(points, key = { it.id }) { point ->
-                LignePoint(point, voir = { voir(point.id) }, modifier = { modifier(point.id) })
+            items(points, key = { "point-${it.id}" }) { point ->
+                Ligne(point.nom, point.note, null, voir = { voir(point.id) }, modifier = { modifier(point.id) })
+            }
+            items(zones, key = { "zone-${it.id}" }) { zone ->
+                Ligne(
+                    zone.nom, zone.note, zone.argb(groupe),
+                    voir = { voirZone(zone.id) }, modifier = { modifierZone(zone.id) },
+                )
             }
             item { HorizontalDivider() }
         }
@@ -109,14 +125,14 @@ fun EcranPoints(retour: () -> Unit, voir: (Long) -> Unit, modifier: (Long) -> Un
     if (creerGroupe) {
         DialogueGroupe(null, groupes, fermer = { creerGroupe = false }, apresAjout = {})
     } else if (section?.groupe != null) {
-        DialogueGroupe(section.groupe, groupes, section.points.size, fermer = { groupeAModifier = null })
+        DialogueGroupe(section.groupe, groupes, compte(section.points.size, section.zones.size), fermer = { groupeAModifier = null })
     }
     if (exporter && sections != null) ExporterPoints(sections.orEmpty(), fermer = { exporter = false })
     if (erreur) DialogueErreur { erreur = false }
 }
 
 @Composable
-private fun EnteteGroupe(groupe: Groupe?, nombre: Int, montrer: (Boolean) -> Unit, modifier: () -> Unit) {
+private fun EnteteGroupe(groupe: Groupe?, compte: String?, montrer: (Boolean) -> Unit, modifier: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -130,7 +146,7 @@ private fun EnteteGroupe(groupe: Groupe?, nombre: Int, montrer: (Boolean) -> Uni
             )
             Text(
                 listOfNotNull(
-                    pluralStringResource(R.plurals.points_nombre, nombre, nombre),
+                    compte ?: pluralStringResource(R.plurals.points_nombre, 0, 0),
                     if (groupe?.visible == false) stringResource(R.string.groupe_masque) else null,
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
@@ -151,29 +167,36 @@ private fun EnteteGroupe(groupe: Groupe?, nombre: Int, montrer: (Boolean) -> Uni
     }
 }
 
+/** Point, ou zone si [argbZone] donne la couleur de son symbole. */
 @Composable
-private fun LignePoint(point: PointInteret, voir: () -> Unit, modifier: () -> Unit) {
+private fun Ligne(nom: String, note: String, argbZone: Int?, voir: () -> Unit, modifier: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(
+        Row(
             Modifier
                 .weight(1f)
                 .clickable(onClickLabel = stringResource(R.string.point_voir), onClick = voir)
                 .heightIn(min = 56.dp)
                 .padding(start = 44.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(point.nom, style = MaterialTheme.typography.bodyLarge)
-            if (point.note.isNotEmpty()) {
-                Text(
-                    point.note,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            if (argbZone != null) {
+                Icon(painterResource(R.drawable.ic_zone), stringResource(R.string.zone), tint = Color(argbZone))
+            }
+            Column {
+                Text(nom, style = MaterialTheme.typography.bodyLarge)
+                if (note.isNotEmpty()) {
+                    Text(
+                        note,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
-        BoutonModifier(stringResource(R.string.point_modifier_nom, point.nom), modifier)
+        BoutonModifier(stringResource(R.string.point_modifier_nom, nom), modifier)
     }
 }
 

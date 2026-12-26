@@ -23,11 +23,11 @@ internal fun nombre(valeur: Double): String =
 
 /** En hectares à partir de 1 000 m², comme on parle d'un terrain. */
 @Composable
-fun superficie(metresCarres: Int): String =
+fun superficie(metresCarres: Double): String =
     if (enHectares(metresCarres)) {
-        stringResource(R.string.superficie_ha, nombre(metresCarres / 10_000.0))
+        stringResource(R.string.superficie_ha, nombre(metresCarres / 10_000))
     } else {
-        stringResource(R.string.superficie_m2, nombre(metresCarres.toDouble()))
+        stringResource(R.string.superficie_m2, nombre(metresCarres))
     }
 
-internal fun enHectares(metresCarres: Int) = metresCarres >= 1_000
+internal fun enHectares(metresCarres: Double) = metresCarres >= 1_000

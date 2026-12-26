@@ -1,6 +1,7 @@
 package ca.territoirelibre.app.points
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -52,10 +52,20 @@ import kotlinx.coroutines.launch
 @Composable
 fun NouveauPoint(latitude: Double, longitude: Double, fermer: () -> Unit, apresAjout: (Long) -> Unit) {
     val creeLe = rememberSaveable { System.currentTimeMillis() }
+    val contexte = LocalContext.current
     Formulaire(
-        PointInteret(nom = "", latitude = latitude, longitude = longitude, creeLe = creeLe),
-        fermer,
-        apresAjout,
+        titre = R.string.point_nouveau,
+        depart = Saisie(),
+        nomDefaut = stringResource(R.string.point_nom_defaut, dateEtHeure(creeLe)),
+        enregistrer = {
+            val point = PointInteret(
+                nom = it.nom, note = it.note, latitude = latitude, longitude = longitude, creeLe = creeLe,
+                groupeId = it.groupeId,
+            )
+            apresAjout(BasePoints.acces(contexte).ajouter(point))
+        },
+        fermer = fermer,
+        details = { Coordonnees(latitude, longitude) },
     )
 }
 
@@ -63,35 +73,116 @@ fun NouveauPoint(latitude: Double, longitude: Double, fermer: () -> Unit, apresA
 @Composable
 fun ModifierPoint(id: Long, fermer: () -> Unit, deplacer: () -> Unit) {
     val contexte = LocalContext.current
-    var point by remember { mutableStateOf<PointInteret?>(null) }
+    val acces = remember { BasePoints.acces(contexte) }
+    var lu by remember { mutableStateOf<PointInteret?>(null) }
     LaunchedEffect(id) {
-        val lu = BasePoints.acces(contexte).point(id)
-        if (lu == null) fermer() else point = lu
+        val trouve = acces.point(id)
+        if (trouve == null) fermer() else lu = trouve
     }
-    point?.let { Formulaire(it, fermer, apresAjout = {}, deplacer) }
+    val point = lu ?: return
+    Formulaire(
+        titre = R.string.point_modifier,
+        depart = Saisie(point.nom, point.note, point.groupeId),
+        nomDefaut = stringResource(R.string.point_nom_defaut, dateEtHeure(point.creeLe)),
+        enregistrer = { acces.modifier(point.copy(nom = it.nom, note = it.note, groupeId = it.groupeId)) },
+        fermer = fermer,
+        supprimer = Suppression(R.string.point_supprimer_titre) { acces.supprimerPoint(id) },
+        details = {
+            Coordonnees(point.latitude, point.longitude)
+            Detail(stringResource(R.string.point_cree_le, dateEtHeure(point.creeLe)))
+        },
+        action = { actif ->
+            TextButton(onClick = deplacer, Modifier.padding(horizontal = 4.dp), enabled = actif) {
+                Text(stringResource(R.string.point_deplacer))
+            }
+        },
+    )
 }
 
-/** Un point dont le numéro est 0 n'est pas encore enregistré. */
+/** [apresAjout] reçoit le numéro de la zone enregistrée. */
+@Composable
+fun NouvelleZone(forme: Forme, fermer: () -> Unit, apresAjout: (Long) -> Unit) {
+    val creeLe = rememberSaveable { System.currentTimeMillis() }
+    val contexte = LocalContext.current
+    Formulaire(
+        titre = R.string.zone_nouvelle,
+        depart = Saisie(),
+        nomDefaut = stringResource(R.string.zone_nom_defaut, dateEtHeure(creeLe)),
+        enregistrer = {
+            val zone = Zone(
+                nom = it.nom, note = it.note, forme = forme, creeLe = creeLe, groupeId = it.groupeId,
+                couleur = it.couleur,
+            )
+            apresAjout(BasePoints.acces(contexte).ajouter(zone))
+        },
+        fermer = fermer,
+        couleurPropre = true,
+        details = { Mesures(forme) },
+    )
+}
+
+/** Le contour se modifie sur la carte, à partir de la fiche. */
+@Composable
+fun ModifierZone(id: Long, fermer: () -> Unit) {
+    val contexte = LocalContext.current
+    val acces = remember { BasePoints.acces(contexte) }
+    var lue by remember { mutableStateOf<Zone?>(null) }
+    LaunchedEffect(id) {
+        val trouvee = acces.zone(id)
+        if (trouvee == null) fermer() else lue = trouvee
+    }
+    val zone = lue ?: return
+    Formulaire(
+        titre = R.string.zone_modifier,
+        depart = Saisie(zone.nom, zone.note, zone.groupeId, zone.couleur),
+        nomDefaut = stringResource(R.string.zone_nom_defaut, dateEtHeure(zone.creeLe)),
+        enregistrer = { acces.modifierZone(id, it.nom, it.note, it.groupeId, it.couleur) },
+        fermer = fermer,
+        supprimer = Suppression(R.string.zone_supprimer_titre) { acces.supprimerZone(id) },
+        couleurPropre = true,
+        details = {
+            Mesures(zone.forme)
+            Detail(stringResource(R.string.zone_creee_le, dateEtHeure(zone.creeLe)))
+        },
+    )
+}
+
+/** [couleur] : seulement pour une zone; nulle pour suivre celle du groupe. */
+private data class Saisie(
+    val nom: String = "",
+    val note: String = "",
+    val groupeId: Long? = null,
+    val couleur: Int? = null,
+)
+
+private class Suppression(@StringRes val titre: Int, val executer: suspend () -> Unit)
+
+/** [nomDefaut] remplace un nom laissé vide. [couleurPropre] : offre une couleur différente de celle du groupe. */
 @Composable
 private fun Formulaire(
-    point: PointInteret,
+    @StringRes titre: Int,
+    depart: Saisie,
+    nomDefaut: String,
+    enregistrer: suspend (Saisie) -> Unit,
     fermer: () -> Unit,
-    apresAjout: (Long) -> Unit,
-    deplacer: () -> Unit = {},
+    supprimer: Suppression? = null,
+    couleurPropre: Boolean = false,
+    details: @Composable () -> Unit,
+    /** Bouton propre à ce formulaire. Reçoit faux pendant l'enregistrement. */
+    action: @Composable (Boolean) -> Unit = {},
 ) {
     val contexte = LocalContext.current
-    val ressources = LocalResources.current
     val acces = remember { BasePoints.acces(contexte) }
     val groupes by remember { acces.groupes() }.collectAsStateWithLifecycle(emptyList())
     val portee = rememberCoroutineScope()
-    val nouveau = point.id == 0L
-    var nom by rememberSaveable { mutableStateOf(point.nom) }
-    var note by rememberSaveable { mutableStateOf(point.note) }
-    var groupeId by rememberSaveable { mutableStateOf(point.groupeId) }
+    var nom by rememberSaveable { mutableStateOf(depart.nom) }
+    var note by rememberSaveable { mutableStateOf(depart.note) }
+    var groupeId by rememberSaveable { mutableStateOf(depart.groupeId) }
+    var couleur by rememberSaveable { mutableStateOf(depart.couleur) }
     var creerGroupe by rememberSaveable { mutableStateOf(false) }
     var confirmer by rememberSaveable { mutableStateOf(false) }
     var erreur by rememberSaveable { mutableStateOf(false) }
-    // Empêche deux touchers rapides de créer deux points.
+    // Empêche deux touchers rapides de créer deux fois la même chose.
     var enCours by remember { mutableStateOf(false) }
 
     fun executer(action: suspend () -> Unit) {
@@ -105,7 +196,7 @@ private fun Formulaire(
     BackHandler(onBack = fermer)
 
     PageSecondaire(
-        titre = stringResource(if (nouveau) R.string.point_nouveau else R.string.point_modifier),
+        titre = stringResource(titre),
         retour = fermer,
         bas = {
             // Le contenu défile derrière.
@@ -119,14 +210,7 @@ private fun Formulaire(
                     Button(
                         onClick = {
                             executer {
-                                val aEnregistrer = point.copy(
-                                    nom = nom.trim().ifEmpty {
-                                        ressources.getString(R.string.point_nom_defaut, dateEtHeure(point.creeLe))
-                                    },
-                                    note = note.trim(),
-                                    groupeId = groupeId,
-                                )
-                                if (nouveau) apresAjout(acces.ajouter(aEnregistrer)) else acces.modifier(aEnregistrer)
+                                enregistrer(Saisie(nom.trim().ifEmpty { nomDefaut }, note.trim(), groupeId, couleur))
                             }
                         },
                         enabled = !enCours,
@@ -154,17 +238,9 @@ private fun Formulaire(
                 minLines = 2,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
-            Column {
-                val format = LocalReglages.current.coordonnees
-                Detail(stringResource(R.string.point_position, coordonnees(point.latitude, point.longitude, format)))
-                if (!nouveau) Detail(stringResource(R.string.point_cree_le, dateEtHeure(point.creeLe)))
-            }
+            Column { details() }
         }
-        if (!nouveau) {
-            TextButton(onClick = deplacer, Modifier.padding(horizontal = 4.dp), enabled = !enCours) {
-                Text(stringResource(R.string.point_deplacer))
-            }
-        }
+        action(!enCours)
         HorizontalDivider()
         Text(
             stringResource(R.string.point_groupe),
@@ -180,7 +256,29 @@ private fun Formulaire(
         TextButton(onClick = { creerGroupe = true }, Modifier.padding(horizontal = 4.dp)) {
             Text(stringResource(R.string.groupe_nouveau))
         }
-        if (!nouveau) {
+        if (couleurPropre) {
+            HorizontalDivider()
+            Text(
+                stringResource(R.string.zone_couleur),
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp).semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .selectable(couleur == null, role = Role.RadioButton) { couleur = null }
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                RadioButton(selected = couleur == null, onClick = null)
+                Pastille(groupes.find { it.id == groupeId }.argb)
+                Text(stringResource(R.string.zone_couleur_groupe), Modifier.weight(1f))
+            }
+            Column(Modifier.padding(horizontal = 8.dp)) { ChoixCouleur(couleur) { couleur = it } }
+        }
+        if (supprimer != null) {
             HorizontalDivider()
             TextButton(onClick = { confirmer = true }, Modifier.padding(4.dp)) {
                 Text(stringResource(R.string.supprimer), color = MaterialTheme.colorScheme.error)
@@ -191,16 +289,16 @@ private fun Formulaire(
     if (creerGroupe) {
         DialogueGroupe(null, groupes, fermer = { creerGroupe = false }, apresAjout = { groupeId = it })
     }
-    if (confirmer) {
+    if (confirmer && supprimer != null) {
         AlertDialog(
             onDismissRequest = { confirmer = false },
-            title = { Text(stringResource(R.string.point_supprimer_titre)) },
-            text = { Text(stringResource(R.string.point_supprimer_texte, point.nom)) },
+            title = { Text(stringResource(supprimer.titre)) },
+            text = { Text(stringResource(R.string.suppression_texte, depart.nom)) },
             confirmButton = {
                 TextButton(
                     onClick = {
                         confirmer = false
-                        executer { acces.supprimerPoint(point.id) }
+                        executer { supprimer.executer() }
                     },
                 ) { Text(stringResource(R.string.supprimer), color = MaterialTheme.colorScheme.error) }
             },
@@ -227,6 +325,12 @@ private fun ChoixGroupe(groupe: Groupe?, choisi: Boolean, choisir: () -> Unit) {
         Pastille(groupe.argb)
         Text(groupe?.nom ?: stringResource(R.string.points_sans_groupe), Modifier.weight(1f))
     }
+}
+
+@Composable
+private fun Coordonnees(latitude: Double, longitude: Double) {
+    val format = LocalReglages.current.coordonnees
+    Detail(stringResource(R.string.point_position, coordonnees(latitude, longitude, format)))
 }
 
 @Composable

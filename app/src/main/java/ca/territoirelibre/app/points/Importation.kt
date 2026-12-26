@@ -30,8 +30,20 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 private sealed interface Apercu {
-    /** [nouveaux] : points qui seront ajoutés. [groupes] : noms des groupes à créer. */
-    data class Pret(val contenu: ContenuGpx, val nouveaux: Int, val groupes: List<String>) : Apercu
+    /**
+     * [total] : points ou zones du fichier. [nouveaux] : ceux qui seront ajoutés. [groupes] : noms des groupes à créer.
+     * [ignores] : objets d'un fichier de zones qui n'ont pas de surface.
+     */
+    data class Pret(
+        val contenu: ContenuFichier,
+        val total: Int,
+        val nouveaux: Int,
+        val groupes: List<String>,
+        val raccourcis: Boolean,
+        val ignores: Int = 0,
+    ) : Apercu {
+        val zones get() = contenu is ContenuFichier.Zones
+    }
 
     data class Refuse(val raison: Int) : Apercu
 }
@@ -41,18 +53,28 @@ private suspend fun lireApercu(contexte: Context, fichier: Uri): Apercu = withCo
         // Un autre type d'adresse pourrait désigner un fichier privé de l'application.
         if (fichier.scheme != ContentResolver.SCHEME_CONTENT) throw IOException("Adresse refusée")
         val flux = contexte.contentResolver.openInputStream(fichier) ?: throw IOException("Fichier vide")
-        val contenu = flux.use(::lireGpx)
+        val contenu = flux.use(::lireFichier)
         val acces = BasePoints.acces(contexte)
         val groupes = acces.lireGroupes()
-        val nouveaux = sansDoublons(contenu.points, groupes, acces.lirePoints())
         val connus = groupes.map { cleGroupe(it.nom) }.toSet()
-        Apercu.Pret(
-            contenu,
-            nouveaux.size,
-            nouveaux.mapNotNull { it.groupe }.distinctBy(::cleGroupe).filter { cleGroupe(it) !in connus },
-        )
+        fun aCreer(noms: List<String?>) =
+            noms.filterNotNull().distinctBy(::cleGroupe).filter { cleGroupe(it) !in connus }
+        when (contenu) {
+            is ContenuFichier.Points -> {
+                val (lus, raccourcis) = contenu.contenu
+                val nouveaux = sansDoublons(lus, groupes, acces.lirePoints())
+                Apercu.Pret(contenu, lus.size, nouveaux.size, aCreer(nouveaux.map { it.groupe }), raccourcis)
+            }
+            is ContenuFichier.Zones -> {
+                val (lues, ignores, raccourcis) = contenu.contenu
+                val nouvelles = zonesSansDoublons(lues, groupes, acces.lireZones())
+                Apercu.Pret(contenu, lues.size, nouvelles.size, aCreer(nouvelles.map { it.groupe }), raccourcis, ignores)
+            }
+        }
     } catch (_: GpxTropGros) {
         Apercu.Refuse(R.string.import_trop_gros)
+    } catch (_: ZonesTropGrosses) {
+        Apercu.Refuse(R.string.import_zones_trop_grosses)
     } catch (_: GpxInvalide) {
         Apercu.Refuse(R.string.import_invalide)
     } catch (_: IOException) {
@@ -70,6 +92,7 @@ fun DialogueImportation(fichier: Uri, fermer: () -> Unit) {
     val portee = rememberCoroutineScope()
     var apercu by remember { mutableStateOf<Apercu?>(null) }
     var ajoutes by rememberSaveable { mutableStateOf<Int?>(null) }
+    var deZones by rememberSaveable { mutableStateOf(false) }
     var erreur by rememberSaveable { mutableStateOf(false) }
     var enCours by remember { mutableStateOf(false) }
     LaunchedEffect(fichier) { if (ajoutes == null) apercu = lireApercu(contexte, fichier) }
@@ -88,7 +111,11 @@ fun DialogueImportation(fichier: Uri, fermer: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
-                    total != null -> Text(pluralStringResource(R.plurals.import_termine, total, total))
+                    total != null -> Text(
+                        pluralStringResource(
+                            if (deZones) R.plurals.import_zones_termine else R.plurals.import_termine, total, total,
+                        ),
+                    )
                     lu == null -> Text(stringResource(R.string.import_lecture))
                     lu is Apercu.Refuse -> Text(stringResource(lu.raison))
                     lu is Apercu.Pret -> Resume(lu)
@@ -102,8 +129,13 @@ fun DialogueImportation(fichier: Uri, fermer: () -> Unit) {
                         enCours = true
                         portee.launch {
                             val reussi = ecrire {
-                                ajoutes = BasePoints.acces(contexte)
-                                    .importer(lu.contenu.points, System.currentTimeMillis())
+                                val acces = BasePoints.acces(contexte)
+                                val maintenant = System.currentTimeMillis()
+                                deZones = lu.zones
+                                ajoutes = when (val contenu = lu.contenu) {
+                                    is ContenuFichier.Points -> acces.importer(contenu.contenu.points, maintenant)
+                                    is ContenuFichier.Zones -> acces.importerZones(contenu.contenu.zones, maintenant)
+                                }
                             }
                             if (!reussi) erreur = true
                             enCours = false
@@ -125,21 +157,36 @@ fun DialogueImportation(fichier: Uri, fermer: () -> Unit) {
 
 @Composable
 private fun Resume(apercu: Apercu.Pret) {
-    val total = apercu.contenu.points.size
+    val total = apercu.total
+    val zones = apercu.zones
     if (total == 0) {
-        Text(stringResource(R.string.import_aucun))
+        Text(stringResource(if (zones) R.string.import_zones_aucune else R.string.import_aucun))
         return
     }
-    Text(pluralStringResource(R.plurals.import_contenu, total, total))
+    Text(pluralStringResource(if (zones) R.plurals.import_zones_contenu else R.plurals.import_contenu, total, total))
+    if (apercu.ignores > 0) {
+        Text(pluralStringResource(R.plurals.import_zones_ignores, apercu.ignores, apercu.ignores))
+    }
     val doublons = total - apercu.nouveaux
     if (apercu.nouveaux == 0) {
-        Text(stringResource(R.string.import_tout_present))
+        Text(stringResource(if (zones) R.string.import_zones_presentes else R.string.import_tout_present))
     } else {
-        Text(pluralStringResource(R.plurals.import_nouveaux, apercu.nouveaux, apercu.nouveaux))
-        if (doublons > 0) Text(pluralStringResource(R.plurals.import_doublons, doublons, doublons))
+        Text(
+            pluralStringResource(
+                if (zones) R.plurals.import_zones_nouvelles else R.plurals.import_nouveaux,
+                apercu.nouveaux, apercu.nouveaux,
+            ),
+        )
+        if (doublons > 0) {
+            Text(
+                pluralStringResource(
+                    if (zones) R.plurals.import_zones_doublons else R.plurals.import_doublons, doublons, doublons,
+                ),
+            )
+        }
         if (apercu.groupes.isNotEmpty()) {
             Text(stringResource(R.string.import_groupes, apercu.groupes.joinToString(", ")))
         }
-        if (apercu.contenu.raccourcis) Text(stringResource(R.string.import_raccourcis))
+        if (apercu.raccourcis) Text(stringResource(R.string.import_raccourcis))
     }
 }

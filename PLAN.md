@@ -38,6 +38,7 @@ Step 0 (project documents and git setup) is done. Tick each step here in the sam
 - [x] Step 23
 - [x] Step 24
 - [x] Step 25
+- [x] Step 26
 
 Each completed step is pushed to GitHub automatically after the checks in `AGENTS.md`, section "Automatic push". Releases and map packs still need the user's approval.
 
@@ -50,7 +51,7 @@ Each completed step is pushed to GitHub automatically after the checks in `AGENT
 | Hosting | GitHub Releases on `github.com/genu27/territoire-libre` (public, exists, empty, branch `main`) |
 | Setup screen | One checkbox per region, none checked at first (changed 2026-12-25, at the user's request: all of Québec is over 5 GB), one "Imagerie satellite" switch, live space needed on the device. No download sizes, except in the mobile-data warning and the update offer (2026-12-25) |
 | Base map | No contour lines |
-| Export | GPX only: one waypoint, one group, or all |
+| Export | Waypoints in GPX: one, one group, or all. Zones in KML or GeoJSON (2026-12-25), because GPX has no areas |
 | Extras | Dark theme, distance and bearing, tap to identify, on-screen status of the current position |
 | Distribution | APK; test on emulator and phone |
 | Versions | Very small increments during development: 0.1.0, 0.1.1, 0.1.2, and so on. Every release has a changelog entry. See "Versions and changelog" |
@@ -104,7 +105,7 @@ app/src/main/java/ca/territoirelibre/app/
   carte/       map, layers, style, attribution
   position/    GPS, distance and bearing
   statut/      tile lookup, MVT decoding, status rules
-  points/      Room entities, list, groups, GPX
+  points/      Room entities, list, groups, GPX, drawn zones, KML and GeoJSON
   donnees/     manifest, download, installation, update check
   parametres/  DataStore and screen
   ui/          theme, shared components
@@ -263,6 +264,7 @@ First public release: 0.1.11, on 2026-12-25. Newer versions are developed on the
 23. **Requested 2026-12-25.** A notice at the first opening, over the map and before the location request, states the limits of the data. The user accepts or refuses. After a refusal, the app shows only the simplified map bundled in it, without layers or downloaded maps, the position if allowed, a way to read the notice again, and the export of existing waypoints. Done.
 24. **Requested 2026-12-25.** Catalogue of optional layers: a new layer is a recipe, not app development. One engine builds the packs, `catalogue.json` describes the layers, and the app draws lines, areas or points from it, with a legend, switches and a sheet. Chosen in "Cartes hors ligne", downloaded for every installed region. First layer: chemins multiusages. Not included: a weekly rebuild of these layers, and layers imported by the user.
 25. **Requested 2026-12-25.** "Baux de villégiature et d'abri sommaire": leases of public land for a cabin or a forest shelter, one point per lease, with two switches. A default layer: it comes with every region and is visible at first. Built as a recipe marked `incluse`, so its monthly update weighs under 1 MB per region instead of a whole territory pack.
+26. **Requested 2026-12-25.** Zones drawn on the map as polygons, one corner per tap, never freehand or fixed shapes. Named, with a note, area and perimeter, in the same groups as the waypoints, with an optional colour of their own. The outline can be edited later. Import and export in KML and GeoJSON. Not included, at the user's choice: the share of public and private land in a zone, which is a later step. Also left out: walking an outline with the GPS, lines and KMZ files.
 
 Commit messages are in French, describe the change, and contain no attribution line.
 

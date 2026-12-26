@@ -27,10 +27,13 @@ import ca.territoirelibre.app.donnees.Installation
 import ca.territoirelibre.app.parametres.EcranAPropos
 import ca.territoirelibre.app.parametres.EcranParametres
 import ca.territoirelibre.app.points.AvisRetablissement
+import ca.territoirelibre.app.points.Dessin
 import ca.territoirelibre.app.points.DialogueImportation
 import ca.territoirelibre.app.points.EcranPoints
 import ca.territoirelibre.app.points.ModifierPoint
+import ca.territoirelibre.app.points.ModifierZone
 import ca.territoirelibre.app.points.NouveauPoint
+import ca.territoirelibre.app.points.NouvelleZone
 import kotlinx.coroutines.flow.first
 import org.maplibre.android.geometry.LatLng
 
@@ -43,7 +46,7 @@ private enum class Ecran(val parent: Ecran?) {
     A_PROPOS(PARAMETRES),
 }
 
-/** [fichierRecu] : fichier GPX ouvert depuis une autre application, à oublier après [apresReception]. */
+/** [fichierRecu] : fichier GPX, KML ou GeoJSON ouvert depuis une autre application, à oublier après [apresReception]. */
 @Composable
 fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
     val contexte = LocalContext.current
@@ -66,6 +69,20 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
     val etatCarte = rememberSaveableStateHolder()
     // Point d'intérêt dont la carte montre la fiche, et vrai tant qu'elle doit se centrer sur lui.
     var pointChoisi by rememberSaveable { mutableStateOf<Long?>(null) }
+    // Zone dont la carte montre la fiche. Au plus un point ou une zone est choisi.
+    var zoneChoisie by rememberSaveable { mutableStateOf<Long?>(null) }
+    val choisirPoint = { id: Long? ->
+        pointChoisi = id
+        zoneChoisie = null
+    }
+    val choisirZone = { id: Long ->
+        pointChoisi = null
+        zoneChoisie = id
+    }
+    var zoneAModifier by rememberSaveable { mutableStateOf<Long?>(null) }
+    // Contour en cours sur la carte. Il est gardé pendant que le formulaire de la nouvelle zone est ouvert.
+    var dessin by rememberSaveable { mutableStateOf<Dessin?>(null) }
+    var nommerZone by rememberSaveable { mutableStateOf(false) }
     var centrerPoint by rememberSaveable { mutableStateOf(false) }
     // Le formulaire s'ouvre par-dessus l'écran actuel : au plus un des deux n'est pas nul.
     var nouveauPoint by rememberSaveable { mutableStateOf<LatLng?>(null) }
@@ -104,7 +121,14 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
         Ecran.CARTE -> etatCarte.SaveableStateProvider(Ecran.CARTE.name) {
             EcranCarte(
                 pointChoisi = pointChoisi,
-                choisirPoint = { pointChoisi = it },
+                choisirPoint = choisirPoint,
+                zoneChoisie = zoneChoisie,
+                choisirZone = choisirZone,
+                modifierZone = { zoneAModifier = it },
+                dessin = dessin,
+                dessiner = { dessin = it },
+                nommerZone = { nommerZone = true },
+                terminerDessin = { dessin = null },
                 deplacement = pointADeplacer,
                 deplacerPoint = {
                     pointADeplacer = it
@@ -130,11 +154,22 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
         Ecran.POINTS -> EcranPoints(
             retour,
             voir = {
-                pointChoisi = it
+                choisirPoint(it)
                 centrerPoint = true
                 ecran = Ecran.CARTE
             },
             modifier = { pointAModifier = it },
+            voirZone = {
+                choisirZone(it)
+                centrerPoint = true
+                ecran = Ecran.CARTE
+            },
+            modifierZone = { zoneAModifier = it },
+            dessinerZone = {
+                choisirPoint(null)
+                dessin = Dessin()
+                ecran = Ecran.CARTE
+            },
             importer = { fichierAImporter = it },
         )
         Ecran.PARAMETRES -> EcranParametres(
@@ -153,8 +188,21 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
             longitude = endroit.longitude,
             fermer = { nouveauPoint = null },
             // La fiche du point confirme qu'il est enregistré.
-            apresAjout = { pointChoisi = it },
+            apresAjout = { choisirPoint(it) },
         )
+    } else if (nommerZone) {
+        dessin?.forme?.let { forme ->
+            NouvelleZone(
+                forme,
+                fermer = { nommerZone = false },
+                apresAjout = {
+                    dessin = null
+                    choisirZone(it)
+                },
+            )
+        }
+    } else if (zoneAModifier != null) {
+        zoneAModifier?.let { ModifierZone(it, fermer = { zoneAModifier = null }) }
     } else if (aModifier != null && pointADeplacer == null) {
         val cle = "point-$aModifier"
         etatFormulaire.SaveableStateProvider(cle) {
@@ -181,7 +229,8 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
     // Attend que l'utilisateur ait fini ce qu'il fait ailleurs que sur ces deux écrans.
     val offre by installation.offre.collectAsState()
     val nouvelleVersion by installation.nouvelleVersion.collectAsState()
-    val occupe = endroit != null || aModifier != null || pointADeplacer != null || fichierAImporter != null
+    val occupe = endroit != null || aModifier != null || pointADeplacer != null || fichierAImporter != null ||
+        dessin != null || zoneAModifier != null
     if (!occupe && (ecran == Ecran.CARTE || ecran == Ecran.PARAMETRES)) {
         val cartes = offre
         val version = nouvelleVersion

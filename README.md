@@ -24,11 +24,12 @@ Application Android pour consulter le territoire public du Québec sur une carte
 - Statut des terres, publiques ou privées, en couleurs sur la carte
 - Affichage au choix de chaque vocation, de chaque statut et de chaque type de territoire
 - Points d'intérêt classés par groupes, avec distance et relèvement
-- Importation et exportation au format GPX
+- Zones dessinées sur la carte, avec nom, couleur, superficie et périmètre
+- Importation et exportation des points en GPX, et des zones en KML ou en GeoJSON
 - Téléchargement par région, avec la taille affichée à l'avance
 - Thèmes clair et sombre
 
-L'application ne contient ni publicité, ni compte, ni collecte de données. Le réseau sert seulement à télécharger les cartes et, si vous le souhaitez, à vérifier les mises à jour des cartes et de l'application. Vos points d'intérêt et votre position restent sur l'appareil.
+L'application ne contient ni publicité, ni compte, ni collecte de données. Le réseau sert seulement à télécharger les cartes et, si vous le souhaitez, à vérifier les mises à jour des cartes et de l'application. Vos points d'intérêt, vos zones et votre position restent sur l'appareil.
 
 ## Installer l'application
 
@@ -41,9 +42,9 @@ Il faut un téléphone Android 8.0 ou plus récent, et de l'espace libre pour le
 5. Une fois les cartes installées, l'application fonctionne sans réseau. Avant de partir, vérifiez-le en mode Avion.
 6. Pour libérer de l'espace, retournez dans Paramètres, « Cartes hors ligne », puis touchez la corbeille à côté d'une région.
 
-**Mettre à jour :** l'application vous avertit quand une nouvelle version est offerte. Installez la nouvelle version par-dessus l'ancienne. Les cartes et les points d'intérêt sont conservés.
+**Mettre à jour :** l'application vous avertit quand une nouvelle version est offerte. Installez la nouvelle version par-dessus l'ancienne. Les cartes, les points d'intérêt et les zones sont conservés.
 
-**Désinstaller efface les points d'intérêt.** Exportez-les d'abord au format GPX.
+**Désinstaller efface les points d'intérêt et les zones.** Exportez d'abord les points en GPX et les zones en KML.
 
 ## Limites à connaître
 

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
+import androidx.annotation.StringRes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,7 +50,13 @@ import java.io.FileNotFoundException
 import java.io.IOException
 import java.time.LocalDate
 
-private const val TYPE_GPX = "application/gpx+xml"
+/** Les points et les zones vont dans des fichiers séparés : le GPX ne connaît pas les surfaces. */
+private enum class FormatFichier(val type: String, val extension: String, @StringRes val libelle: Int) {
+    GPX("application/gpx+xml", "gpx", R.string.export_gpx),
+    KML("application/vnd.google-earth.kml+xml", "kml", R.string.export_kml),
+    GEOJSON("application/geo+json", "geojson", R.string.export_geojson),
+}
+
 private const val JOUR = 24 * 60 * 60 * 1000L
 
 /** Choix qui ne correspondent à aucun numéro de groupe, toujours positif. */
@@ -58,29 +66,35 @@ private const val SANS_GROUPE = 0L
 /** Exporte le point [point]. */
 @Composable
 fun ExporterPoint(point: PointInteret, groupe: Groupe?, fermer: () -> Unit) {
-    DialogueExportation(point.nom, listOf(point), listOfNotNull(groupe), fermer) { Text(point.nom) }
+    DialogueExportation(point.nom, listOf(point), emptyList(), listOfNotNull(groupe), fermer) { Text(point.nom) }
 }
 
-/** Exporte tous les points ou ceux d'un groupe, au choix. */
+@Composable
+fun ExporterZone(zone: Zone, groupe: Groupe?, fermer: () -> Unit) {
+    DialogueExportation(zone.nom, emptyList(), listOf(zone), listOfNotNull(groupe), fermer) { Text(zone.nom) }
+}
+
+/** Exporte les points ou les zones, de tous les groupes ou d'un seul. */
 @Composable
 fun ExporterPoints(sections: List<Section>, fermer: () -> Unit) {
     var choix by rememberSaveable { mutableLongStateOf(TOUS) }
-    val offertes = sections.filter { it.points.isNotEmpty() }
+    val offertes = sections.filter { !it.vide }
     val choisie = offertes.find { (it.groupe?.id ?: SANS_GROUPE) == choix }
     val sansGroupe = stringResource(R.string.points_sans_groupe)
     val points = choisie?.points ?: offertes.flatMap { it.points }
     DialogueExportation(
         sujet = if (choisie == null) "${LocalDate.now()}" else choisie.groupe?.nom ?: sansGroupe,
         points = points,
+        zones = choisie?.zones ?: offertes.flatMap { it.zones },
         groupes = offertes.mapNotNull { it.groupe },
         fermer = fermer,
     ) {
         Column(Modifier.selectableGroup()) {
-            Choix(stringResource(R.string.export_tous), offertes.sumOf { it.points.size }, choisie == null) {
-                choix = TOUS
-            }
-            for ((groupe, contenus) in offertes) {
-                Choix(groupe?.nom ?: sansGroupe, contenus.size, choisie != null && choisie.groupe == groupe) {
+            val total = compte(offertes.sumOf { it.points.size }, offertes.sumOf { it.zones.size })
+            Choix("${stringResource(R.string.export_tous)} · $total", choisie == null) { choix = TOUS }
+            for ((groupe, contenus, zones) in offertes) {
+                val texte = "${groupe?.nom ?: sansGroupe} · ${compte(contenus.size, zones.size)}"
+                Choix(texte, choisie != null && choisie.groupe == groupe) {
                     choix = groupe?.id ?: SANS_GROUPE
                 }
             }
@@ -89,7 +103,7 @@ fun ExporterPoints(sections: List<Section>, fermer: () -> Unit) {
 }
 
 @Composable
-private fun Choix(nom: String, nombre: Int, choisi: Boolean, choisir: () -> Unit) {
+private fun Choix(texte: String, choisi: Boolean, choisir: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -99,7 +113,7 @@ private fun Choix(nom: String, nombre: Int, choisi: Boolean, choisir: () -> Unit
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         RadioButton(selected = choisi, onClick = null)
-        Text("$nom · ${pluralStringResource(R.plurals.points_nombre, nombre, nombre)}", Modifier.weight(1f))
+        Text(texte, Modifier.weight(1f))
     }
 }
 
@@ -108,12 +122,25 @@ private fun Choix(nom: String, nombre: Int, choisi: Boolean, choisir: () -> Unit
 private fun DialogueExportation(
     sujet: String,
     points: List<PointInteret>,
+    zones: List<Zone>,
     groupes: List<Groupe>,
     fermer: () -> Unit,
     description: @Composable () -> Unit,
 ) {
     val contexte = LocalContext.current
     val portee: CoroutineScope = rememberCoroutineScope()
+    val formats = FormatFichier.entries.filter { if (it == FormatFichier.GPX) points.isNotEmpty() else zones.isNotEmpty() }
+    var choisi by rememberSaveable { mutableStateOf<FormatFichier?>(null) }
+    // Le groupe choisi peut ne pas contenir ce qui était demandé.
+    val format = choisi?.takeIf { it in formats } ?: formats.firstOrNull() ?: FormatFichier.GPX
+    val nomFichier = nomFichier(sujet, format.extension)
+    suspend fun contenu() = withContext(Dispatchers.Default) {
+        when (format) {
+            FormatFichier.GPX -> ecrireGpx(points, groupes)
+            FormatFichier.KML -> ecrireKml(zones, groupes)
+            FormatFichier.GEOJSON -> ecrireGeoJson(zones, groupes)
+        }
+    }
     var exportes by rememberSaveable { mutableStateOf<Int?>(null) }
     var erreur by rememberSaveable { mutableStateOf(false) }
     var enCours by remember { mutableStateOf(false) }
@@ -135,11 +162,11 @@ private fun DialogueExportation(
         }
     }
 
-    val enregistrement = rememberLauncherForActivityResult(CreateDocument(TYPE_GPX)) { destination ->
+    val enregistrement = rememberLauncherForActivityResult(CreateDocument(format.type)) { destination ->
         if (destination != null) {
             executer {
-                contexte.ecrireFichier(destination, ecrireGpx(points, groupes))
-                exportes = points.size
+                contexte.ecrireFichier(destination, contenu())
+                exportes = if (format == FormatFichier.GPX) points.size else zones.size
             }
         }
     }
@@ -151,10 +178,23 @@ private fun DialogueExportation(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (nombre != null) {
-                    Text(pluralStringResource(R.plurals.export_termine, nombre, nombre))
+                    Text(
+                        pluralStringResource(
+                            if (format == FormatFichier.GPX) R.plurals.export_termine else R.plurals.export_zones_termine,
+                            nombre, nombre,
+                        ),
+                    )
                 } else {
                     if (erreur) Text(stringResource(R.string.export_echec))
                     description()
+                    if (formats.size > 1) {
+                        HorizontalDivider()
+                        Column(Modifier.selectableGroup()) {
+                            for (offert in formats) {
+                                Choix(stringResource(offert.libelle), offert == format) { choisi = offert }
+                            }
+                        }
+                    }
                 }
             }
         },
@@ -165,21 +205,21 @@ private fun DialogueExportation(
                 TextButton(
                     onClick = {
                         executer {
-                            contexte.partager(nomFichierGpx(sujet), ecrireGpx(points, groupes))
+                            contexte.partager(nomFichier, format.type, contenu())
                             fermer()
                         }
                     },
-                    enabled = !enCours && points.isNotEmpty(),
+                    enabled = !enCours && formats.isNotEmpty(),
                 ) { Text(stringResource(R.string.partager)) }
                 TextButton(
                     onClick = {
                         try {
-                            enregistrement.launch(nomFichierGpx(sujet))
+                            enregistrement.launch(nomFichier)
                         } catch (_: ActivityNotFoundException) {
                             erreur = true
                         }
                     },
-                    enabled = !enCours && points.isNotEmpty(),
+                    enabled = !enCours && formats.isNotEmpty(),
                 ) { Text(stringResource(R.string.enregistrer)) }
             }
         },
@@ -191,10 +231,10 @@ private fun DialogueExportation(
     )
 }
 
-private suspend fun Context.ecrireFichier(destination: Uri, gpx: String) = withContext(Dispatchers.IO) {
+private suspend fun Context.ecrireFichier(destination: Uri, contenu: String) = withContext(Dispatchers.IO) {
     try {
         val flux = contentResolver.openOutputStream(destination, "wt") ?: throw IOException("Fichier inaccessible")
-        flux.use { it.write(gpx.toByteArray()) }
+        flux.use { it.write(contenu.toByteArray()) }
     } catch (e: IOException) {
         // Un fichier incomplet passerait pour une bonne copie.
         try {
@@ -207,16 +247,16 @@ private suspend fun Context.ecrireFichier(destination: Uri, gpx: String) = withC
     }
 }
 
-private suspend fun Context.partager(nom: String, gpx: String) {
+private suspend fun Context.partager(nom: String, type: String, contenu: String) {
     val adresse = withContext(Dispatchers.IO) {
         val dossier = File(cacheDir, "partage").apply { mkdirs() }
         // Les fichiers récents peuvent encore être lus par l'application qui les a reçus.
         dossier.listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - JOUR }?.forEach { it.delete() }
-        val fichier = File(dossier, nom).apply { writeText(gpx) }
+        val fichier = File(dossier, nom).apply { writeText(contenu) }
         FileProvider.getUriForFile(this@partager, "${BuildConfig.APPLICATION_ID}.partage", fichier)
     }
     val envoi = Intent(Intent.ACTION_SEND)
-        .setType(TYPE_GPX)
+        .setType(type)
         .putExtra(Intent.EXTRA_STREAM, adresse)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     envoi.clipData = ClipData.newRawUri(null, adresse)

@@ -28,7 +28,10 @@ import ca.territoirelibre.app.donnees.Apercu
 import ca.territoirelibre.app.donnees.CoucheInstallee
 import ca.territoirelibre.app.donnees.MagasinTuiles
 import ca.territoirelibre.app.parametres.Affichage
+import ca.territoirelibre.app.points.Dessin
+import ca.territoirelibre.app.points.PartieTouchee
 import ca.territoirelibre.app.points.Repere
+import ca.territoirelibre.app.points.ZoneTracee
 import ca.territoirelibre.app.position.EtatPosition
 import ca.territoirelibre.app.position.Orientation
 import ca.territoirelibre.app.position.PRECISION_FAIBLE
@@ -124,6 +127,9 @@ private const val COTE_IMAGE = 256
  * [endroit] y place un repère.
  * [reperes] : points d'intérêt à dessiner. [auToucherRepere] reçoit le numéro de celui qui est touché,
  * et [auToucherPropriete] la propriété municipale touchée, sauf si [reperesTouchables] est faux.
+ * [zones] : zones de l'utilisateur. [auToucherZone] reçoit le numéro de celle dont le contour ou le nom est touché.
+ * Tant que [dessin] n'est pas nul, [auDessiner] reçoit chaque toucher et la partie du dessin qui est sous le doigt;
+ * rien d'autre ne peut alors être touché.
  * [auToucherLong] reçoit l'endroit où le doigt est resté appuyé.
  * [cible] : point d'intérêt où se rendre une fois, avant d'appeler [apresCible].
  * [contours] : territoires à faire ressortir. [cadre] : étendue à montrer en entier, avant d'appeler [apresCadre].
@@ -163,6 +169,10 @@ fun VueCarte(
     description: String,
     modifier: Modifier = Modifier,
     apercuSeulement: Boolean = false,
+    zones: List<ZoneTracee> = emptyList(),
+    auToucherZone: (Long) -> Unit = {},
+    dessin: Dessin? = null,
+    auDessiner: (LatLng, PartieTouchee?) -> Unit = { _, _ -> },
 ) {
     val contexte = LocalContext.current
     val ressources = LocalResources.current
@@ -197,6 +207,9 @@ fun VueCarte(
     val auToucherProprieteActuel by rememberUpdatedState(auToucherPropriete)
     val reperesTouchablesActuel by rememberUpdatedState(reperesTouchables)
     val auToucherLongActuel by rememberUpdatedState(auToucherLong)
+    val auToucherZoneActuel by rememberUpdatedState(auToucherZone)
+    val dessinActuel by rememberUpdatedState(dessin)
+    val auDessinerActuel by rememberUpdatedState(auDessiner)
     LaunchedEffect(vue) {
         vue.getMapAsync { prete ->
             prete.setMinZoomPreference(ZOOM_MINIMAL)
@@ -225,11 +238,19 @@ fun VueCarte(
                 }
             })
             prete.addOnMapLongClickListener { touche ->
+                // Un doigt gardé trop longtemps sur la carte ne doit pas ajouter un coin.
+                if (dessinActuel != null) return@addOnMapLongClickListener true
                 vue.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 auToucherLongActuel(touche.wrap())
                 true
             }
             prete.addOnMapClickListener { touche ->
+                val enCours = dessinActuel
+                if (enCours != null) {
+                    val partie = prete.partieTouchee(touche, enCours, ressources.displayMetrics.density)
+                    auDessinerActuel(touche.wrap(), partie)
+                    return@addOnMapClickListener true
+                }
                 val repere = if (reperesTouchablesActuel) {
                     prete.repereTouche(touche, ressources.displayMetrics.density)
                 } else {
@@ -248,6 +269,15 @@ fun VueCarte(
                     auToucherProprieteActuel(propriete)
                     return@addOnMapClickListener true
                 }
+                val zone = if (reperesTouchablesActuel) {
+                    prete.zoneTouchee(touche, ressources.displayMetrics.density)
+                } else {
+                    null
+                }
+                if (zone != null) {
+                    auToucherZoneActuel(zone)
+                    return@addOnMapClickListener true
+                }
                 val bord = prete.projection.toScreenLocation(touche)
                 bord.x += RAYON_TOUCHER_DP * ressources.displayMetrics.density
                 val objets = prete.objetsTouches(touche, ressources.displayMetrics.density, facultativesActuelles)
@@ -263,6 +293,7 @@ fun VueCarte(
     val contoursActuels by rememberUpdatedState(contours)
     val endroitActuel by rememberUpdatedState(endroit)
     val reperesActuels by rememberUpdatedState(reperes)
+    val zonesActuelles by rememberUpdatedState(zones)
     // Lue seulement par les effets : elle change trop souvent pour recomposer l'écran.
     val orientation = remember { mutableStateOf<Orientation?>(null) }
     val numeroStyle = remember { AtomicInteger() }
@@ -331,8 +362,10 @@ fun VueCarte(
                 style.avecFacultative(definition, nom, sombre || satellite, ressources.displayMetrics)
             }
             style.avecContours(sourceTerritoire)
+            style.avecZones(sombre || satellite)
             style.avecMunicipal(sourceTerritoire)
             style.avecPoints(sombre || satellite, ressources.displayMetrics)
+            style.avecDessin()
             style.avecEndroit()
             style.avecPosition(ressources.displayMetrics)
             prete.setStyle(style) {
@@ -342,7 +375,9 @@ fun VueCarte(
                 it.appliquerMunicipal(affichageActuel)
                 it.appliquerFacultatives(affichageActuel, facultatives)
                 it.montrerContours(contoursActuels)
+                it.montrerZones(zonesActuelles)
                 it.montrerPoints(reperesActuels)
+                it.montrerDessin(dessinActuel)
                 it.montrerEndroit(endroitActuel)
                 it.montrerPosition(positionActuelle)
                 it.montrerOrientation(orientation.value, positionActuelle?.position)
@@ -369,6 +404,8 @@ fun VueCarte(
     }
     LaunchedEffect(carte, contours) { carte?.style?.montrerContours(contours) }
     LaunchedEffect(carte, reperes) { carte?.style?.montrerPoints(reperes) }
+    LaunchedEffect(carte, zones) { carte?.style?.montrerZones(zones) }
+    LaunchedEffect(carte, dessin) { carte?.style?.montrerDessin(dessin) }
     LaunchedEffect(carte, endroit) { carte?.style?.montrerEndroit(endroit) }
     LaunchedEffect(carte, position) { carte?.style?.montrerPosition(position) }
     // Pas de faisceau sur une position ancienne ou approximative.

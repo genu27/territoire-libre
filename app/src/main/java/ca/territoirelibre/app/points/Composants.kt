@@ -70,13 +70,13 @@ fun EntetePoint(point: PointInteret, groupe: Groupe?) {
 
 /**
  * Crée un groupe si [groupe] est nul, sinon le modifie ou le supprime.
- * [nombrePoints] : points qu'il contient. [apresAjout] reçoit le numéro du groupe créé.
+ * [contenu] : description de ce qu'il contient, ou nul s'il est vide. [apresAjout] reçoit le numéro du groupe créé.
  */
 @Composable
 fun DialogueGroupe(
     groupe: Groupe?,
     groupes: List<Groupe>,
-    nombrePoints: Int = 0,
+    contenu: String? = null,
     fermer: () -> Unit,
     apresAjout: (Long) -> Unit = {},
 ) {
@@ -107,22 +107,22 @@ fun DialogueGroupe(
             title = { Text(stringResource(R.string.groupe_supprimer_titre, groupe.nom)) },
             text = {
                 Text(
-                    if (nombrePoints == 0) {
+                    if (contenu == null) {
                         stringResource(R.string.groupe_supprimer_vide)
                     } else {
-                        pluralStringResource(R.plurals.groupe_supprimer_texte, nombrePoints, nombrePoints)
+                        stringResource(R.string.groupe_supprimer_texte, contenu)
                     },
                     Modifier.verticalScroll(rememberScrollState()),
                 )
             },
             confirmButton = {
                 TextButton(onClick = { executer { acces.supprimerGroupe(groupe.id) } }) {
-                    Text(stringResource(if (nombrePoints == 0) R.string.supprimer else R.string.groupe_supprimer_seul))
+                    Text(stringResource(if (contenu == null) R.string.supprimer else R.string.groupe_supprimer_seul))
                 }
-                if (nombrePoints > 0) {
-                    TextButton(onClick = { executer { acces.supprimerGroupeEtPoints(groupe.id) } }) {
+                if (contenu != null) {
+                    TextButton(onClick = { executer { acces.supprimerGroupeEtContenu(groupe.id) } }) {
                         Text(
-                            stringResource(R.string.groupe_supprimer_points),
+                            stringResource(R.string.groupe_supprimer_contenu),
                             color = MaterialTheme.colorScheme.error,
                         )
                     }
@@ -184,7 +184,7 @@ fun DialogueGroupe(
 }
 
 @Composable
-private fun ChoixCouleur(choisie: Int, choisir: (Int) -> Unit) {
+internal fun ChoixCouleur(choisie: Int?, choisir: (Int) -> Unit) {
     FlowRow(Modifier.selectableGroup()) {
         for (couleur in CouleurPoint.entries) {
             val description = stringResource(couleur.libelle)
@@ -203,6 +203,13 @@ private fun ChoixCouleur(choisie: Int, choisir: (Int) -> Unit) {
         }
     }
 }
+
+/** Exemple : « 3 points · 1 zone ». Nul s'il n'y a ni point ni zone. */
+@Composable
+fun compte(points: Int, zones: Int): String? = listOfNotNull(
+    if (points > 0) pluralStringResource(R.plurals.points_nombre, points, points) else null,
+    if (zones > 0) pluralStringResource(R.plurals.zones_nombre, zones, zones) else null,
+).joinToString(" · ").ifEmpty { null }
 
 @Composable
 fun DialogueErreur(fermer: () -> Unit) {

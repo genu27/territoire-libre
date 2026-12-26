@@ -1,0 +1,130 @@
+package ca.territoirelibre.app.points
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ZonesTest {
+    /** Environ 1 112 m de haut sur 758 m de large à cette latitude. */
+    private val carre = listOf(Sommet(47.0, -73.0), Sommet(47.0, -72.99), Sommet(47.01, -72.99), Sommet(47.01, -73.0))
+    private val trou = listOf(Sommet(47.004, -72.996), Sommet(47.004, -72.994), Sommet(47.006, -72.994), Sommet(47.006, -72.996))
+
+    @Test
+    fun `la superficie et le périmètre sont justes`() {
+        val aire = superficie(formeSimple(carre))
+        assertEquals(1111.95 * 758.27, aire, 500.0)
+        assertEquals(aire, superficie(formeSimple(carre.reversed())), 1e-3)
+        assertEquals(aire * 0.96, superficie(Forme(listOf(listOf(carre, trou)))), aire * 0.001)
+        assertEquals(2 * (1111.95 + 758.3), perimetre(formeSimple(carre)), 2.0)
+    }
+
+    @Test
+    fun `un trou et une autre partie comptent pour savoir si un endroit est dans la zone`() {
+        val loin = carre.map { Sommet(it.latitude + 1, it.longitude) }
+        val forme = Forme(listOf(listOf(carre, trou), listOf(loin)))
+        assertTrue(contient(forme, 47.002, -72.998))
+        assertFalse(contient(forme, 47.005, -72.995))
+        assertTrue(contient(forme, 48.005, -72.995))
+        assertFalse(contient(forme, 47.5, -72.995))
+        assertFalse(contient(forme, 47.005, -73.001))
+    }
+
+    @Test
+    fun `un contour qui se croise est reconnu`() {
+        assertFalse(seCroise(carre))
+        assertFalse(seCroise(carre.take(3)))
+        assertTrue(seCroise(listOf(carre[0], carre[2], carre[1], carre[3])))
+        // Un coin qui revient sur le côté précédent, ou posé sur un autre côté.
+        assertTrue(seCroise(listOf(Sommet(0.0, 0.0), Sommet(0.0, 2.0), Sommet(0.0, 1.0), Sommet(1.0, 1.0))))
+        assertTrue(seCroise(listOf(Sommet(0.0, 0.0), Sommet(0.0, 4.0), Sommet(2.0, 4.0), Sommet(0.0, 2.0), Sommet(2.0, 0.0))))
+    }
+
+    @Test
+    fun `les sommets répétés sont retirés`() {
+        assertEquals(carre, contourPropre(listOf(carre[0]) + carre + carre[0]))
+        assertNull(contourPropre(listOf(carre[0], carre[1], carre[0])))
+        assertNull(contourPropre(emptyList()))
+    }
+
+    @Test
+    fun `la forme enregistrée est rendue exactement`() {
+        val forme = Forme(listOf(listOf(carre, trou), listOf(carre.map { Sommet(it.latitude / 3, -1.2e-7) })))
+        assertEquals(forme, ConversionForme().lire(ConversionForme().ecrire(forme)))
+    }
+
+    @Test
+    fun `une zone suit la couleur du groupe, sauf si elle a la sienne`() {
+        val groupe = Groupe(1, "Chasse", CouleurPoint.VERT.code, visible = false)
+        val zone = Zone(5, "A", forme = formeSimple(carre), creeLe = 0, groupeId = 1)
+        assertEquals(CouleurPoint.VERT.argb, zone.argb(groupe))
+        assertEquals(CouleurPoint.BLEU.argb, zone.copy(couleur = CouleurPoint.BLEU.code).argb(groupe))
+        assertTrue(zonesTracees(listOf(groupe), listOf(zone), null).isEmpty())
+        assertTrue(zonesTracees(listOf(groupe), listOf(zone), 5).single().choisie)
+    }
+
+    /** Room refuse d'ouvrir la base si la migration ne donne pas exactement cette structure. */
+    @Test
+    fun `la migration crée la table attendue par Room`() {
+        val schema = File("schemas/ca.territoirelibre.app.points.BasePoints/2.json").readText()
+        for (commande in CREATION_ZONES) {
+            assertTrue(commande, commande.replace("EXISTS `zone`", "EXISTS `\${TABLE_NAME}`").replace("ON `zone`", "ON `\${TABLE_NAME}`") in schema)
+        }
+    }
+
+    private fun dessin(vararg coins: Sommet) = coins.fold(Dessin()) { dessin, coin -> dessin.toucher(coin, null) }
+
+    @Test
+    fun `chaque toucher ajoute un coin et toucher le premier ferme la zone`() {
+        val deux = dessin(carre[0], carre[1])
+        assertFalse(deux.peutFermer)
+        // Avec deux coins, le premier ne peut pas fermer : il est choisi.
+        assertEquals(0, deux.toucher(carre[0], PartieTouchee(0)).choisi)
+        val ferme = deux.toucher(carre[2], null).toucher(carre[3], null).toucher(carre[0], PartieTouchee(0))
+        assertTrue(ferme.peutEnregistrer)
+        assertEquals(formeSimple(carre), ferme.forme)
+        // Une fois fermée, un toucher ailleurs ne change rien.
+        assertEquals(ferme, ferme.toucher(Sommet(48.0, -73.0), null))
+    }
+
+    @Test
+    fun `un coin se déplace, s'ajoute et se supprime`() {
+        val ferme = dessin(*carre.toTypedArray()).fermer()
+        val ailleurs = Sommet(47.02, -72.98)
+        assertEquals(ailleurs, ferme.toucher(carre[2], PartieTouchee(2)).toucher(ailleurs, null).coins[2])
+        val ajoute = ferme.toucher(ferme.milieu(3), PartieTouchee(3, milieu = true))
+        assertEquals(4, ajoute.choisi)
+        assertEquals(ferme.milieu(3), ajoute.coins[4])
+        assertEquals(47.005, ajoute.coins[4].latitude, 1e-9)
+        assertEquals(carre, ajoute.supprimerCoin().coins)
+        val triangle = dessin(*carre.take(3).toTypedArray()).fermer().toucher(carre[0], PartieTouchee(0))
+        assertFalse(triangle.peutSupprimerCoin)
+        assertEquals(triangle, triangle.supprimerCoin())
+    }
+
+    @Test
+    fun `défaire revient sur chaque étape`() {
+        val ferme = dessin(*carre.toTypedArray()).fermer()
+        assertEquals(carre, ferme.defaire().coins)
+        assertFalse(ferme.defaire().ferme)
+        assertEquals(carre.take(2), ferme.defaire().defaire().defaire().coins)
+        val vide = generateSequence(ferme) { it.defaire() }.take(10).last()
+        assertTrue(vide.coins.isEmpty())
+        assertFalse(vide.modifie)
+    }
+
+    @Test
+    fun `un contour croisé ne peut pas être enregistré`() {
+        assertFalse(dessin(carre[0], carre[2], carre[1], carre[3]).fermer().peutEnregistrer)
+    }
+
+    @Test
+    fun `seul un polygone simple peut être redessiné`() {
+        val zone = Zone(5, "A", forme = formeSimple(carre), creeLe = 0)
+        assertEquals(carre, dessinDe(zone)?.coins)
+        assertFalse(dessinDe(zone)!!.modifie)
+        assertNull(dessinDe(zone.copy(forme = Forme(listOf(listOf(carre, trou))))))
+    }
+}

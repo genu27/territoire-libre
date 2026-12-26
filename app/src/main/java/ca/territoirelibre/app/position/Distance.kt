@@ -18,7 +18,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** Rayon moyen de la Terre. La traiter comme une sphère fausse les distances d'au plus 0,5 %. */
-private const val RAYON_TERRE = 6_371_008.8
+internal const val RAYON_TERRE = 6_371_008.8
 
 /** Distance à vol d'oiseau, en mètres. */
 internal fun distance(latitude1: Double, longitude1: Double, latitude2: Double, longitude2: Double): Double {
@@ -62,7 +62,7 @@ internal enum class Direction(@StringRes val libelle: Int) {
 internal fun enKm(metres: Double) = metres >= 999.5
 
 @Composable
-private fun longueur(metres: Double): String =
+internal fun longueur(metres: Double): String =
     if (enKm(metres)) {
         stringResource(R.string.longueur_km, nombre(metres / 1000))
     } else {
