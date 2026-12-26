@@ -35,7 +35,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -104,8 +103,6 @@ import ca.territoirelibre.app.statut.SuiviEau
 import ca.territoirelibre.app.statut.contours
 import ca.territoirelibre.app.statut.eauIci
 import ca.territoirelibre.app.territoire.Lieu
-import ca.territoirelibre.app.territoire.ObjetTouche
-import ca.territoirelibre.app.territoire.ProprieteMunicipale
 import ca.territoirelibre.app.territoire.avecEau
 import ca.territoirelibre.app.ui.BoutonPrincipal
 import ca.territoirelibre.app.ui.BoutonSecondaire
@@ -126,24 +123,17 @@ private val HAUTEUR_GAUCHE = 120.dp
 private val LARGEUR_PANNEAUX = 480.dp
 
 /**
- * [zoneChoisie] : zone dont la fiche est ouverte. Au plus une zone ou un point est choisi à la fois.
- * [dessin] : contour en cours; il remplace les fiches. [nommerZone] ouvre le formulaire d'une nouvelle zone,
- * et [terminerDessin] abandonne le contour ou suit son enregistrement.
- * [deplacement] : point dont l'utilisateur choisit la nouvelle place; sa fiche est alors remplacée.
- * [centrerPoint] : vrai pour amener la carte jusqu'à ce point, au [pointChoisi] ou à la [zoneChoisie], puis appeler [apresCentragePoint].
+ * [etat] : mode et fiche ouverte, gardés par `Navigation` pendant qu'un autre écran ou un formulaire remplace la carte.
+ * [changer] reçoit une transition, et non un résultat, pour qu'aucune ne parte d'un état dépassé.
+ * [deplacerPoint] fait choisir une nouvelle place; [nommerZone] ouvre le formulaire de la zone dessinée.
+ * [centrerPoint] : vrai pour amener la carte jusqu'au point ou à la zone choisis, puis appeler [apresCentragePoint].
  */
 @Composable
 fun EcranCarte(
-    pointChoisi: Long?,
-    choisirPoint: (Long?) -> Unit,
-    zoneChoisie: Long?,
-    choisirZone: (Long) -> Unit,
+    etat: EtatCarte,
+    changer: ((EtatCarte) -> EtatCarte) -> Unit,
     modifierZone: (Long) -> Unit,
-    dessin: Dessin?,
-    dessiner: (Dessin) -> Unit,
     nommerZone: () -> Unit,
-    terminerDessin: () -> Unit,
-    deplacement: Long?,
     deplacerPoint: (Long) -> Unit,
     /** Appelé après l'enregistrement de la nouvelle place, ou si l'utilisateur annule. */
     terminerDeplacement: () -> Unit,
@@ -253,52 +243,34 @@ fun EcranCarte(
     val points by remember { accesPoints.points() }.collectAsStateWithLifecycle(emptyList())
     val reperes = remember(groupes, points) { reperes(groupes, points) }
     val zones by remember { accesPoints.zones() }.collectAsStateWithLifecycle(emptyList())
-    val zone = remember(zones, zoneChoisie) { zones.find { it.id == zoneChoisie } }
-    val zonesTracees = remember(groupes, zones, zoneChoisie, dessin?.zone) {
+    // Un point ou une zone qui vient d'être supprimé n'a plus de fiche.
+    val actuel = remember(etat, points, zones) { etat.existant(points.map { it.id }, zones.map { it.id }) }
+    val dessin = actuel.dessin
+    val deplacement = actuel.deplacement
+    val zone = remember(zones, actuel) { zones.find { it.id == actuel.zone } }
+    val zonesTracees = remember(groupes, zones, zone?.id, dessin?.zone) {
         // Le dessin en cours remplace l'ancien contour.
-        zonesTracees(groupes, zones.filter { it.id != dessin?.zone }, zoneChoisie)
+        zonesTracees(groupes, zones.filter { it.id != dessin?.zone }, zone?.id)
     }
 
     var bandeauDeplie by rememberSaveable { mutableStateOf(false) }
     var cadre by remember { mutableStateOf<Etendue?>(null) }
-    var rechercheOuverte by rememberSaveable { mutableStateOf(false) }
     // Endroit trouvé par la recherche, où amener la carte.
     var destination by remember { mutableStateOf<Endroit?>(null) }
     var zoomDestination by remember { mutableStateOf<Double?>(null) }
-    var endroitCherche by rememberSaveable { mutableStateOf(false) }
-    // Nom officiel choisi dans la recherche : un territoire est montré en entier, un autre lieu par un repère.
-    var lieuChoisi by rememberSaveable { mutableStateOf<Resultat.Lieu?>(null) }
-    var endroitTouche by rememberSaveable { mutableStateOf<Endroit?>(null) }
-    var proprieteChoisie by rememberSaveable { mutableStateOf<ProprieteMunicipale?>(null) }
-    // Objets des couches facultatives à [endroitTouche].
-    var objetsTouches by rememberSaveable { mutableStateOf<List<ObjetTouche>>(emptyList()) }
-    var rayonToucher by rememberSaveable { mutableDoubleStateOf(0.0) }
-    // Nouvelle place choisie pour le point à déplacer, pas encore enregistrée.
-    var nouvelEndroit by rememberSaveable { mutableStateOf<Endroit?>(null) }
     var enregistrement by remember { mutableStateOf(false) }
     var exporter by rememberSaveable { mutableStateOf(false) }
     var erreur by rememberSaveable { mutableStateOf(false) }
     var abandonner by rememberSaveable { mutableStateOf(false) }
-    val enDeplacement = deplacement != null
-    val enDessin = dessin != null
     val glisse = remember { mutableStateOf<Dessin?>(null) }
     var menuPoints by rememberSaveable { mutableStateOf(false) }
-    // Vrai tant que l'utilisateur doit toucher la place d'un nouveau point.
-    var enPlacement by rememberSaveable { mutableStateOf(false) }
-    // La carte sert alors à choisir une place : les fiches et les autres écrans attendent.
-    val enTravail = enDeplacement || enDessin || enPlacement
-    val idPoint = deplacement ?: pointChoisi
-    val point = remember(points, idPoint) { points.find { it.id == idPoint } }
-    val endroit = remember(point, endroitTouche, nouvelEndroit) {
-        nouvelEndroit ?: point?.let { Endroit(it.latitude, it.longitude) } ?: endroitTouche
+    val point = remember(points, actuel) { points.find { it.id == actuel.point } }
+    val endroit = remember(point, actuel) {
+        actuel.endroit ?: point?.let { Endroit(it.latitude, it.longitude) }
     }
-    // Oubliée dès qu'un autre endroit est choisi, de quelque façon que ce soit.
-    val propriete = proprieteChoisie?.takeIf { point == null && endroit == Endroit(it.latitude, it.longitude) }
-    val lieuNomme = lieuChoisi?.takeIf { point == null && endroit == Endroit(it.latitude, it.longitude) }
-    val territoireNomme = lieuChoisi?.takeIf { it.etendue != null && endroit == null && zone == null && !enTravail }
-    // Un territoire choisi ne revient pas quand la fiche suivante se ferme.
-    LaunchedEffect(endroit, zone, enTravail) { if (territoireNomme == null && lieuNomme == null) lieuChoisi = null }
-    val tolerance = if (point == null) rayonToucher else 0.0
+    val rechercheOuverte = actuel.mode == Mode.Recherche
+    val place = actuel.selection as? Selection.Place
+    val tolerance = place?.rayon ?: 0.0
     // [produceState] garde sa valeur pendant la recherche suivante : l'endroit l'accompagne, pour ne jamais montrer
     // le statut d'un autre.
     val trouve by produceState<Pair<Endroit, Lieu>?>(null, recherche, endroit, tolerance) {
@@ -309,30 +281,22 @@ fun EcranCarte(
         }
     }
     val lieuTouche = trouve?.takeIf { it.first == endroit }?.second
-    val fermerFiche = {
-        endroitTouche = null
-        lieuChoisi = null
-        choisirPoint(null)
-    }
-    // Efface d'abord la place choisie : la carte la garderait pour le prochain déplacement.
-    val quitterDeplacement = {
-        nouvelEndroit = null
-        terminerDeplacement()
-    }
+    val fermerFiche = { changer { EtatCarte() } }
     val confirmerDeplacement: () -> Unit = {
-        val choisi = nouvelEndroit
-        if (deplacement != null && choisi != null && !enregistrement) {
+        val choisi = deplacement?.nouvelEndroit
+        if (choisi != null && !enregistrement) {
             enregistrement = true
             portee.launch {
-                val reussi = ecrire { accesPoints.deplacerPoint(deplacement, choisi.latitude, choisi.longitude) }
-                if (reussi) quitterDeplacement() else erreur = true
+                val reussi = ecrire { accesPoints.deplacerPoint(deplacement.point, choisi.latitude, choisi.longitude) }
+                if (reussi) terminerDeplacement() else erreur = true
                 enregistrement = false
             }
         }
     }
-    LaunchedEffect(centrerPoint, zone) { if (centrerPoint && zone != null) cadre = etendue(zone.forme) }
-    LaunchedEffect(enDessin) { if (enDessin) endroitTouche = null }
-    val quitterDessin = { if (dessin?.modifie == true) abandonner = true else terminerDessin() }
+    LaunchedEffect(centrerPoint, zone) {
+        if (centrerPoint && zone != null && deplacement == null) cadre = etendue(zone.forme)
+    }
+    val quitterDessin = { if (dessin?.modifie == true) abandonner = true else changer(EtatCarte::terminer) }
     val enregistrerDessin: () -> Unit = {
         val forme = dessin?.takeIf { it.peutEnregistrer }?.forme
         if (dessin?.zone == 0L) {
@@ -340,7 +304,7 @@ fun EcranCarte(
         } else if (dessin != null && forme != null && !enregistrement) {
             enregistrement = true
             portee.launch {
-                if (ecrire { accesPoints.modifierForme(dessin.zone, forme) }) terminerDessin() else erreur = true
+                if (ecrire { accesPoints.modifierForme(dessin.zone, forme) }) changer(EtatCarte::terminer) else erreur = true
                 enregistrement = false
             }
         }
@@ -352,54 +316,37 @@ fun EcranCarte(
             // Centre la carte sur la position, ou explique pourquoi elle manque.
             positionDemandee = true
             if (connue != null && fiable) {
-                nouvelEndroit = connue.position.endroit
+                changer { it.placerIci(connue.position.endroit) }
             }
         }
     }
     val contoursIci = remember(lieuPosition) { lieuPosition?.let(::contours).orEmpty() }
-    val contoursMontres = territoireNomme?.let { listOfNotNull(it.contour) }
-        ?: if (bandeauDeplie && fiable && endroit == null && zone == null && !enTravail && !rechercheOuverte) contoursIci else emptyList()
+    val nomme = (actuel.selection as? Selection.Nomme)?.lieu?.takeUnless { actuel.enTravail }
+    val contoursMontres = when {
+        nomme != null -> listOfNotNull(nomme.contour)
+        bandeauDeplie && fiable && actuel.libre -> contoursIci
+        else -> emptyList()
+    }
     val allerA = { resultat: Resultat ->
-        rechercheOuverte = false
-        lieuChoisi = resultat as? Resultat.Lieu
+        changer { it.choisir(resultat) }
         zoomDestination = null
-        objetsTouches = emptyList()
-        rayonToucher = 0.0
-        endroitCherche = true
-        fun marquer(latitude: Double, longitude: Double) {
-            choisirPoint(null)
-            endroitTouche = Endroit(latitude, longitude)
-            destination = endroitTouche
-        }
         when (resultat) {
-            is Resultat.Coordonnees -> marquer(resultat.latitude, resultat.longitude)
-            is Resultat.Point -> {
-                endroitTouche = null
-                choisirPoint(resultat.point.id)
-                destination = Endroit(resultat.point.latitude, resultat.point.longitude)
-            }
-            is Resultat.ZoneTrouvee -> {
-                endroitTouche = null
-                choisirZone(resultat.zone.id)
-                cadre = etendue(resultat.zone.forme)
-            }
+            is Resultat.Coordonnees -> destination = Endroit(resultat.latitude, resultat.longitude)
+            is Resultat.Point -> destination = Endroit(resultat.point.latitude, resultat.point.longitude)
+            is Resultat.ZoneTrouvee -> cadre = etendue(resultat.zone.forme)
             is Resultat.Lieu -> if (resultat.etendue != null) {
-                endroitTouche = null
-                choisirPoint(null)
                 cadre = resultat.etendue
             } else {
                 zoomDestination = if (resultat.grand) ZOOM_GRAND_LIEU else ZOOM_LIEU
-                marquer(resultat.latitude, resultat.longitude)
+                destination = Endroit(resultat.latitude, resultat.longitude)
             }
         }
     }
-    BackHandler(enabled = rechercheOuverte) { rechercheOuverte = false }
-    BackHandler(enabled = !rechercheOuverte && (endroit != null || zone != null || territoireNomme != null || enTravail)) {
-        when {
-            enDessin -> if (!enregistrement) quitterDessin()
-            enPlacement -> enPlacement = false
-            !enDeplacement -> fermerFiche()
-            !enregistrement -> quitterDeplacement()
+    BackHandler(enabled = !actuel.libre) {
+        when (actuel.mode) {
+            is Mode.Trace -> if (!enregistrement) quitterDessin()
+            is Mode.Deplacement -> if (!enregistrement) terminerDeplacement()
+            Mode.Consultation, Mode.Recherche, Mode.Placement -> changer(EtatCarte::retour)
         }
     }
     BackHandler(enabled = menuPoints) { menuPoints = false }
@@ -422,7 +369,7 @@ fun EcranCarte(
                     // Une position périmée ou approximative garde son avis, et la suivante recentrera la carte.
                     if (connue?.actuelle == true) positionDemandee = false
                 },
-                suivre = suivi && fiable && endroit == null && zone == null && territoireNomme == null && !enTravail && !rechercheOuverte,
+                suivre = suivi && fiable && actuel.libre,
                 auDeplacement = {
                     positionDemandee = false
                     suivi = false
@@ -440,39 +387,26 @@ fun EcranCarte(
                 },
                 endroit = endroit,
                 auToucher = { touche, rayon, objets ->
-                    if (enPlacement) {
-                        enPlacement = false
-                        ajouterPoint(touche)
-                    } else if (enDeplacement) {
-                        if (!enregistrement) nouvelEndroit = touche
-                    } else {
-                        choisirPoint(null)
-                        rechercheOuverte = false
-                        endroitTouche = touche
-                        objetsTouches = objets
-                        endroitCherche = false
-                        rayonToucher = rayon
+                    when (actuel.mode) {
+                        Mode.Placement -> {
+                            changer(EtatCarte::terminer)
+                            ajouterPoint(touche)
+                        }
+                        is Mode.Deplacement -> if (!enregistrement) changer { it.placerIci(touche) }
+                        else -> changer { it.choisir(Selection.Place(touche, rayon, objets)) }
                     }
                 },
                 reperes = reperes,
-                reperesTouchables = !enTravail,
-                auToucherRepere = {
-                    rechercheOuverte = false
-                    endroitTouche = null
-                    choisirPoint(it)
-                },
-                auToucherPropriete = {
-                    choisirPoint(null)
-                    rechercheOuverte = false
-                    proprieteChoisie = it
-                    objetsTouches = emptyList()
-                    endroitTouche = Endroit(it.latitude, it.longitude)
-                    endroitCherche = false
-                    rayonToucher = 0.0
-                },
-                auToucherLong = {
-                    enPlacement = false
-                    if (!enDeplacement) ajouterPoint(it) else if (!enregistrement) nouvelEndroit = it
+                reperesTouchables = !actuel.enTravail,
+                auToucherRepere = { id -> changer { it.choisir(Selection.Point(id)) } },
+                auToucherPropriete = { propriete -> changer { it.choisir(Selection.Propriete(propriete)) } },
+                auToucherLong = { touche ->
+                    if (deplacement == null) {
+                        changer(EtatCarte::terminer)
+                        ajouterPoint(touche)
+                    } else if (!enregistrement) {
+                        changer { it.placerIci(touche) }
+                    }
                 },
                 cible = destination ?: if (centrerPoint && point != null) endroit else null,
                 zoomCible = if (destination != null) zoomDestination else null,
@@ -485,18 +419,12 @@ fun EcranCarte(
                 description = stringResource(R.string.carte_description),
                 modifier = Modifier.fillMaxSize(),
                 auGlisser = { glisse.value = it },
-                apresGlissement = { if (!enregistrement) dessiner(it) },
+                apresGlissement = { resultat -> if (!enregistrement) changer { it.dessiner(resultat) } },
                 zones = zonesTracees,
-                auToucherZone = {
-                    rechercheOuverte = false
-                    endroitTouche = null
-                    choisirZone(it)
-                },
+                auToucherZone = { id -> changer { it.choisir(Selection.Zone(id)) } },
                 dessin = dessin,
                 auDessiner = { touche, partie ->
-                    if (dessin != null && !enregistrement) {
-                        dessiner(dessin.toucher(touche, partie))
-                    }
+                    if (!enregistrement) changer { avant -> avant.dessin?.let { avant.dessiner(it.toucher(touche, partie)) } ?: avant }
                 },
             )
         }
@@ -515,10 +443,10 @@ fun EcranCarte(
             if (regions != null && !rechercheOuverte) {
                 // Laisse la place aux boutons de droite.
                 Column(Modifier.align(Alignment.BottomStart).padding(end = 64.dp)) {
-                    if (!enTravail) {
+                    if (!actuel.enTravail) {
                         BoutonCarte(R.drawable.ic_recherche, R.string.recherche_ouvrir) {
                             menuPoints = false
-                            rechercheOuverte = true
+                            changer(EtatCarte::rechercher)
                         }
                     }
                     MentionSource(
@@ -560,17 +488,17 @@ fun EcranCarte(
                             position = connue?.position?.endroit,
                             centre = vueCarte?.centre,
                             choisir = allerA,
-                            fermer = { rechercheOuverte = false },
+                            fermer = { changer(EtatCarte::terminer) },
                             modifier = Modifier.heightIn(max = hauteurPanneaux),
                         )
-                    } else if (enDeplacement) {
+                    } else if (deplacement != null) {
                         if (point != null) {
                             PanneauDeplacement(
                                 point = point,
-                                nouvelEndroit = nouvelEndroit,
+                                nouvelEndroit = deplacement.nouvelEndroit,
                                 positionImprecise = imprecise,
                                 utiliserPosition = utiliserPosition,
-                                annuler = quitterDeplacement,
+                                annuler = terminerDeplacement,
                                 confirmer = confirmerDeplacement,
                                 actif = !enregistrement,
                             )
@@ -579,23 +507,23 @@ fun EcranCarte(
                         PanneauDessin(
                             dessin = dessin,
                             glisse = { glisse.value },
-                            changer = dessiner,
+                            changer = { nouveau -> changer { it.dessiner(nouveau) } },
                             abandonner = quitterDessin,
                             enregistrer = enregistrerDessin,
                             actif = !enregistrement,
                         )
-                    } else if (enPlacement) {
+                    } else if (actuel.mode == Mode.Placement) {
                         PanneauPlacement(
                             positionImprecise = imprecise,
                             utiliserPosition = {
                                 if (connue != null && fiable) {
-                                    enPlacement = false
+                                    changer(EtatCarte::terminer)
                                     ajouterPoint(connue.position.endroit)
                                 } else {
                                     utiliserPosition()
                                 }
                             },
-                            annuler = { enPlacement = false },
+                            annuler = { changer(EtatCarte::terminer) },
                         )
                     } else if (zone != null) {
                         FicheZone(
@@ -603,7 +531,7 @@ fun EcranCarte(
                             groupe = groupes.find { it.id == zone.groupeId },
                             fermer = fermerFiche,
                             voirEtendue = { cadre = etendue(zone.forme) },
-                            modifierContour = dessinDe(zone)?.let { { dessiner(it) } },
+                            modifierContour = dessinDe(zone)?.let { trace -> { changer { it.dessiner(trace) } } },
                             exporter = { exporter = true },
                             modifier = { modifierZone(zone.id) },
                         )
@@ -612,20 +540,20 @@ fun EcranCarte(
                             lieu = lieuTouche,
                             latitude = endroit.latitude,
                             longitude = endroit.longitude,
-                            terrainApart = point != null || lieuNomme != null,
-                            nomCherche = lieuNomme?.nom,
-                            propriete = propriete,
-                            objets = if (point == null) objetsTouches else emptyList(),
+                            terrainApart = point != null || nomme != null,
+                            nomCherche = nomme?.nom,
+                            propriete = (actuel.selection as? Selection.Propriete)?.propriete,
+                            objets = place?.objets.orEmpty(),
                             fondFonce = sombre,
                             ouvrirInstallation = ouvrirInstallation,
                             fermer = fermerFiche,
                             entete = {
-                                if (lieuNomme != null) {
-                                    TitreLieu(lieuNomme)
+                                if (nomme != null) {
+                                    TitreLieu(nomme)
                                 } else if (point == null) {
                                     Titre(
                                         stringResource(
-                                            if (endroitCherche) {
+                                            if (place?.cherche == true) {
                                                 R.string.statut_endroit_cherche
                                             } else {
                                                 R.string.statut_endroit_touche
@@ -641,9 +569,8 @@ fun EcranCarte(
                                     Text(point.note, style = MaterialTheme.typography.bodyMedium)
                                 }
                                 connue?.let { DistanceDepuisPosition(it, endroit.latitude, endroit.longitude) }
-                                ZonesIci(zonesTracees, endroit.latitude, endroit.longitude, choisir = {
-                                    endroitTouche = null
-                                    choisirZone(it)
+                                ZonesIci(zonesTracees, endroit.latitude, endroit.longitude, choisir = { id ->
+                                    changer { it.choisir(Selection.Zone(id)) }
                                 })
                             },
                             boutons = {
@@ -658,14 +585,14 @@ fun EcranCarte(
                                 }
                             },
                         )
-                    } else if (territoireNomme != null) {
+                    } else if (nomme != null) {
                         FicheTerritoire(
-                            territoire = territoireNomme,
-                            voirEtendue = { cadre = territoireNomme.etendue },
+                            territoire = nomme,
+                            voirEtendue = { cadre = nomme.etendue },
                             fermer = fermerFiche,
                             mesure = {
                                 connue?.let {
-                                    DistanceDepuisPosition(it, territoireNomme.latitude, territoireNomme.longitude)
+                                    DistanceDepuisPosition(it, nomme.latitude, nomme.longitude)
                                 }
                             },
                         )
@@ -701,9 +628,7 @@ fun EcranCarte(
                         )
                     }
                     val manquante = regionManquante
-                    if (manquante != null && !regions.isNullOrEmpty() && endroit == null && zone == null && territoireNomme == null && !enTravail &&
-                        !rechercheOuverte
-                    ) {
+                    if (manquante != null && !regions.isNullOrEmpty() && actuel.libre) {
                         AvisRegionManquante(manquante, ouvrirInstallation)
                     }
                 }
@@ -715,7 +640,7 @@ fun EcranCarte(
                     horizontalAlignment = Alignment.End,
                 ) {
                     if (regions != null) {
-                        val suivie = suivi && fiable && !enTravail
+                        val suivie = suivi && fiable && !actuel.enTravail
                         BoutonCarte(
                             R.drawable.ic_position,
                             if (suivie) R.string.position_suivi else R.string.position_centrer,
@@ -733,19 +658,13 @@ fun EcranCarte(
                             panneauOuvert = true
                         }
                     }
-                    if (!enTravail) {
+                    if (!actuel.enTravail) {
                         BarrePoints(
                             ouvert = menuPoints,
                             ouvrir = { menuPoints = true },
                             fermer = { menuPoints = false },
-                            ajouterPoint = {
-                                fermerFiche()
-                                enPlacement = true
-                            },
-                            dessinerZone = {
-                                fermerFiche()
-                                dessiner(Dessin())
-                            },
+                            ajouterPoint = { changer(EtatCarte::placer) },
+                            dessinerZone = { changer { EtatCarte().dessiner(Dessin()) } },
                             ouvrirListe = ouvrirPoints,
                         )
                         BoutonCarte(R.drawable.ic_parametres, R.string.parametres_titre) {
@@ -770,7 +689,7 @@ fun EcranCarte(
             fermer = { abandonner = false },
             abandonner = {
                 abandonner = false
-                terminerDessin()
+                changer(EtatCarte::terminer)
             },
         )
     }
