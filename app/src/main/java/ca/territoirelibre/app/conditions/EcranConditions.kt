@@ -225,6 +225,7 @@ private fun CarteSimple(
                 auToucherPropriete = {},
                 auToucherLong = {},
                 cible = null,
+                zoomCible = null,
                 apresCible = {},
                 description = stringResource(R.string.carte_description),
                 modifier = Modifier.fillMaxSize(),

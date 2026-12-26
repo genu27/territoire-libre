@@ -119,6 +119,7 @@ fun BandeauPosition(
                             latitude,
                             longitude,
                         )
+                        ChampMunicipalite(lieu)
                         if (minutes == null && precision != null) {
                             Champ(R.string.champ_precision, stringResource(R.string.precision, ceil(precision).toInt()))
                         }
@@ -292,6 +293,8 @@ fun FicheEndroit(
     latitude: Double,
     longitude: Double,
     terrainApart: Boolean,
+    /** Nom officiel choisi dans la recherche, déjà écrit dans l'entête. */
+    nomCherche: String?,
     propriete: ProprieteMunicipale?,
     objets: List<ObjetTouche>,
     fondFonce: Boolean,
@@ -328,10 +331,16 @@ fun FicheEndroit(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 // Change à chaque position reçue : TalkBack l'annoncerait sans arrêt.
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { mesure() }
-                if (terrainApart || propriete != null && (lieu.statut != Statut.PRIVE || lieu.territoires.isNotEmpty())) {
+                val lacRepete = lieu.lac != null && lieu.lac == nomCherche
+                val rienDePlus = lacRepete && lieu.territoires.isEmpty() && lieu.statutAffiche == null
+                if (terrainApart && !rienDePlus ||
+                    propriete != null && (lieu.statut != Statut.PRIVE || lieu.territoires.isNotEmpty())
+                ) {
                     Annonce {
                         Titre(stringResource(R.string.point_statut_terrain))
-                        Resume(lieu, deplie = true)
+                        Resume(lieu, deplie = true, lac = lieu.lac.takeUnless { lacRepete })
+                        // Une ville ou un canton n'a pas partout le même statut.
+                        if (nomCherche != null && lieu.lac == null) Detail(stringResource(R.string.recherche_statut_repere))
                     }
                 }
                 Champs {
@@ -347,6 +356,7 @@ fun FicheEndroit(
                         )
                     }
                     ChampCoordonnees(R.string.champ_coordonnees, latitude, longitude)
+                    ChampMunicipalite(lieu)
                     Affectations(lieu)
                 }
                 if (propriete != null) Ligne(stringResource(R.string.municipal_acces), important = true)
@@ -413,20 +423,34 @@ fun Titre(texte: String) {
 
 /** L'endroit, et seulement les avertissements sans lesquels il pourrait être mal compris. */
 @Composable
-private fun Resume(lieu: Lieu, deplie: Boolean) {
+private fun Resume(lieu: Lieu, deplie: Boolean, lac: String? = lieu.lac) {
     // Dans une zec, c'est d'abord le terrain privé qui compte pour la personne qui s'y trouve.
-    val prive = lieu.statut == Statut.PRIVE
+    val prive = lieu.statut == Statut.PRIVE && lieu.lac == null
+    if (lac != null) Principal(lac)
     if (prive) Principal(stringResource(Statut.PRIVE.libelle))
     for (territoire in lieu.territoires) {
-        if (prive) Ligne(nomComplet(territoire)) else Principal(nomComplet(territoire))
+        if (prive || lieu.lac != null) Ligne(nomComplet(territoire)) else Principal(nomComplet(territoire))
         if (territoire.saumonSeulement) Ligne(stringResource(R.string.statut_saumon), important = true)
     }
-    if (!prive) lieu.statutAffiche?.let { Principal(stringResource(it.libelle)) }
+    if (!prive) {
+        lieu.statutAffiche?.let { if (lieu.lac != null) Ligne(stringResource(it.libelle)) else Principal(stringResource(it.libelle)) }
+    }
     if (lieu.limiteProche) Ligne(stringResource(R.string.statut_limite_proche), important = true)
     // Les détails la donnent aussi.
     if (!deplie && lieu.affectations.any { it.vocation == Vocation.PROTECTION_STRICTE && !it.projetee }) {
         Ligne(stringResource(Vocation.PROTECTION_STRICTE.libelle), important = true)
     }
+}
+
+/** Près d'une limite, les deux noms : les contours inclus dans l'application sont simplifiés. */
+@Composable
+private fun ChampMunicipalite(lieu: Lieu) {
+    val premiere = lieu.municipalites.firstOrNull() ?: return
+    val noms = lieu.municipalites.map { it.nom }.distinct()
+    Champ(
+        premiere.genre.libelle,
+        if (noms.size == 1) noms[0] else stringResource(R.string.municipalite_limite, noms[0], noms[1]),
+    )
 }
 
 @Composable

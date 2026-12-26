@@ -1,5 +1,6 @@
 package ca.territoirelibre.app.recherche
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,8 +8,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -20,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -28,25 +32,59 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.parametres.LocalReglages
+import ca.territoirelibre.app.points.Groupe
+import ca.territoirelibre.app.points.PointInteret
+import ca.territoirelibre.app.points.Zone
+import ca.territoirelibre.app.points.argb
+import ca.territoirelibre.app.position.distance
+import ca.territoirelibre.app.position.longueur
 import ca.territoirelibre.app.ui.CadreCarte
 
-/** Champ de recherche, à la place du bandeau. Les résultats s'affichent pendant la saisie. */
+/** Lieux trouvés pour [texte], qui n'est peut-être plus celui du champ. */
+private data class Trouves(val texte: String, val lieux: List<Resultat.Lieu>)
+
+/**
+ * Champ de recherche, à la place du bandeau. Les résultats s'affichent pendant la saisie.
+ * [position] sert à classer les lieux du même nom et à donner leur distance. Sans elle, [centre] de la carte les classe.
+ */
 @Composable
-fun PanneauRecherche(choisir: (Resultat) -> Unit, fermer: () -> Unit, modifier: Modifier = Modifier) {
+fun PanneauRecherche(
+    groupes: List<Groupe>,
+    points: List<PointInteret>,
+    zones: List<Zone>,
+    position: Pair<Double, Double>?,
+    centre: Pair<Double, Double>?,
+    choisir: (Resultat) -> Unit,
+    fermer: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val contexte = LocalContext.current
     var texte by rememberSaveable { mutableStateOf("") }
-    // Pendant la saisie, des coordonnées incomplètes ne sont pas une erreur.
+    // Pendant la saisie, un texte incomplet n'est pas une erreur.
     var refuse by rememberSaveable { mutableStateOf(false) }
     val format = LocalReglages.current.coordonnees
-    val resultats = remember(texte, format) { rechercher(texte, format) }
+    // Fixée à l'ouverture : la liste ne doit pas bouger sous le doigt à chaque position reçue.
+    val origine = remember { position ?: centre }
+    val avecDistance = remember { position != null }
+    val directs = remember(texte, format, groupes, points, zones) { rechercher(texte, format, groupes, points, zones) }
+    val trouves by produceState(Trouves("", emptyList()), texte) {
+        val index = IndexNoms.instance(contexte)
+        value = Trouves(texte, if (lireCoordonnees(texte) == null) index.chercher(texte, origine) else emptyList())
+    }
+    // Jusqu'à la réponse, les lieux de la lettre précédente restent affichés : la liste ne clignote pas.
+    val resultats = directs + if (directs.firstOrNull() is Resultat.Coordonnees) emptyList() else trouves.lieux
+    val termine = trouves.texte == texte
     val champ = remember { FocusRequester() }
     LaunchedEffect(Unit) { champ.requestFocus() }
     CadreCarte(modifier) {
@@ -69,7 +107,7 @@ fun PanneauRecherche(choisir: (Resultat) -> Unit, fermer: () -> Unit, modifier: 
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(
-                    onSearch = { resultats.firstOrNull()?.let(choisir) ?: run { refuse = true } },
+                    onSearch = { if (termine) resultats.firstOrNull()?.let(choisir) ?: run { refuse = true } },
                 ),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent,
@@ -79,44 +117,144 @@ fun PanneauRecherche(choisir: (Resultat) -> Unit, fermer: () -> Unit, modifier: 
                 ),
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            for (resultat in resultats) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable(onClickLabel = stringResource(R.string.recherche_aller)) { choisir(resultat) }
-                        .heightIn(min = 56.dp)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_points),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(resultat.titre, style = MaterialTheme.typography.bodyLarge)
-                }
-            }
-            if (resultats.isEmpty()) {
-                Column(
-                    Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    if (refuse) {
-                        Text(
-                            stringResource(R.string.recherche_refus),
-                            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+            // Le champ reste visible pendant que la liste défile.
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                for (resultat in resultats) LigneResultat(resultat, origine.takeIf { avecDistance }) { choisir(resultat) }
+                if (trouves.lieux.size >= RESULTATS_MAXIMUM && resultats.isNotEmpty()) {
+                    Message(stringResource(R.string.recherche_plus))
+                } else if (resultats.isEmpty()) {
+                    val introuvable = termine && motsCherches(texte).isNotEmpty() && texte.any { it.isLetter() }
+                    if (introuvable) {
+                        Message(stringResource(R.string.recherche_aucun), annoncer = true)
+                    } else {
+                        if (refuse) Message(stringResource(R.string.recherche_refus), annoncer = true, erreur = true)
+                        Message(stringResource(R.string.recherche_exemples))
                     }
-                    Text(
-                        stringResource(R.string.recherche_exemples),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun Message(texte: String, annoncer: Boolean = false, erreur: Boolean = false) {
+    Text(
+        texte,
+        Modifier
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .then(if (annoncer) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
+        color = if (erreur) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+    )
+}
+
+@Composable
+private fun LigneResultat(resultat: Resultat, origine: Pair<Double, Double>?, choisir: () -> Unit) {
+    @Composable
+    fun loin(latitude: Double, longitude: Double) = origine?.let { (y, x) ->
+        stringResource(R.string.recherche_distance, longueur(distance(y, x, latitude, longitude)))
+    }
+    when (resultat) {
+        is Resultat.Coordonnees -> Ligne(R.drawable.ic_position, null, resultat.texte, emptyList(), choisir)
+        is Resultat.Point -> Ligne(
+            R.drawable.ic_points, resultat.groupe.argb, resultat.point.nom,
+            listOf(
+                stringResource(R.string.recherche_votre_point), resultat.groupe?.nom,
+                loin(resultat.point.latitude, resultat.point.longitude),
+            ),
+            choisir,
+        )
+        is Resultat.ZoneTrouvee -> Ligne(
+            R.drawable.ic_zone, resultat.zone.argb(resultat.groupe), resultat.zone.nom,
+            listOf(stringResource(R.string.recherche_votre_zone), resultat.groupe?.nom), choisir,
+        )
+        is Resultat.Lieu -> Ligne(
+            if (resultat.etendue != null) R.drawable.ic_arbre else R.drawable.ic_recherche, null, resultat.nom,
+            precisions(resultat) + loin(resultat.latitude, resultat.longitude), choisir,
+        )
+    }
+}
+
+/** Type, puis municipalité si elle n'est pas le lieu lui-même. */
+private fun precisions(lieu: Resultat.Lieu): List<String?> =
+    listOf(lieu.type, lieu.municipalite?.takeIf { it != lieu.nom })
+
+@Composable
+private fun Ligne(@DrawableRes icone: Int, couleur: Int?, titre: String, details: List<String?>, choisir: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = stringResource(R.string.recherche_aller)) { choisir() }
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painterResource(icone),
+            contentDescription = null,
+            tint = couleur?.let { Color(it) } ?: MaterialTheme.colorScheme.primary,
+        )
+        Column {
+            Text(titre, style = MaterialTheme.typography.bodyLarge)
+            Details(details)
+        }
+    }
+}
+
+@Composable
+private fun Details(details: List<String?>, alignement: TextAlign? = null) {
+    val presents = details.filterNot { it.isNullOrEmpty() }
+    if (presents.isEmpty()) return
+    Text(
+        presents.joinToString(stringResource(R.string.recherche_separateur)),
+        textAlign = alignement,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+    )
+}
+
+/** Entête de la fiche d'un lieu trouvé par son nom. */
+@Composable
+fun TitreLieu(lieu: Resultat.Lieu) {
+    Text(lieu.nom, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+    Details(precisions(lieu), TextAlign.Center)
+}
+
+/**
+ * Fiche d'une zec, d'un parc ou d'une réserve trouvés par leur nom, entourés sur la carte.
+ * Aucun statut : il peut varier d'un endroit à l'autre du territoire.
+ */
+@Composable
+fun FicheTerritoire(
+    territoire: Resultat.Lieu,
+    voirEtendue: () -> Unit,
+    fermer: () -> Unit,
+    mesure: @Composable () -> Unit,
+) {
+    CadreCarte {
+        Column(
+            Modifier.padding(start = 16.dp, end = 8.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(vertical = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
+                    Text(territoire.nom, style = MaterialTheme.typography.titleMedium)
+                    Details(listOf(territoire.type))
+                }
+                IconButton(onClick = voirEtendue) {
+                    Icon(painterResource(R.drawable.ic_etendue), stringResource(R.string.statut_etendue))
+                }
+                IconButton(onClick = fermer) {
+                    Icon(painterResource(R.drawable.ic_fermer), stringResource(R.string.fermer))
+                }
+            }
+            mesure()
+            Text(
+                stringResource(R.string.recherche_territoire_statut),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

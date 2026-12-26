@@ -4,6 +4,7 @@ import android.database.sqlite.SQLiteException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.io.Serializable
 import kotlin.math.PI
 import kotlin.math.asinh
 import kotlin.math.atan
@@ -25,7 +26,7 @@ fun contours(lieu: Lieu): List<Contour> {
         .map { Contour("patp", "v", it.vocation.code, it.nom!!) }
 }
 
-data class Etendue(val nord: Double, val sud: Double, val est: Double, val ouest: Double) {
+data class Etendue(val nord: Double, val sud: Double, val est: Double, val ouest: Double) : Serializable {
     operator fun plus(autre: Etendue) = Etendue(
         maxOf(nord, autre.nord), minOf(sud, autre.sud), maxOf(est, autre.est), minOf(ouest, autre.ouest),
     )

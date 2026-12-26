@@ -41,6 +41,7 @@ Step 0 (project documents and git setup) is done. Tick each step here in the sam
 - [x] Step 26
 - [x] Step 27
 - [x] Step 28
+- [x] Step 29
 
 Each completed step is pushed to GitHub automatically after the checks in `AGENTS.md`, section "Automatic push". Releases and map packs still need the user's approval.
 
@@ -269,6 +270,7 @@ First public release: 0.1.11, on 2026-12-25. Newer versions are developed on the
 26. **Requested 2026-12-25.** Zones drawn on the map as polygons, one corner per tap, never freehand or fixed shapes. Named, with a note, area and perimeter, in the same groups as the waypoints, with an optional colour of their own. The outline can be edited later. Import and export in KML and GeoJSON. Not included, at the user's choice: the share of public and private land in a zone, which is a later step. Also left out: walking an outline with the GPS, lines and KMZ files.
 27. **Requested 2026-12-25.** Zone corners are dragged with the finger, instead of a tap on the corner then on its new place. The map button for waypoints opens a menu beside it: add a waypoint, draw a zone (polygon icon with visible corners) or see the list.
 28. **Requested 2026-12-25.** The waypoint and zone button widens to the left into one connected bar of three icons, instead of opening a separate menu. While a zone is drawn, its line and corners are finer.
+29. **Requested 2026-12-25.** Search by name: official place names (lakes, rivers, municipalities, townships, unorganized territories and more), the zecs, parks, reserves and outfitters of the TRQ, and the user's own waypoints and zones. The names are bundled in the app, so all of Québec can be searched offline. A territory found by name is outlined and shown whole. The sheet of a place also gives its municipality or unorganized territory, and a tapped lake shows its name instead of the land status. Not included: streets and addresses.
 
 Commit messages are in French, describe the change, and contain no attribution line.
 

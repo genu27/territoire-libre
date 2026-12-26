@@ -9,9 +9,9 @@ Sources, structure et pièges connus. Renseignements vérifiés le 24 décembre 
 | [PATP](https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Local/PATP/SHP/PATP_Affectation.zip) | Couche colorée du territoire public | SHP, 100 Mo, EPSG:32198 | CC BY 4.0 |
 | [STF](https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/LIM_TERRITOIRE_FOREST_PUBLIC/STF/STF_GPKG.zip) | Statut public ou privé | GPKG, 264 Mo | CC BY |
 | [TRQ](https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Regional/TRQ/FGDB/TRQ.gdb.zip) | Zecs, pourvoiries, réserves, parcs | FGDB, 34 Mo | CC BY 4.0 |
-| [SDA 1/100 000](https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Regional/SDA_100k/FGDB/BDAT(adm).gdb.zip) | Limites des 17 régions | FGDB, 29 Mo | CC BY 4.0 |
+| [SDA 1/100 000](https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Regional/SDA_100k/FGDB/BDAT(adm).gdb.zip) | Limites des 17 régions et des municipalités | FGDB, 29 Mo | CC BY 4.0 |
 | [Rôle d'évaluation foncière](https://donneesouvertes.affmunqc.net/role/ROLE2026_FGDB.zip) 2026 | Propriétés municipales | FGDB, 575 Mo (3,4 Go décompressé) | CC BY 4.0 |
-| [Toponymes officiels](https://www.donneesquebec.ca/recherche/dataset/toponymes-officiels) | Noms de parcs municipaux | CSV, 26,5 Mo, UTF-8 avec marque d'ordre | CC BY 4.0 |
+| [Toponymes officiels](https://www.donneesquebec.ca/recherche/dataset/toponymes-officiels) | Recherche par nom, noms de parcs municipaux | CSV, 26,5 Mo, UTF-8 avec marque d'ordre | CC BY 4.0 |
 | [Référentiel québécois du transport terrestre](https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-du-transport-terrestre) (RQTT) | Chemins multiusages (couche facultative) | 409 Mo, chaque trimestre | CC BY 4.0 |
 | [Droits fonciers (baux)](https://www.donneesquebec.ca/recherche/dataset/couche-des-droits-fonciers-baux) | Baux de villégiature et d'abri sommaire | SHP, 4,3 Mo, chaque mois | CC BY 4.0 |
 | [Protomaps](https://build.protomaps.com) | Carte de base OpenStreetMap | PMTiles, extraction par région | ODbL 1.0 |
@@ -188,6 +188,23 @@ Zooms 4 à 13. Au zoom 13, aucune simplification et aucun objet retiré.
 ### Contours inclus dans l'application
 
 `app/src/main/assets/regions.mvt` (15 Ko) contient les 17 régions dans une seule tuile pour le monde entier, avec les eaux. L'application s'en sert là où aucune tuile n'est installée, pour distinguer « Hors Québec » de « Données non installées ». Les contours sont élargis de 600 m, puis simplifiés à 500 m : aucun endroit du Québec n'est annoncé hors Québec, mais jusqu'à environ 1 km au-delà de la frontière peut être annoncé « Données non installées ». Pour refaire le fichier, le supprimer puis lancer l'étape `zones`.
+
+### Noms et municipalités inclus dans l'application
+
+L'étape `noms` écrit deux fichiers dans `app/src/main/assets/`, s'ils sont absents. Elle a besoin des étapes `territoire` et `base`. Pour les refaire avec des données récentes, les supprimer avant de publier l'application : la mise à jour hebdomadaire n'y touche pas.
+
+**`noms.xz`** (1,1 Mo) : 130 115 toponymes officiels et 501 territoires du TRQ. Entiers gros-boutistes, sans séparateur :
+
+1. Trois listes de textes UTF-8 séparés par un saut de ligne : types, municipalités, noms. Chacune commence par son nombre d'éléments et sa taille en octets (deux entiers de 32 bits). Les territoires sont les premiers noms.
+2. Nombre de territoires (32 bits), leur catégorie `c` (8 bits), puis quatre colonnes de 32 bits : nord, sud, est, ouest.
+3. Pour chaque toponyme : rang du type (16 bits), rang de la municipalité (16 bits), 1 si le lieu est important (8 bits).
+4. Pour chaque nom : latitudes, puis longitudes, en dix-millièmes de degré (32 bits).
+
+Sont exclus les découpages administratifs qui répètent le nom d'une ville (bureaux de poste, divisions de recensement, circonscriptions) et les types que le TRQ donne au complet avec leur étendue, comme les zecs. Un lieu important passe avant les autres du même nom : municipalité, ou grand lac dont la carte de base montre le nom aux zooms 8 à 10. Le fichier officiel ne contient pas les rues.
+
+**`municipalites.mvt`** (0,5 Mo) : 1 297 municipalités, territoires non organisés et territoires autochtones (SDA, couche `munic_s`), dans une seule tuile pour le monde entier. `n` : nom. `t` : 1 municipalité, 2 territoire non organisé, 3 territoire autochtone. Les limites communes sont simplifiées ensemble (`simplify-coverage`, 120 m), sans trou ni chevauchement. À moins de 100 m d'une limite, l'application donne les deux noms.
+
+**Nom d'un lac touché.** `Lac.kt` suit le plan d'eau dans les tuiles de la carte de base, de tuile en tuile, et y cherche un point officiel de lac. Vérifié au zoom 13 pour la Mauricie, Lanaudière et l'Outaouais : 94 % des points officiels de lacs tombent dans l'eau (essai de 600 lacs de Lanaudière), et le nom officiel concorde avec celui d'OpenStreetMap dans 98 % des 1 306 plans d'eau qui ont un seul nom de chaque source. Le fleuve et les rivières rejoignent des lacs : près d'une rivière nommée, un lac n'est retenu que si la ligne droite jusqu'à son point officiel est surtout dans l'eau.
 
 ### Aperçu inclus dans l'application
 

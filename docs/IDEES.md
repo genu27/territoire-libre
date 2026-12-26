@@ -17,7 +17,6 @@ Voir aussi [REFLEXIONS.md](REFLEXIONS.md) : analyse détaillée des amélioratio
 
 ## Application
 
-- **Rechercher un lieu par son nom** (lac, municipalité, zec), avec le bouton de recherche existant. Il faut un index des noms tiré des paquets de base. La fonction `rechercher` renvoie déjà une liste de résultats.
 - **Vibrer à l'approche d'un terrain privé.** La marge d'erreur du GPS ne doit pas donner une fausse assurance.
 - **Enregistrer un tracé GPS.**
 - **Relèvement magnétique**, pour suivre une boussole sans correction. L'écart avec le nord géographique est important au Québec, et Android peut le calculer hors ligne (`GeomagneticField`). Lié à l'étape 10.

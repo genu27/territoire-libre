@@ -1,18 +1,63 @@
 package ca.territoirelibre.app.recherche
 
 import ca.territoirelibre.app.parametres.FormatCoordonnees
+import ca.territoirelibre.app.points.Groupe
+import ca.territoirelibre.app.points.PointInteret
+import ca.territoirelibre.app.points.Zone
 import ca.territoirelibre.app.points.coordonnees
+import ca.territoirelibre.app.statut.Categorie
+import ca.territoirelibre.app.statut.Contour
+import ca.territoirelibre.app.statut.Etendue
+import java.io.Serializable
 
 /** Endroit proposé par la recherche. */
-data class Resultat(val titre: String, val latitude: Double, val longitude: Double)
+sealed interface Resultat {
+    data class Coordonnees(val texte: String, val latitude: Double, val longitude: Double) : Resultat
 
-/** Pour l'instant, seulement des coordonnées. Des noms de lieux pourront s'ajouter à cette liste. */
-fun rechercher(texte: String, format: FormatCoordonnees): List<Resultat> =
-    listOfNotNull(
-        lireCoordonnees(texte)?.let { (latitude, longitude) ->
-            Resultat(coordonnees(latitude, longitude, format), latitude, longitude)
-        },
-    )
+    data class Point(val point: PointInteret, val groupe: Groupe?) : Resultat
+
+    data class ZoneTrouvee(val zone: Zone, val groupe: Groupe?) : Resultat
+
+    /**
+     * Nom officiel, ou territoire du TRQ s'il a une [etendue]. [municipalite] est nulle pour un territoire.
+     * [grand] : ville, territoire ou grand lac, à montrer de plus loin.
+     */
+    data class Lieu(
+        val nom: String,
+        val type: String,
+        val municipalite: String?,
+        val latitude: Double,
+        val longitude: Double,
+        val grand: Boolean,
+        val categorie: Categorie? = null,
+        val etendue: Etendue? = null,
+    ) : Resultat, Serializable {
+        /** Trait bleu du territoire sur la carte. */
+        val contour get() = categorie?.let { Contour("trq", "c", it.ordinal + 1, nom) }
+    }
+}
+
+/** Des coordonnées, sinon les points et les zones de l'utilisateur. Les noms officiels viennent d'[IndexNoms]. */
+fun rechercher(
+    texte: String,
+    format: FormatCoordonnees,
+    groupes: List<Groupe> = emptyList(),
+    points: List<PointInteret> = emptyList(),
+    zones: List<Zone> = emptyList(),
+): List<Resultat> {
+    lireCoordonnees(texte)?.let { (latitude, longitude) ->
+        return listOf(Resultat.Coordonnees(coordonnees(latitude, longitude, format), latitude, longitude))
+    }
+    val mots = motsCherches(texte)
+    if (mots.isEmpty()) return emptyList()
+    val parId = groupes.associateBy { it.id }
+    val trouves = points.mapNotNull { p -> niveauNom(p.nom, mots)?.let { it to Resultat.Point(p, parId[p.groupeId]) } } +
+        zones.mapNotNull { z -> niveauNom(z.nom, mots)?.let { it to Resultat.ZoneTrouvee(z, parId[z.groupeId]) } }
+    return trouves.sortedBy { it.first }.take(PERSONNELS_MAXIMUM).map { it.second }
+}
+
+/** Au-delà, ils cacheraient les noms officiels. */
+private const val PERSONNELS_MAXIMUM = 10
 
 private val MOTS = listOf("nord" to "N", "north" to "N", "sud" to "S", "south" to "S", "ouest" to "O", "west" to "O", "est" to "E", "east" to "E")
 private val JETON = Regex("""-?\d+(?:\.\d+)?|[NSEO]""")

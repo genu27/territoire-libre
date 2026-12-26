@@ -20,7 +20,8 @@ Application Android pour consulter le territoire public du Québec sur une carte
 - Position GPS et statut du lieu : territoire public, terrain privé, zec, réserve faunique, etc. Il suffit de toucher la carte pour connaître le statut d'un autre endroit
 - Direction vers laquelle pointe votre téléphone, montrée sur la carte
 - Carte qui suit votre position, et contour de la zec, du parc ou de la zone où vous êtes
-- Recherche d'un endroit par ses coordonnées, que vous pouvez aussi copier d'un toucher
+- Recherche par nom (lacs, villes, cantons, zecs, pourvoiries, vos points et vos zones) ou par coordonnées, dans tout le Québec et hors ligne
+- Municipalité ou territoire non organisé de chaque endroit, et nom du lac touché
 - Statut des terres, publiques ou privées, en couleurs sur la carte
 - Affichage au choix de chaque vocation, de chaque statut et de chaque type de territoire
 - Points d'intérêt classés par groupes, avec distance et relèvement
@@ -59,8 +60,9 @@ Il faut un téléphone Android 8.0 ou plus récent, et de l'espace libre pour le
 
 | Donnée | Source | Licence |
 |---|---|---|
-| Territoire public, statut des terres, territoires récréatifs, régions | [Gouvernement du Québec](https://www.donneesquebec.ca), ministère des Ressources naturelles et des Forêts, données adaptées | CC BY 4.0 |
+| Territoire public, statut des terres, territoires récréatifs, régions, municipalités | [Gouvernement du Québec](https://www.donneesquebec.ca), ministère des Ressources naturelles et des Forêts, données adaptées | CC BY 4.0 |
 | Propriétés municipales | [Rôles d'évaluation foncière](https://www.donneesquebec.ca/recherche/dataset/roles-d-evaluation-fonciere-du-quebec), ministère des Affaires municipales et de l'Habitation, et [toponymes officiels](https://www.donneesquebec.ca/recherche/dataset/toponymes-officiels), Commission de toponymie, données adaptées | CC BY 4.0 |
+| Noms de lieux | [Toponymes officiels](https://www.donneesquebec.ca/recherche/dataset/toponymes-officiels), Commission de toponymie, données adaptées | CC BY 4.0 |
 | Chemins multiusages | [Référentiel québécois du transport terrestre](https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-du-transport-terrestre), ministère des Ressources naturelles et des Forêts, données adaptées | CC BY 4.0 |
 | Baux de villégiature et d'abri sommaire | [Couche des droits fonciers (baux)](https://www.donneesquebec.ca/recherche/dataset/couche-des-droits-fonciers-baux), ministère des Ressources naturelles et des Forêts, données adaptées | CC BY 4.0 |
 | Carte de base | © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright), tuiles [Protomaps](https://protomaps.com) | ODbL 1.0 |

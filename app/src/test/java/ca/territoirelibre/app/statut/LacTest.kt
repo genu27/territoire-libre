@@ -1,0 +1,96 @@
+package ca.territoirelibre.app.statut
+
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.atan
+import kotlin.math.sinh
+
+class LacTest {
+    private val x0 = 2430
+    private val y0 = 2860
+
+    /** Endroit donné en tuiles du zoom 13, à partir de la tuile (x0, y0). */
+    private fun longitude(x: Double) = (x0 + x) / 8192 * 360 - 180
+    private fun latitude(y: Double) = atan(sinh(PI * (1 - 2 * (y0 + y) / 8192))) * 180 / PI
+    private fun lac(nom: String, x: Double, y: Double) = LacNomme(nom, latitude(y), longitude(x))
+
+    private fun nom(
+        x: Double,
+        y: Double,
+        lacs: List<LacNomme> = emptyList(),
+        tuiles: Map<Pair<Int, Int>, List<ObjetEssai>>,
+    ) = runBlocking {
+        nomLac(latitude(y), longitude(x), { lacs }) { z, colonne, rangee ->
+            tuiles[colonne - x0 to rangee - y0]?.takeIf { z == 13 }?.let { ecrireTuile(mapOf("water" to it)) }
+        }
+    }
+
+    private fun eau(vararg anneaux: List<Pair<Int, Int>>) = ObjetEssai(mapOf("kind" to "water"), anneaux.toList())
+    private fun etiquette(nom: String, x: Int, y: Int) =
+        ObjetEssai(mapOf("kind" to "water", "name" to nom), listOf(listOf(x to y)), genre = 1)
+
+    @Test
+    fun `deux lacs du meme objet ne sont pas confondus`() {
+        val tuiles = mapOf((0 to 0) to listOf(eau(rectangle(0, 0, 1000, 1000), rectangle(2000, 2000, 3000, 3000))))
+        val lacs = listOf(lac("Lac Un", 0.1, 0.1), lac("Lac Deux", 0.6, 0.6))
+        assertEquals("Lac Un", nom(0.2, 0.2, lacs, tuiles))
+        assertEquals("Lac Deux", nom(0.5, 0.5, lacs, tuiles))
+        assertNull(nom(0.35, 0.35, lacs, tuiles))
+    }
+
+    @Test
+    fun `une ile n'est pas le lac`() {
+        val ile = rectangle(1000, 1000, 2000, 2000).reversed()
+        val tuiles = mapOf((0 to 0) to listOf(eau(rectangle(100, 100, 3000, 3000), ile)))
+        val lacs = listOf(lac("Lac", 0.1, 0.1))
+        assertNull(nom(0.37, 0.37, lacs, tuiles))
+        assertEquals("Lac", nom(0.6, 0.6, lacs, tuiles))
+    }
+
+    @Test
+    fun `un lac se suit dans la tuile voisine, seulement ou il continue`() {
+        val tuiles = mapOf(
+            (0 to 0) to listOf(eau(rectangle(2000, 1000, 4160, 1500))),
+            (1 to 0) to listOf(eau(rectangle(-64, 1000, 800, 1500), rectangle(-64, 3000, 800, 3500))),
+        )
+        val lacs = listOf(lac("Voisin", 1.1, 0.8), lac("Suite", 1.1, 0.3))
+        assertEquals("Suite", nom(0.6, 0.3, lacs, tuiles))
+        assertNull(nom(0.6, 0.3, lacs.take(1), tuiles))
+    }
+
+    @Test
+    fun `une riviere qui rejoint un lac n'en prend pas le nom`() {
+        val riviere = ObjetEssai(mapOf("kind" to "river", "name" to "Rivière"), listOf(listOf(150 to 0, 150 to 4000)), genre = 2)
+        // En L : un bras étroit descend, puis le lac s'étend à droite.
+        val enL = eau(listOf(100 to 100, 200 to 100, 200 to 3500, 4000 to 3500, 4000 to 4000, 100 to 4000))
+        val lacs = listOf(lac("Lac", 0.9, 0.9))
+        assertNull(nom(0.037, 0.1, lacs, mapOf((0 to 0) to listOf(enL, riviere))))
+        assertEquals("Lac", nom(0.037, 0.9, lacs, mapOf((0 to 0) to listOf(enL, riviere))))
+        assertEquals("Lac", nom(0.037, 0.1, lacs, mapOf((0 to 0) to listOf(enL))))
+    }
+
+    @Test
+    fun `sans nom officiel, l'etiquette de la carte sert`() {
+        val tuiles = mapOf((0 to 0) to listOf(eau(rectangle(0, 0, 1000, 1000)), etiquette("Lac OSM", 500, 500), etiquette("Autre", 3000, 500)))
+        assertEquals("Lac OSM", nom(0.2, 0.2, tuiles = tuiles))
+        assertEquals("Officiel", nom(0.2, 0.2, listOf(lac("Officiel", 0.1, 0.1)), tuiles))
+    }
+
+    @Test
+    fun `une eau sans fin n'a pas de nom`() {
+        val partout = (-30..30).flatMap { x -> (-30..30).map { (x to it) to listOf(eau(rectangle(-64, -64, 4160, 4160))) } }.toMap()
+        assertNull(nom(0.5, 0.5, listOf(lac("Lac", 0.5, 0.5)), partout))
+    }
+
+    @Test
+    fun `le nom d'un lac remplace seulement libre et prive`() {
+        assertNull(Lieu(Statut.LIBRE, lac = "Lac").statutAffiche)
+        assertNull(Lieu(Statut.PRIVE, lac = "Lac").statutAffiche)
+        assertEquals(Statut.RESERVE_INDIENNE, Lieu(Statut.RESERVE_INDIENNE, lac = "Lac").statutAffiche)
+        assertEquals(COULEUR_PRIVE, couleurLieu(Lieu(Statut.PRIVE)))
+        assertNull(couleurLieu(Lieu(Statut.PRIVE, lac = "Lac")))
+    }
+}

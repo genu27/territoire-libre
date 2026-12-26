@@ -96,6 +96,9 @@ const val ZOOM_DETAIL_TERRITOIRE = ZOOM_APERCU_AGRANDI + 1.0
 
 private const val ZOOM_POSITION = 14.0
 
+/** Part de la hauteur de la carte. */
+private const val DECALAGE_CIBLE = 0.25f
+
 /** L'imagerie s'arrête à 10 m par pixel : plus près, elle devient floue. */
 private const val ZOOM_POSITION_SATELLITE = 13.0
 
@@ -174,6 +177,8 @@ fun VueCarte(
     auToucherPropriete: (ProprieteMunicipale) -> Unit,
     auToucherLong: (LatLng) -> Unit,
     cible: LatLng?,
+    /** Zoom à cet endroit, ou nul pour s'approcher comme pour un point. */
+    zoomCible: Double?,
     apresCible: () -> Unit,
     description: String,
     modifier: Modifier = Modifier,
@@ -477,7 +482,12 @@ fun VueCarte(
     LaunchedEffect(carte, cible) {
         val prete = carte
         if (cible == null || prete == null) return@LaunchedEffect
-        prete.moveCamera(CameraUpdateFactory.newLatLngZoom(cible, maxOf(zoomPrecis, prete.cameraPosition.zoom)))
+        val zoom = zoomCible?.let { minOf(it, zoomPrecis) } ?: maxOf(zoomPrecis, prete.cameraPosition.zoom)
+        // Un cadre montré auparavant a pu laisser ses marges.
+        val camera = CameraPosition.Builder().target(cible).zoom(zoom).padding(0.0, 0.0, 0.0, 0.0).build()
+        prete.moveCamera(CameraUpdateFactory.newCameraPosition(camera))
+        // La fiche couvre le haut de la carte : le repère doit rester visible dessous.
+        prete.scrollBy(0f, vue.height * DECALAGE_CIBLE)
         apresCible()
     }
 
