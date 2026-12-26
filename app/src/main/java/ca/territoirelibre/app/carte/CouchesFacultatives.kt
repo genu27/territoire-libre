@@ -1,6 +1,11 @@
 package ca.territoirelibre.app.carte
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
+import android.util.DisplayMetrics
 import ca.territoirelibre.app.donnees.Classe
 import ca.territoirelibre.app.donnees.CoucheFacultative
 import ca.territoirelibre.app.donnees.CoucheInstallee
@@ -28,17 +33,22 @@ import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
 import org.maplibre.android.style.layers.PropertyFactory.fillColor
 import org.maplibre.android.style.layers.PropertyFactory.fillOpacity
+import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
+import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
+import org.maplibre.android.style.layers.PropertyFactory.iconImage
+import org.maplibre.android.style.layers.PropertyFactory.iconSize
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
 import org.maplibre.android.style.layers.PropertyFactory.lineDasharray
 import org.maplibre.android.style.layers.PropertyFactory.lineJoin
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.layers.PropertyFactory.visibility
+import org.maplibre.android.style.layers.SymbolLayer
 import java.io.Serializable
 
 /** Longueurs du trait et de l'espace, en largeurs de ligne. Nul pour un trait plein. */
 val Motif.tirets: FloatArray?
     get() = when (this) {
-        Motif.PLEIN -> null
+        Motif.PLEIN, Motif.TRIANGLE, Motif.TRIANGLE_CREUX -> null
         Motif.TIRETS -> floatArrayOf(3f, 1.5f)
         Motif.POINTILLES -> floatArrayOf(1f, 1.5f)
     }
@@ -73,7 +83,12 @@ private fun identifiant(couche: CoucheFacultative, classe: Classe) = "$PREFIXE${
  * Dessine une couche facultative au-dessus du territoire et sous les noms de lieux, avec une couche MapLibre par classe :
  * les tirets ne peuvent pas dépendre d'un attribut.
  */
-fun Style.Builder.avecFacultative(couche: CoucheFacultative, source: String, fondFonce: Boolean): Style.Builder {
+fun Style.Builder.avecFacultative(
+    couche: CoucheFacultative,
+    source: String,
+    fondFonce: Boolean,
+    ecran: DisplayMetrics,
+): Style.Builder {
     fun ajouter(dessin: Layer) = withLayerBelow(dessin, COUCHE_AU_DESSUS)
     // Les premières classes, d'habitude les plus utiles, passent par-dessus les autres.
     for (classe in couche.classes.asReversed()) {
@@ -98,6 +113,18 @@ fun Style.Builder.avecFacultative(couche: CoucheFacultative, source: String, fon
                         .withProperties(lineColor(couleur), lineWidth(1.2f)),
                 )
             }
+            Geometrie.POINT if classe.motif != Motif.PLEIN -> {
+                withImage(nom, dessinerTriangle(classe, fondFonce, ecran))
+                ajouter(
+                    SymbolLayer(nom, source).withSourceLayer(OBJETS).withFilter(filtre).withProperties(
+                        iconImage(nom),
+                        iconSize(interpolate(linear(), zoom(), stop(8, 0.45f), stop(13, 1f))),
+                        // Sinon, MapLibre cacherait les triangles trop rapprochés, et des noms de lieux.
+                        iconAllowOverlap(true),
+                        iconIgnorePlacement(true),
+                    ),
+                )
+            }
             Geometrie.POINT -> ajouter(
                 CircleLayer(nom, source).withSourceLayer(OBJETS).withFilter(filtre).withProperties(
                     circleColor(couleur),
@@ -109,6 +136,32 @@ fun Style.Builder.avecFacultative(couche: CoucheFacultative, source: String, fon
         }
     }
     return this
+}
+
+/** Triangle bordé d'un trait qui le détache du fond. Le triangle creux se distingue du plein sans la couleur. */
+fun dessinerTriangle(classe: Classe, fondFonce: Boolean, ecran: DisplayMetrics): Bitmap {
+    val cote = 18 * ecran.density
+    val image = Bitmap.createBitmap(ecran, cote.toInt(), cote.toInt(), Bitmap.Config.ARGB_8888)
+    val toile = Canvas(image)
+    val pinceau = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeJoin = Paint.Join.ROUND }
+    val triangle = Path().apply {
+        moveTo(cote * 0.5f, cote * 0.18f)
+        lineTo(cote * 0.84f, cote * 0.80f)
+        lineTo(cote * 0.16f, cote * 0.80f)
+        close()
+    }
+    fun tracer(couleur: Int, largeur: Float) {
+        pinceau.color = couleur
+        pinceau.strokeWidth = largeur * ecran.density
+        toile.drawPath(triangle, pinceau)
+    }
+    val contour = if (fondFonce) NOIR else BLANC
+    val couleur = classe.couleur(fondFonce)
+    pinceau.style = Paint.Style.FILL_AND_STROKE
+    tracer(contour, 5f)
+    if (classe.motif == Motif.TRIANGLE_CREUX) pinceau.style = Paint.Style.STROKE
+    tracer(couleur, 2f)
+    return image
 }
 
 /** Couche unique des tuiles, écrite par `outils/paquets/facultatives.py`. */

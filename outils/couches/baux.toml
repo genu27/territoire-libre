@@ -3,7 +3,7 @@ nom = "Baux de villégiature et d'abri sommaire"
 description = "Terrains publics loués pour un chalet ou un abri en forêt"
 geometrie = "point"
 zooms = [9, 13]
-avertissement = """Un point marque un terrain loué, pas ses limites, et sa position peut être approximative. L'absence de point \
+avertissement = """Un triangle marque un terrain loué, pas ses limites, et sa position peut être approximative. L'absence de triangle \
 ne garantit pas qu'un endroit est libre. Respectez les lieux : le chalet ou l'abri appartient à quelqu'un."""
 
 # Téléchargée avec chaque région, comme les cartes du territoire, et sans bouton de retrait.
@@ -30,17 +30,17 @@ minimum = 38_000 # 42 970 baux en décembre 2026. Bien moins voudrait dire que l
 valeur = 1
 codes = ["002"]
 nom = "Villégiature (chalet)"
-couleur = "#1F1F1F" # Noir, comme les bâtiments des cartes topographiques. Le rose est réservé aux propriétés municipales.
-couleur_sombre = "#FFFFFF"
-motif = "plein"
+couleur = "#0D47A1" # Triangles bleus, au choix de l'utilisateur : pleins ou creux selon le type.
+couleur_sombre = "#8CC2FF"
+motif = "triangle"
 
 [[classes]]
 valeur = 2
 codes = ["005", "006"] # 20 et 30 mètres carrés.
 nom = "Abri sommaire en forêt"
-couleur = "#00606B"
-couleur_sombre = "#6FE0EC"
-motif = "plein"
+couleur = "#0D47A1"
+couleur_sombre = "#8CC2FF"
+motif = "triangle_creux"
 
 [[fiche]]
 champ = "an"

@@ -319,7 +319,7 @@ fun VueCarte(
                         this, definition.zoomMin, definition.zoomMax,
                     ),
                 )
-                style.avecFacultative(definition, nom, sombre || satellite)
+                style.avecFacultative(definition, nom, sombre || satellite, ressources.displayMetrics)
             }
             style.avecContours(sourceTerritoire)
             style.avecMunicipal(sourceTerritoire)
