@@ -23,9 +23,9 @@ class PlanEauTest {
         lacs: List<LacNomme> = emptyList(),
         tuiles: Map<Pair<Int, Int>, List<ObjetEssai>>,
     ) = runBlocking {
-        nomEau(latitude(y), longitude(x), { lacs }) { z, colonne, rangee ->
+        eauIci(latitude(y), longitude(x), 0.0, { lacs }) { z, colonne, rangee ->
             tuiles[colonne - x0 to rangee - y0]?.takeIf { z == 13 }?.let { ecrireTuile(mapOf("water" to it)) }
-        }
+        }?.nom
     }
 
     private fun eau(vararg anneaux: List<Pair<Int, Int>>) = ObjetEssai(mapOf("kind" to "water"), anneaux.toList())
@@ -86,14 +86,20 @@ class PlanEauTest {
         )
         assertEquals("Rivière", nom(0.49, 0.33, tuiles = tuiles))
         assertEquals("Rivière", nom(0.25, 0.33, tuiles = tuiles))
-        assertNull(nom(0.49, 0.6, tuiles = tuiles))
+        assertNull(nom(0.495, 0.6, tuiles = tuiles))
         val touche = { x: Double, rayon: Double ->
             runBlocking {
-                coursEauTouche(latitude(0.6), longitude(x), rayon) { _, _, _ -> ecrireTuile(mapOf("water" to tuiles.getValue(0 to 0))) }
+                eauIci(latitude(0.6), longitude(x), rayon, { emptyList() }) { _, _, _ ->
+                    ecrireTuile(mapOf("water" to tuiles.getValue(0 to 0)))
+                }
             }
         }
-        assertEquals("Affluent", touche(0.49, 60.0))
-        assertNull(touche(0.49, 5.0))
+        assertEquals(Eau("Affluent", GenreEau.RIVIERE), touche(0.49, 60.0))
+        assertNull(touche(0.495, 0.0))
+        // Sans doigt, comme pour la position : la rivière seulement, et de tout près.
+        assertEquals(Eau("Affluent", GenreEau.RIVIERE), touche(2005 / 4096.0, 0.0))
+        assertEquals(Eau("Ruisseau", GenreEau.RUISSEAU), touche(1005 / 4096.0, 20.0))
+        assertNull(touche(1005 / 4096.0, 0.0))
         assertNull(touche(0.40, 5000.0))
     }
 
@@ -112,18 +118,34 @@ class PlanEauTest {
             lectures++
             tuile.takeIf { colonne == x0 && rangee == y0 }
         }
-        assertEquals("Lac", suivi.nom(latitude(0.05), longitude(0.05)))
+        assertEquals("Lac", suivi.eau(latitude(0.05), longitude(0.05))?.nom)
         val apres = lectures
-        assertEquals("Lac", suivi.nom(latitude(0.06), longitude(0.05)))
+        assertEquals("Lac", suivi.eau(latitude(0.06), longitude(0.05))?.nom)
         assertEquals(apres, lectures)
-        assertNull(suivi.nom(latitude(0.01), longitude(0.05)))
-        assertEquals("Lac", suivi.nom(latitude(0.05), longitude(0.05)))
+        assertNull(suivi.eau(latitude(0.01), longitude(0.05))?.nom)
+        assertEquals("Lac", suivi.eau(latitude(0.05), longitude(0.05))?.nom)
     }
 
     @Test
     fun `une eau sans fin n'a pas de nom`() {
         val partout = (-30..30).flatMap { x -> (-30..30).map { (x to it) to listOf(eau(rectangle(-64, -64, 4160, 4160))) } }.toMap()
         assertNull(nom(0.5, 0.5, listOf(lac("Lac", 0.5, 0.5)), partout))
+    }
+
+    @Test
+    fun `une eau n'est jamais un terrain prive, meme sans nom`() {
+        val prive = Lieu(Statut.PRIVE)
+        for (genre in listOf(GenreEau.ETENDUE, GenreEau.RIVIERE)) {
+            for (nom in listOf(null, "Nom")) {
+                val lieu = prive.avecEau(Eau(nom, genre), "Étendue", "Rivière")
+                assertNull(lieu.statutAffiche)
+                assertNull(couleurLieu(lieu))
+            }
+        }
+        assertEquals("Rivière", prive.avecEau(Eau(null, GenreEau.RIVIERE), "Étendue", "Rivière").nomEau)
+        assertEquals(Statut.LIBRE, Lieu(Statut.LIBRE).avecEau(Eau(null, GenreEau.ETENDUE), "Étendue", "Rivière").statutAffiche)
+        assertEquals(Statut.PRIVE, prive.avecEau(Eau("Ruisseau", GenreEau.RUISSEAU), "Étendue", "Rivière").statutAffiche)
+        assertEquals(Statut.PRIVE, prive.avecEau(null, "Étendue", "Rivière").statutAffiche)
     }
 
     @Test

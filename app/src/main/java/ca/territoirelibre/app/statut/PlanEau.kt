@@ -34,28 +34,41 @@ private const val RIVIERE_MAXIMALE = 3_000.0
 /** Un lac immense peut avoir son point officiel jusqu'à cette distance, en mètres. */
 private const val LAC_MAXIMAL = 60_000.0
 
-/** Un ruisseau n'est « touché » que si le doigt est vraiment dessus, même sur une carte réduite. */
+/** Un cours d'eau étroit n'est « touché » que si le doigt est vraiment dessus, même sur une carte réduite. */
 private const val COURS_EAU_MAXIMAL = 100.0
+
+/** Une rivière étroite est un simple trait sur la carte : l'endroit est dessus à moins de cette distance, en mètres. */
+private const val DEMI_RIVIERE = 10.0
 private const val CIRCONFERENCE = 40_075_016.686
 
+enum class GenreEau { ETENDUE, RIVIERE, RUISSEAU }
+
+/** Eau à un endroit. [nom] est nul si la carte ne le donne pas. */
+data class Eau(val nom: String?, val genre: GenreEau)
+
 /**
- * Nom du lac ou de la rivière où se trouve l'endroit, d'après la carte de base installée. Le plan d'eau est suivi de tuile en tuile,
- * puis on y cherche les points officiels de [lacs], sinon la rivière la plus proche, sinon une étiquette
- * d'OpenStreetMap, qui peut être celle d'une simple baie. Nul hors de l'eau ou sans nom connu.
+ * Eau où se trouve l'endroit, d'après la carte de base installée. Le plan d'eau est suivi de tuile en tuile, puis on
+ * y cherche les points officiels de [lacs], sinon la rivière la plus proche, sinon une étiquette d'OpenStreetMap,
+ * qui peut être celle d'une simple baie. Ailleurs, un cours d'eau étroit compte à moins de [rayon] mètres, celui du
+ * doigt, et une rivière toujours à moins de [DEMI_RIVIERE]. Nul hors de l'eau.
  */
-suspend fun nomEau(
+suspend fun eauIci(
     latitude: Double,
     longitude: Double,
+    rayon: Double,
     lacs: (Etendue) -> List<LacNomme>,
     lire: suspend (z: Int, x: Int, y: Int) -> ByteArray?,
-): String? = chercherEau(latitude, longitude, lacs, lire).nom
+): Eau? = chercherEau(latitude, longitude, rayon, lacs, lire).eau
 
-/** [eau] : plan d'eau de l'endroit au zoom détaillé, ou nul hors de l'eau. */
-private class EauTrouvee(val nom: String?, val eau: PlanEau?)
+/** [plan] : plan d'eau de l'endroit au zoom détaillé, ou nul s'il n'est pas dans une étendue d'eau. */
+private class EauTrouvee(val eau: Eau?, val plan: PlanEau?) {
+    constructor(nom: String?, plan: PlanEau) : this(Eau(nom, GenreEau.ETENDUE), plan)
+}
 
 private suspend fun chercherEau(
     latitude: Double,
     longitude: Double,
+    rayon: Double,
     lacs: (Etendue) -> List<LacNomme>,
     lire: suspend (z: Int, x: Int, y: Int) -> ByteArray?,
 ): EauTrouvee = withContext(Dispatchers.Default) {
@@ -63,7 +76,10 @@ private suspend fun chercherEau(
     var detail: PlanEau? = null
     for (zoom in ZOOMS) {
         val eau = PlanEau(zoom, lire)
-        if (!eau.suivre(latitude, longitude)) return@withContext EauTrouvee(detail?.riviere(latitude, longitude), detail)
+        if (!eau.suivre(latitude, longitude)) {
+            return@withContext detail?.let { EauTrouvee(it.riviere(latitude, longitude), it) }
+                ?: EauTrouvee(eau.coursEau(latitude, longitude, minOf(rayon, COURS_EAU_MAXIMAL)), null)
+        }
         if (detail == null) detail = eau
         // Seul le zoom détaillé, lu en premier, situe bien les rivières.
         if (zoom == ZOOMS.first()) riviere = eau.rivierePres(latitude, longitude)
@@ -84,43 +100,33 @@ private suspend fun chercherEau(
             ?: (if (zoom == ZOOMS.first()) plusProche(eau.etiquettes) else null)
         return@withContext EauTrouvee(nom ?: detail.riviere(latitude, longitude), detail)
     }
-    EauTrouvee(detail?.riviere(latitude, longitude), detail)
-}
-
-/** Nom du cours d'eau dessiné d'un simple trait à moins de [rayon] mètres, ou de [COURS_EAU_MAXIMAL]. */
-suspend fun coursEauTouche(
-    latitude: Double,
-    longitude: Double,
-    rayon: Double,
-    lire: suspend (z: Int, x: Int, y: Int) -> ByteArray?,
-): String? = withContext(Dispatchers.Default) {
-    PlanEau(ZOOMS.first(), lire).coursEau(latitude, longitude, minOf(rayon, COURS_EAU_MAXIMAL))
+    EauTrouvee(detail!!.riviere(latitude, longitude), detail)
 }
 
 /** Au-delà, le lac est cherché de nouveau : la position a pu passer d'une rivière à un lac. */
 private const val DISTANCE_MEME_LAC = 300.0
 
 /**
- * [nomEau] pour une position reçue toutes les deux secondes : la réponse sert tant que la position reste sur la même
+ * [eauIci] pour une position reçue toutes les deux secondes : la réponse sert tant que la position reste sur la même
  * eau, à moins de [DISTANCE_MEME_LAC] mètres. Créer une nouvelle instance quand les régions installées changent.
  */
 class SuiviEau(
     private val lacs: suspend () -> (Etendue) -> List<LacNomme>,
     private val lire: suspend (z: Int, x: Int, y: Int) -> ByteArray?,
 ) {
-    private class Reponse(val latitude: Double, val longitude: Double, val lac: EauTrouvee)
+    private class Reponse(val latitude: Double, val longitude: Double, val trouvee: EauTrouvee)
 
     private var derniere: Reponse? = null
 
-    suspend fun nom(latitude: Double, longitude: Double): String? {
+    suspend fun eau(latitude: Double, longitude: Double): Eau? {
         derniere?.let {
-            if (it.lac.eau?.contient(latitude, longitude) == true &&
+            if (it.trouvee.plan?.contient(latitude, longitude) == true &&
                 distance(it.latitude, it.longitude, latitude, longitude) < DISTANCE_MEME_LAC
             ) {
-                return it.lac.nom
+                return it.trouvee.eau
             }
         }
-        return chercherEau(latitude, longitude, lacs(), lire).also { derniere = Reponse(latitude, longitude, it) }.nom
+        return chercherEau(latitude, longitude, 0.0, lacs(), lire).also { derniere = Reponse(latitude, longitude, it) }.eau
     }
 }
 
@@ -190,7 +196,7 @@ private class PlanEau(private val zoom: Int, private val lire: suspend (z: Int, 
     }.toDouble() / POINTS_LIGNE
 
     fun rivierePres(latitude: Double, longitude: Double): Boolean {
-        return traits(latitude, longitude).any { it.riviere && it.metres <= RIVIERE_PROCHE }
+        return traits(latitude, longitude).any { it.nom != null && it.riviere && it.metres <= RIVIERE_PROCHE }
     }
 
     /**
@@ -198,10 +204,10 @@ private class PlanEau(private val zoom: Int, private val lire: suspend (z: Int, 
      * ou son tracé est surtout hors de cette eau.
      */
     fun riviere(latitude: Double, longitude: Double): String? {
-        val proches = traits(latitude, longitude).filter { it.metres <= RIVIERE_MAXIMALE }.sortedBy { it.metres }
+        val proches = traits(latitude, longitude).filter { it.nom != null && it.metres <= RIVIERE_MAXIMALE }.sortedBy { it.metres }
         val rivieres = proches.filter { it.riviere }
         // Loin de tout tracé, un affluent serait un faux nom : mieux vaut n'en donner aucun.
-        return rivieres.map { it.nom }.distinct().firstOrNull(::surtoutDansLEau)
+        return rivieres.mapNotNull { it.nom }.distinct().firstOrNull(::surtoutDansLEau)
             ?: (rivieres + proches).firstOrNull { it.metres <= RIVIERE_PROCHE }?.nom
     }
 
@@ -221,14 +227,16 @@ private class PlanEau(private val zoom: Int, private val lire: suspend (z: Int, 
         return dedans * 2 >= total
     }
 
-    suspend fun coursEau(latitude: Double, longitude: Double, rayon: Double): String? {
-        tuile(floor(x(longitude)).toInt(), floor(y(latitude)).toInt())
-        return traits(latitude, longitude).filter { it.metres <= rayon }.minByOrNull { it.metres }?.nom
-    }
+    /** Après [suivre], qui a lu la tuile de l'endroit. */
+    fun coursEau(latitude: Double, longitude: Double, rayon: Double): Eau? = traits(latitude, longitude)
+        .filter { it.metres <= if (it.riviere) maxOf(rayon, DEMI_RIVIERE) else rayon }
+        .filter { it.riviere || it.nom != null }
+        .minByOrNull { it.metres }
+        ?.let { Eau(it.nom, if (it.riviere) GenreEau.RIVIERE else GenreEau.RUISSEAU) }
 
-    private class Trait(val nom: String, val riviere: Boolean, val metres: Double)
+    private class Trait(val nom: String?, val riviere: Boolean, val metres: Double)
 
-    /** Cours d'eau nommés des tuiles déjà lues, avec leur distance. */
+    /** Cours d'eau des tuiles déjà lues, avec leur distance. */
     private fun traits(latitude: Double, longitude: Double): List<Trait> {
         val x = x(longitude)
         val y = y(latitude)
@@ -238,7 +246,10 @@ private class PlanEau(private val zoom: Int, private val lire: suspend (z: Int, 
                 val u = (x - cle.first) * tuile!!.etendue
                 val v = (y - cle.second) * tuile.etendue
                 val ecart = trait.parties.minOf { ecart(it, u, v) }
-                Trait(trait.texte("name")!!, trait.texte("kind") == "river", ecart / tuile.etendue * metres)
+                val nom = trait.texte("name")
+                // OpenStreetMap classe parfois une petite rivière parmi les ruisseaux.
+                val riviere = trait.texte("kind") == "river" || nom?.contains("rivière", ignoreCase = true) == true
+                Trait(nom, riviere, ecart / tuile.etendue * metres)
             }
         }
     }
@@ -292,7 +303,7 @@ private class PlanEau(private val zoom: Int, private val lire: suspend (z: Int, 
             if (premiere.size == 2) {
                 if (objet.texte("name") != null) noms += objet
             } else if (objet.texte("kind") in LIGNES) {
-                if (objet.texte("name") != null) rivieres += objet
+                if (objet.texte("name") != null || objet.texte("kind") == "river") rivieres += objet
             } else {
                 var lac = mutableListOf<IntArray>()
                 for (anneau in objet.parties) {

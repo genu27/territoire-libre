@@ -108,9 +108,9 @@ import ca.territoirelibre.app.statut.RechercheStatut
 import ca.territoirelibre.app.statut.Titre
 import ca.territoirelibre.app.statut.chercherEtendue
 import ca.territoirelibre.app.statut.SuiviEau
+import ca.territoirelibre.app.statut.avecEau
 import ca.territoirelibre.app.statut.contours
-import ca.territoirelibre.app.statut.coursEauTouche
-import ca.territoirelibre.app.statut.nomEau
+import ca.territoirelibre.app.statut.eauIci
 import ca.territoirelibre.app.ui.CadreBouton
 import ca.territoirelibre.app.ui.CadreCarte
 import kotlinx.coroutines.launch
@@ -234,13 +234,15 @@ fun EcranCarte(
     val connue = etatPosition as? EtatPosition.Connue
     val imprecise = connue != null && (connue.position.precision ?: 0f) > PRECISION_FAIBLE
     val fiable = connue != null && connue.exacte && connue.minutes == null && !imprecise
+    val planEau = stringResource(R.string.eau_etendue)
+    val coursEau = stringResource(R.string.eau_riviere)
     val lieuPosition by produceState<Lieu?>(null, recherche, suiviEau, connue?.position, imprecise) {
         val position = connue?.position
         value = if (recherche == null || position == null || imprecise) {
             null
         } else {
             recherche.chercher(position.latitude, position.longitude, position.precision?.toDouble())
-                .copy(nomEau = suiviEau.nom(position.latitude, position.longitude))
+                .avecEau(suiviEau.eau(position.latitude, position.longitude), planEau, coursEau)
         }
     }
     var vueCarte by remember { mutableStateOf<CameraPosition?>(null) }
@@ -302,11 +304,8 @@ fun EcranCarte(
     val tolerance = if (point == null) rayonToucher else 0.0
     val lieuTouche by produceState<Lieu?>(null, recherche, endroit, tolerance) {
         value = endroit?.let {
-            val eau = nomEau(it.latitude, it.longitude, IndexNoms.instance(contexte)::lacs, base::lire)
-            recherche?.chercher(it.latitude, it.longitude, toleranceSite = tolerance)?.copy(
-                nomEau = eau,
-                coursEau = if (eau == null) coursEauTouche(it.latitude, it.longitude, tolerance, base::lire) else null,
-            )
+            val eau = eauIci(it.latitude, it.longitude, tolerance, IndexNoms.instance(contexte)::lacs, base::lire)
+            recherche?.chercher(it.latitude, it.longitude, toleranceSite = tolerance)?.avecEau(eau, planEau, coursEau)
         }
     }
     val fermerFiche = {

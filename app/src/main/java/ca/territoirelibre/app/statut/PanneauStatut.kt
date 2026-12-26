@@ -427,9 +427,9 @@ private fun Resume(lieu: Lieu, deplie: Boolean, nomEau: String? = lieu.nomEau) {
     // Dans une zec, c'est d'abord le terrain privé qui compte pour la personne qui s'y trouve.
     val prive = lieu.statut == Statut.PRIVE && lieu.nomEau == null
     if (nomEau != null) Principal(nomEau)
-    // Trop étroit pour cacher le statut du terrain, qui est peut-être celui de la rive.
-    if (lieu.coursEau != null) Principal(lieu.coursEau)
-    val secondaire = lieu.nomEau != null || lieu.coursEau != null
+    // Un ruisseau peut traverser un terrain privé : il n'en cache pas le statut.
+    if (lieu.ruisseau != null) Principal(lieu.ruisseau)
+    val secondaire = lieu.nomEau != null || lieu.ruisseau != null
     if (prive) Nom(stringResource(Statut.PRIVE.libelle), secondaire)
     for (territoire in lieu.territoires) {
         Nom(nomComplet(territoire), prive || secondaire)

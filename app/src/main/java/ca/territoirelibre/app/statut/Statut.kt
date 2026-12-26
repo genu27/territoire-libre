@@ -98,14 +98,22 @@ data class Lieu(
     val municipalites: List<Municipalite> = emptyList(),
     /** Nom du lac ou de la rivière à cet endroit. Il remplace « libre » ou « privé » : seule la rive a un tel statut. */
     val nomEau: String? = null,
-    /** Cours d'eau trop étroit pour avoir une surface sur la carte. Le statut du terrain reste affiché. */
-    val coursEau: String? = null,
+    /** Ruisseau dessiné d'un simple trait. Le statut du terrain reste affiché. */
+    val ruisseau: String? = null,
 ) {
     /**
      * Dans une zec ou un autre territoire, « libre » induirait en erreur : des règles d'accès s'y appliquent.
      * Tout autre statut, par exemple un terrain privé, s'affiche avec le territoire.
      */
     val statutAffiche get() = if (nomEau != null && statut in STATUTS_REMPLACES_PAR_L_EAU) null else statut.takeUnless { it == Statut.LIBRE && territoires.isNotEmpty() }
+}
+
+/** Une eau sans nom sur la carte ne s'annonce jamais « Terrain privé » : [etendue] ou [riviere] le remplace. */
+fun Lieu.avecEau(eau: Eau?, etendue: String, riviere: String): Lieu = when (eau?.genre) {
+    null -> this
+    GenreEau.RUISSEAU -> copy(ruisseau = eau.nom)
+    GenreEau.ETENDUE -> copy(nomEau = eau.nom ?: etendue.takeIf { statut == Statut.PRIVE })
+    GenreEau.RIVIERE -> copy(nomEau = eau.nom ?: riviere.takeIf { statut == Statut.PRIVE })
 }
 
 /** Un lac ou une rivière garde les autres statuts, par exemple une réserve indienne ou un territoire protégé. */

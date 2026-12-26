@@ -50,6 +50,8 @@
     <string name="statut_mixte">Statut indéterminé (lot mixte)</string>
     <string name="statut_attribue">Terrain public attribué à un organisme</string>
     <string name="statut_protege">Territoire public protégé</string>
+    <string name="eau_etendue">Plan d\'eau</string>
+    <string name="eau_riviere">Cours d\'eau</string>
     <string name="statut_eau">Plan d\'eau public</string>
     <string name="statut_libre">Territoire public libre</string>
     <string name="statut_inconnu">Statut inconnu</string>
