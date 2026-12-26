@@ -51,6 +51,7 @@ import org.maplibre.android.gestures.StandardScaleGestureDetector
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resume
@@ -114,7 +115,8 @@ fun VueCarte(
     val mouvement = remember { Mouvement() }
     // Vrai dès que la carte est entièrement dessinée une première fois. Avant, [FondCarte] la couvre.
     var dessinee by remember { mutableStateOf(false) }
-    var styleCharge by remember { mutableStateOf(false) }
+    // Style affiché et ce qui a servi à le construire.
+    var charge by remember { mutableStateOf<Pair<Style, ContexteStyle>?>(null) }
     val transition = LocalTransitionCarte.current
 
     CycleDeVie(vue, avantDestruction = { carte?.let { camera = it.cameraPosition } })
@@ -180,30 +182,20 @@ fun VueCarte(
     val numeroStyle = remember { AtomicInteger() }
     LaunchedEffect(carte, regions, regionsTerritoire, facultatives, images, sombre) {
         val prete = carte ?: return@LaunchedEffect
-        val c = ContexteStyle(
-            contexte, numeroStyle.incrementAndGet(), sombre, images, facultatives, contenuActuel.affichage.opacite,
-        )
-        val modele = c.modele()
         coroutineScope {
-            prete.setStyle(styleComplet(modele, c, this, base, territoire, apercuSeulement)) {
-                styleCharge = true
-                it.appliquer(contenuActuel.affichage, c.satellite)
-                it.appliquerStatut(contenuActuel.affichage, c.satellite)
-                it.appliquerMunicipal(contenuActuel.affichage)
-                it.appliquerFacultatives(contenuActuel.affichage, facultatives)
-                it.montrerContours(contenuActuel.contours)
-                it.montrerZones(contenuActuel.zones)
-                it.montrerPoints(contenuActuel.reperes)
-                it.montrerDessin(contenuActuel.dessin)
-                it.montrerEndroit(contenuActuel.endroit)
-                it.montrerPosition(contenuActuel.position)
+            val c = ContexteStyle(
+                contexte, numeroStyle.incrementAndGet(), this, sombre, images, facultatives, contenuActuel.affichage.opacite,
+            )
+            prete.setStyle(styleComplet(c.modele(), c, base, territoire, apercuSeulement)) {
+                charge = it to c
+                for (couche in COUCHES_CARTE) couche.actualiser(it, contenuActuel, c)
                 it.montrerOrientation(orientation.value, contenuActuel.position?.position)
             }
             awaitCancellation()
         }
     }
-    LaunchedEffect(vue, styleCharge) {
-        if (!styleCharge || dessinee) return@LaunchedEffect
+    LaunchedEffect(vue, charge != null) {
+        if (charge == null || dessinee) return@LaunchedEffect
         // Une tuile qui tarde ne doit pas cacher la carte longtemps.
         withTimeoutOrNull(DELAI_DESSIN) { vue.attendreDessin() }
         dessinee = true
@@ -213,18 +205,12 @@ fun VueCarte(
     DisposableEffect(transition) {
         onDispose { if (transition.carte == carte) transition.carte = null }
     }
-    LaunchedEffect(carte, contenu.affichage) {
-        carte?.style?.appliquer(contenu.affichage, images.isNotEmpty())
-        carte?.style?.appliquerStatut(contenu.affichage, images.isNotEmpty())
-        carte?.style?.appliquerMunicipal(contenu.affichage)
-        carte?.style?.appliquerFacultatives(contenu.affichage, facultatives)
+    for (couche in COUCHES_CARTE) {
+        // Un style remplacé pendant ce temps s'actualise lui-même quand il est prêt.
+        LaunchedEffect(couche.donnees(contenu)) {
+            charge?.let { (style, c) -> if (style.isFullyLoaded) couche.actualiser(style, contenuActuel, c) }
+        }
     }
-    LaunchedEffect(carte, contenu.contours) { carte?.style?.montrerContours(contenu.contours) }
-    LaunchedEffect(carte, contenu.reperes) { carte?.style?.montrerPoints(contenu.reperes) }
-    LaunchedEffect(carte, contenu.zones) { carte?.style?.montrerZones(contenu.zones) }
-    LaunchedEffect(carte, contenu.dessin) { carte?.style?.montrerDessin(contenu.dessin) }
-    LaunchedEffect(carte, contenu.endroit) { carte?.style?.montrerEndroit(contenu.endroit) }
-    LaunchedEffect(carte, contenu.position) { carte?.style?.montrerPosition(contenu.position) }
     // Pas de faisceau sur une position ancienne ou approximative.
     val orientable = contenu.position?.actuelle == true
     val cycle = LocalLifecycleOwner.current.lifecycle

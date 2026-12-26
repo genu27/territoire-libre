@@ -37,6 +37,8 @@ internal class ContexteStyle(
      * précédente, sans jamais en demander à la nouvelle.
      */
     val numero: Int,
+    /** Les lectures de tuiles s'arrêtent avec elle. */
+    val portee: CoroutineScope,
     val sombre: Boolean,
     val images: List<File>,
     val facultatives: List<CoucheInstallee>,
@@ -56,13 +58,12 @@ internal class ContexteStyle(
 }
 
 /**
- * Les lectures se terminent sur le fil principal et s'arrêtent avec [portee] : une tuile en retard n'atteint donc jamais
+ * Les lectures se terminent sur le fil principal et s'arrêtent avec la portée de [c] : une tuile en retard n'atteint donc jamais
  * une source que MapLibre a déjà détruite.
  */
 internal fun styleComplet(
     modele: String,
     c: ContexteStyle,
-    portee: CoroutineScope,
     base: MagasinTuiles,
     territoire: MagasinTuiles,
     apercuSeulement: Boolean,
@@ -73,7 +74,7 @@ internal fun styleComplet(
             CustomVectorSource(
                 c.source,
                 FournisseurBase(base.takeUnless { apercuSeulement }, Apercu.carteDeBase(c.contexte.assets)),
-                portee, 0, ZOOM_MAX_TUILES,
+                c.portee, 0, ZOOM_MAX_TUILES,
             ),
         )
         .withSource(
@@ -84,7 +85,7 @@ internal fun styleComplet(
                 } else {
                     FournisseurTerritoire(territoire, Apercu.territoire(c.contexte.assets))
                 },
-                portee,
+                c.portee,
                 ZOOM_MIN_TERRITOIRE, ZOOM_MAX_TERRITOIRE,
             ),
         )
@@ -100,28 +101,6 @@ internal fun styleComplet(
         )
         style.withLayerBelow(couche, COUCHE_AU_DESSUS)
     }
-    style.avecStatut(c.sourceTerritoire, c.satellite, c.opacite)
-    style.avecTerritoire(
-        c.sourceTerritoire, c.satellite, c.opacite, c.fondFonce, c.ecran,
-    )
-    // Les points passent par-dessus les lignes, et les lignes par-dessus les surfaces.
-    for ((definition) in c.facultatives.sortedBy { it.definition.geometrie }) {
-        val nom = "${definition.couche.id}-${c.numero}"
-        style.withSource(
-            CustomVectorSource(
-                nom,
-                FournisseurFacultatif(MagasinTuiles.facultative(c.contexte, definition.couche)),
-                portee, definition.zoomMin, definition.zoomMax,
-            ),
-        )
-        style.avecFacultative(definition, nom, c.fondFonce, c.ecran)
-    }
-    style.avecContours(c.sourceTerritoire)
-    style.avecZones(c.fondFonce)
-    style.avecMunicipal(c.sourceTerritoire)
-    style.avecPoints(c.fondFonce, c.ecran)
-    style.avecDessin()
-    style.avecEndroit()
-    style.avecPosition(c.ecran)
+    for (couche in COUCHES_CARTE) couche.ajouter(style, c)
     return style
 }
