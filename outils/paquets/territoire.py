@@ -206,6 +206,30 @@ INTACT = ("--simplify-only-low-zooms", "--no-tiny-polygon-reduction-at-maximum-z
 # Polygones de mêmes codes réunis, et contours simplifiés d'un demi-pixel : seule la carte lit ces tuiles.
 ALLEGE = ("--coalesce", "--reorder", "-S4")
 
+# Avant ce zoom, l'affectation est réunie par vocation, sans le nom des zones : une seule tuile en avait 3 312.
+ZOOM_ZONES = 8
+# Une zone trop étendue pour être montrée en entier à ZOOM_ZONES garde son nom avant ce zoom, pour son contour.
+LARGEUR_ZONE, HAUTEUR_ZONE = 40, 100  # km, au zoom qui précède ZOOM_ZONES
+
+
+def zoom_zone(geometrie):
+    """Premier zoom où l'application peut avoir à tracer le contour de cette zone, ou None si ZOOM_ZONES suffit."""
+    parties = geometrie["coordinates"] if geometrie["type"] == "MultiPolygon" else [geometrie["coordinates"]]
+    x, y = zip(*(point[:2] for partie in parties for point in partie[0]))
+    hauteur = (max(y) - min(y)) * 111.2
+    largeur = (max(x) - min(x)) * 111.32 * math.cos(math.radians((max(y) + min(y)) / 2))
+    rapport = max(largeur / LARGEUR_ZONE, hauteur / HAUTEUR_ZONE)
+    return None if rapport < 1 else max(4, ZOOM_ZONES - 1 - math.floor(math.log2(rapport)))
+
+
+def _zones_etendues():
+    with (nouveau(GEOJSON / "patp_zones.geojsonl") as partiel, open(partiel, "w", encoding="utf-8") as sortie,
+          open(GEOJSON / "patp.geojsonl", encoding="utf-8") as lignes):
+        for ligne in lignes:
+            zone = json.loads(ligne)
+            if zoom := zoom_zone(zone["geometry"]):
+                sortie.write(json.dumps(zone | {"tippecanoe": {"minzoom": zoom}}, ensure_ascii=False) + "\n")
+
 
 def _tuiler(nom, zoom_min, zoom_max, couches, options):
     sortie = TRAVAIL / f"territoire-{nom}.mbtiles"
@@ -234,11 +258,15 @@ def _quebec():
         municipal = taches.submit(_exporter_municipal)
         list(taches.map(lambda e: _exporter(e[0], *e[1]), exports().items()))
         municipal.result()
+    _zones_etendues()
     f = GEOJSON
     trq = [f / f"trq-{code:02}.geojsonl" for code in range(1, len(CATEGORIES) + 1)]
     with ThreadPoolExecutor() as taches:
         parties = list(taches.map(lambda a: _tuiler(*a), [
-            ("affichage", 4, ZOOM, {"patp": [f / "patp.geojsonl"], "trq": trq}, INTACT),
+            ("territoires", 4, ZOOM, {"trq": trq}, INTACT),
+            ("affectation", ZOOM_ZONES, ZOOM, {"patp": [f / "patp.geojsonl"]}, INTACT),
+            ("affectation-loin", 4, ZOOM_ZONES - 1, {"patp": [f / "patp.geojsonl"]}, ("-y", "v", "-y", "p", *ALLEGE)),
+            ("zones", 4, ZOOM_ZONES - 1, {"patp_zones": [f / "patp_zones.geojsonl"]}, ("-S4",)),
             ("points", 6, ZOOM, {"patp_points": [f / "patp_points.geojsonl"]}, INTACT),
             ("municipal", 10, ZOOM, {"municipal": [f / "municipal.geojsonl"]}, INTACT),
             ("apercu", 4, ZOOM - 1, {"statut": [f / "tenure.geojsonl"]}, ALLEGE),

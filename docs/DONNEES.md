@@ -171,7 +171,8 @@ Zooms 4 à 13. Au zoom 13, aucune simplification et aucun objet retiré.
 
 | Couche | Zooms | Attributs |
 |---|---|---|
-| `patp` | 4 à 13 | `v` vocation, `p` = 1 si projetée, `nom` de la zone |
+| `patp` | 4 à 13 | `v` vocation, `p` = 1 si projetée, `nom` de la zone à partir du zoom 8 |
+| `patp_zones` | 4 à 7 | Mêmes attributs, avec `nom`. Grandes zones seulement, pour leur contour |
 | `patp_points` | 6 à 13 | Mêmes attributs |
 | `trq` | 4 à 13 | `c` catégorie, `nom`, `d` droits |
 | `tenure` | 13 | `d` domanialité, `m` mode de gestion (`MODE_GEST` en nombre) |
@@ -180,6 +181,7 @@ Zooms 4 à 13. Au zoom 13, aucune simplification et aucun objet retiré.
 | `regions` | 13 | `r` numéro de la région. Aucune région à cet endroit : hors Québec |
 
 - `v` : 1 utilisation multiple, 2 multiple modulée, 3 prioritaire, 4 spécifique, 5 protection, 6 protection stricte, 7 affectation différée.
+- `patp`, zooms 4 à 7 : zones de même vocation réunies et contours simplifiés, comme `statut`. Au zoom 4, 21 objets au lieu de 3 308. Une zone d'au moins 40 km de large ou 100 km de haut est aussi dans `patp_zones`, à partir du zoom où elle peut s'afficher en entier (`zoom_zone`).
 - `statut` : polygones voisins de mêmes codes réunis, contours simplifiés d'environ un demi-pixel, très petits polygones regroupés. Ne jamais y chercher le statut d'un lieu : seule `tenure` est exacte. Les paquets antérieurs à la version `20261225` n'ont pas cette couche.
 - `d` de `tenure` : 1 `PU`, 2 `PR`, 3 `PP`.
 - `d` de `trq`, à additionner : 1 chasse, 2 pêche, 4 piégeage, 8 pêche au saumon. 0 : non précisé.
@@ -213,7 +215,7 @@ Sont exclus les découpages administratifs qui répètent le nom d'une ville (bu
 | Dossier | Contenu | Dans l'APK |
 |---|---|---|
 | `base` | 117 tuiles : le monde aux zooms 0 à 2, le nord-est de l'Amérique du Nord aux zooms 3 à 5, le Québec au zoom 6 | 2,2 Mo |
-| `territoire` | 39 tuiles : tout le Québec aux zooms 4 à 6, identiques à celles des paquets | 2,6 Mo |
+| `territoire` | 39 tuiles : tout le Québec aux zooms 4 à 6, identiques à celles des paquets | 2,1 Mo |
 
 Les tuiles de territoire sont agrandies jusqu'au zoom 9 seulement : leurs limites simplifiées sont décalées de plusieurs centaines de mètres. Pour refaire un aperçu, supprimer son dossier puis lancer l'étape `base` ou `territoire`. Celui du territoire ne suit pas la mise à jour hebdomadaire : le refaire avant de publier l'application si les données ont changé.
 
@@ -258,6 +260,8 @@ Dans l'extrait du Nord-du-Québec, le nom principal de plusieurs lieux est en sy
 **GitHub désactive le travail après 60 jours sans activité dans le dépôt.** Pour le réactiver : page du dépôt, onglet « Actions », « Données du territoire », puis « Enable workflow ». Ou, dans un terminal : `gh workflow enable donnees.yml`. Pour le lancer sans attendre le lundi : `gh workflow run donnees.yml`.
 
 ## Tailles
+
+Depuis la réunion de l'affectation aux zooms 4 à 7 (26 décembre 2026), les paquets de territoire sont un peu plus petits que dans ce tableau : 13,4 / 18,6 pour la région 04, 5,2 / 7,1 pour la 14 et 3,0 / 4,1 pour la 16.
 
 Mesures du 25 décembre 2026, en Mo (millions d'octets) : téléchargement, puis espace une fois installé.
 

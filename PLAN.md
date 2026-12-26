@@ -43,6 +43,7 @@ Step 0 (project documents and git setup) is done. Tick each step here in the sam
 - [x] Step 28
 - [x] Step 29
 - [x] Step 30
+- [x] Step 31
 
 Each completed step is pushed to GitHub automatically after the checks in `AGENTS.md`, section "Automatic push". Releases and map packs still need the user's approval.
 
@@ -277,6 +278,7 @@ First public release: 0.1.11, on 2026-12-25. Newer versions are developed on the
 28. **Requested 2026-12-25.** The waypoint and zone button widens to the left into one connected bar of three icons, instead of opening a separate menu. While a zone is drawn, its line and corners are finer.
 29. **Requested 2026-12-25.** Search by name: official place names (lakes, rivers, municipalities, townships, unorganized territories and more), the zecs, parks, reserves and outfitters of the TRQ, and the user's own waypoints and zones. The names are bundled in the app, so all of Québec can be searched offline. A territory found by name is outlined and shown whole. The sheet of a place also gives its municipality or unorganized territory, and a lake or river, tapped or under the user's position, shows its name instead of the land status. Not included: streets and addresses.
 30. **Requested 2026-12-26.** The improvements of `docs/REVUE-CODE.md`, one commit per lot: fix the defects found (B1 to B6), compare the codes shared by Python and Kotlin, check the package dependencies and run the checks on GitHub, then split `EcranCarte`, `VueCarte`, the sheet of a place and the shared components. What the app does stays the same, apart from the fixes. Left out, as the review itself advises: a third kind of user object, the list of layers in the manifest, a separate file for the update check, and the tests on a device, which need new libraries.
+31. **Requested 2026-12-26.** The improvements of `docs/PERFORMANCE.md`: P1 to P3 (compass and position no longer redraw the map needlessly), M1 and M2 (place names loaded only on water), M3 and T2 (land use merged at low zooms), T1 (compressed map library). P4 (frame rate limit) was tried and dropped, because it made panning less smooth. Left out, as the document itself advises: P5 and P6, which need measurements on a real phone first, and M4, which is not a priority.
 
 Commit messages are in French, describe the change, and contain no attribution line.
 
