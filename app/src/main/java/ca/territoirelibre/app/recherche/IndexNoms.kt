@@ -131,7 +131,7 @@ class IndexNoms private constructor(
         ) {
             return@mapNotNull null
         }
-        LacNomme(nom(i), latitude, longitude)
+        LacNomme(nom(i), latitude, longitude, grand = important[i - territoires] != 0.toByte())
     }
 
     companion object {

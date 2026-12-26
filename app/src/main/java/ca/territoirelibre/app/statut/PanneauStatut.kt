@@ -331,16 +331,16 @@ fun FicheEndroit(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 // Change à chaque position reçue : TalkBack l'annoncerait sans arrêt.
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { mesure() }
-                val lacRepete = lieu.lac != null && lieu.lac == nomCherche
+                val lacRepete = lieu.nomEau != null && lieu.nomEau == nomCherche
                 val rienDePlus = lacRepete && lieu.territoires.isEmpty() && lieu.statutAffiche == null
                 if (terrainApart && !rienDePlus ||
                     propriete != null && (lieu.statut != Statut.PRIVE || lieu.territoires.isNotEmpty())
                 ) {
                     Annonce {
                         Titre(stringResource(R.string.point_statut_terrain))
-                        Resume(lieu, deplie = true, lac = lieu.lac.takeUnless { lacRepete })
+                        Resume(lieu, deplie = true, nomEau = lieu.nomEau.takeUnless { lacRepete })
                         // Une ville ou un canton n'a pas partout le même statut.
-                        if (nomCherche != null && lieu.lac == null) Detail(stringResource(R.string.recherche_statut_repere))
+                        if (nomCherche != null && lieu.nomEau == null) Detail(stringResource(R.string.recherche_statut_repere))
                     }
                 }
                 Champs {
@@ -423,18 +423,19 @@ fun Titre(texte: String) {
 
 /** L'endroit, et seulement les avertissements sans lesquels il pourrait être mal compris. */
 @Composable
-private fun Resume(lieu: Lieu, deplie: Boolean, lac: String? = lieu.lac) {
+private fun Resume(lieu: Lieu, deplie: Boolean, nomEau: String? = lieu.nomEau) {
     // Dans une zec, c'est d'abord le terrain privé qui compte pour la personne qui s'y trouve.
-    val prive = lieu.statut == Statut.PRIVE && lieu.lac == null
-    if (lac != null) Principal(lac)
-    if (prive) Principal(stringResource(Statut.PRIVE.libelle))
+    val prive = lieu.statut == Statut.PRIVE && lieu.nomEau == null
+    if (nomEau != null) Principal(nomEau)
+    // Trop étroit pour cacher le statut du terrain, qui est peut-être celui de la rive.
+    if (lieu.coursEau != null) Principal(lieu.coursEau)
+    val secondaire = lieu.nomEau != null || lieu.coursEau != null
+    if (prive) Nom(stringResource(Statut.PRIVE.libelle), secondaire)
     for (territoire in lieu.territoires) {
-        if (prive || lieu.lac != null) Ligne(nomComplet(territoire)) else Principal(nomComplet(territoire))
+        Nom(nomComplet(territoire), prive || secondaire)
         if (territoire.saumonSeulement) Ligne(stringResource(R.string.statut_saumon), important = true)
     }
-    if (!prive) {
-        lieu.statutAffiche?.let { if (lieu.lac != null) Ligne(stringResource(it.libelle)) else Principal(stringResource(it.libelle)) }
-    }
+    if (!prive) lieu.statutAffiche?.let { Nom(stringResource(it.libelle), secondaire) }
     if (lieu.limiteProche) Ligne(stringResource(R.string.statut_limite_proche), important = true)
     // Les détails la donnent aussi.
     if (!deplie && lieu.affectations.any { it.vocation == Vocation.PROTECTION_STRICTE && !it.projetee }) {
@@ -646,6 +647,9 @@ private fun nomComplet(territoire: Territoire): String {
     val nom = territoire.nom ?: return categorie
     return if (nomSuffit(nom, categorie)) nom else stringResource(R.string.statut_territoire, categorie, nom)
 }
+
+@Composable
+private fun Nom(texte: String, secondaire: Boolean) = if (secondaire) Ligne(texte) else Principal(texte)
 
 @Composable
 private fun Principal(texte: String) =

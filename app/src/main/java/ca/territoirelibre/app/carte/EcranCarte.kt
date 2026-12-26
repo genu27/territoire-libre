@@ -107,9 +107,10 @@ import ca.territoirelibre.app.statut.Lieu
 import ca.territoirelibre.app.statut.RechercheStatut
 import ca.territoirelibre.app.statut.Titre
 import ca.territoirelibre.app.statut.chercherEtendue
-import ca.territoirelibre.app.statut.SuiviLac
+import ca.territoirelibre.app.statut.SuiviEau
 import ca.territoirelibre.app.statut.contours
-import ca.territoirelibre.app.statut.nomLac
+import ca.territoirelibre.app.statut.coursEauTouche
+import ca.territoirelibre.app.statut.nomEau
 import ca.territoirelibre.app.ui.CadreBouton
 import ca.territoirelibre.app.ui.CadreCarte
 import kotlinx.coroutines.launch
@@ -229,17 +230,17 @@ fun EcranCarte(
     val recherche = remember(regionsTerritoire) {
         regionsTerritoire?.let { RechercheStatut(contexte, territoire, it.keys) }
     }
-    val suiviLac = remember(regions) { SuiviLac({ IndexNoms.instance(contexte)::lacs }, base::lire) }
+    val suiviEau = remember(regions) { SuiviEau({ IndexNoms.instance(contexte)::lacs }, base::lire) }
     val connue = etatPosition as? EtatPosition.Connue
     val imprecise = connue != null && (connue.position.precision ?: 0f) > PRECISION_FAIBLE
     val fiable = connue != null && connue.exacte && connue.minutes == null && !imprecise
-    val lieuPosition by produceState<Lieu?>(null, recherche, suiviLac, connue?.position, imprecise) {
+    val lieuPosition by produceState<Lieu?>(null, recherche, suiviEau, connue?.position, imprecise) {
         val position = connue?.position
         value = if (recherche == null || position == null || imprecise) {
             null
         } else {
             recherche.chercher(position.latitude, position.longitude, position.precision?.toDouble())
-                .copy(lac = suiviLac.nom(position.latitude, position.longitude))
+                .copy(nomEau = suiviEau.nom(position.latitude, position.longitude))
         }
     }
     var vueCarte by remember { mutableStateOf<CameraPosition?>(null) }
@@ -301,8 +302,11 @@ fun EcranCarte(
     val tolerance = if (point == null) rayonToucher else 0.0
     val lieuTouche by produceState<Lieu?>(null, recherche, endroit, tolerance) {
         value = endroit?.let {
-            recherche?.chercher(it.latitude, it.longitude, toleranceSite = tolerance)
-                ?.copy(lac = nomLac(it.latitude, it.longitude, IndexNoms.instance(contexte)::lacs, base::lire))
+            val eau = nomEau(it.latitude, it.longitude, IndexNoms.instance(contexte)::lacs, base::lire)
+            recherche?.chercher(it.latitude, it.longitude, toleranceSite = tolerance)?.copy(
+                nomEau = eau,
+                coursEau = if (eau == null) coursEauTouche(it.latitude, it.longitude, tolerance, base::lire) else null,
+            )
         }
     }
     val fermerFiche = {

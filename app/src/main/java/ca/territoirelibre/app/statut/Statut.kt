@@ -96,18 +96,20 @@ data class Lieu(
     val limiteProche: Boolean = false,
     /** Plusieurs près d'une limite : la première est la plus probable. */
     val municipalites: List<Municipalite> = emptyList(),
-    /** Nom du lac touché. Il remplace « libre » ou « privé », car les lacs du Québec sont publics. */
-    val lac: String? = null,
+    /** Nom du lac ou de la rivière à cet endroit. Il remplace « libre » ou « privé » : seule la rive a un tel statut. */
+    val nomEau: String? = null,
+    /** Cours d'eau trop étroit pour avoir une surface sur la carte. Le statut du terrain reste affiché. */
+    val coursEau: String? = null,
 ) {
     /**
      * Dans une zec ou un autre territoire, « libre » induirait en erreur : des règles d'accès s'y appliquent.
      * Tout autre statut, par exemple un terrain privé, s'affiche avec le territoire.
      */
-    val statutAffiche get() = if (lac != null && statut in STATUTS_REMPLACES_PAR_UN_LAC) null else statut.takeUnless { it == Statut.LIBRE && territoires.isNotEmpty() }
+    val statutAffiche get() = if (nomEau != null && statut in STATUTS_REMPLACES_PAR_L_EAU) null else statut.takeUnless { it == Statut.LIBRE && territoires.isNotEmpty() }
 }
 
-/** Un lac garde les autres statuts, par exemple une réserve indienne ou un territoire protégé. */
-private val STATUTS_REMPLACES_PAR_UN_LAC =
+/** Un lac ou une rivière garde les autres statuts, par exemple une réserve indienne ou un territoire protégé. */
+private val STATUTS_REMPLACES_PAR_L_EAU =
     setOf(Statut.LIBRE, Statut.PRIVE, Statut.MIXTE, Statut.EAU, Statut.INCONNU)
 
 /** Terrain privé : plus foncé que l'« Utilisation spécifique » de la légende. Sert aussi à la corbeille des cartes. */
@@ -119,8 +121,8 @@ internal const val COULEUR_PRIVE = 0xFFB3261E.toInt()
  */
 fun couleurLieu(lieu: Lieu): Int? = when {
     lieu.limiteProche -> null
-    lieu.statut == Statut.PRIVE && lieu.lac == null -> COULEUR_PRIVE
-    lieu.statut !in STATUTS_COLORES && (lieu.lac == null || lieu.statut !in STATUTS_REMPLACES_PAR_UN_LAC) -> null
+    lieu.statut == Statut.PRIVE && lieu.nomEau == null -> COULEUR_PRIVE
+    lieu.statut !in STATUTS_COLORES && (lieu.nomEau == null || lieu.statut !in STATUTS_REMPLACES_PAR_L_EAU) -> null
     lieu.territoires.isNotEmpty() ->
         lieu.territoires.map { groupe(it.categorie) }.distinct().singleOrNull()?.couleur(fondFonce = false)
     lieu.statut == Statut.FEDERAL -> null

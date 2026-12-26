@@ -11,7 +11,7 @@
 
 ### Modifié
 
-- Quand vous touchez un lac ou que vous êtes dessus, son nom remplace le statut du terrain dans le haut de la fiche ou du bandeau, dans les régions installées.
+- Quand vous touchez un lac ou une rivière, ou que vous êtes dessus, son nom remplace le statut du terrain dans le haut de la fiche ou du bandeau, dans les régions installées. Pour un cours d'eau étroit, dessiné d'un simple trait, touchez le trait : son nom s'affiche avec le statut du terrain.
 - Après une recherche, le repère reste visible sous la fiche.
 
 ### À savoir

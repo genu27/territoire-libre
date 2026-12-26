@@ -8,7 +8,7 @@ import kotlin.math.PI
 import kotlin.math.atan
 import kotlin.math.sinh
 
-class LacTest {
+class PlanEauTest {
     private val x0 = 2430
     private val y0 = 2860
 
@@ -23,7 +23,7 @@ class LacTest {
         lacs: List<LacNomme> = emptyList(),
         tuiles: Map<Pair<Int, Int>, List<ObjetEssai>>,
     ) = runBlocking {
-        nomLac(latitude(y), longitude(x), { lacs }) { z, colonne, rangee ->
+        nomEau(latitude(y), longitude(x), { lacs }) { z, colonne, rangee ->
             tuiles[colonne - x0 to rangee - y0]?.takeIf { z == 13 }?.let { ecrireTuile(mapOf("water" to it)) }
         }
     }
@@ -67,9 +67,34 @@ class LacTest {
         // En L : un bras étroit descend, puis le lac s'étend à droite.
         val enL = eau(listOf(100 to 100, 200 to 100, 200 to 3500, 4000 to 3500, 4000 to 4000, 100 to 4000))
         val lacs = listOf(lac("Lac", 0.9, 0.9))
-        assertNull(nom(0.037, 0.1, lacs, mapOf((0 to 0) to listOf(enL, riviere))))
+        assertEquals("Rivière", nom(0.037, 0.1, lacs, mapOf((0 to 0) to listOf(enL, riviere))))
         assertEquals("Lac", nom(0.037, 0.9, lacs, mapOf((0 to 0) to listOf(enL, riviere))))
         assertEquals("Lac", nom(0.037, 0.1, lacs, mapOf((0 to 0) to listOf(enL))))
+    }
+
+    @Test
+    fun `un affluent ou un ruisseau ne prend pas la place de la riviere`() {
+        fun trait(nom: String, genre: String, vararg points: Pair<Int, Int>) =
+            ObjetEssai(mapOf("kind" to genre, "name" to nom), listOf(points.toList()), genre = 2)
+        val tuiles = mapOf(
+            (0 to 0) to listOf(
+                eau(rectangle(100, 1000, 4000, 1400)),
+                trait("Rivière", "river", 100 to 1200, 2000 to 1200, 4000 to 1200),
+                trait("Affluent", "river", 2000 to 1200, 2000 to 2000, 2000 to 3000, 2000 to 4000),
+                trait("Ruisseau", "stream", 1000 to 1200, 1000 to 2000, 1000 to 3000),
+            ),
+        )
+        assertEquals("Rivière", nom(0.49, 0.33, tuiles = tuiles))
+        assertEquals("Rivière", nom(0.25, 0.33, tuiles = tuiles))
+        assertNull(nom(0.49, 0.6, tuiles = tuiles))
+        val touche = { x: Double, rayon: Double ->
+            runBlocking {
+                coursEauTouche(latitude(0.6), longitude(x), rayon) { _, _, _ -> ecrireTuile(mapOf("water" to tuiles.getValue(0 to 0))) }
+            }
+        }
+        assertEquals("Affluent", touche(0.49, 60.0))
+        assertNull(touche(0.49, 5.0))
+        assertNull(touche(0.40, 5000.0))
     }
 
     @Test
@@ -83,7 +108,7 @@ class LacTest {
     fun `le suivi ne relit pas la carte sur la meme eau, mais quitte le lac a la rive`() = runBlocking {
         var lectures = 0
         val tuile = ecrireTuile(mapOf("water" to listOf(eau(rectangle(100, 100, 3000, 3000)))))
-        val suivi = SuiviLac({ { listOf(lac("Lac", 0.5, 0.5)) } }) { _, colonne, rangee ->
+        val suivi = SuiviEau({ { listOf(lac("Lac", 0.5, 0.5)) } }) { _, colonne, rangee ->
             lectures++
             tuile.takeIf { colonne == x0 && rangee == y0 }
         }
@@ -103,10 +128,10 @@ class LacTest {
 
     @Test
     fun `le nom d'un lac remplace seulement libre et prive`() {
-        assertNull(Lieu(Statut.LIBRE, lac = "Lac").statutAffiche)
-        assertNull(Lieu(Statut.PRIVE, lac = "Lac").statutAffiche)
-        assertEquals(Statut.RESERVE_INDIENNE, Lieu(Statut.RESERVE_INDIENNE, lac = "Lac").statutAffiche)
+        assertNull(Lieu(Statut.LIBRE, nomEau = "Lac").statutAffiche)
+        assertNull(Lieu(Statut.PRIVE, nomEau = "Lac").statutAffiche)
+        assertEquals(Statut.RESERVE_INDIENNE, Lieu(Statut.RESERVE_INDIENNE, nomEau = "Lac").statutAffiche)
         assertEquals(COULEUR_PRIVE, couleurLieu(Lieu(Statut.PRIVE)))
-        assertNull(couleurLieu(Lieu(Statut.PRIVE, lac = "Lac")))
+        assertNull(couleurLieu(Lieu(Statut.PRIVE, nomEau = "Lac")))
     }
 }
