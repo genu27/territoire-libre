@@ -3,8 +3,7 @@ nom = "Portes d'entrée"
 description = "Où une route ou un chemin mène au territoire public"
 geometrie = "point"
 zooms = [8, 13]
-avertissement = """Le chemin y mène, selon les cartes. Cela ne dit pas que le passage est permis : le chemin peut traverser un \
-terrain privé, être fermé ou bloqué. L'emplacement est approximatif. La pointe montre de quel côté est le territoire public. L'absence de sapin ne veut pas dire qu'il n'y a pas d'entrée."""
+avertissement = "Le chemin y mène, selon les cartes."
 
 source = "MRNF"
 licence = "CC BY 4.0"
