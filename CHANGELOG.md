@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 0.1.23 (25 décembre 2026)
+
+### Modifié
+
+- Le bouton des points et des zones s'allonge maintenant en une seule barre de trois icônes : ajouter un point, dessiner une zone et voir la liste. Maintenez le doigt sur une icône pour lire son nom. Touchez la croix ou la carte pour refermer la barre.
+
 ## 0.1.22 (25 décembre 2026)
 
 ### Modifié
