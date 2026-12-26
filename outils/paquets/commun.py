@@ -84,6 +84,22 @@ def creer_tuiles(chemin, tuiles, **metadonnees):
         base.commit()
 
 
+def nettoyer(fichier):
+    """Refait le MBTiles avec le schéma minimal, sans les métadonnées inutiles de tile-join."""
+    with ouvrir_tuiles(fichier) as source, nouveau(fichier) as partiel:
+        creer_tuiles(partiel, source.execute(
+            "SELECT zoom_level, tile_column, tile_row, tile_data FROM tiles ORDER BY 1, 2, 3"), format="pbf")
+    return fichier
+
+
+def valeurs(source, requete):
+    """Valeurs distinctes de la première colonne; une chaîne vide compte comme une absence."""
+    sortie = subprocess.run(
+        ["ogr2ogr", "-f", "CSV", "/vsistdout/", *map(str, source), "-dialect", "SQLITE", "-sql", requete],
+        check=True, capture_output=True).stdout.decode("utf-8")
+    return {ligne.strip('"') or None for ligne in sortie.splitlines()[1:]}
+
+
 def decouper(source, region, sortie, *options):
     """Copie les tuiles d'un PMTiles (local ou distant) qui touchent la région, sans les compresser.
 

@@ -2,7 +2,6 @@
 import collections
 import json
 import lzma
-import math
 import random
 import urllib.parse
 import urllib.request
@@ -10,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import mvt
 import territoire
-from commun import PAQUETS, TRAVAIL, executer, lire_json, ouvrir_tuiles, sha256
+from commun import PAQUETS, TRAVAIL, executer, lire_json, ouvrir_tuiles, sha256, valeurs
 from manifeste import COUCHES, MANIFESTE
 from sources import ETAT
 
@@ -64,7 +63,7 @@ def _nombres():
     for nom, (source, requete) in territoire.exports().items():
         with open(territoire.GEOJSON / f"{nom}.geojsonl", encoding="utf-8") as lignes:
             ecrits = sum(1 for _ in lignes)
-        source_total = int(next(iter(territoire.valeurs(source, f"SELECT count(*) FROM ({requete})"))))
+        source_total = int(next(iter(valeurs(source, f"SELECT count(*) FROM ({requete})"))))
         if ecrits != source_total or attendus.get(nom, ecrits) != ecrits:
             erreurs.append(f"{nom} : {ecrits} objets écrits, {source_total} attendus")
     print(f"Nombre d'objets : {'conforme' if not erreurs else erreurs}")
@@ -107,8 +106,7 @@ def _statut(region, fichier):
         trouves = {(a["d"], a["m"]) for _, a, p in couches.get("tenure", (0, []))[1] if mvt.contient(p, u, v)}
         n = 2 ** 13
         y = n - 1 - rangee
-        longitude = (x + u / 4096) / n * 360 - 180
-        latitude = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (y + v / 4096) / n))))
+        longitude, latitude = mvt.degres((x + u / 4096) / n, (y + v / 4096) / n)
         points.append((longitude, latitude, trouves))
     with ThreadPoolExecutor(4) as taches:
         officiels = list(taches.map(lambda p: _interroger(*p[:2]), points))

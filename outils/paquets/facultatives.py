@@ -14,7 +14,6 @@ import mvt
 import sources
 from commun import (BRUT, PAQUETS, RACINE, REGIONS, TRAVAIL, decouper, ecrire_json, executer, fiche_paquet, lire_json,
                     nouveau, ouvrir_tuiles, publier)
-from territoire import nettoyer, valeurs
 
 RECETTES = RACINE / "outils/couches"
 CATALOGUE = PAQUETS / "catalogue.json"

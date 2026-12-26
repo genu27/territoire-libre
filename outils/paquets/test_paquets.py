@@ -58,6 +58,24 @@ class Mvt(unittest.TestCase):
         self.assertLess(mvt.aire(TROU), 0)
 
 
+class Projection(unittest.TestCase):
+    def test_reference(self):
+        self.assertEqual((0.5, 0.5), mvt.monde(0, 0))
+        x, y = mvt.monde(-71.2, 46.8)  # Québec, dans la tuile 9/154/180
+        self.assertEqual((154, 180), (int(x * 512), int(y * 512)))
+
+    def test_inverse(self):
+        for point in ((-79.5, 45), (-57.1, 51.4), (-74, 62.5)):
+            for attendu, obtenu in zip(point, mvt.degres(*mvt.monde(*point))):
+                self.assertAlmostEqual(attendu, obtenu, places=9)
+
+
+class EtapePrecedente(unittest.TestCase):
+    def test_fichier_absent(self):
+        with self.assertRaisesRegex(ValueError, "étape « base »"):
+            noms._exiger(Path("/absent/base-01.mbtiles"), "base")
+
+
 class Simplification(unittest.TestCase):
     def test_grille_et_points_alignes(self):
         self.assertEqual([[(0, 0), (100, 0), (100, 100), (0, 100)]],
