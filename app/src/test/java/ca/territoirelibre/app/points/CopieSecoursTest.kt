@@ -3,6 +3,7 @@ package ca.territoirelibre.app.points
 import ca.territoirelibre.app.geo.Endroit
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Rule
@@ -36,6 +37,23 @@ class CopieSecoursTest {
         val suite = contenu.copy(points = contenu.points.take(1))
         copie().enregistrer(suite)
         assertEquals(suite, copie().lire())
+    }
+
+    /** Sans ce test, un champ ajouté à une entité mais oublié dans la copie serait perdu en silence. */
+    @Test
+    fun `l'exemple donne à chaque champ une autre valeur que celle par défaut`() {
+        val vide = formeSimple(emptyList())
+        val paires = listOf(
+            contenu.groupes[0] to Groupe(nom = "", couleur = 0),
+            contenu.points[0] to PointInteret(nom = "", latitude = 0.0, longitude = 0.0, creeLe = 0),
+            contenu.zones[0] to Zone(nom = "", forme = vide, creeLe = 0),
+        )
+        for ((exemple, defaut) in paires) {
+            for (champ in exemple.javaClass.declaredFields.filter { !it.isSynthetic && '$' !in it.name }) {
+                champ.isAccessible = true
+                assertNotEquals("Donner une valeur à ${champ.name}", champ.get(defaut), champ.get(exemple))
+            }
+        }
     }
 
     /** Même suite d'octets que celle de la version 0.1.20 de l'application. */

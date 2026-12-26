@@ -65,14 +65,11 @@ import ca.territoirelibre.app.points.AvisRetablissement
 import ca.territoirelibre.app.points.BasePoints
 import ca.territoirelibre.app.points.ExporterPoints
 import ca.territoirelibre.app.points.Section
-import ca.territoirelibre.app.points.classer
+import ca.territoirelibre.app.points.sections
 import ca.territoirelibre.app.position.AvisPosition
 import ca.territoirelibre.app.ui.CadreCarte
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 
 /** Ne montre l'[application] qu'à qui a accepté les conditions. Rien n'est demandé à Android avant la réponse. */
@@ -215,8 +212,7 @@ private fun EcranLimite(accepter: () -> Unit) {
     var exporter by rememberSaveable { mutableStateOf(false) }
     val position = rememberPositionCarte(demanderAOuverture = false)
     val sections by produceState(emptyList<Section>()) {
-        val acces = BasePoints.acces(contexte)
-        combine(acces.groupes(), acces.points(), acces.zones(), ::classer).flowOn(Dispatchers.Default).collect { value = it }
+        BasePoints.acces(contexte).sections().collect { value = it }
     }
     val suivie = position.suivi && position.fiable
 

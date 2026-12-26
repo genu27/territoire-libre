@@ -5,16 +5,13 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import ca.territoirelibre.app.points.AccesPoints
 import ca.territoirelibre.app.points.DialogueAbandon
 import ca.territoirelibre.app.points.DialogueErreur
-import ca.territoirelibre.app.points.ecrire
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
+import ca.territoirelibre.app.points.Execution
+import ca.territoirelibre.app.points.rememberExecution
 
 /** Fin d'un dessin ou d'un déplacement : enregistrement, abandon et messages. */
 @Stable
@@ -23,37 +20,27 @@ class TravailCarte(
     private val changer: ((EtatCarte) -> EtatCarte) -> Unit,
     private val actions: ActionsCarte,
     private val acces: AccesPoints,
-    private val portee: CoroutineScope,
-    enregistrement: MutableState<Boolean>,
-    erreur: MutableState<Boolean>,
+    private val execution: Execution,
     abandon: MutableState<Boolean>,
 ) {
-    /** Pendant ce temps, rien ne doit plus bouger. */
-    var enregistrement by enregistrement
-        private set
-    private var erreur by erreur
     private var abandon by abandon
 
-    private fun enregistrer(ecriture: suspend () -> Unit, apres: () -> Unit) {
-        if (enregistrement) return
-        enregistrement = true
-        portee.launch {
-            if (ecrire(ecriture)) apres() else erreur = true
-            enregistrement = false
-        }
-    }
+    /** Pendant ce temps, rien ne doit plus bouger. */
+    val enregistrement get() = execution.enCours
 
     fun confirmerDeplacement() {
         val (point, endroit) = etat.deplacement ?: return
         if (endroit == null) return
-        enregistrer({ acces.deplacerPoint(point, endroit.latitude, endroit.longitude) }, actions.terminerDeplacement)
+        execution.lancer(apres = actions.terminerDeplacement) {
+            acces.deplacerPoint(point, endroit.latitude, endroit.longitude)
+        }
     }
 
     fun enregistrerDessin() {
         val dessin = etat.dessin ?: return
         if (dessin.zone == 0L) return actions.nommerZone()
         val forme = dessin.takeIf { it.peutEnregistrer }?.forme ?: return
-        enregistrer({ acces.modifierForme(dessin.zone, forme) }) { changer(EtatCarte::terminer) }
+        execution.lancer(apres = { changer(EtatCarte::terminer) }) { acces.modifierForme(dessin.zone, forme) }
     }
 
     fun quitterDessin() {
@@ -68,7 +55,7 @@ class TravailCarte(
 
     @Composable
     fun Dialogues() {
-        if (erreur) DialogueErreur { erreur = false }
+        if (execution.erreur) DialogueErreur { execution.erreur = false }
         if (abandon) {
             DialogueAbandon(
                 nouvelle = etat.dessin?.zone == 0L,
@@ -89,9 +76,7 @@ fun rememberTravailCarte(
     actions: ActionsCarte,
     acces: AccesPoints,
 ): TravailCarte {
-    val portee = rememberCoroutineScope()
-    val enregistrement = remember { mutableStateOf(false) }
-    val erreur = rememberSaveable { mutableStateOf(false) }
+    val execution = rememberExecution()
     val abandon = rememberSaveable { mutableStateOf(false) }
-    return TravailCarte(etat, changer, actions, acces, portee, enregistrement, erreur, abandon)
+    return TravailCarte(etat, changer, actions, acces, execution, abandon)
 }

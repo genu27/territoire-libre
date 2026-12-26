@@ -40,9 +40,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.ui.PageListe
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 
 /**
@@ -64,7 +61,7 @@ fun EcranPoints(
     val portee = rememberCoroutineScope()
     // Nul tant que la base n'a pas été lue, pour ne pas annoncer à tort une liste vide.
     val sections by produceState<List<Section>?>(null) {
-        combine(acces.groupes(), acces.points(), acces.zones(), ::classer).flowOn(Dispatchers.Default).collect { value = it }
+        acces.sections().collect { value = it }
     }
     var creerGroupe by rememberSaveable { mutableStateOf(false) }
     var groupeAModifier by rememberSaveable { mutableStateOf<Long?>(null) }

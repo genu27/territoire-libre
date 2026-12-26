@@ -25,7 +25,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -42,7 +41,6 @@ import ca.territoirelibre.app.ui.Choix
 import ca.territoirelibre.app.ui.Detail
 import ca.territoirelibre.app.ui.DialogueConfirmation
 import ca.territoirelibre.app.ui.PageSecondaire
-import kotlinx.coroutines.launch
 
 /** [apresAjout] reçoit le numéro du point enregistré. */
 @Composable
@@ -170,25 +168,15 @@ private fun Formulaire(
     val contexte = LocalContext.current
     val acces = remember { BasePoints.acces(contexte) }
     val groupes by remember { acces.groupes() }.collectAsStateWithLifecycle(emptyList())
-    val portee = rememberCoroutineScope()
     var nom by rememberSaveable { mutableStateOf(depart.nom) }
     var note by rememberSaveable { mutableStateOf(depart.note) }
     var groupeId by rememberSaveable { mutableStateOf(depart.groupeId) }
     var couleur by rememberSaveable { mutableStateOf(depart.couleur) }
     var creerGroupe by rememberSaveable { mutableStateOf(false) }
     var confirmer by rememberSaveable { mutableStateOf(false) }
-    var erreur by rememberSaveable { mutableStateOf(false) }
-    // Empêche deux touchers rapides de créer deux fois la même chose.
-    var enCours by remember { mutableStateOf(false) }
+    val execution = rememberExecution()
 
-    fun executer(action: suspend () -> Unit) {
-        if (enCours) return
-        enCours = true
-        portee.launch {
-            if (ecrire(action)) fermer() else erreur = true
-            enCours = false
-        }
-    }
+    fun executer(action: suspend () -> Unit) = execution.lancer(apres = fermer, action)
     BackHandler(onBack = fermer)
 
     PageSecondaire(
@@ -209,7 +197,7 @@ private fun Formulaire(
                                 enregistrer(Saisie(nom.trim().ifEmpty { nomDefaut }, note.trim(), groupeId, couleur))
                             }
                         },
-                        enabled = !enCours,
+                        enabled = !execution.enCours,
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
                     ) { Text(stringResource(R.string.enregistrer)) }
                 }
@@ -236,7 +224,7 @@ private fun Formulaire(
             )
             Column { details() }
         }
-        action(!enCours)
+        action(!execution.enCours)
         HorizontalDivider()
         Text(
             stringResource(R.string.point_groupe),
@@ -296,7 +284,7 @@ private fun Formulaire(
             executer { supprimer.executer() }
         }
     }
-    if (erreur) DialogueErreur { erreur = false }
+    if (execution.erreur) DialogueErreur { execution.erreur = false }
 }
 
 @Composable

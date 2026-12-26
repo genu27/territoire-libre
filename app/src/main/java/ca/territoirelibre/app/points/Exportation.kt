@@ -22,8 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -39,7 +37,6 @@ import ca.territoirelibre.app.points.fichiers.ecrireGpx
 import ca.territoirelibre.app.points.fichiers.ecrireKml
 import ca.territoirelibre.app.points.fichiers.nomFichier
 import ca.territoirelibre.app.ui.Choix
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -111,7 +108,6 @@ private fun DialogueExportation(
     description: @Composable () -> Unit,
 ) {
     val contexte = LocalContext.current
-    val portee: CoroutineScope = rememberCoroutineScope()
     val formats = FormatFichier.entries.filter { if (it == FormatFichier.GPX) points.isNotEmpty() else zones.isNotEmpty() }
     var choisi by rememberSaveable { mutableStateOf<FormatFichier?>(null) }
     // Le groupe choisi peut ne pas contenir ce qui était demandé.
@@ -125,29 +121,11 @@ private fun DialogueExportation(
         }
     }
     var exportes by rememberSaveable { mutableStateOf<Int?>(null) }
-    var erreur by rememberSaveable { mutableStateOf(false) }
-    var enCours by remember { mutableStateOf(false) }
-
-    fun executer(action: suspend () -> Unit) {
-        enCours = true
-        erreur = false
-        portee.launch {
-            try {
-                action()
-            } catch (_: IOException) {
-                erreur = true
-            } catch (_: SecurityException) {
-                erreur = true
-            } catch (_: ActivityNotFoundException) {
-                erreur = true
-            }
-            enCours = false
-        }
-    }
+    val execution = rememberExecution(::exporter)
 
     val enregistrement = rememberLauncherForActivityResult(CreateDocument(format.type)) { destination ->
         if (destination != null) {
-            executer {
+            execution.lancer {
                 contexte.ecrireFichier(destination, contenu())
                 exportes = if (format == FormatFichier.GPX) points.size else zones.size
             }
@@ -168,7 +146,7 @@ private fun DialogueExportation(
                         ),
                     )
                 } else {
-                    if (erreur) Text(stringResource(R.string.export_echec))
+                    if (execution.erreur) Text(stringResource(R.string.export_echec))
                     description()
                     if (formats.size > 1) {
                         HorizontalDivider()
@@ -187,22 +165,22 @@ private fun DialogueExportation(
             } else {
                 TextButton(
                     onClick = {
-                        executer {
+                        execution.lancer {
                             contexte.partager(nomFichier, format.type, contenu())
                             fermer()
                         }
                     },
-                    enabled = !enCours && formats.isNotEmpty(),
+                    enabled = !execution.enCours && formats.isNotEmpty(),
                 ) { Text(stringResource(R.string.partager)) }
                 TextButton(
                     onClick = {
                         try {
                             enregistrement.launch(nomFichier)
                         } catch (_: ActivityNotFoundException) {
-                            erreur = true
+                            execution.erreur = true
                         }
                     },
-                    enabled = !enCours && formats.isNotEmpty(),
+                    enabled = !execution.enCours && formats.isNotEmpty(),
                 ) { Text(stringResource(R.string.enregistrer)) }
             }
         },
@@ -212,6 +190,18 @@ private fun DialogueExportation(
             null
         },
     )
+}
+
+/** Faux si le fichier n'a pas pu être écrit, ou si aucune application ne peut le recevoir. */
+private suspend fun exporter(action: suspend () -> Unit): Boolean = try {
+    action()
+    true
+} catch (_: IOException) {
+    false
+} catch (_: SecurityException) {
+    false
+} catch (_: ActivityNotFoundException) {
+    false
 }
 
 private suspend fun Context.ecrireFichier(destination: Uri, contenu: String) = withContext(Dispatchers.IO) {

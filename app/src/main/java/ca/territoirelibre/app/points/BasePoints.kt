@@ -32,6 +32,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import java.io.IOException
 
@@ -368,3 +369,7 @@ suspend fun ecrire(action: suspend () -> Unit): Boolean = try {
 } catch (_: SQLException) {
     false
 }
+
+/** Tout ce que l'utilisateur a enregistré, classé par groupe et tenu à jour. */
+fun AccesPoints.sections(): Flow<List<Section>> =
+    combine(groupes(), points(), zones(), ::classer).flowOn(Dispatchers.Default)
