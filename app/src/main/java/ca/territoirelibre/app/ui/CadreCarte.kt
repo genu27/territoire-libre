@@ -1,5 +1,6 @@
 package ca.territoirelibre.app.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -7,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -36,12 +38,17 @@ fun CadreBouton(
     actif: Boolean = false,
     contenu: @Composable () -> Unit,
 ) {
+    val couleur by animateColorAsState(if (actif) MaterialTheme.colorScheme.primary else fond, label = "fond")
+    val contraste by animateColorAsState(
+        if (actif) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+        label = "contenu",
+    )
     Surface(
         onClick = action,
         modifier = modifier,
         shape = FORME,
-        color = if (actif) MaterialTheme.colorScheme.primary else fond,
-        contentColor = if (actif) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+        color = couleur,
+        contentColor = contraste,
         shadowElevation = OMBRE,
         border = contour,
         content = contenu,

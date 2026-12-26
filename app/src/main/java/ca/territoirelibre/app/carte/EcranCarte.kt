@@ -660,28 +660,19 @@ fun EcranCarte(
                     if (!enTravail) {
                         Box {
                             BoutonCarte(R.drawable.ic_points, R.string.points_titre, actif = menuPoints) { menuPoints = true }
-                            if (menuPoints) {
-                                val choisir = { action: () -> Unit ->
-                                    menuPoints = false
-                                    action()
-                                }
-                                MenuPoints(
-                                    fermer = { menuPoints = false },
-                                    ajouterPoint = {
-                                        choisir {
-                                            fermerFiche()
-                                            enPlacement = true
-                                        }
-                                    },
-                                    dessinerZone = {
-                                        choisir {
-                                            fermerFiche()
-                                            dessiner(Dessin())
-                                        }
-                                    },
-                                    ouvrirListe = { choisir(ouvrirPoints) },
-                                )
-                            }
+                            MenuPoints(
+                                ouvert = menuPoints,
+                                fermer = { menuPoints = false },
+                                ajouterPoint = {
+                                    fermerFiche()
+                                    enPlacement = true
+                                },
+                                dessinerZone = {
+                                    fermerFiche()
+                                    dessiner(Dessin())
+                                },
+                                ouvrirListe = ouvrirPoints,
+                            )
                         }
                         BoutonCarte(R.drawable.ic_parametres, R.string.parametres_titre, action = ouvrirParametres)
                     }

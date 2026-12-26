@@ -5,7 +5,7 @@
 ### Modifié
 
 - Les coins d'une zone se déplacent en les faisant glisser du doigt. Faites glisser un petit rond blanc, au milieu d'un côté, pour ajouter un coin. La superficie suit le mouvement. Pour supprimer un coin, touchez-le.
-- Le bouton des points et des zones ouvre maintenant un menu : « Ajouter un point », « Dessiner une zone » ou « Voir la liste ».
+- Le bouton des points et des zones ouvre maintenant un menu : « Ajouter un point », « Dessiner une zone » ou « Voir la liste ». Il s'ouvre et se referme en douceur à partir du bouton.
 - Dans la fiche d'une zone, « Contour » s'appelle maintenant « Ajuster ».
 
 ## 0.1.21 (25 décembre 2026)
