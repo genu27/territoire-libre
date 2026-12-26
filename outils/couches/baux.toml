@@ -18,10 +18,12 @@ fichier = "." # Deux fichiers : un bail est dans Baux_p (points) ou dans Baux_s 
 
 # Choisis par leur description, pour qu'un nouveau code arrête la construction. Le 065 est l'accessoire d'un autre bail.
 requete = """
-SELECT geometry AS geom, CO_PRECS_N AS classe, CAST(substr(DA_PRISE_E, 1, 4) AS INTEGER) AS an FROM Baux_p
+SELECT geometry AS geom, CO_PRECS_N AS classe, CAST(substr(DA_PRISE_E, 1, 4) AS INTEGER) AS an,
+       NM_ORGAN_A AS gestion, NULLIF(NM_EMETR_O, '') AS emetteur, VA_IDENT_D AS dossier FROM Baux_p
 WHERE (DE_PRECS_N LIKE '%villégiature%' OR DE_PRECS_N LIKE '%abri sommaire%') AND CO_PRECS_N <> '065'
 UNION ALL
-SELECT ST_PointOnSurface(geometry), CO_PRECS_N, CAST(substr(DA_PRISE_E, 1, 4) AS INTEGER) FROM Baux_s
+SELECT ST_PointOnSurface(geometry), CO_PRECS_N, CAST(substr(DA_PRISE_E, 1, 4) AS INTEGER),
+       NM_ORGAN_A, NULLIF(NM_EMETR_O, ''), VA_IDENT_D FROM Baux_s
 WHERE (DE_PRECS_N LIKE '%villégiature%' OR DE_PRECS_N LIKE '%abri sommaire%') AND CO_PRECS_N <> '065'"""
 minimum = 38_000 # 42 970 baux en décembre 2026. Bien moins voudrait dire que le format a changé.
 
@@ -45,3 +47,16 @@ motif = "triangle_creux"
 [[fiche]]
 champ = "an"
 nom = "Bail depuis"
+
+[[fiche]]
+champ = "gestion"
+nom = "Géré par"
+
+# Celui qui a accordé le bail à l'origine. Inconnu pour environ un bail sur trois : la ligne est alors absente.
+[[fiche]]
+champ = "emetteur"
+nom = "Émis par"
+
+[[fiche]]
+champ = "dossier"
+nom = "N° de dossier"
