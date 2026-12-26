@@ -44,7 +44,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -91,10 +90,7 @@ fun EcranInstallation(installation: Installation, versFacultatives: Boolean, ret
     }
 
     // Rien n'est coché au départ : tout le Québec pèse plus de 5 Go.
-    val choixRegions = rememberSaveable { mutableStateOf(listOf<Int>()) }
-    val choixSatellite = rememberSaveable { mutableStateOf(true) }
-    // Couches facultatives, par identifiant.
-    val choixCouches = rememberSaveable { mutableStateOf(listOf<String>()) }
+    var choix by rememberSaveable { mutableStateOf(ChoixCartes()) }
 
     // Un téléchargement suivi ici annonce sa fin, mais pas si l'écran est rouvert plus tard.
     var suivi by rememberSaveable { mutableStateOf(false) }
@@ -118,10 +114,7 @@ fun EcranInstallation(installation: Installation, versFacultatives: Boolean, ret
             EtatInstallation.Terminee -> {
                 dernier = null
                 // Seulement à la fin : une rotation ne doit pas effacer un nouveau choix.
-                if (actif) {
-                    choixRegions.value = emptyList()
-                    choixCouches.value = emptyList()
-                }
+                if (actif) choix = choix.copy(regions = emptyList(), couches = emptyList())
                 actif = false
             }
             is EtatInstallation.Echec, EtatInstallation.Inactive -> {
@@ -145,8 +138,10 @@ fun EcranInstallation(installation: Installation, versFacultatives: Boolean, ret
             // Une couche peut être demandée seule : ses régions sont alors déjà installées.
             val incluses = catalogue?.couches.orEmpty().filter { it.incluse }.map { it.couche }
             val (essentiels, facultatifs) = demandes.partition { it.couche in Couche.ESSENTIELLES || it.couche in incluses }
-            choixRegions.value = essentiels.map { it.region }.distinct()
-            choixCouches.value = facultatifs.map { it.couche.id }.distinct()
+            choix = choix.copy(
+                regions = essentiels.map { it.region }.distinct(),
+                couches = facultatifs.map { it.couche.id }.distinct(),
+            )
         }
     }
 
@@ -167,9 +162,11 @@ fun EcranInstallation(installation: Installation, versFacultatives: Boolean, ret
             PageSecondaire(stringResource(R.string.installation_titre), retour) {}
         liste != null && versions != null ->
             Selection(
-                installation, liste, couches, versions, actuel, demandes, dernier, choixRegions, choixSatellite,
-                choixCouches, versFacultatives,
-                termine, ouvrirCarte, retour,
+                installation, liste, versions, actuel, demandes, dernier,
+                plan = remember(liste, couches, versions, choix) { planifier(liste, couches, versions, choix) },
+                choix = choix,
+                changer = { choix = it(choix) },
+                versFacultatives, termine, ouvrirCarte, retour,
                 avis = {
                     val etatListe = manifeste
                     if (etatListe is EtatManifeste.Echec && demandes == null) {
@@ -301,14 +298,13 @@ private fun BasTermine(ouvrirCarte: () -> Unit) = Bas {
 private fun Selection(
     installation: Installation,
     manifeste: Manifeste,
-    catalogue: List<CoucheFacultative>,
     installes: Map<ClePaquet, String>,
     etat: EtatInstallation,
     demandes: Set<ClePaquet>?,
     avancement: Avancement?,
-    choixRegions: MutableState<List<Int>>,
-    choixSatellite: MutableState<Boolean>,
-    choixCouches: MutableState<List<String>>,
+    plan: PlanTelechargement,
+    choix: ChoixCartes,
+    changer: ((ChoixCartes) -> ChoixCartes) -> Unit,
     versFacultatives: Boolean,
     termine: Boolean,
     ouvrirCarte: () -> Unit,
@@ -316,32 +312,8 @@ private fun Selection(
     avis: @Composable () -> Unit,
 ) {
     val contexte = LocalContext.current
-    var cochees by choixRegions
-    var satellite by choixSatellite
-    var couchesCochees by choixCouches
     val wifiSeulement = LocalReglages.current.wifiSeulement
     var confirmer by rememberSaveable { mutableStateOf(false) }
-
-    // Une couche incluse fait partie de chaque région. Retirée du catalogue, elle devient une couche ordinaire, qu'on peut retirer.
-    val (incluses, couches) = catalogue.partition { it.incluse && it.offerte }
-    val paquetsInclus = incluses.flatMap { it.paquets }
-    val offertes = manifeste.regions.associateWith { region ->
-        region.aTelecharger(installes, satellite) + incluses.flatMap { it.aTelecharger(installes, setOf(region.numero)) }
-    }
-    val disponibles = offertes.filterValues { it.isNotEmpty() }.keys.map { it.numero }
-    val regionsInstallees = installes.keys.filter { it.couche == Couche.BASE }.map { it.region }.toSet()
-    val regionsVisees = regionsInstallees + cochees
-    // Une couche choisie couvre toutes les régions. Une couche déjà installée suit les régions ajoutées.
-    val paquetsCouches = couches.flatMap { couche ->
-        val regions = when {
-            couche.couche.id in couchesCochees -> regionsVisees
-            installes.keys.any { it.couche == couche.couche } -> cochees.toSet()
-            else -> emptySet()
-        }
-        couche.aTelecharger(installes, regions)
-    }
-    val paquets = offertes.filterKeys { it.numero in cochees }.values.flatten() + paquetsCouches
-    val toutInstalle = disponibles.isEmpty() && couches.all { it.aTelecharger(installes, regionsInstallees).isEmpty() }
 
     val portee = rememberCoroutineScope()
     var aRetirer by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -356,13 +328,13 @@ private fun Selection(
     val enRetrait = retrait != null || retraitCouche != null
     val verrouille = demandes != null || enRetrait
     val regions = if (etat.active) {
-        val demandees = manifeste.paquets(demandes.orEmpty()) + paquetsInclus.filter { it.cle in demandes.orEmpty() }
+        val demandees = manifeste.paquets(demandes.orEmpty()) + plan.inclus.filter { it.cle in demandes.orEmpty() }
         avancementPar(ClePaquet::region, demandees, installes, avancement)
     } else {
         emptyMap()
     }
     val avancementCouches = if (etat.active) {
-        val demandees = couches.flatMap { it.paquets }.filter { it.cle in demandes.orEmpty() }
+        val demandees = plan.couches.flatMap { it.paquets }.filter { it.cle in demandes.orEmpty() }
         avancementPar(ClePaquet::couche, demandees, installes, avancement)
     } else {
         emptyMap()
@@ -387,7 +359,7 @@ private fun Selection(
     // Le téléchargement a lieu même en cas de refus : seule la notification sera absente.
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     fun lancer(donneesCellulaires: Boolean) {
-        installation.lancer(paquets.map { it.cle }.toSet(), donneesCellulaires)
+        installation.lancer(plan.paquets.map { it.cle }.toSet(), donneesCellulaires)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             contexte.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -412,8 +384,8 @@ private fun Selection(
                     reessayer = { installation.lancer(etat.paquets, donneesCellulaires = false) },
                     modifier = installation::annuler,
                 )
-                termine && paquets.isEmpty() -> BasTermine(ouvrirCarte)
-                else -> Total(paquets, toutInstalle, espaceLibre, espaceUtilise, permis = !enRetrait) {
+                termine && plan.paquets.isEmpty() -> BasTermine(ouvrirCarte)
+                else -> Total(plan.paquets, plan.toutInstalle, espaceLibre, espaceUtilise, permis = !enRetrait) {
                     if (!wifiSeulement && installation.reseauLimite) confirmer = true else lancer(donneesCellulaires = false)
                 }
             }
@@ -422,14 +394,16 @@ private fun Selection(
         avis()
         Text(stringResource(R.string.installation_intro), Modifier.padding(16.dp))
         HorizontalDivider()
-        val octetsSatellite = manifeste.regions.filter { it.numero in cochees }
+        val octetsSatellite = manifeste.regions.filter { it.numero in choix.regions }
             .flatMap { it.aTelecharger(installes, satellite = true) }
             .filter { it.cle.couche == Couche.SATELLITE }
             .sumOf { it.installe }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .toggleable(satellite, enabled = !verrouille, role = Role.Switch, onValueChange = { satellite = it })
+                .toggleable(choix.satellite, enabled = !verrouille, role = Role.Switch) { visible ->
+                    changer { it.copy(satellite = visible) }
+                }
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -444,11 +418,12 @@ private fun Selection(
                 Modifier.weight(1f),
             )
             // En gris, il semblerait désactivé : l'imagerie choisie fait partie du téléchargement.
-            Switch(checked = satellite, onCheckedChange = null)
+            Switch(checked = choix.satellite, onCheckedChange = null)
         }
         HorizontalDivider()
+        val disponibles = plan.regionsDisponibles
         if (disponibles.isNotEmpty()) {
-            val tout = when (disponibles.count { it in cochees }) {
+            val tout = when (disponibles.count { it in choix.regions }) {
                 0 -> ToggleableState.Off
                 disponibles.size -> ToggleableState.On
                 else -> ToggleableState.Indeterminate
@@ -457,7 +432,7 @@ private fun Selection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .triStateToggleable(tout, enabled = !verrouille, role = Role.Checkbox) {
-                        cochees = if (tout == ToggleableState.On) emptyList() else disponibles
+                        changer { it.copy(regions = if (tout == ToggleableState.On) emptyList() else disponibles) }
                     }
                     .heightIn(min = 56.dp)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -469,22 +444,22 @@ private fun Selection(
             }
             HorizontalDivider()
         }
-        offertes.forEach { (region, manquants) ->
-            val presents = (region.paquets + paquetsInclus.filter { it.cle.region == region.numero }).filter { it.cle in installes }
+        plan.offertes.forEach { (region, manquants) ->
+            val presents = (region.paquets + plan.inclus.filter { it.cle.region == region.numero }).filter { it.cle in installes }
             LigneRegion(
                 region.nom,
                 etatRegion(presents, manquants, regions[region.numero], retrait == region.numero),
-                cochee = region.numero in cochees,
+                cochee = region.numero in choix.regions,
                 installee = regions[region.numero]?.terminee ?: manquants.isEmpty(),
                 verrouille = verrouille,
                 avancement = regions[region.numero],
                 // Le téléchargement et le retrait ne se font jamais en même temps.
                 retirer = { aRetirer = region.numero }.takeIf { presents.isNotEmpty() && !etat.active && !enRetrait },
             ) { cochee ->
-                cochees = if (cochee) cochees + region.numero else cochees - region.numero
+                changer { it.copy(regions = if (cochee) it.regions + region.numero else it.regions - region.numero) }
             }
         }
-        if (couches.isNotEmpty()) {
+        if (plan.couches.isNotEmpty()) {
             HorizontalDivider()
             val section = remember { BringIntoViewRequester() }
             // Une seule fois : une rotation ou un retrait ne doit pas ramener la liste ici.
@@ -505,31 +480,31 @@ private fun Selection(
                 DetailBas(stringResource(R.string.facultatives_intro))
             }
         }
-        for (couche in couches) {
+        for (couche in plan.couches) {
             val presents = couche.paquets.filter { it.cle in installes }
             val installee = installes.keys.any { it.couche == couche.couche }
-            val manquants = couche.aTelecharger(installes, if (installee) regionsInstallees else regionsVisees)
+            val manquants = couche.aTelecharger(installes, if (installee) plan.regionsInstallees else plan.regionsVisees)
             val avancementCouche = avancementCouches[couche.couche]
             LigneRegion(
                 couche.nom,
                 couche.description + "\n" + when {
-                    !installee && regionsVisees.isEmpty() -> stringResource(R.string.facultative_sans_region)
+                    !installee && plan.regionsVisees.isEmpty() -> stringResource(R.string.facultative_sans_region)
                     !installee && manquants.isEmpty() && avancementCouche == null -> stringResource(R.string.facultative_vide)
                     else -> etatRegion(presents, manquants, avancementCouche, retraitCouche == couche.couche, imagerieSeparee = false)
                 },
-                cochee = couche.couche.id in couchesCochees,
+                cochee = couche.couche.id in choix.couches,
                 installee = avancementCouche?.terminee ?: (installee && manquants.isEmpty()),
                 verrouille = verrouille || !installee && manquants.isEmpty(),
                 avancement = avancementCouche,
                 retirer = { coucheARetirer = couche.couche.id }.takeIf { installee && !etat.active && !enRetrait },
             ) { cochee ->
-                couchesCochees = if (cochee) couchesCochees + couche.couche.id else couchesCochees - couche.couche.id
+                changer { it.copy(couches = if (cochee) it.couches + couche.couche.id else it.couches - couche.couche.id) }
             }
         }
     }
 
     if (confirmer) {
-        DialogueCellulaire(paquets.sumOf { it.taille }, fermer = { confirmer = false }, lancer = ::lancer)
+        DialogueCellulaire(plan.paquets.sumOf { it.taille }, fermer = { confirmer = false }, lancer = ::lancer)
     }
     aRetirer?.let { region ->
         val cles = installes.keys.filter { it.region == region }
@@ -541,11 +516,11 @@ private fun Selection(
         ) { satelliteSeulement ->
             aRetirer = null
             // Sinon, la région retirée serait aussitôt choisie pour un nouveau téléchargement.
-            cochees = cochees - region
+            changer { it.copy(regions = it.regions - region) }
             retirer({ retrait = region }, { retrait = null }) { installation.retirer(region, satelliteSeulement) }
         }
     }
-    couches.find { it.couche.id == coucheARetirer }?.let { couche ->
+    plan.couches.find { it.couche.id == coucheARetirer }?.let { couche ->
         DialogueRetrait(
             nom = couche.nom,
             imagerieSeparee = false,
@@ -553,7 +528,7 @@ private fun Selection(
             fermer = { coucheARetirer = null },
         ) {
             coucheARetirer = null
-            couchesCochees = couchesCochees - couche.couche.id
+            changer { it.copy(couches = it.couches - couche.couche.id) }
             retirer({ retraitCouche = couche.couche }, { retraitCouche = null }) { installation.retirerCouche(couche.couche) }
         }
     }
