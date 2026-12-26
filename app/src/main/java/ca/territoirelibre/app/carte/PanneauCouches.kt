@@ -247,9 +247,9 @@ private fun Facultative(
         for (classe in definition.classes) {
             val couleur = Color(classe.couleur(fondFonce))
             val ecran = LocalResources.current.displayMetrics
-            val triangle = remember(classe, fondFonce, ecran.density) {
-                if (classe.motif == Motif.TRIANGLE || classe.motif == Motif.TRIANGLE_CREUX) {
-                    dessinerTriangle(classe, fondFonce, ecran).asImageBitmap()
+            val forme = remember(classe, fondFonce, ecran.density) {
+                if (definition.geometrie == Geometrie.POINT && classe.motif != Motif.PLEIN) {
+                    dessinerForme(classe, fondFonce, ecran).asImageBitmap()
                 } else {
                     null
                 }
@@ -270,10 +270,10 @@ private fun Facultative(
                         drawRect(couleur, alpha = 0.45f)
                         drawRect(couleur, style = Stroke(2.dp.toPx()))
                     }
-                    Geometrie.POINT -> if (triangle == null) {
+                    Geometrie.POINT -> if (forme == null) {
                         drawCircle(couleur, radius = 6.dp.toPx())
                     } else {
-                        drawImage(triangle, Offset(center.x - triangle.width / 2, center.y - triangle.height / 2))
+                        drawImage(forme, Offset(center.x - forme.width / 2, center.y - forme.height / 2))
                     }
                 }
             }

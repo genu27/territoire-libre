@@ -1,6 +1,6 @@
 # Carte du code
 
-Pour trouver vite où se fait chaque chose, et quoi toucher pour en ajouter une. Décrit le code au 26 décembre 2026 (version 0.1.26).
+Pour trouver vite où se fait chaque chose, et quoi toucher pour en ajouter une. Décrit le code au 26 décembre 2026 (version 0.1.27).
 
 - Règles et décisions : [AGENTS.md](../AGENTS.md). Plan : [PLAN.md](../PLAN.md). Données et formats : [DONNEES.md](DONNEES.md).
 - Revue du code, et ce qui en reste à faire : [REVUE-CODE.md](REVUE-CODE.md).
@@ -222,6 +222,7 @@ Sur le téléphone : `cartes/*.mbtiles` (`base`, `territoire`, `facultative-<id>
 | `commun` | Chemins, régions, fichiers temporaires, MBTiles, `valeurs`, `publier` |
 | `sources` → `zones` → `territoire` → `base` → `noms` → `satellite` → `manifeste` → `verifier` | Étapes, dans cet ordre |
 | `facultatives` | Moteur des recettes de `outils/couches/*.toml` |
+| `portes` | Calcul des portes d'entrée, appelé par la recette `portes` (`preparation`) |
 | `mvt` | Lecture et écriture de tuiles, projection (`monde`, `degres`) |
 | `codes.json` | Codes partagés avec l'application |
 
@@ -235,6 +236,8 @@ Les deux côtés doivent changer ensemble. **« Vérifié » veut dire qu'un tes
 | Catégories TRQ `c` | Ordre de `territoire.CATEGORIES` | `Categorie.code` | Oui |
 | Droits `d` | `territoire.DROITS` | `Droit.bit` | Oui |
 | Domanialité `d`, mode `m` | `territoire.DOMANIALITES` | `statutTenure` | Oui |
+| Modes publics libres | `portes.MODES_LIBRES` | `MODES_LIBRES` (`Statut.kt`) | Oui |
+| Direction `cap` d'une balise | `portes.cap` | `CAPS` (`CouchesFacultatives.kt`) | Non |
 | Utilisations municipales `u` | `territoire.PARCS`, `NON_AMENAGES` | `UtilisationMunicipale` | Oui |
 | Couches lues par le style | `base.COUCHES` | `assets/style.json` | Oui |
 | Format de `noms.xz`, règle `plier` | `noms.encoder`, `noms.plier` | `IndexNoms` | Oui, mêmes octets des deux côtés |
@@ -282,9 +285,9 @@ Les raisons sont dans `AGENTS.md`, « Decisions recorded during development ».
 
 | Commande | Contenu |
 |---|---|
-| `./gradlew testDebugUnitTest` | 210 tests JVM : architecture, codes partagés, état de la carte, réglages, plan de téléchargement, règles du statut, décodeur, eau, étendue, GPX, KML, GeoJSON, géométrie, dessin, copie de secours, manifeste, catalogue, téléchargement, recherche |
+| `./gradlew testDebugUnitTest` | 211 tests JVM : architecture, codes partagés, état de la carte, réglages, plan de téléchargement, règles du statut, décodeur, eau, étendue, GPX, KML, GeoJSON, géométrie, dessin, copie de secours, manifeste, catalogue, téléchargement, recherche |
 | `./gradlew lintDebug` | Analyse statique |
-| `outils/paquets/test_paquets.py` | 37 tests du code Python |
+| `outils/paquets/test_paquets.py` | 51 tests du code Python |
 
 `.github/workflows/verifications.yml` lance le tout à chaque demande de fusion. Les tests suivent les mêmes paquets que le code. `statut/TuileEssai.kt` fabrique des tuiles d'essai.
 

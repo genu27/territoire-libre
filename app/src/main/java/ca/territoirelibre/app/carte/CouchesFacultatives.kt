@@ -16,12 +16,14 @@ import ca.territoirelibre.app.territoire.ObjetTouche
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression.concat
 import org.maplibre.android.style.expressions.Expression.eq
 import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.expressions.Expression.interpolate
 import org.maplibre.android.style.expressions.Expression.linear
 import org.maplibre.android.style.expressions.Expression.literal
 import org.maplibre.android.style.expressions.Expression.stop
+import org.maplibre.android.style.expressions.Expression.toString
 import org.maplibre.android.style.expressions.Expression.zoom
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.FillLayer
@@ -48,10 +50,13 @@ import org.maplibre.android.style.layers.SymbolLayer
 /** Longueurs du trait et de l'espace, en largeurs de ligne. Nul pour un trait plein. */
 val Motif.tirets: FloatArray?
     get() = when (this) {
-        Motif.PLEIN, Motif.TRIANGLE, Motif.TRIANGLE_CREUX -> null
+        Motif.PLEIN, Motif.TRIANGLE, Motif.TRIANGLE_CREUX, Motif.BALISE, Motif.BALISE_CREUSE -> null
         Motif.TIRETS -> floatArrayOf(3f, 1.5f)
         Motif.POINTILLES -> floatArrayOf(1f, 1.5f)
     }
+
+/** Vrai si la forme tourne selon l'attribut `cap`. */
+private val Motif.oriente get() = this == Motif.BALISE || this == Motif.BALISE_CREUSE
 
 fun Classe.couleur(fondFonce: Boolean) = if (fondFonce) couleurSombre else couleur
 
@@ -75,6 +80,8 @@ fun Affichage.avecClasses(couche: CoucheFacultative, classes: Collection<Classe>
 }
 
 private const val PREFIXE = "facultative-"
+/** Première couche de noms de `style.json`. Un point passe par-dessus les routes : une porte d'entrée est toujours sur l'une d'elles. */
+private const val PREMIER_NOM = "nom-cours-eau"
 private const val OPACITE_SURFACE = 0.45f
 
 private fun identifiant(couche: CoucheFacultative, classe: Classe) = "$PREFIXE${cle(couche, classe)}"
@@ -89,7 +96,8 @@ fun Style.Builder.avecFacultative(
     fondFonce: Boolean,
     ecran: DisplayMetrics,
 ): Style.Builder {
-    fun ajouter(dessin: Layer) = withLayerBelow(dessin, COUCHE_AU_DESSUS)
+    val repere = if (couche.geometrie == Geometrie.POINT) PREMIER_NOM else COUCHE_AU_DESSUS
+    fun ajouter(dessin: Layer) = withLayerBelow(dessin, repere)
     // Les premières classes, d'habitude les plus utiles, passent par-dessus les autres.
     for (classe in couche.classes.asReversed()) {
         val nom = identifiant(couche, classe)
@@ -114,12 +122,16 @@ fun Style.Builder.avecFacultative(
                 )
             }
             Geometrie.POINT if classe.motif != Motif.PLEIN -> {
-                withImage(nom, dessinerTriangle(classe, fondFonce, ecran))
+                if (classe.motif.oriente) {
+                    for (cap in 0 until CAPS) withImage("$nom-$cap", dessinerForme(classe, fondFonce, ecran, cap))
+                } else {
+                    withImage(nom, dessinerForme(classe, fondFonce, ecran))
+                }
                 ajouter(
                     SymbolLayer(nom, source).withSourceLayer(OBJETS).withFilter(filtre).withProperties(
-                        iconImage(nom),
+                        if (classe.motif.oriente) iconImage(concat(literal("$nom-"), toString(get("cap")))) else iconImage(nom),
                         iconSize(interpolate(linear(), zoom(), stop(8, 0.45f), stop(13, 1f))),
-                        // Sinon, MapLibre cacherait les triangles trop rapprochés, et des noms de lieux.
+                        // Sinon, MapLibre cacherait les formes trop rapprochés, et des noms de lieux.
                         iconAllowOverlap(true),
                         iconIgnorePlacement(true),
                     ),
@@ -138,8 +150,65 @@ fun Style.Builder.avecFacultative(
     return this
 }
 
+/** Directions de l'attribut `cap`, écrit par `outils/paquets/portes.py` : 0 est le nord, 4 l'est. */
+private const val CAPS = 16
+
+/** Forme d'un point, sauf le rond. [cap] : direction de la pointe d'une balise. */
+fun dessinerForme(classe: Classe, fondFonce: Boolean, ecran: DisplayMetrics, cap: Int = 0): Bitmap =
+    if (classe.motif.oriente) dessinerBalise(classe, fondFonce, ecran, cap) else dessinerTriangle(classe, fondFonce, ecran)
+
+/** Le sapin du bandeau, toujours droit. Une image par direction : une seule couche les dessine donc sans mêler deux balises. */
+private fun dessinerBalise(classe: Classe, fondFonce: Boolean, ecran: DisplayMetrics, cap: Int): Bitmap {
+    val cote = (32 * ecran.density).toInt()
+    val image = Bitmap.createBitmap(ecran, cote, cote, Bitmap.Config.ARGB_8888)
+    val toile = Canvas(image)
+    // Centre en (0, 0), une unité par point d'écran.
+    toile.translate(cote / 2f, cote / 2f)
+    toile.scale(ecran.density, ecran.density)
+    val halo = couleurHalo(fondFonce)
+    val couleur = classe.couleur(fondFonce)
+    val fond = if (classe.motif == Motif.BALISE) couleur else halo
+    val rond = Path().apply {
+        moveTo(0f, -13.2f)
+        lineTo(5.4f, -7.4f)
+        arcTo(RectF(-9.2f, -9.2f, 9.2f, 9.2f), -54f, 288f)
+        close()
+    }
+    val pinceau = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeJoin = Paint.Join.ROUND }
+    fun tracer(forme: Path, teinte: Int, trait: Float) {
+        pinceau.color = teinte
+        pinceau.style = if (trait == 0f) Paint.Style.FILL else Paint.Style.FILL_AND_STROKE
+        pinceau.strokeWidth = trait
+        toile.drawPath(forme, pinceau)
+    }
+    toile.save()
+    toile.rotate(cap * 360f / CAPS)
+    tracer(rond, halo, 4.4f)
+    tracer(rond, couleur, 1.7f)
+    if (fond != couleur) {
+        toile.scale(0.84f, 0.84f)
+        tracer(rond, fond, 0f)
+    }
+    toile.restore()
+    // Même tracé que ic_arbre, ramené au centre.
+    toile.scale(0.6f, 0.6f)
+    tracer(SAPIN, if (fond == couleur) halo else couleur, 0f)
+    return image
+}
+
+private val SAPIN by lazy {
+    Path().apply {
+        val points = listOf(
+            0f to -9.75f, 5.2f to -2.25f, 2.9f to -2.25f, 7.5f to 4.75f, 1.4f to 4.75f, 1.4f to 9.75f,
+            -1.4f to 9.75f, -1.4f to 4.75f, -7.5f to 4.75f, -2.9f to -2.25f, -5.2f to -2.25f,
+        )
+        points.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x, y) else lineTo(x, y) }
+        close()
+    }
+}
+
 /** Triangle bordé d'un trait qui le détache du fond. Le triangle creux se distingue du plein sans la couleur. */
-fun dessinerTriangle(classe: Classe, fondFonce: Boolean, ecran: DisplayMetrics): Bitmap {
+private fun dessinerTriangle(classe: Classe, fondFonce: Boolean, ecran: DisplayMetrics): Bitmap {
     val cote = 18 * ecran.density
     val image = Bitmap.createBitmap(ecran, cote.toInt(), cote.toInt(), Bitmap.Config.ARGB_8888)
     val toile = Canvas(image)

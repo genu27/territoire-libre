@@ -15,6 +15,7 @@ import base  # noqa: E402
 import facultatives  # noqa: E402
 import mvt  # noqa: E402
 import noms  # noqa: E402
+import portes  # noqa: E402
 import satellite  # noqa: E402
 import territoire  # noqa: E402
 from commun import RACINE, REGIONS, lire_json  # noqa: E402
@@ -214,6 +215,13 @@ class Recettes(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "nom de fichier"):
             facultatives.verifier_recette("base", facultatives.lire_recette("chemins"))
 
+    def test_preparation_et_source_partagee(self):
+        self.refuse("préparation", preparation="inconnue")
+        recette = facultatives.lire_recette("portes")
+        self.assertEqual("chemins", facultatives.dossier_source("portes", recette).name)
+        self.assertEqual(recette["adresse"], facultatives.lire_recette("chemins")["adresse"])
+        self.assertTrue({"preparation", "dossier"}.isdisjoint(facultatives.entree_catalogue("portes", recette, "2026-07-03", [])))
+
     def test_contraste(self):
         self.assertAlmostEqual(21, facultatives.contraste("#000000", "#FFFFFF"))
         self.assertAlmostEqual(1, facultatives.contraste("#5B2A0C", "#5B2A0C"))
@@ -224,6 +232,10 @@ class Recettes(unittest.TestCase):
         self.assertEqual("SELECT geom, CASE classe WHEN 'A' THEN 1 WHEN 'B' THEN 1 WHEN 'C' THEN 2 END AS c, nom FROM (SELECT 1)",
                          facultatives.requete_finale(recette))
 
+    def test_motif_oriente(self):
+        self.assertIn(", avant, cap FROM", facultatives.requete_finale(facultatives.lire_recette("portes")))
+        self.assertNotIn("cap", facultatives.requete_finale(facultatives.lire_recette("baux")))
+
     def test_catalogue_sans_details_de_construction(self):
         entree = facultatives.entree_catalogue("chemins", facultatives.lire_recette("chemins"), "2026-07-03", [])
         self.assertFalse(entree["incluse"])
@@ -232,6 +244,78 @@ class Recettes(unittest.TestCase):
         self.assertTrue({"requete", "adresse", "minimum"}.isdisjoint(entree))
         self.assertEqual([False, False, True, False], [c["masquee"] for c in entree["classes"]])
         self.assertTrue(all("codes" not in c for c in entree["classes"]))
+
+
+class Portes(unittest.TestCase):
+    LIBRE, PRIVE, EAU = portes.LIBRE, portes.PRIVE, portes.EAU
+
+    def voie(self, points, *suite, classe="Locale", etat="OUI"):
+        """[suite] : (terrain, longueur) successifs le long de la voie."""
+        sections, debut = [], 0
+        for terrain, longueur in suite:
+            sections.append((debut, debut + longueur, terrain))
+            debut += longueur
+        return portes.Voie(classe, etat, "Municipal", None, None), points, sections
+
+    def portes(self, *voies):
+        return portes.Reseau(voies).portes()
+
+    def test_une_route_qui_entre(self):
+        porte, = self.portes(self.voie([(0, 0), (6000, 0)], (self.PRIVE, 5000), (self.LIBRE, 1000)))
+        self.assertEqual((5000, 0, (5060, 0), self.PRIVE), (porte.x, porte.y, porte.vers, porte.avant))
+        # Dans l'autre sens, la même porte.
+        porte, = self.portes(self.voie([(6000, 0), (0, 0)], (self.LIBRE, 1000), (self.PRIVE, 5000)))
+        self.assertEqual((5000, 0, (5060, 0), self.PRIVE), (porte.x, porte.y, porte.vers, porte.avant))
+
+    def test_limite_a_la_jonction_de_deux_voies(self):
+        porte, = self.portes(self.voie([(0, 0), (5000, 0)], (self.PRIVE, 5000)),
+                             self.voie([(5000, 0), (6000, 0)], (self.LIBRE, 1000), classe=None, etat="NON"))
+        self.assertEqual((5000, 0, (5060, 0), "NON", self.PRIVE), (porte.x, porte.y, porte.vers, porte.voie.etat, porte.avant))
+
+    def test_ni_pont_ni_enclave(self):
+        entree = (self.PRIVE, 5000), (self.LIBRE, 1000)
+        for milieu in (self.EAU, 3000), (self.PRIVE, 1500):
+            longueur = 7000 + milieu[1]
+            self.assertEqual([5000], [p.x for p in self.portes(
+                self.voie([(0, 0), (longueur, 0)], *entree, milieu, (self.LIBRE, 1000)))])
+
+    def test_un_pont_qui_mene_au_territoire_libre(self):
+        porte, = self.portes(self.voie([(0, 0), (6100, 0)], (self.PRIVE, 5000), (self.EAU, 100), (self.LIBRE, 1000)))
+        self.assertEqual(5100, porte.x)
+        self.assertIsNone(portes.attributs(porte)["avant"])
+
+    def test_reseau_exterieur_sans_vraie_route(self):
+        self.assertEqual([], self.portes(self.voie([(0, 0), (6000, 0)], (self.PRIVE, 5000), (self.LIBRE, 1000), classe=None)))
+
+    def test_ecart_de_trace_le_long_d_une_limite(self):
+        self.assertEqual([], self.portes(self.voie([(0, 0), (10040, 0)], (self.PRIVE, 5000), (self.LIBRE, 40), (self.PRIVE, 5000))))
+
+    def test_traversees_rapprochees(self):
+        route = self.voie([(0, 0), (5000, 0)], (self.PRIVE, 5000))
+        chemins = [self.voie([(5000, 0), (5000 + dx, 500)], (self.PRIVE, 100), (self.LIBRE, 400), classe=None) for dx in (0, 50)]
+        lien = self.voie([(5000, 500), (5050, 500)], (self.LIBRE, 50), classe=None)
+        self.assertEqual(1, len(self.portes(route, *chemins, lien)))
+
+    def test_autoroute(self):
+        self.assertEqual([], self.portes(self.voie([(0, 0), (6000, 0)], (self.PRIVE, 5000), (self.LIBRE, 1000), classe="Autoroute")))
+
+    def test_sections(self):
+        self.assertEqual([(0, 10, self.PRIVE), (10, 30, self.LIBRE), (30, 40, None)],
+                         portes.sections(40, [(0, 30, self.LIBRE), (0, 10, self.PRIVE)]))
+        # Un territoire du TRQ l'emporte sur « libre », mais pas sur un terrain privé.
+        self.assertEqual([(0, 5, self.PRIVE), (5, 10, "Zec Bessonne")],
+                         portes.sections(10, [(0, 10, self.LIBRE), (0, 10, "Zec Bessonne"), (0, 5, self.PRIVE)]))
+
+    def test_cap(self):
+        self.assertEqual([0, 4, 8, 12], [portes.cap(-74, 46, -74 + dx, 46 + dy) for dx, dy in ((0, 1), (1, 0), (0, -1), (-1, 0))])
+        self.assertEqual(2, portes.cap(-74, 60, -73.98, 60.01))  # À 60° N, un degré de longitude est deux fois plus court.
+        self.assertEqual(0, portes.cap(-74, 46, -74.001, 46.1))
+
+    def test_mesure(self):
+        points = [(0, 0), (10, 0), (10, 10)]
+        cumul = portes.distances(points)
+        self.assertEqual(14, portes.mesure(points, cumul, (10, 4)))
+        self.assertEqual((10, 4), portes.endroit(points, cumul, 14))
 
 
 class Affectation(unittest.TestCase):
@@ -289,6 +373,9 @@ class Codes(unittest.TestCase):
         self.assertEqual(self._codes("domanialites"), territoire.DOMANIALITES)
         self.assertEqual(self.CODES["droits"], {nom: getattr(territoire, nom) for nom in self.CODES["droits"]})
         self.assertEqual(sum(self.CODES["droits"].values()), functools.reduce(operator.or_, territoire.DROITS.values()))
+
+    def test_modes_libres(self):
+        self.assertEqual(set(self.CODES["modes_libres"]), portes.MODES_LIBRES)
 
     def test_municipal(self):
         municipal = {"PARC": territoire.PARCS, "NON_AMENAGE": territoire.NON_AMENAGES}

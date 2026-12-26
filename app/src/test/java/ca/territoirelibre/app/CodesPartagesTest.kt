@@ -3,6 +3,7 @@ package ca.territoirelibre.app
 import ca.territoirelibre.app.donnees.Geometrie
 import ca.territoirelibre.app.territoire.Categorie
 import ca.territoirelibre.app.territoire.Droit
+import ca.territoirelibre.app.territoire.MODES_LIBRES
 import ca.territoirelibre.app.territoire.Statut
 import ca.territoirelibre.app.territoire.TypeMunicipal
 import ca.territoirelibre.app.territoire.UtilisationMunicipale
@@ -39,6 +40,11 @@ class CodesPartagesTest {
         for (cas in liste("domanialites")) {
             assertEquals(Statut.valueOf(cas.texte("application")), statutTenure(cas.entier("code"), cas.entier("mode")))
         }
+    }
+
+    @Test
+    fun `modes publics sans restriction connue`() {
+        assertEquals(codes.getAsJsonArray("modes_libres").map { it.asInt }.toSet(), MODES_LIBRES)
     }
 
     @Test

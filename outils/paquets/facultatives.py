@@ -11,9 +11,10 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 import mvt
+import portes
 import sources
 from commun import (BRUT, PAQUETS, RACINE, REGIONS, TRAVAIL, decouper, ecrire_json, executer, fiche_paquet, lire_json,
-                    nouveau, ouvrir_tuiles, publier)
+                    nettoyer, nouveau, ouvrir_tuiles, publier, valeurs)
 
 RECETTES = RACINE / "outils/couches"
 CATALOGUE = PAQUETS / "catalogue.json"
@@ -25,11 +26,16 @@ LICENCES = {"cc-by": "CC BY 4.0"}
 FICHE_JEU = "https://www.donneesquebec.ca/recherche/api/3/action/package_show?id="
 
 # Vocabulaire que l'application sait dessiner (donnees/Catalogue.kt). Elle ignore une couche qui en sort.
-MOTIFS = {"ligne": {"plein", "tirets", "pointilles"}, "surface": {"plein"}, "point": {"plein", "triangle", "triangle_creux"}}
+MOTIFS = {"ligne": {"plein", "tirets", "pointilles"}, "surface": {"plein"}, "point": {"plein", "triangle", "triangle_creux", "balise", "balise_creuse"}}
+# Sapin dans un rond dont la pointe suit l'attribut « cap » (de 0 à 15, depuis le nord), que la requête doit donner.
+MOTIFS_ORIENTES = {"balise", "balise_creuse"}
 CHAMPS = {"nom", "description", "geometrie", "zooms", "avertissement", "source", "licence", "jeu", "adresse", "fichier",
           "requete", "minimum", "classes", "fiche"}
-# Vrai pour une couche téléchargée avec chaque région. Sinon, l'utilisateur la choisit.
-CHAMPS_LIBRES = {"incluse"}
+# incluse : vrai pour une couche téléchargée avec chaque région. Sinon, l'utilisateur la choisit.
+# dossier : recette dont la source est la même, pour ne la télécharger qu'une fois.
+# preparation : calcul qui remplace le fichier de la source avant la requête.
+CHAMPS_LIBRES = {"incluse", "dossier", "preparation"}
+PREPARATIONS = {"portes": portes.preparer}
 CHAMPS_CLASSE = {"valeur", "codes", "nom", "couleur", "couleur_sombre", "motif", "masquee"}
 
 # Fonds de la carte : terre du thème clair, puis terre du thème sombre et forêt de l'imagerie.
@@ -67,6 +73,7 @@ def verifier_recette(nom, recette):
     ecart = (set(recette) - CHAMPS_LIBRES) ^ CHAMPS
     exiger(not ecart, f"champs manquants ou inconnus {sorted(ecart)}")
     exiger(isinstance(recette.get("incluse", False), bool), "« incluse » doit être vrai ou faux")
+    exiger(recette.get("preparation", "portes") in PREPARATIONS, "préparation inconnue")
     exiger(recette["geometrie"] in MOTIFS, "géométrie inconnue")
     exiger(recette["licence"] in LICENCES.values(), "licence non permise")
     exiger(recette["adresse"].startswith("https://"), "adresse non sécurisée")
@@ -85,12 +92,16 @@ def verifier_recette(nom, recette):
                 exiger(contraste(classe[champ], fond) >= CONTRASTE, f"{classe[champ]} trop peu visible sur {fond}")
     for champ in recette["fiche"]:
         exiger(set(champ) == {"champ", "nom"} and re.fullmatch("[a-z]{1,10}", champ["champ"])
-               and champ["champ"] not in ("c", "classe"), "champ de fiche invalide")
+               and champ["champ"] not in ("c", "cap", "classe"), "champ de fiche invalide")
     return recette
 
 
 def lire_recette(nom):
     return verifier_recette(nom, tomllib.loads((RECETTES / f"{nom}.toml").read_text("utf-8")))
+
+
+def dossier_source(nom, recette):
+    return BRUT / recette.get("dossier", nom)
 
 
 def recettes():
@@ -108,6 +119,8 @@ def requete_finale(recette):
     """Remplace le texte de la classe par sa valeur numérique."""
     cas = " ".join(f"WHEN '{code}' THEN {c['valeur']}" for c in recette["classes"] for code in c["codes"])
     champs = "".join(f", {champ['champ']}" for champ in recette["fiche"])
+    if any(c.get("motif") in MOTIFS_ORIENTES for c in recette["classes"]):
+        champs += ", cap"
     return f"SELECT geom, CASE classe {cas} END AS c{champs} FROM ({recette['requete']})"
 
 
@@ -158,11 +171,14 @@ def construire(nom, version):
     """Toujours pour les 17 régions, à partir des mêmes tuiles : celles que deux régions partagent sont identiques."""
     recette = lire_recette(nom)
     _verifier_licence(recette)
-    dossier = BRUT / nom
+    dossier = dossier_source(nom, recette)
     etat = dossier / "source.json"
     ecrire_json(etat, sources.obtenir(nom, recette["adresse"], dossier / "source.zip", lire_json(etat) if etat.exists() else None))
     objets, tuiles = TRAVAIL / f"{nom}.geojsonl", TRAVAIL / f"{nom}.pmtiles"
-    _exporter(recette, dossier / "x" / recette["fichier"], objets)
+    fichier = dossier / "x" / recette["fichier"]
+    if "preparation" in recette:
+        fichier = PREPARATIONS[recette["preparation"]](fichier)
+    _exporter(recette, fichier, objets)
     _tuiler(recette, objets, tuiles)
     objets.unlink()
     with ThreadPoolExecutor(8) as taches:
@@ -188,7 +204,9 @@ def ecrire_catalogue():
     for nom in recettes():
         paquets = [{"region": r, **lire_json(fiche_paquet(nom, r))} for r in REGIONS if fiche_paquet(nom, r).exists()]
         if paquets:
-            couches.append(entree_catalogue(nom, lire_recette(nom), lire_json(BRUT / nom / "source.json")["date"], paquets))
+            recette = lire_recette(nom)
+            date = lire_json(dossier_source(nom, recette) / "source.json")["date"]
+            couches.append(entree_catalogue(nom, recette, date, paquets))
         else:
             print(f"{nom} : jamais construite sur ce Mac, omise du catalogue")
     contenu = {"schema": SCHEMA, "date": datetime.date.today().isoformat(), "couches": couches}

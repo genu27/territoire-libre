@@ -1,6 +1,6 @@
 # Remue-méninges, suite
 
-25 décembre 2026. **Rien ici n'est approuvé ni commencé.** Une idée retenue passe d'abord dans `PLAN.md`.
+25 décembre 2026. **Rien ici n'est approuvé ni commencé, sauf ce qui est marqué « Fait ».** Une idée retenue passe d'abord dans `PLAN.md`.
 
 Ce fichier continue [REMUE-MENINGES.md](REMUE-MENINGES.md) : ses codes vont de A à I, ceux-ci de J à Z, puis de AA à AJ. Il contient **260 idées**. Il évite de répéter ce fichier, [REFLEXIONS.md](REFLEXIONS.md) et [IDEES.md](IDEES.md). Quelques idées de la section 1 et des couches rejoignent [IDEES-COUCHES.md](IDEES-COUCHES.md), qui les étudie plus à fond.
 
@@ -12,7 +12,7 @@ Ce fichier continue [REMUE-MENINGES.md](REMUE-MENINGES.md) : ses codes vont de A
 
 Presque tout se calcule sur le Mac, avec des données déjà utilisées (STF, chemins, baux, carte de base).
 
-- ★ **J1. Portes d'entrée.** Marquer où une route ou un chemin praticable entre dans le territoire public libre. C'est la question qui précède toutes les autres : par où entrer ? Dire « le chemin y mène », jamais « accès permis ». **(M)**
+- ★ **J1. Portes d'entrée. Fait** (étape 32 du plan, version 0.1.27). Marquer où une route ou un chemin praticable entre dans le territoire public libre. C'est la question qui précède toutes les autres : par où entrer ? Dire « le chemin y mène », jamais « accès permis ». **(M)**
 - ★ **J2. Îles publiques.** Les îles entièrement en territoire public libre, avec leur superficie et leur distance de la rive. Un rêve de canot-camping, et presque impossible à trouver à la main. **(M)**
 - ★ **J3. Rive publique d'un lac.** Part de la rive publique ou privée, ajoutée à la fiche C1, puis recherche : « lacs de 10 ha et plus, rive surtout publique, aucun bail connu ». Les chalets sur terrain privé ne sont pas dans les baux : ne jamais écrire « sans chalet ». **(M à G)**
 - ★ **J4. Terres publiques enclavées.** Signaler un morceau qui semble entouré de terrain privé. Public ne veut pas dire atteignable. **(M)**
