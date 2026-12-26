@@ -26,13 +26,16 @@ import ca.territoirelibre.app.ui.superficie
 @Composable
 fun PanneauDessin(
     dessin: Dessin,
+    /** État provisoire pendant qu'un coin glisse. Lu ici seulement : il change à chaque mouvement du doigt. */
+    glisse: () -> Dessin?,
     changer: (Dessin) -> Unit,
     abandonner: () -> Unit,
     enregistrer: () -> Unit,
     /** Faux pendant l'enregistrement. */
     actif: Boolean,
 ) {
-    val croise = remember(dessin.coins) { dessin.croise }
+    val montre = glisse() ?: dessin
+    val croise = remember(montre.coins) { montre.croise }
     CadreCarte {
         Column {
             Column(
@@ -57,7 +60,7 @@ fun PanneauDessin(
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                val forme = dessin.forme
+                val forme = montre.forme
                 if (croise) {
                     Text(
                         stringResource(R.string.dessin_croise),

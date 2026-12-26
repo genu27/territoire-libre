@@ -58,8 +58,8 @@ private const val ROSE = 0xFFD81B60.toInt()
 
 /** Autour du doigt, pour toucher le contour ou le nom d'une zone. */
 private const val MARGE_TOUCHER_DP = 12
-private const val RAYON_COIN_DP = 22
-private const val RAYON_MILIEU_DP = 16
+private const val RAYON_COIN_DP = 26
+private const val RAYON_MILIEU_DP = 20
 
 /**
  * Zones de l'utilisateur : contour épais et remplissage très léger, pour ne pas les confondre avec le territoire
@@ -151,10 +151,10 @@ fun Style.Builder.avecDessin(): Style.Builder {
             circleRadius(rayon), circleColor(fond), circleStrokeColor(bord), circleStrokeWidth(epaisseur),
         ),
     )
-    rond("milieu", 4.5f, Color.WHITE, ROSE, 1.5f)
-    rond("coin", 7f, ROSE, Color.WHITE, 2.5f)
-    rond("depart", 9f, Color.WHITE, ROSE, 4f)
-    rond("choisi", 11f, 0xFFFFC107.toInt(), 0xFF1A1C1E.toInt(), 3f)
+    rond("milieu", 6f, Color.WHITE, ROSE, 2f)
+    rond("coin", 9f, ROSE, Color.WHITE, 3f)
+    rond("depart", 10f, Color.WHITE, ROSE, 4f)
+    rond("choisi", 13f, 0xFFFFC107.toInt(), 0xFF1A1C1E.toInt(), 3f)
     return this
 }
 

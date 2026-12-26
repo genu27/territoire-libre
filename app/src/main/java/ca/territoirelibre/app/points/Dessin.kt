@@ -14,8 +14,8 @@ data class PartieTouchee(val rang: Int, val milieu: Boolean = false)
 
 /**
  * Contour en cours de dessin, un coin à la fois. [zone] : numéro de la zone modifiée, ou 0 pour une nouvelle.
- * Tant qu'il n'est pas [ferme], chaque toucher ajoute un coin. Ensuite, ses coins peuvent être déplacés, ajoutés ou
- * retirés. [choisi] : coin que le prochain toucher déplacera.
+ * Tant qu'il n'est pas [ferme], chaque toucher ajoute un coin. Les coins se déplacent en les faisant glisser.
+ * [choisi] : coin mis en évidence, que l'utilisateur peut supprimer.
  */
 data class Dessin(
     val zone: Long = 0,
@@ -35,20 +35,28 @@ data class Dessin(
     val peutEnregistrer get() = ferme && forme != null && !croise
     val peutSupprimerCoin get() = choisi != null && (!ferme || coins.size > 3)
 
+    /** Toucher bref. Toucher le premier coin ferme la zone; toucher un autre coin le choisit, pour le supprimer. */
     fun toucher(endroit: Sommet, partie: PartieTouchee?): Dessin {
         val coin = partie?.takeIf { !it.milieu }?.rang
         return when {
-            coin != null && coin == choisi -> copy(choisi = null)
-            coin == 0 && peutFermer && choisi == null -> fermer()
-            coin != null -> copy(choisi = coin)
-            choisi != null -> suite(coins.toMutableList().also { it[choisi] = endroit })
-            coins.size >= MAXIMUM_COINS -> this
-            // Le nouveau coin reste au milieu du côté jusqu'au prochain toucher, qui le déplace.
-            partie != null && ferme ->
-                suite(coins.toMutableList().also { it.add(partie.rang + 1, milieu(partie.rang)) }).copy(choisi = partie.rang + 1)
-            !ferme -> suite(coins + endroit)
-            else -> this
+            coin == 0 && peutFermer -> fermer()
+            coin != null -> copy(choisi = coin.takeIf { it != choisi })
+            partie != null && ferme -> glisser(partie, milieu(partie.rang))
+            !ferme && coins.size < MAXIMUM_COINS -> suite(coins + endroit)
+            else -> copy(choisi = null)
         }
+    }
+
+    /**
+     * Amène [partie] à [endroit]. Le milieu d'un côté devient un nouveau coin. Tout le geste compte pour une seule
+     * étape s'il part toujours du même dessin.
+     */
+    fun glisser(partie: PartieTouchee, endroit: Sommet): Dessin {
+        if (partie.milieu && coins.size >= MAXIMUM_COINS) return this
+        val nouveaux = coins.toMutableList()
+        val rang = if (partie.milieu) partie.rang + 1 else partie.rang
+        if (partie.milieu) nouveaux.add(rang, endroit) else nouveaux[rang] = endroit
+        return suite(nouveaux).copy(choisi = rang)
     }
 
     fun fermer() = if (peutFermer) suite(coins, ferme = true) else this

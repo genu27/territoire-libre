@@ -93,12 +93,21 @@ class ZonesTest {
     fun `un coin se déplace, s'ajoute et se supprime`() {
         val ferme = dessin(*carre.toTypedArray()).fermer()
         val ailleurs = Sommet(47.02, -72.98)
-        assertEquals(ailleurs, ferme.toucher(carre[2], PartieTouchee(2)).toucher(ailleurs, null).coins[2])
-        val ajoute = ferme.toucher(ferme.milieu(3), PartieTouchee(3, milieu = true))
-        assertEquals(4, ajoute.choisi)
-        assertEquals(ferme.milieu(3), ajoute.coins[4])
-        assertEquals(47.005, ajoute.coins[4].latitude, 1e-9)
+        val glisse = ferme.glisser(PartieTouchee(2), Sommet(47.5, -72.5))
+        assertEquals(2, glisse.choisi)
+        // Chaque mouvement part du même dessin : tout le geste se défait d'un coup.
+        val fini = ferme.glisser(PartieTouchee(2), ailleurs)
+        assertEquals(ailleurs, fini.coins[2])
+        assertEquals(carre, fini.defaire().coins)
+        val ajoute = ferme.glisser(PartieTouchee(3, milieu = true), ailleurs)
+        assertEquals(carre + ailleurs, ajoute.coins)
         assertEquals(carre, ajoute.supprimerCoin().coins)
+        // Un simple toucher sur un milieu y ajoute un coin; ailleurs, il ne déplace jamais le coin choisi.
+        val milieu = ferme.toucher(ailleurs, PartieTouchee(3, milieu = true))
+        assertEquals(ferme.milieu(3), milieu.coins[4])
+        assertEquals(milieu.copy(choisi = null), milieu.toucher(ailleurs, null))
+        // Le premier coin glisse aussi avant la fermeture.
+        assertEquals(ailleurs, dessin(*carre.toTypedArray()).glisser(PartieTouchee(0), ailleurs).coins[0])
         val triangle = dessin(*carre.take(3).toTypedArray()).fermer().toucher(carre[0], PartieTouchee(0))
         assertFalse(triangle.peutSupprimerCoin)
         assertEquals(triangle, triangle.supprimerCoin())
