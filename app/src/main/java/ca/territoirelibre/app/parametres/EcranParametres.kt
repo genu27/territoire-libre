@@ -30,11 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -47,6 +45,7 @@ import ca.territoirelibre.app.ui.Choix
 import ca.territoirelibre.app.ui.Detail
 import ca.territoirelibre.app.ui.PageSecondaire
 import ca.territoirelibre.app.ui.Theme
+import ca.territoirelibre.app.ui.annonce
 import ca.territoirelibre.app.ui.taille
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -187,7 +186,7 @@ private fun Ligne(@StringRes titre: Int, detail: String?, annoncer: Boolean = fa
     ) {
         Text(stringResource(titre), style = MaterialTheme.typography.titleMedium)
         if (detail != null) {
-            Detail(detail, if (annoncer) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier)
+            Detail(detail, if (annoncer) Modifier.annonce() else Modifier)
         }
     }
 }

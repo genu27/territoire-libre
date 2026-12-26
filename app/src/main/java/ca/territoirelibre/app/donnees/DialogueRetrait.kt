@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.ui.DialogueMessage
 
 /** Retrait d'une région, ou seulement de son imagerie. Sert aussi à une couche facultative, avec une autre [action]. */
 @Composable
@@ -39,11 +40,4 @@ fun DialogueRetrait(
 }
 
 @Composable
-fun DialogueRetraitEchoue(fermer: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = fermer,
-        title = { Text(stringResource(R.string.retrait_echec_titre)) },
-        text = { Text(stringResource(R.string.retrait_echec_texte)) },
-        confirmButton = { TextButton(onClick = fermer) { Text(stringResource(R.string.fermer)) } },
-    )
-}
+fun DialogueRetraitEchoue(fermer: () -> Unit) = DialogueMessage(R.string.retrait_echec_titre, R.string.retrait_echec_texte, fermer)

@@ -129,7 +129,7 @@ fun Style.Builder.avecFacultative(
                 CircleLayer(nom, source).withSourceLayer(OBJETS).withFilter(filtre).withProperties(
                     circleColor(couleur),
                     circleRadius(interpolate(linear(), zoom(), stop(8, 2.5f), stop(13, 6f))),
-                    circleStrokeColor(if (fondFonce) NOIR else BLANC),
+                    circleStrokeColor(couleurHalo(fondFonce)),
                     circleStrokeWidth(1.5f),
                 ),
             )
@@ -155,7 +155,7 @@ fun dessinerTriangle(classe: Classe, fondFonce: Boolean, ecran: DisplayMetrics):
         pinceau.strokeWidth = largeur * ecran.density
         toile.drawPath(triangle, pinceau)
     }
-    val contour = if (fondFonce) NOIR else BLANC
+    val contour = couleurHalo(fondFonce)
     val couleur = classe.couleur(fondFonce)
     pinceau.style = Paint.Style.FILL_AND_STROKE
     tracer(contour, 5f)
@@ -166,8 +166,6 @@ fun dessinerTriangle(classe: Classe, fondFonce: Boolean, ecran: DisplayMetrics):
 
 /** Couche unique des tuiles, écrite par `outils/paquets/facultatives.py`. */
 private const val OBJETS = "objets"
-private const val BLANC = 0xFFFFFFFF.toInt()
-private const val NOIR = 0xFF101214.toInt()
 
 /** Montre ou cache les couches facultatives et leurs classes, sans recharger la carte. */
 fun Style.appliquerFacultatives(affichage: Affichage, couches: List<CoucheInstallee>) {

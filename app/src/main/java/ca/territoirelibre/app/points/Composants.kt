@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.ui.DialogueMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -212,14 +213,7 @@ fun compte(points: Int, zones: Int): String? = listOfNotNull(
 ).joinToString(" · ").ifEmpty { null }
 
 @Composable
-fun DialogueErreur(fermer: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = fermer,
-        title = { Text(stringResource(R.string.points_erreur_titre)) },
-        text = { Text(stringResource(R.string.points_erreur_texte)) },
-        confirmButton = { TextButton(onClick = fermer) { Text(stringResource(R.string.fermer)) } },
-    )
-}
+fun DialogueErreur(fermer: () -> Unit) = DialogueMessage(R.string.points_erreur_titre, R.string.points_erreur_texte, fermer)
 
 /** Prévient que les points viennent de la copie de secours, jusqu'à ce que l'utilisateur ferme l'avis. */
 @Composable

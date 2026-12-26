@@ -1,9 +1,6 @@
 package ca.territoirelibre.app.conditions
 
 import android.Manifest.permission.ACCESS_FINE_LOCATION
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
@@ -299,17 +296,6 @@ private fun EcranLimite(accepter: () -> Unit) {
                     etat = actuel,
                     refusDefinitif = refusDefinitif,
                     autoriser = autoriser,
-                    ouvrirParametresApplication = {
-                        contexte.startActivity(
-                            Intent(
-                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                Uri.fromParts("package", contexte.packageName, null),
-                            ),
-                        )
-                    },
-                    ouvrirParametresPosition = {
-                        contexte.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
-                    },
                     fermer = { positionDemandee = false },
                 )
             }

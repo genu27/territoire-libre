@@ -60,11 +60,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
@@ -72,6 +70,7 @@ import ca.territoirelibre.app.R
 import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.territoire.COULEUR_PRIVE
 import ca.territoirelibre.app.ui.PageSecondaire
+import ca.territoirelibre.app.ui.annonce
 import ca.territoirelibre.app.ui.taille
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -197,9 +196,6 @@ private fun ListeIndisponible(etat: EtatManifeste.Echec, @StringRes sansReseau: 
         OutlinedButton(onClick = reessayer) { Text(stringResource(R.string.installation_reessayer)) }
     }
 }
-
-/** TalkBack lit le texte quand il change. */
-private fun Modifier.annonce() = semantics { liveRegion = LiveRegionMode.Polite }
 
 /** Bas de l'écran. Il défile si les caractères agrandis le rendent trop haut. */
 @Composable

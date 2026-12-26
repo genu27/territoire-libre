@@ -18,23 +18,38 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** Un choix parmi plusieurs, à placer dans un `selectableGroup`. */
 @Composable
-fun Choix(@StringRes libelle: Int, choisi: Boolean, permis: Boolean = true, choisir: () -> Unit) {
+fun Choix(@StringRes libelle: Int, choisi: Boolean, permis: Boolean = true, choisir: () -> Unit) =
+    Choix(stringResource(libelle), choisi, permis, choisir = choisir)
+
+/** [marge] : de chaque côté, nulle dans une boîte de dialogue. [icone] vient avant le texte. */
+@Composable
+fun Choix(
+    texte: String,
+    choisi: Boolean,
+    permis: Boolean = true,
+    marge: Dp = 16.dp,
+    icone: @Composable () -> Unit = {},
+    choisir: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .selectable(choisi, enabled = permis, role = Role.RadioButton, onClick = choisir)
             .heightIn(min = 48.dp)
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = marge, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         RadioButton(selected = choisi, onClick = null, enabled = permis)
+        icone()
         Text(
-            stringResource(libelle),
+            texte,
+            Modifier.weight(1f),
             color = with(MaterialTheme.colorScheme) { if (permis) onSurface else onSurfaceVariant },
         )
     }
@@ -67,14 +82,4 @@ fun Bascule(titre: String, detail: String, active: Boolean, permis: Boolean = tr
         }
         Switch(checked = active, onCheckedChange = null, enabled = permis)
     }
-}
-
-@Composable
-fun Detail(texte: String, modifier: Modifier = Modifier) {
-    Text(
-        texte,
-        modifier,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }

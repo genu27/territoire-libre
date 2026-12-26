@@ -4,24 +4,19 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,11 +28,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -45,6 +38,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.parametres.LocalReglages
+import ca.territoirelibre.app.ui.Choix
+import ca.territoirelibre.app.ui.Detail
+import ca.territoirelibre.app.ui.DialogueConfirmation
 import ca.territoirelibre.app.ui.PageSecondaire
 import kotlinx.coroutines.launch
 
@@ -249,9 +245,17 @@ private fun Formulaire(
         )
         Column(Modifier.selectableGroup()) {
             for ((groupe) in classer(groupes, emptyList())) {
-                ChoixGroupe(groupe, groupe?.id == groupeId) { groupeId = groupe?.id }
+                Choix(groupe?.nom.orEmpty(), groupe?.id == groupeId, icone = { Pastille(groupe.argb) }) {
+                    groupeId = groupe?.id
+                }
             }
-            ChoixGroupe(null, groupeId == null) { groupeId = null }
+            Choix(
+                stringResource(R.string.points_sans_groupe),
+                groupeId == null,
+                icone = { Pastille(CouleurPoint.SANS_GROUPE) },
+            ) {
+                groupeId = null
+            }
         }
         TextButton(onClick = { creerGroupe = true }, Modifier.padding(horizontal = 4.dp)) {
             Text(stringResource(R.string.groupe_nouveau))
@@ -263,19 +267,11 @@ private fun Formulaire(
                 Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp).semantics { heading() },
                 style = MaterialTheme.typography.titleMedium,
             )
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .selectable(couleur == null, role = Role.RadioButton) { couleur = null }
-                    .heightIn(min = 48.dp)
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                RadioButton(selected = couleur == null, onClick = null)
-                Pastille(groupes.find { it.id == groupeId }.argb)
-                Text(stringResource(R.string.zone_couleur_groupe), Modifier.weight(1f))
-            }
+            Choix(
+                stringResource(R.string.zone_couleur_groupe),
+                couleur == null,
+                icone = { Pastille(groupes.find { it.id == groupeId }.argb) },
+            ) { couleur = null }
             Column(Modifier.padding(horizontal = 8.dp)) { ChoixCouleur(couleur) { couleur = it } }
         }
         if (supprimer != null) {
@@ -290,50 +286,21 @@ private fun Formulaire(
         DialogueGroupe(null, groupes, fermer = { creerGroupe = false }, apresAjout = { groupeId = it })
     }
     if (confirmer && supprimer != null) {
-        AlertDialog(
-            onDismissRequest = { confirmer = false },
-            title = { Text(stringResource(supprimer.titre)) },
-            text = { Text(stringResource(R.string.suppression_texte, depart.nom)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmer = false
-                        executer { supprimer.executer() }
-                    },
-                ) { Text(stringResource(R.string.supprimer), color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmer = false }) { Text(stringResource(R.string.annuler)) }
-            },
-        )
+        DialogueConfirmation(
+            titre = stringResource(supprimer.titre),
+            texte = stringResource(R.string.suppression_texte, depart.nom),
+            action = R.string.supprimer,
+            fermer = { confirmer = false },
+        ) {
+            confirmer = false
+            executer { supprimer.executer() }
+        }
     }
     if (erreur) DialogueErreur { erreur = false }
-}
-
-@Composable
-private fun ChoixGroupe(groupe: Groupe?, choisi: Boolean, choisir: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .selectable(choisi, role = Role.RadioButton, onClick = choisir)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        RadioButton(selected = choisi, onClick = null)
-        Pastille(groupe.argb)
-        Text(groupe?.nom ?: stringResource(R.string.points_sans_groupe), Modifier.weight(1f))
-    }
 }
 
 @Composable
 private fun Coordonnees(latitude: Double, longitude: Double) {
     val format = LocalReglages.current.coordonnees
     Detail(stringResource(R.string.point_position, coordonnees(latitude, longitude, format)))
-}
-
-@Composable
-private fun Detail(texte: String) {
-    Text(texte, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

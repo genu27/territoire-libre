@@ -52,11 +52,8 @@ private const val CONTOUR = "position-precision-contour"
 private const val FAISCEAU = "position-faisceau"
 private const val POINT = "position-point"
 
-private const val BLEU = 0xFF1668D6.toInt()
-
 /** Position qui n'est plus à jour. */
 private const val GRIS = 0xFF6C757D.toInt()
-private const val BLANC = 0xFFFFFFFF.toInt()
 
 private const val RAYON_FAISCEAU_DP = 48
 

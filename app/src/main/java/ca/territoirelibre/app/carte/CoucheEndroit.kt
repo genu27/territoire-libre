@@ -13,15 +13,13 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 
 private const val SOURCE = "endroit"
-private const val BLANC = 0xFFFFFFFF.toInt()
-private const val NOIR = 0xFF1A1C1E.toInt()
 
 /** Repère de l'endroit touché : l'inverse de celui de la position, pour ne pas les confondre. */
 fun Style.Builder.avecEndroit(): Style.Builder {
     withSource(GeoJsonSource(SOURCE))
     withLayer(
         CircleLayer("endroit-point", SOURCE)
-            .withProperties(circleRadius(4f), circleColor(BLANC), circleStrokeColor(NOIR), circleStrokeWidth(4f)),
+            .withProperties(circleRadius(4f), circleColor(BLANC), circleStrokeColor(ENCRE), circleStrokeWidth(4f)),
     )
     return this
 }

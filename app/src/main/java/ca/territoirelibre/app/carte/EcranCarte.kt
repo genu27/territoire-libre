@@ -1,9 +1,6 @@
 package ca.territoirelibre.app.carte
 
 import android.Manifest.permission.ACCESS_FINE_LOCATION
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -101,20 +98,20 @@ import ca.territoirelibre.app.recherche.TitreLieu
 import ca.territoirelibre.app.statut.BandeauImprecis
 import ca.territoirelibre.app.statut.BandeauPosition
 import ca.territoirelibre.app.statut.BandeauRecherche
-import ca.territoirelibre.app.statut.BoutonPrincipal
-import ca.territoirelibre.app.statut.BoutonSecondaire
 import ca.territoirelibre.app.statut.FicheEndroit
 import ca.territoirelibre.app.statut.RechercheStatut
 import ca.territoirelibre.app.statut.SuiviEau
-import ca.territoirelibre.app.statut.Titre
 import ca.territoirelibre.app.statut.contours
 import ca.territoirelibre.app.statut.eauIci
 import ca.territoirelibre.app.territoire.Lieu
 import ca.territoirelibre.app.territoire.ObjetTouche
 import ca.territoirelibre.app.territoire.ProprieteMunicipale
 import ca.territoirelibre.app.territoire.avecEau
+import ca.territoirelibre.app.ui.BoutonPrincipal
+import ca.territoirelibre.app.ui.BoutonSecondaire
 import ca.territoirelibre.app.ui.CadreBouton
 import ca.territoirelibre.app.ui.CadreCarte
+import ca.territoirelibre.app.ui.Titre
 import kotlinx.coroutines.launch
 
 /** Hauteur des quatre boutons et de leurs marges, à ne pas couvrir sur un écran étroit. */
@@ -550,17 +547,6 @@ fun EcranCarte(
                             etat = etat,
                             refusDefinitif = refusDefinitif,
                             autoriser = autoriser,
-                            ouvrirParametresApplication = {
-                                contexte.startActivity(
-                                    Intent(
-                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                        Uri.fromParts("package", contexte.packageName, null),
-                                    ),
-                                )
-                            },
-                            ouvrirParametresPosition = {
-                                contexte.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
-                            },
                             fermer = { positionDemandee = false },
                         )
                     }

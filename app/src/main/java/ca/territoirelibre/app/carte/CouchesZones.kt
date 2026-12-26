@@ -92,8 +92,8 @@ fun Style.Builder.avecZones(fondFonce: Boolean): Style.Builder {
             textFont(arrayOf("Noto Sans Medium")),
             textSize(13f),
             textMaxWidth(9f),
-            textColor(if (fondFonce) Color.WHITE else 0xFF1A1C1E.toInt()),
-            textHaloColor(if (fondFonce) 0xFF101214.toInt() else Color.WHITE),
+            textColor(couleurTexte(fondFonce)),
+            textHaloColor(couleurHalo(fondFonce)),
             textHaloWidth(1.6f),
         ),
     )

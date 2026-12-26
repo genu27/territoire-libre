@@ -16,15 +16,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
-import ca.territoirelibre.app.statut.BoutonPrincipal
-import ca.territoirelibre.app.statut.BoutonSecondaire
-import ca.territoirelibre.app.statut.Boutons
+import ca.territoirelibre.app.ui.BoutonPrincipal
+import ca.territoirelibre.app.ui.BoutonSecondaire
+import ca.territoirelibre.app.ui.Boutons
 import ca.territoirelibre.app.ui.CadreCarte
+import ca.territoirelibre.app.ui.annonce
 
 /** [modifierContour] est nul si le contour est trop complexe pour être modifié au doigt. */
 @Composable
@@ -44,7 +42,7 @@ fun FicheZone(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Pastille(zone.argb(groupe))
-                Column(Modifier.weight(1f).padding(vertical = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
+                Column(Modifier.weight(1f).padding(vertical = 12.dp).annonce()) {
                     Text(zone.nom, style = MaterialTheme.typography.titleMedium)
                     if (groupe != null) Text(groupe.nom, style = MaterialTheme.typography.bodyMedium)
                 }

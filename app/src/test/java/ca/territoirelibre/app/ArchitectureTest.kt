@@ -8,7 +8,7 @@ import java.io.File
 class ArchitectureTest {
     /** Cercles connus. En défaire un, puis le retirer d'ici; ne pas en ajouter. */
     private val acceptes = setOf(
-        "conditions" to "parametres", "donnees" to "parametres", "points" to "statut",
+        "conditions" to "parametres", "donnees" to "parametres",
     )
 
     private val dependances = run {

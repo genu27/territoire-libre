@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -13,13 +12,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.position.longueur
 import ca.territoirelibre.app.ui.CadreCarte
+import ca.territoirelibre.app.ui.DialogueConfirmation
+import ca.territoirelibre.app.ui.annonce
 import ca.territoirelibre.app.ui.superficie
 
 /** Guide le dessin d'une zone, coin par coin. Rien n'est enregistré avant [enregistrer]. */
@@ -41,7 +39,7 @@ fun PanneauDessin(
             Column(
                 Modifier
                     .padding(start = 16.dp, end = 16.dp, top = 12.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
+                    .annonce(),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
@@ -111,22 +109,11 @@ fun Mesures(forme: Forme) {
 }
 
 @Composable
-fun DialogueAbandon(nouvelle: Boolean, fermer: () -> Unit, abandonner: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = fermer,
-        title = { Text(stringResource(R.string.dessin_abandonner_titre)) },
-        text = {
-            Text(
-                stringResource(
-                    if (nouvelle) R.string.dessin_abandonner_nouvelle else R.string.dessin_abandonner_modification,
-                ),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = abandonner) {
-                Text(stringResource(R.string.dessin_abandonner), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = { TextButton(onClick = fermer) { Text(stringResource(R.string.dessin_poursuivre)) } },
-    )
-}
+fun DialogueAbandon(nouvelle: Boolean, fermer: () -> Unit, abandonner: () -> Unit) = DialogueConfirmation(
+    titre = stringResource(R.string.dessin_abandonner_titre),
+    texte = stringResource(if (nouvelle) R.string.dessin_abandonner_nouvelle else R.string.dessin_abandonner_modification),
+    action = R.string.dessin_abandonner,
+    annuler = R.string.dessin_poursuivre,
+    fermer = fermer,
+    confirmer = abandonner,
+)
