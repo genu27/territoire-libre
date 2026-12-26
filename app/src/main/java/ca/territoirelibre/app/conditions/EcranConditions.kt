@@ -268,7 +268,7 @@ private fun EcranLimite(accepter: () -> Unit) {
         combine(acces.groupes(), acces.points(), acces.zones(), ::classer).flowOn(Dispatchers.Default).collect { value = it }
     }
     val connue = etat as? EtatPosition.Connue
-    val fiable = connue != null && connue.exacte && connue.minutes == null
+    val fiable = connue?.actuelle == true
     val suivie = suivi && fiable
 
     CarteSimple(

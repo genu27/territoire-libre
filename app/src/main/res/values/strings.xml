@@ -61,6 +61,7 @@
     <string name="gps_faible">Position GPS peu précise</string>
     <string name="gps_perdu">Signal GPS perdu</string>
     <string name="gps_recherche">Recherche du signal GPS…</string>
+    <string name="statut_recherche">Recherche du statut…</string>
     <string name="statut_endroit_touche">Endroit touché</string>
     <string name="statut_imprecis">Position trop imprécise pour déterminer le statut du terrain</string>
     <string name="statut_limite_proche">Limite à proximité</string>

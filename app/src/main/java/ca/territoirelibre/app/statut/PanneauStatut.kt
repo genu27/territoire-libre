@@ -289,10 +289,11 @@ fun BandeauImprecis(modifier: Modifier = Modifier) {
  * [propriete] : propriété municipale touchée. Pour les données du statut, elle est privée comme tout ce qui n'est pas à
  * l'État; le dire ici serait trompeur. Un autre statut est donné, car il compte pour la personne qui s'y rend.
  * [objets] : objets des couches facultatives touchés, montrés à part : ils ne changent jamais le statut.
+ * [lieu] : nul pendant la recherche. La fiche le dit, sans garder le statut de l'endroit précédent.
  */
 @Composable
 fun FicheEndroit(
-    lieu: Lieu,
+    lieu: Lieu?,
     latitude: Double,
     longitude: Double,
     terrainApart: Boolean,
@@ -311,8 +312,8 @@ fun FicheEndroit(
     CadreCarte(modifier) {
         Column {
             Entete(
-                couleur = (if (propriete != null) COULEUR_MUNICIPALE else couleurLieu(lieu))?.let { Color(it) },
-                eau = propriete == null && surEau(lieu),
+                couleur = (if (propriete != null) COULEUR_MUNICIPALE else lieu?.let(::couleurLieu))?.let { Color(it) },
+                eau = propriete == null && lieu != null && surEau(lieu),
                 gps = {
                     IconButton(onClick = fermer) {
                         Icon(painterResource(R.drawable.ic_fermer), stringResource(R.string.fermer))
@@ -326,6 +327,8 @@ fun FicheEndroit(
                         val type = stringResource(R.string.municipal_propriete)
                         Principal(propriete.nom ?: type)
                         if (propriete.nom != null) Ligne(type)
+                    } else if (lieu == null) {
+                        Ligne(stringResource(R.string.statut_recherche))
                     } else if (!terrainApart) {
                         Resume(lieu, deplie = true)
                     }
@@ -335,16 +338,18 @@ fun FicheEndroit(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 // Change à chaque position reçue : TalkBack l'annoncerait sans arrêt.
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { mesure() }
-                val lacRepete = lieu.nomEau != null && lieu.nomEau == nomCherche
-                val rienDePlus = lacRepete && lieu.territoires.isEmpty() && lieu.statutAffiche == null
-                if (terrainApart && !rienDePlus ||
-                    propriete != null && (lieu.statut != Statut.PRIVE || lieu.territoires.isNotEmpty())
-                ) {
-                    Annonce {
-                        Titre(stringResource(R.string.point_statut_terrain))
-                        Resume(lieu, deplie = true, nomEau = lieu.nomEau.takeUnless { lacRepete })
-                        // Une ville ou un canton n'a pas partout le même statut.
-                        if (nomCherche != null && lieu.nomEau == null) Detail(stringResource(R.string.recherche_statut_repere))
+                if (lieu != null) {
+                    val lacRepete = lieu.nomEau != null && lieu.nomEau == nomCherche
+                    val rienDePlus = lacRepete && lieu.territoires.isEmpty() && lieu.statutAffiche == null
+                    if (terrainApart && !rienDePlus ||
+                        propriete != null && (lieu.statut != Statut.PRIVE || lieu.territoires.isNotEmpty())
+                    ) {
+                        Annonce {
+                            Titre(stringResource(R.string.point_statut_terrain))
+                            Resume(lieu, deplie = true, nomEau = lieu.nomEau.takeUnless { lacRepete })
+                            // Une ville ou un canton n'a pas partout le même statut.
+                            if (nomCherche != null && lieu.nomEau == null) Detail(stringResource(R.string.recherche_statut_repere))
+                        }
                     }
                 }
                 Champs {
@@ -360,8 +365,10 @@ fun FicheEndroit(
                         )
                     }
                     ChampCoordonnees(R.string.champ_coordonnees, latitude, longitude)
-                    ChampMunicipalite(lieu)
-                    Affectations(lieu)
+                    if (lieu != null) {
+                        ChampMunicipalite(lieu)
+                        Affectations(lieu)
+                    }
                 }
                 if (propriete != null) Ligne(stringResource(R.string.municipal_acces), important = true)
                 for (objet in objets) {
@@ -380,7 +387,7 @@ fun FicheEndroit(
                         }
                     }
                 }
-                if (lieu.statut == Statut.NON_INSTALLE) {
+                if (lieu?.statut == Statut.NON_INSTALLE) {
                     Boutons { BoutonSecondaire(R.drawable.ic_telechargement, R.string.carte_choisir, ouvrirInstallation) }
                 }
                 Boutons(boutons)

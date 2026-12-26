@@ -38,7 +38,10 @@ sealed interface EtatPosition {
      * [minutes] : âge d'une position qui n'est plus à jour, nul si elle l'est.
      * [exacte] : faux si l'utilisateur n'a autorisé que la position approximative.
      */
-    data class Connue(val position: Position, val minutes: Int?, val exacte: Boolean) : EtatPosition
+    data class Connue(val position: Position, val minutes: Int?, val exacte: Boolean) : EtatPosition {
+        /** Vrai si elle dit où se trouve l'appareil en ce moment, et non aux environs ou plus tôt. */
+        val actuelle get() = exacte && minutes == null
+    }
 }
 
 val AUTORISATIONS_POSITION = arrayOf(ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION)

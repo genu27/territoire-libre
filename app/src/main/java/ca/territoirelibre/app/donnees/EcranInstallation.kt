@@ -140,8 +140,9 @@ fun EcranInstallation(installation: Installation, versFacultatives: Boolean, ret
         else -> null
     }
     // Après une annulation, la même sélection reste cochée.
-    LaunchedEffect(demandes) {
-        if (demandes != null) {
+    LaunchedEffect(demandes, catalogue) {
+        // Sans le catalogue, une couche incluse passerait pour un choix.
+        if (demandes != null && catalogue != null) {
             // Une couche peut être demandée seule : ses régions sont alors déjà installées.
             val incluses = catalogue?.couches.orEmpty().filter { it.incluse }.map { it.couche }
             val (essentiels, facultatifs) = demandes.partition { it.couche in Couche.ESSENTIELLES || it.couche in incluses }

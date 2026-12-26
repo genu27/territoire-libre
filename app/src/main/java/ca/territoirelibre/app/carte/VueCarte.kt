@@ -446,7 +446,7 @@ fun VueCarte(
     LaunchedEffect(carte, endroit) { carte?.style?.montrerEndroit(endroit) }
     LaunchedEffect(carte, position) { carte?.style?.montrerPosition(position) }
     // Pas de faisceau sur une position ancienne ou approximative.
-    val orientable = position != null && position.exacte && position.minutes == null
+    val orientable = position?.actuelle == true
     val cycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(carte, orientable, cycle) {
         val prete = carte ?: return@LaunchedEffect

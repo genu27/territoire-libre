@@ -55,6 +55,8 @@ class MagasinTuiles(private val fichier: File) {
 
     /** Tuile décompressée, en numérotation XYZ, ou nul si elle n'est pas installée. */
     suspend fun lire(z: Int, x: Int, y: Int): ByteArray? = withContext(Dispatchers.IO) {
+        // Comme [ouvrir], ne crée pas le fichier.
+        if (!fichier.exists()) return@withContext null
         try {
             base.rawQuery(
                 "SELECT tile_data FROM tiles WHERE zoom_level = ? AND tile_column = ? AND tile_row = ?",

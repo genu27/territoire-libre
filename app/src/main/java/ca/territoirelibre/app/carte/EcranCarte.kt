@@ -233,7 +233,7 @@ fun EcranCarte(
     val suiviEau = remember(regions) { SuiviEau({ IndexNoms.instance(contexte)::lacs }, base::lire) }
     val connue = etatPosition as? EtatPosition.Connue
     val imprecise = connue != null && (connue.position.precision ?: 0f) > PRECISION_FAIBLE
-    val fiable = connue != null && connue.exacte && connue.minutes == null && !imprecise
+    val fiable = connue?.actuelle == true && !imprecise
     val planEau = stringResource(R.string.eau_etendue)
     val coursEau = stringResource(R.string.eau_riviere)
     val lieuPosition by produceState<Lieu?>(null, recherche, suiviEau, connue?.position, imprecise) {
@@ -302,12 +302,16 @@ fun EcranCarte(
     // Un territoire choisi ne revient pas quand la fiche suivante se ferme.
     LaunchedEffect(endroit, zone, enTravail) { if (territoireNomme == null && lieuNomme == null) lieuChoisi = null }
     val tolerance = if (point == null) rayonToucher else 0.0
-    val lieuTouche by produceState<Lieu?>(null, recherche, endroit, tolerance) {
+    // [produceState] garde sa valeur pendant la recherche suivante : l'endroit l'accompagne, pour ne jamais montrer
+    // le statut d'un autre.
+    val trouve by produceState<Pair<LatLng, Lieu>?>(null, recherche, endroit, tolerance) {
         value = endroit?.let {
             val eau = eauIci(it.latitude, it.longitude, tolerance, IndexNoms.instance(contexte)::lacs, base::lire)
-            recherche?.chercher(it.latitude, it.longitude, toleranceSite = tolerance)?.avecEau(eau, planEau, coursEau)
+            recherche?.chercher(it.latitude, it.longitude, toleranceSite = tolerance)
+                ?.let { lieu -> it to lieu.avecEau(eau, planEau, coursEau) }
         }
     }
+    val lieuTouche = trouve?.takeIf { it.first == endroit }?.second
     val fermerFiche = {
         endroitTouche = null
         lieuChoisi = null
@@ -419,7 +423,7 @@ fun EcranCarte(
                 centrer = positionDemandee,
                 apresCentrage = {
                     // Une position périmée ou approximative garde son avis, et la suivante recentrera la carte.
-                    if (connue != null && connue.exacte && connue.minutes == null) positionDemandee = false
+                    if (connue?.actuelle == true) positionDemandee = false
                 },
                 suivre = suivi && fiable && endroit == null && zone == null && territoireNomme == null && !enTravail && !rechercheOuverte,
                 auDeplacement = {
@@ -560,7 +564,6 @@ fun EcranCarte(
                             fermer = { positionDemandee = false },
                         )
                     }
-                    val touche = lieuTouche
                     val ici = lieuPosition
                     // Un seul statut à la fois, pour ne pas confondre l'endroit touché et la position.
                     if (rechercheOuverte) {
@@ -619,58 +622,56 @@ fun EcranCarte(
                             modifier = { modifierZone(zone.id) },
                         )
                     } else if (endroit != null) {
-                        if (touche != null) {
-                            FicheEndroit(
-                                lieu = touche,
-                                latitude = endroit.latitude,
-                                longitude = endroit.longitude,
-                                terrainApart = point != null || lieuNomme != null,
-                                nomCherche = lieuNomme?.nom,
-                                propriete = propriete,
-                                objets = if (point == null) objetsTouches else emptyList(),
-                                fondFonce = sombre,
-                                ouvrirInstallation = ouvrirInstallation,
-                                fermer = fermerFiche,
-                                entete = {
-                                    if (lieuNomme != null) {
-                                        TitreLieu(lieuNomme)
-                                    } else if (point == null) {
-                                        Titre(
-                                            stringResource(
-                                                if (endroitCherche) {
-                                                    R.string.statut_endroit_cherche
-                                                } else {
-                                                    R.string.statut_endroit_touche
-                                                },
-                                            ),
-                                        )
-                                    } else {
-                                        EntetePoint(point, groupes.find { it.id == point.groupeId })
+                        FicheEndroit(
+                            lieu = lieuTouche,
+                            latitude = endroit.latitude,
+                            longitude = endroit.longitude,
+                            terrainApart = point != null || lieuNomme != null,
+                            nomCherche = lieuNomme?.nom,
+                            propriete = propriete,
+                            objets = if (point == null) objetsTouches else emptyList(),
+                            fondFonce = sombre,
+                            ouvrirInstallation = ouvrirInstallation,
+                            fermer = fermerFiche,
+                            entete = {
+                                if (lieuNomme != null) {
+                                    TitreLieu(lieuNomme)
+                                } else if (point == null) {
+                                    Titre(
+                                        stringResource(
+                                            if (endroitCherche) {
+                                                R.string.statut_endroit_cherche
+                                            } else {
+                                                R.string.statut_endroit_touche
+                                            },
+                                        ),
+                                    )
+                                } else {
+                                    EntetePoint(point, groupes.find { it.id == point.groupeId })
+                                }
+                            },
+                            mesure = {
+                                if (!point?.note.isNullOrEmpty()) {
+                                    Text(point.note, style = MaterialTheme.typography.bodyMedium)
+                                }
+                                connue?.let { DistanceDepuisPosition(it, endroit.latitude, endroit.longitude) }
+                                ZonesIci(zonesTracees, endroit.latitude, endroit.longitude, choisir = {
+                                    endroitTouche = null
+                                    choisirZone(it)
+                                })
+                            },
+                            boutons = {
+                                if (point == null) {
+                                    BoutonPrincipal(R.drawable.ic_ajouter, R.string.point_ajouter) {
+                                        ajouterPoint(endroit)
                                     }
-                                },
-                                mesure = {
-                                    if (!point?.note.isNullOrEmpty()) {
-                                        Text(point.note, style = MaterialTheme.typography.bodyMedium)
-                                    }
-                                    connue?.let { DistanceDepuisPosition(it, endroit.latitude, endroit.longitude) }
-                                    ZonesIci(zonesTracees, endroit.latitude, endroit.longitude, choisir = {
-                                        endroitTouche = null
-                                        choisirZone(it)
-                                    })
-                                },
-                                boutons = {
-                                    if (point == null) {
-                                        BoutonPrincipal(R.drawable.ic_ajouter, R.string.point_ajouter) {
-                                            ajouterPoint(endroit)
-                                        }
-                                    } else {
-                                        BoutonSecondaire(null, R.string.point_deplacer) { deplacerPoint(point.id) }
-                                        BoutonSecondaire(null, R.string.exporter) { exporter = true }
-                                        BoutonPrincipal(null, R.string.modifier) { modifierPoint(point.id) }
-                                    }
-                                },
-                            )
-                        }
+                                } else {
+                                    BoutonSecondaire(null, R.string.point_deplacer) { deplacerPoint(point.id) }
+                                    BoutonSecondaire(null, R.string.exporter) { exporter = true }
+                                    BoutonPrincipal(null, R.string.modifier) { modifierPoint(point.id) }
+                                }
+                            },
+                        )
                     } else if (territoireNomme != null) {
                         FicheTerritoire(
                             territoire = territoireNomme,

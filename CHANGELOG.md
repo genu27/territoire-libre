@@ -6,6 +6,10 @@
 
 - Sur un lac ou une rivière, un poisson remplace l'arbre dans le bandeau du haut et dans la fiche d'un endroit touché.
 
+### Corrigé
+
+- Quand vous touchez un deuxième endroit sans fermer la fiche du premier, celle-ci n'affiche plus, même un instant, le statut de l'endroit précédent. Elle indique « Recherche du statut… ».
+
 ## 0.1.24 (25 décembre 2026)
 
 ### Ajouté
