@@ -97,6 +97,7 @@ Vérifié le 25 décembre 2026, données du 18 décembre 2026. Baux de location 
 - **Gardés :** codes `CO_PRECS_N` 002 (villégiature, 33 132), 005 et 006 (abri sommaire de 20 et 30 m², 9 838). Les autres usages (résidence principale, pourvoirie, éoliennes, etc.) sont laissés de côté.
 - **Deux fichiers complémentaires :** `Baux_p` (points) et `Baux_s` (contours). Les 776 baux de villégiature de `Baux_s` ne sont pas dans `Baux_p` : lire les deux. Ces contours deviennent des points.
 - **Texte en UTF-8**, contrairement au PATP.
+- **Montrés au toucher :** l'année de la prise d'effet, l'organisme actuel (`NM_ORGAN_A`, toujours connu), l'émetteur d'origine (`NM_EMETR_O`, vide pour environ un bail sur trois) et le numéro de dossier (`VA_IDENT_D`, écrit comme dans la source). Le nom du locataire n'est pas dans les données.
 - **Échéance :** presque toujours dans l'année qui vient, et déjà passée pour environ 8 % des baux. Elle n'est pas montrée.
 
 ## Imagerie satellite
@@ -266,7 +267,7 @@ Mesures du 25 décembre 2026, en Mo (millions d'octets) : téléchargement, puis
 
 **Chemins multiusages**, en plus, si l'utilisateur les choisit (téléchargement / installé) : 01 5,1 / 7,3; 02 19,0 / 26,9; 03 4,1 / 5,7; 04 8,1 / 11,5; 05 0,2 / 0,3; 06 moins de 0,1; 07 8,2 / 11,7; 08 11,3 / 16,1; 09 8,3 / 11,9; 10 9,0 / 13,0; 11 6,3 / 8,7; 12 0,9 / 1,4; 13 aucun; 14 3,3 / 4,6; 15 5,9 / 8,3; 16 0,1 / 0,1; 17 0,1 / 0,2. Tout le Québec : 90,0 / 127,7.
 
-**Baux de villégiature et d'abri sommaire**, inclus dans chaque région : au plus 0,4 / 1,1 (Saguenay–Lac-Saint-Jean). Tout le Québec : 1,6 / 5,4. Aucun à Montréal ni à Laval.
+**Baux de villégiature et d'abri sommaire**, inclus dans chaque région : au plus 0,6 / 2,1 (région 02). Tout le Québec : 2,7 / 10,6. Aucun à Montréal ni à Laval.
 
 Les tuiles communes à deux régions voisines sont comptées deux fois : l'espace réel est un peu plus petit. Les régions 09 et 10 forment près de 70 % de l'imagerie.
 
