@@ -21,7 +21,7 @@ Application Android pour consulter le territoire public du Québec sur une carte
 - Direction vers laquelle pointe votre téléphone, montrée sur la carte
 - Carte qui suit votre position, et contour de la zec, du parc ou de la zone où vous êtes
 - Recherche par nom (lacs, villes, cantons, zecs, pourvoiries, vos points et vos zones) ou par coordonnées, dans tout le Québec et hors ligne
-- Municipalité ou territoire non organisé de chaque endroit, et nom du lac touché
+- Municipalité ou territoire non organisé de chaque endroit, et nom du lac touché ou de celui où vous êtes
 - Statut des terres, publiques ou privées, en couleurs sur la carte
 - Affichage au choix de chaque vocation, de chaque statut et de chaque type de territoire
 - Points d'intérêt classés par groupes, avec distance et relèvement

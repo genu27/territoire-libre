@@ -13,7 +13,7 @@ Voir aussi [REFLEXIONS.md](REFLEXIONS.md) : analyse détaillée des amélioratio
 - **Refaire automatiquement les couches facultatives** quand leur source change, dans le travail hebdomadaire. Pour l'instant : `outils/ajouter-couche.py chemins` et `baux`, à la main. Les baux changent chaque mois. La source des chemins change environ chaque trimestre, et fait 409 Mo.
 - **Sentiers de motoneige et de quad**, en couches facultatives. Ils sont dans le même fichier que les chemins multiusages.
 - **Courbes de niveau**, dans un paquet facultatif.
-- **Zones de chasse.**
+- **Zones de chasse.** + autres infos relatives a la chasse + zones de peches inf quand on clique sur un point dans le drop down si l'utilisateur a active le toggle pour avoir plus d'informations de chasse 
 
 ## Application
 

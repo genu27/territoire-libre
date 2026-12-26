@@ -38,20 +38,60 @@ suspend fun nomLac(
     longitude: Double,
     lacs: (Etendue) -> List<LacNomme>,
     lire: suspend (z: Int, x: Int, y: Int) -> ByteArray?,
-): String? = withContext(Dispatchers.Default) {
+): String? = chercherLac(latitude, longitude, lacs, lire).nom
+
+/** [eau] : plan d'eau de l'endroit au zoom détaillé, ou nul hors de l'eau. */
+private class LacTrouve(val nom: String?, val eau: PlanEau?)
+
+private suspend fun chercherLac(
+    latitude: Double,
+    longitude: Double,
+    lacs: (Etendue) -> List<LacNomme>,
+    lire: suspend (z: Int, x: Int, y: Int) -> ByteArray?,
+): LacTrouve = withContext(Dispatchers.Default) {
     var riviere = false
+    var detail: PlanEau? = null
     for (zoom in ZOOMS) {
         val eau = PlanEau(zoom, lire)
-        if (!eau.suivre(latitude, longitude)) return@withContext null
+        if (!eau.suivre(latitude, longitude)) return@withContext LacTrouve(null, detail)
+        if (detail == null) detail = eau
         // Seul le zoom détaillé, lu en premier, situe bien les rivières.
         if (zoom == ZOOMS.first()) riviere = eau.rivierePres(latitude, longitude)
         if (!eau.complet) continue
         fun plusProche(noms: List<LacNomme>) = noms
             .filter { !riviere || eau.partEnEau(latitude, longitude, it) >= PART_EAU }
             .minByOrNull { distance(latitude, longitude, it.latitude, it.longitude) }?.nom
-        return@withContext plusProche(lacs(eau.etendue()).filter(eau::contient)) ?: plusProche(eau.etiquettes)
+        val nom = plusProche(lacs(eau.etendue()).filter(eau::contient)) ?: plusProche(eau.etiquettes)
+        return@withContext LacTrouve(nom, detail)
     }
-    null
+    LacTrouve(null, detail)
+}
+
+/** Au-delà, le lac est cherché de nouveau : la position a pu passer d'une rivière à un lac. */
+private const val DISTANCE_MEME_LAC = 300.0
+
+/**
+ * [nomLac] pour une position reçue toutes les deux secondes : la réponse sert tant que la position reste sur la même
+ * eau, à moins de [DISTANCE_MEME_LAC] mètres. Créer une nouvelle instance quand les régions installées changent.
+ */
+class SuiviLac(
+    private val lacs: suspend () -> (Etendue) -> List<LacNomme>,
+    private val lire: suspend (z: Int, x: Int, y: Int) -> ByteArray?,
+) {
+    private class Reponse(val latitude: Double, val longitude: Double, val lac: LacTrouve)
+
+    private var derniere: Reponse? = null
+
+    suspend fun nom(latitude: Double, longitude: Double): String? {
+        derniere?.let {
+            if (it.lac.eau?.contient(latitude, longitude) == true &&
+                distance(it.latitude, it.longitude, latitude, longitude) < DISTANCE_MEME_LAC
+            ) {
+                return it.lac.nom
+            }
+        }
+        return chercherLac(latitude, longitude, lacs(), lire).also { derniere = Reponse(latitude, longitude, it) }.nom
+    }
 }
 
 /** Eau reliée à un endroit : polygones de tuiles voisines qui se continuent au même endroit de leur bord commun. */
@@ -132,7 +172,7 @@ private class PlanEau(private val zoom: Int, private val lire: suspend (z: Int, 
         }
     }
 
-    private fun contient(latitude: Double, longitude: Double): Boolean {
+    fun contient(latitude: Double, longitude: Double): Boolean {
         val x = x(longitude)
         val y = y(latitude)
         return morceaux.any {

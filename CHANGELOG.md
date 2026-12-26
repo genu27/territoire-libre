@@ -11,7 +11,7 @@
 
 ### Modifié
 
-- Quand vous touchez un lac, son nom remplace le statut du terrain dans le haut de la fiche, dans les régions installées.
+- Quand vous touchez un lac ou que vous êtes dessus, son nom remplace le statut du terrain dans le haut de la fiche ou du bandeau, dans les régions installées.
 - Après une recherche, le repère reste visible sous la fiche.
 
 ### À savoir

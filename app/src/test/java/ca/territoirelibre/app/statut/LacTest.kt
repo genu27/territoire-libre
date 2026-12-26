@@ -80,6 +80,22 @@ class LacTest {
     }
 
     @Test
+    fun `le suivi ne relit pas la carte sur la meme eau, mais quitte le lac a la rive`() = runBlocking {
+        var lectures = 0
+        val tuile = ecrireTuile(mapOf("water" to listOf(eau(rectangle(100, 100, 3000, 3000)))))
+        val suivi = SuiviLac({ { listOf(lac("Lac", 0.5, 0.5)) } }) { _, colonne, rangee ->
+            lectures++
+            tuile.takeIf { colonne == x0 && rangee == y0 }
+        }
+        assertEquals("Lac", suivi.nom(latitude(0.05), longitude(0.05)))
+        val apres = lectures
+        assertEquals("Lac", suivi.nom(latitude(0.06), longitude(0.05)))
+        assertEquals(apres, lectures)
+        assertNull(suivi.nom(latitude(0.01), longitude(0.05)))
+        assertEquals("Lac", suivi.nom(latitude(0.05), longitude(0.05)))
+    }
+
+    @Test
     fun `une eau sans fin n'a pas de nom`() {
         val partout = (-30..30).flatMap { x -> (-30..30).map { (x to it) to listOf(eau(rectangle(-64, -64, 4160, 4160))) } }.toMap()
         assertNull(nom(0.5, 0.5, listOf(lac("Lac", 0.5, 0.5)), partout))
