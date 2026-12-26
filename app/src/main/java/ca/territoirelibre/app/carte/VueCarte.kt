@@ -12,12 +12,17 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -42,6 +47,10 @@ import ca.territoirelibre.app.position.dernierePosition
 import ca.territoirelibre.app.position.suivreOrientation
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import org.maplibre.android.MapLibre
@@ -83,6 +92,8 @@ class ContenuCarte(
  * Elle s'ouvre à la dernière position connue de l'appareil, ou de Montréal à Québec, puis répond aux [demande]s et suit
  * la position tant que [suivre] est vrai. [apercuSeulement] : ignore les régions installées et le territoire, pour qui
  * n'a pas accepté les conditions.
+ * [orienter] : faux si le faisceau de la position ne doit pas se voir. [cache] : cadre du panneau opaque posé sur la carte.
+ * Les capteurs s'arrêtent dès que rien ne laisse voir le faisceau.
  */
 // Le toucher sans mouvement passe par [Glissement], qui n'a pas besoin de performClick.
 @SuppressLint("ClickableViewAccessibility")
@@ -97,6 +108,8 @@ fun VueCarte(
     images: List<File> = emptyList(),
     gestes: GestesCarte = GestesCarte(),
     suivre: Boolean = false,
+    orienter: Boolean = true,
+    cache: () -> Rect? = { null },
     demande: DemandeCamera? = null,
     apresCamera: (DemandeCamera) -> Unit = {},
     apercuSeulement: Boolean = false,
@@ -120,8 +133,11 @@ fun VueCarte(
     val transition = LocalTransitionCarte.current
 
     CycleDeVie(vue, avantDestruction = { carte?.let { camera = it.cameraPosition } })
+    // Augmenté à chaque mouvement ou changement de taille de la carte, pour savoir si la position est encore à l'écran.
+    val deplacements = remember { mutableIntStateOf(0) }
     val gestesActuels by rememberUpdatedState(gestes)
     val contenuActuel by rememberUpdatedState(contenu)
+    val cacheActuel by rememberUpdatedState(cache)
     val facultativesActuelles by rememberUpdatedState(facultatives)
     DisposableEffect(vue, carte) {
         val prete = carte
@@ -150,9 +166,13 @@ fun VueCarte(
             prete.uiSettings.isTiltGesturesEnabled = false
             prete.addOnCameraIdleListener {
                 camera = prete.cameraPosition
+                // Un écart ignoré de loin peut se voir de près.
+                charge?.let { (style, c) -> if (style.isFullyLoaded) c.position.montrer(style, contenuActuel.position) }
                 gestesActuels.reposer(VueActuelle(prete.cameraPosition))
             }
             gestesActuels.reposer(VueActuelle(prete.cameraPosition))
+            prete.addOnCameraMoveListener { deplacements.intValue++ }
+            vue.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> deplacements.intValue++ }
             prete.ecouterMouvements(mouvement) { gestesActuels.deplacer() }
             prete.addOnMapLongClickListener { touche ->
                 // Un doigt gardé trop longtemps sur la carte ne doit pas ajouter un coin.
@@ -185,6 +205,7 @@ fun VueCarte(
         coroutineScope {
             val c = ContexteStyle(
                 contexte, numeroStyle.incrementAndGet(), this, sombre, images, facultatives, contenuActuel.affichage.opacite,
+                metresParPoint = prete.projection::getMetersPerPixelAtLatitude,
             )
             prete.setStyle(styleComplet(c.modele(), c, base, territoire, apercuSeulement)) {
                 charge = it to c
@@ -212,7 +233,7 @@ fun VueCarte(
         }
     }
     // Pas de faisceau sur une position ancienne ou approximative.
-    val orientable = contenu.position?.actuelle == true
+    val orientable = orienter && contenu.position?.actuelle == true
     val cycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(carte, orientable, cycle) {
         val prete = carte ?: return@LaunchedEffect
@@ -222,9 +243,24 @@ fun VueCarte(
             return@LaunchedEffect
         }
         cycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            contexte.suivreOrientation { vue.display?.rotation ?: Surface.ROTATION_0 }.collect {
-                orientation.value = it
-                prete.style?.montrerOrientation(it, contenuActuel.position?.position)
+            snapshotFlow {
+                deplacements.intValue
+                val point = contenuActuel.position?.position?.endroit?.versLatLng()?.let(prete.projection::toScreenLocation)
+                point != null && faisceauVisible(
+                    Offset(point.x, point.y), RAYON_FAISCEAU_DP * densite,
+                    Size(vue.width.toFloat(), vue.height.toFloat()), cacheActuel(),
+                )
+            }.distinctUntilChanged().collectLatest { visible ->
+                val orientations = if (visible) {
+                    contexte.suivreOrientation { vue.display?.rotation ?: Surface.ROTATION_0 }
+                } else {
+                    flowOf(null)
+                }
+                orientations.collect {
+                    orientation.value = it
+                    prete.style?.montrerOrientation(it, contenuActuel.position?.position)
+                    delay(INTERVALLE_FAISCEAU)
+                }
             }
         }
     }
@@ -238,6 +274,9 @@ fun VueCarte(
 }
 
 private const val DELAI_DESSIN = 1_500L
+
+/** Chaque nouvelle direction redessine toute la carte : pas plus de cinq fois par seconde. */
+private const val INTERVALLE_FAISCEAU = 200L
 
 /** Attend une image où toutes les tuiles visibles sont dessinées. */
 private suspend fun MapView.attendreDessin() = suspendCancellableCoroutine { suite ->

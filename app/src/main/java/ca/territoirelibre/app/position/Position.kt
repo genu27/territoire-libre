@@ -138,7 +138,15 @@ fun Context.suivrePosition(): Flow<EtatPosition> = callbackFlow {
         awaitClose { gestionnaire.removeUpdates(ecouteur) }
     }
     awaitClose()
-}.conflate().distinctUntilChanged()
+}.conflate().distinctUntilChanged(::memeEtat)
+
+/** L'heure ne compte pas : à l'arrêt, elle seule change, et tout l'écran serait refait pour rien. L'âge, lui, compte. */
+internal fun memeEtat(a: EtatPosition, b: EtatPosition) =
+    if (a is EtatPosition.Connue && b is EtatPosition.Connue) {
+        a == b.copy(position = b.position.copy(instant = a.position.instant))
+    } else {
+        a == b
+    }
 
 private fun Location.versPosition() =
     Position(latitude, longitude, if (hasAccuracy()) accuracy else null, elapsedRealtimeNanos.nanoseconds)

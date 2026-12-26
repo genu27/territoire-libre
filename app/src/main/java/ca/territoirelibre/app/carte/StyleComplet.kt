@@ -17,6 +17,7 @@ import org.maplibre.android.style.layers.PropertyFactory.rasterBrightnessMin
 import org.maplibre.android.style.layers.PropertyFactory.rasterContrast
 import org.maplibre.android.style.layers.PropertyFactory.rasterSaturation
 import org.maplibre.android.style.layers.RasterLayer
+import org.maplibre.android.style.layers.TransitionOptions
 import org.maplibre.android.style.sources.CustomVectorSource
 import org.maplibre.android.style.sources.RasterSource
 import java.io.File
@@ -43,7 +44,10 @@ internal class ContexteStyle(
     val images: List<File>,
     val facultatives: List<CoucheInstallee>,
     val opacite: Int,
+    /** Longueur au sol d'un point d'écran (dp), au zoom actuel et à cette latitude. */
+    metresParPoint: (latitude: Double) -> Double,
 ) {
+    val position = PositionDessinee(metresParPoint)
     val source = "base-$numero"
     val sourceTerritoire = "territoire-$numero"
     val satellite = images.isNotEmpty()
@@ -70,6 +74,8 @@ internal fun styleComplet(
 ): Style.Builder {
     val style = Style.Builder()
         .fromJson(modele)
+        // Sans fondu des étiquettes : chaque mouvement de la boussole le relançait, et la carte se redessinait sans arrêt.
+        .withTransition(TransitionOptions(0, 0, false))
         .withSource(
             CustomVectorSource(
                 c.source,

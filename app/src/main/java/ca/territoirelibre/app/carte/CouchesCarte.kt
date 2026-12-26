@@ -68,7 +68,7 @@ internal val COUCHES_CARTE = listOf(
     CoucheCarte(
         ajouter = { avecPosition(it.ecran) },
         donnees = { it.position },
-        actualiser = { contenu, _ -> montrerPosition(contenu.position) },
+        actualiser = { contenu, c -> c.position.montrer(this, contenu.position) },
     ),
 )
 
