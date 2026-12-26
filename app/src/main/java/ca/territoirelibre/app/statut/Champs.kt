@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -36,9 +35,7 @@ import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.points.coordonnees
 import ca.territoirelibre.app.points.coordonneesACopier
 import ca.territoirelibre.app.territoire.Lieu
-import ca.territoirelibre.app.territoire.ProprieteMunicipale
 import ca.territoirelibre.app.territoire.Vocation
-import ca.territoirelibre.app.territoire.numeroLisible
 import ca.territoirelibre.app.ui.Detail
 import ca.territoirelibre.app.ui.Ligne
 import ca.territoirelibre.app.ui.grandTexte
@@ -96,53 +93,33 @@ private fun Valeur(texte: String, important: Boolean, couleur: Int?) {
     }
 }
 
+@Composable
+internal fun Champ(renseignement: Renseignement) {
+    val (nom, valeur, couleur, copie) = renseignement
+    if (copie == null) Champ(nom, valeur, couleur = couleur) else ChampCopiable(nom, valeur, copie)
+}
+
 /** Un toucher copie la valeur, pour l'envoyer à quelqu'un ou la chercher ailleurs. */
 @Composable
 internal fun ChampCoordonnees(@StringRes libelle: Int, latitude: Double, longitude: Double) = ChampCopiable(
-    libelle,
+    stringResource(libelle),
     valeur = coordonnees(latitude, longitude, LocalReglages.current.coordonnees),
-    aCopier = coordonneesACopier(latitude, longitude),
-    action = R.string.coordonnees_copier,
-    confirmation = R.string.coordonnees_copiees,
+    copie = Copie(coordonneesACopier(latitude, longitude), R.string.coordonnees_copier, R.string.coordonnees_copiees),
 )
 
-/** Le numéro permet de trouver les limites dans le cadastre, que sa licence interdit d'inclure ici. */
 @Composable
-internal fun ChampLots(propriete: ProprieteMunicipale) {
-    val lots = propriete.lots.map {
-        val numero = numeroLisible(it.numero)
-        if (it.enPartie) stringResource(R.string.lot_en_partie, numero) else numero
-    }.joinToString()
-    val autres = propriete.autresLots
-    ChampCopiable(
-        if (propriete.lots.size > 1) R.string.champ_lots else R.string.champ_lot,
-        valeur = if (autres > 0) pluralStringResource(R.plurals.lots_autres, autres, lots, autres) else lots,
-        aCopier = propriete.lots.joinToString { it.numero },
-        action = R.string.lots_copier,
-        confirmation = R.string.lots_copies,
-    )
-}
-
-@Composable
-private fun ChampCopiable(
-    @StringRes libelle: Int,
-    valeur: String,
-    aCopier: String,
-    @StringRes action: Int,
-    @StringRes confirmation: Int,
-) {
+private fun ChampCopiable(libelle: String, valeur: String, copie: Copie) {
     val contexte = LocalContext.current
-    val etiquette = stringResource(libelle)
-    val copie = stringResource(confirmation)
+    val confirmation = stringResource(copie.confirmation)
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = stringResource(action)) {
+            .clickable(onClickLabel = stringResource(copie.action)) {
                 contexte.getSystemService(ClipboardManager::class.java)
-                    .setPrimaryClip(ClipData.newPlainText(etiquette, aCopier))
+                    .setPrimaryClip(ClipData.newPlainText(libelle, copie.texte))
                 // Android 13 et les suivants confirment eux-mêmes la copie.
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                    Toast.makeText(contexte, copie, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(contexte, confirmation, Toast.LENGTH_SHORT).show()
                 }
             }
             .heightIn(min = 48.dp),

@@ -43,6 +43,7 @@ import ca.territoirelibre.app.statut.BandeauImprecis
 import ca.territoirelibre.app.statut.BandeauPosition
 import ca.territoirelibre.app.statut.BandeauRecherche
 import ca.territoirelibre.app.statut.FicheEndroit
+import ca.territoirelibre.app.statut.section
 import ca.territoirelibre.app.territoire.Lieu
 import ca.territoirelibre.app.ui.BoutonPrincipal
 import ca.territoirelibre.app.ui.BoutonSecondaire
@@ -183,15 +184,16 @@ private fun FicheChoisie(
     val point = (selection as? Selection.Point)?.let { objets.point(it.id) }
     val nomme = (selection as? Selection.Nomme)?.lieu
     val place = selection as? Selection.Place
+    val propriete = (selection as? Selection.Propriete)?.propriete
     FicheEndroit(
         lieu = lieu,
         latitude = endroit.latitude,
         longitude = endroit.longitude,
         terrainApart = point != null || nomme != null,
         nomCherche = nomme?.nom,
-        propriete = (selection as? Selection.Propriete)?.propriete,
-        objets = place?.objets.orEmpty(),
-        fondFonce = isSystemInDarkTheme(),
+        propriete = propriete,
+        sections = listOfNotNull(propriete?.section()) +
+            place?.objets.orEmpty().map { it.section(stringResource(R.string.champ_type), isSystemInDarkTheme()) },
         ouvrirInstallation = actions.ouvrirInstallation,
         fermer = fermer,
         entete = {

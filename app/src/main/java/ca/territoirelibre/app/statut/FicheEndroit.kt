@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.territoire.COULEUR_MUNICIPALE
 import ca.territoirelibre.app.territoire.Lieu
-import ca.territoirelibre.app.territoire.ObjetTouche
 import ca.territoirelibre.app.territoire.ProprieteMunicipale
 import ca.territoirelibre.app.territoire.Statut
 import ca.territoirelibre.app.territoire.couleurLieu
@@ -31,7 +30,6 @@ import ca.territoirelibre.app.ui.Detail
 import ca.territoirelibre.app.ui.Ligne
 import ca.territoirelibre.app.ui.Principal
 import ca.territoirelibre.app.ui.Titre
-import ca.territoirelibre.app.ui.superficie
 
 /**
  * Tout ce que les données disent de l'endroit touché sur la carte ou d'un point d'intérêt, avec la même icône que le
@@ -39,7 +37,7 @@ import ca.territoirelibre.app.ui.superficie
  * propres. [terrainApart] : vrai si l'en-tête est pris par le nom d'un point, le terrain étant alors décrit dessous.
  * [propriete] : propriété municipale touchée. Pour les données du statut, elle est privée comme tout ce qui n'est pas à
  * l'État; le dire ici serait trompeur. Un autre statut est donné, car il compte pour la personne qui s'y rend.
- * [objets] : objets des couches facultatives touchés, montrés à part : ils ne changent jamais le statut.
+ * [sections] : les autres renseignements, dont ceux des couches facultatives. Ils ne changent jamais le statut.
  * [lieu] : nul pendant la recherche. La fiche le dit, sans garder le statut de l'endroit précédent.
  */
 @Composable
@@ -51,8 +49,7 @@ fun FicheEndroit(
     /** Nom officiel choisi dans la recherche, déjà écrit dans l'entête. */
     nomCherche: String?,
     propriete: ProprieteMunicipale?,
-    objets: List<ObjetTouche>,
-    fondFonce: Boolean,
+    sections: List<Section>,
     ouvrirInstallation: () -> Unit,
     fermer: () -> Unit,
     modifier: Modifier = Modifier,
@@ -103,38 +100,23 @@ fun FicheEndroit(
                         }
                     }
                 }
+                val (complements, blocs) = sections.partition { it.titre == null }
                 Champs {
-                    if (propriete != null) {
-                        Champ(R.string.champ_utilisation, stringResource(propriete.utilisation.libelle))
-                        propriete.superficie?.let { Champ(R.string.champ_superficie, superficie(it.toDouble())) }
-                        if (propriete.lots.isNotEmpty()) ChampLots(propriete)
-                        Champ(
-                            R.string.champ_limites,
-                            stringResource(
-                                if (propriete.lots.isEmpty()) R.string.municipal_limites else R.string.municipal_limites_lot,
-                            ),
-                        )
-                    }
+                    for (section in complements) for (champ in section.champs) Champ(champ)
                     ChampCoordonnees(R.string.champ_coordonnees, latitude, longitude)
                     if (lieu != null) {
                         ChampMunicipalite(lieu)
                         Affectations(lieu)
                     }
                 }
-                if (propriete != null) Ligne(stringResource(R.string.municipal_acces), important = true)
-                for (objet in objets) {
+                for (section in complements) section.avertissement?.let { Ligne(it, important = true) }
+                for (section in blocs) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Annonce {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Titre(objet.couche)
-                            Champs {
-                                Champ(
-                                    stringResource(R.string.champ_type), objet.classe,
-                                    couleur = if (fondFonce) objet.couleurSombre else objet.couleur,
-                                )
-                                for ((nom, valeur) in objet.champs) Champ(nom, valeur)
-                            }
-                            Detail(objet.avertissement)
+                            section.titre?.let { Titre(it) }
+                            Champs { for (champ in section.champs) Champ(champ) }
+                            section.avertissement?.let { Detail(it) }
                         }
                     }
                 }
