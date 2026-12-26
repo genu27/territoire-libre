@@ -3,7 +3,7 @@ nom = "Portes d'entrée"
 description = "Où une route ou un chemin mène au territoire public"
 geometrie = "point"
 zooms = [8, 13]
-avertissement = "Le chemin y mène, selon les cartes."
+avertissement = "Le chemin y mène, selon les cartes. Un vieux chemin forestier peut être inaccessible."
 
 source = "MRNF"
 licence = "CC BY 4.0"
@@ -15,8 +15,8 @@ fichier = "OGC(GPKG)/RQTT.gpkg"
 
 # Croise les voies avec le STF et le TRQ (outils/paquets/portes.py). La requête lit le résultat.
 preparation = "portes"
-requete = 'SELECT geometry AS geom, classe, voie, nom, no, avant, cap FROM "portes-points"'
-minimum = 2_000
+requete = 'SELECT geometry AS geom, classe, voie, nom, no, origine, cap FROM "portes-points"'
+minimum = 8_000 # 13 042 portes en décembre 2026.
 
 # Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
 [[classes]]
@@ -35,6 +35,14 @@ couleur = "#1F4D36"
 couleur_sombre = "#A9D8B8"
 motif = "balise_creuse"
 
+[[classes]]
+valeur = 3
+codes = ["INC"]
+nom = "État inconnu"
+couleur = "#5F6368"
+couleur_sombre = "#B9BEC4"
+motif = "balise_creuse"
+
 [[fiche]]
 champ = "voie"
 nom = "Type de voie"
@@ -48,5 +56,5 @@ champ = "no"
 nom = "Numéro"
 
 [[fiche]]
-champ = "avant"
-nom = "Avant l'entrée"
+champ = "origine"
+nom = "À partir de"
