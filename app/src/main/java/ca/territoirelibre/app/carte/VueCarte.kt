@@ -32,11 +32,13 @@ import ca.territoirelibre.app.R
 import ca.territoirelibre.app.donnees.Apercu
 import ca.territoirelibre.app.donnees.CoucheInstallee
 import ca.territoirelibre.app.donnees.MagasinTuiles
+import ca.territoirelibre.app.geo.Contour
+import ca.territoirelibre.app.geo.Endroit
+import ca.territoirelibre.app.geo.Etendue
 import ca.territoirelibre.app.parametres.Affichage
 import ca.territoirelibre.app.points.Dessin
 import ca.territoirelibre.app.points.PartieTouchee
 import ca.territoirelibre.app.points.Repere
-import ca.territoirelibre.app.points.Sommet
 import ca.territoirelibre.app.points.ZoneTracee
 import ca.territoirelibre.app.position.EtatPosition
 import ca.territoirelibre.app.position.Orientation
@@ -44,8 +46,6 @@ import ca.territoirelibre.app.position.PRECISION_FAIBLE
 import ca.territoirelibre.app.position.Position
 import ca.territoirelibre.app.position.dernierePosition
 import ca.territoirelibre.app.position.suivreOrientation
-import ca.territoirelibre.app.statut.Contour
-import ca.territoirelibre.app.statut.Etendue
 import ca.territoirelibre.app.territoire.ObjetTouche
 import ca.territoirelibre.app.territoire.ProprieteMunicipale
 import kotlinx.coroutines.Dispatchers
@@ -167,18 +167,18 @@ fun VueCarte(
     apresCentrage: () -> Unit,
     suivre: Boolean,
     auDeplacement: () -> Unit,
-    auRepos: (CameraPosition) -> Unit,
+    auRepos: (VueActuelle) -> Unit,
     contours: List<Contour>,
     cadre: Etendue?,
     apresCadre: () -> Unit,
-    endroit: LatLng?,
-    auToucher: (LatLng, Double, List<ObjetTouche>) -> Unit,
+    endroit: Endroit?,
+    auToucher: (Endroit, Double, List<ObjetTouche>) -> Unit,
     reperes: List<Repere>,
     reperesTouchables: Boolean,
     auToucherRepere: (Long) -> Unit,
     auToucherPropriete: (ProprieteMunicipale) -> Unit,
-    auToucherLong: (LatLng) -> Unit,
-    cible: LatLng?,
+    auToucherLong: (Endroit) -> Unit,
+    cible: Endroit?,
     /** Zoom à cet endroit, ou nul pour s'approcher comme pour un point. */
     zoomCible: Double?,
     apresCible: () -> Unit,
@@ -188,7 +188,7 @@ fun VueCarte(
     zones: List<ZoneTracee> = emptyList(),
     auToucherZone: (Long) -> Unit = {},
     dessin: Dessin? = null,
-    auDessiner: (LatLng, PartieTouchee?) -> Unit = { _, _ -> },
+    auDessiner: (Endroit, PartieTouchee?) -> Unit = { _, _ -> },
     auGlisser: (Dessin?) -> Unit = {},
     apresGlissement: (Dessin) -> Unit = {},
 ) {
@@ -257,9 +257,9 @@ fun VueCarte(
             prete.uiSettings.isTiltGesturesEnabled = false
             prete.addOnCameraIdleListener {
                 camera = prete.cameraPosition
-                auReposActuel(prete.cameraPosition)
+                auReposActuel(VueActuelle(prete.cameraPosition))
             }
-            auReposActuel(prete.cameraPosition)
+            auReposActuel(VueActuelle(prete.cameraPosition))
             prete.addOnMoveListener(object : MapLibreMap.OnMoveListener {
                 override fun onMoveBegin(detecteur: MoveGestureDetector) = onMove(detecteur)
                 override fun onMove(detecteur: MoveGestureDetector) {
@@ -280,14 +280,14 @@ fun VueCarte(
                 // Un doigt gardé trop longtemps sur la carte ne doit pas ajouter un coin.
                 if (dessinActuel != null) return@addOnMapLongClickListener true
                 vue.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                auToucherLongActuel(touche.wrap())
+                auToucherLongActuel(touche.versEndroit())
                 true
             }
             prete.addOnMapClickListener { touche ->
                 val enCours = dessinActuel
                 if (enCours != null) {
                     val partie = prete.partieTouchee(touche, enCours, ressources.displayMetrics.density)
-                    auDessinerActuel(touche.wrap(), partie)
+                    auDessinerActuel(touche.versEndroit(), partie)
                     return@addOnMapClickListener true
                 }
                 val repere = if (reperesTouchablesActuel) {
@@ -320,7 +320,7 @@ fun VueCarte(
                 val bord = prete.projection.toScreenLocation(touche)
                 bord.x += RAYON_TOUCHER_DP * ressources.displayMetrics.density
                 val objets = prete.objetsTouches(touche, ressources.displayMetrics.density, facultativesActuelles)
-                auToucherActuel(touche.wrap(), touche.distanceTo(prete.projection.fromScreenLocation(bord)), objets)
+                auToucherActuel(touche.versEndroit(), touche.distanceTo(prete.projection.fromScreenLocation(bord)), objets)
                 true
             }
             carte = prete
@@ -467,10 +467,9 @@ fun VueCarte(
     LaunchedEffect(carte, position, centrer, suivre) {
         val prete = carte
         if (!(centrer || suivre) || prete == null || position == null) return@LaunchedEffect
-        val (latitude, longitude) = position.position
         if (!centrer && approchee) {
             val ecart = RAYON_SUIVI_DP * ressources.displayMetrics.density
-            if (!mouvement.enCours) prete.suivre(LatLng(latitude, longitude), vue, ecart)
+            if (!mouvement.enCours) prete.suivre(position.position.endroit.versLatLng(), vue, ecart)
             return@LaunchedEffect
         }
         approchee = true
@@ -486,7 +485,7 @@ fun VueCarte(
         if (cible == null || prete == null) return@LaunchedEffect
         val zoom = zoomCible?.let { minOf(it, zoomPrecis) } ?: maxOf(zoomPrecis, prete.cameraPosition.zoom)
         // Un cadre montré auparavant a pu laisser ses marges.
-        val camera = CameraPosition.Builder().target(cible).zoom(zoom).padding(0.0, 0.0, 0.0, 0.0).build()
+        val camera = CameraPosition.Builder().target(cible.versLatLng()).zoom(zoom).padding(0.0, 0.0, 0.0, 0.0).build()
         prete.moveCamera(CameraUpdateFactory.newCameraPosition(camera))
         // La fiche couvre le haut de la carte : le repère doit rester visible dessous.
         prete.scrollBy(0f, vue.height * DECALAGE_CIBLE)
@@ -533,6 +532,16 @@ private suspend fun MapView.attendreDessin() = suspendCancellableCoroutine { sui
     suite.invokeOnCancellation { post { removeOnDidFinishRenderingFrameListener(ecouteur) } }
 }
 
+/** Ce que la carte montre quand elle s'arrête. */
+data class VueActuelle(val centre: Endroit, val zoom: Double) {
+    internal constructor(camera: CameraPosition) : this(camera.target!!.versEndroit(), camera.zoom)
+}
+
+/** La carte peut donner une longitude hors de ±180° après un tour du monde. */
+internal fun LatLng.versEndroit() = wrap().let { Endroit(it.latitude, it.longitude) }
+
+internal fun Endroit.versLatLng() = LatLng(latitude, longitude)
+
 /** Ce qui déplace déjà la carte : le suivi attend son tour. */
 private class Mouvement {
     var zoom = false
@@ -563,7 +572,7 @@ private class Glissement(
     private val densite: Float,
     private val seuil: Int,
     private val dessin: () -> Dessin?,
-    private val toucher: (LatLng, PartieTouchee) -> Unit,
+    private val toucher: (Endroit, PartieTouchee) -> Unit,
     private val glisser: (Dessin?) -> Unit,
     private val terminer: (Dessin) -> Unit,
 ) : View.OnTouchListener {
@@ -584,7 +593,7 @@ private class Glissement(
             debut = PointF(geste.x, geste.y)
             partie = carte.partieTouchee(carte.projection.fromScreenLocation(debut), actuel, densite) ?: return false
             val sommet = if (partie.milieu) actuel.milieu(partie.rang) else actuel.coins[partie.rang]
-            val centre = carte.projection.toScreenLocation(LatLng(sommet.latitude, sommet.longitude))
+            val centre = carte.projection.toScreenLocation(sommet.versLatLng())
             ecart = PointF(centre.x - debut.x, centre.y - debut.y)
             depart = actuel
             return true
@@ -593,14 +602,14 @@ private class Glissement(
         when (geste.actionMasked) {
             MotionEvent.ACTION_MOVE -> {
                 if (resultat == null && hypot(geste.x - debut.x, geste.y - debut.y) < seuil) return true
-                val endroit = carte.projection.fromScreenLocation(PointF(geste.x + ecart.x, geste.y + ecart.y)).wrap()
-                resultat = origine.glisser(partie, Sommet(endroit.latitude, endroit.longitude)).also(glisser)
+                val endroit = carte.projection.fromScreenLocation(PointF(geste.x + ecart.x, geste.y + ecart.y)).versEndroit()
+                resultat = origine.glisser(partie, endroit).also(glisser)
             }
             MotionEvent.ACTION_UP -> {
                 val fini = resultat
                 depart = null
                 if (fini == null) {
-                    toucher(carte.projection.fromScreenLocation(debut).wrap(), partie)
+                    toucher(carte.projection.fromScreenLocation(debut).versEndroit(), partie)
                 } else {
                     terminer(fini.copy(choisi = null))
                     glisser(null)
@@ -664,7 +673,7 @@ private class FournisseurFacultatif(private val magasin: MagasinTuiles) : Custom
 private fun cameraSur(position: Position, zoomPrecis: Double): CameraPosition {
     val imprecise = (position.precision ?: 0f) > PRECISION_FAIBLE
     return CameraPosition.Builder()
-        .target(LatLng(position.latitude, position.longitude))
+        .target(position.endroit.versLatLng())
         .zoom(if (imprecise) minOf(ZOOM_POSITION_IMPRECISE, zoomPrecis) else zoomPrecis)
         .build()
 }

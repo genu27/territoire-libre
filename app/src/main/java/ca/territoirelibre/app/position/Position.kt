@@ -12,6 +12,7 @@ import android.location.LocationManager.GPS_PROVIDER
 import android.os.Bundle
 import android.os.Looper
 import android.os.SystemClock
+import ca.territoirelibre.app.geo.Endroit
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -26,7 +27,9 @@ import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 
 /** [precision] : rayon en mètres, nul si l'appareil ne le donne pas. [instant] : temps écoulé depuis le démarrage. */
-data class Position(val latitude: Double, val longitude: Double, val precision: Float?, val instant: Duration)
+data class Position(val latitude: Double, val longitude: Double, val precision: Float?, val instant: Duration) {
+    val endroit get() = Endroit(latitude, longitude)
+}
 
 sealed interface EtatPosition {
     data object NonAutorisee : EtatPosition

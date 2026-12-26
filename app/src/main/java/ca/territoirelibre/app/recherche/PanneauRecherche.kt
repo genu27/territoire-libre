@@ -42,12 +42,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.geo.Endroit
+import ca.territoirelibre.app.geo.distance
 import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.points.Groupe
 import ca.territoirelibre.app.points.PointInteret
 import ca.territoirelibre.app.points.Zone
 import ca.territoirelibre.app.points.argb
-import ca.territoirelibre.app.position.distance
 import ca.territoirelibre.app.position.longueur
 import ca.territoirelibre.app.ui.CadreCarte
 
@@ -63,8 +64,8 @@ fun PanneauRecherche(
     groupes: List<Groupe>,
     points: List<PointInteret>,
     zones: List<Zone>,
-    position: Pair<Double, Double>?,
-    centre: Pair<Double, Double>?,
+    position: Endroit?,
+    centre: Endroit?,
     choisir: (Resultat) -> Unit,
     fermer: () -> Unit,
     modifier: Modifier = Modifier,
@@ -149,7 +150,7 @@ private fun Message(texte: String, annoncer: Boolean = false, erreur: Boolean = 
 }
 
 @Composable
-private fun LigneResultat(resultat: Resultat, origine: Pair<Double, Double>?, choisir: () -> Unit) {
+private fun LigneResultat(resultat: Resultat, origine: Endroit?, choisir: () -> Unit) {
     @Composable
     fun loin(latitude: Double, longitude: Double) = origine?.let { (y, x) ->
         stringResource(R.string.recherche_distance, longueur(distance(y, x, latitude, longitude)))

@@ -1,5 +1,8 @@
 package ca.territoirelibre.app.statut
 
+import ca.territoirelibre.app.geo.ObjetEssai
+import ca.territoirelibre.app.geo.ecrireTuile
+import ca.territoirelibre.app.geo.rectangle
 import ca.territoirelibre.app.territoire.COULEUR_EAU
 import ca.territoirelibre.app.territoire.COULEUR_PRIVE
 import ca.territoirelibre.app.territoire.Eau

@@ -1,5 +1,6 @@
 package ca.territoirelibre.app.points
 
+import ca.territoirelibre.app.geo.Endroit
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -121,7 +122,7 @@ fun ecrireGeoJson(zones: List<Zone>, groupes: List<Groupe>): String = buildStrin
     append("\n]}\n")
 }
 
-private fun sensInverse(contour: List<Sommet>): Boolean = contour.indices.sumOf { i ->
+private fun sensInverse(contour: List<Endroit>): Boolean = contour.indices.sumOf { i ->
     val a = contour[i]
     val b = contour[(i + 1) % contour.size]
     (b.longitude - a.longitude) * (b.latitude + a.latitude)
@@ -214,7 +215,7 @@ private class Recolte {
     fun ajouter(
         nom: String?,
         note: String?,
-        polygones: List<List<List<Sommet>>>,
+        polygones: List<List<List<Endroit>>>,
         creeLe: String?,
         groupe: String?,
         couleur: String?,
@@ -267,9 +268,9 @@ internal class LecteurKml : DefaultHandler2() {
     private var creeLe: String? = null
     private var couleur: String? = null
     private var donnee: String? = null
-    private val polygones = mutableListOf<List<List<Sommet>>>()
-    private var exterieur: List<Sommet>? = null
-    private val trous = mutableListOf<List<Sommet>>()
+    private val polygones = mutableListOf<List<List<Endroit>>>()
+    private var exterieur: List<Endroit>? = null
+    private val trous = mutableListOf<List<Endroit>>()
 
     override fun startElement(uri: String?, localName: String, qName: String?, attributes: Attributes) {
         if (chemin.isEmpty() && localName != "kml") throw GpxInvalide("Racine $localName")
@@ -328,9 +329,9 @@ internal class LecteurKml : DefaultHandler2() {
 }
 
 /** Sommets « longitude,latitude[,altitude] » séparés par des blancs. */
-private fun sommetsKml(texte: String): List<Sommet> = texte.split(Regex("\\s+")).filter { it.isNotEmpty() }.map {
+private fun sommetsKml(texte: String): List<Endroit> = texte.split(Regex("\\s+")).filter { it.isNotEmpty() }.map {
     val valeurs = it.split(',')
-    Sommet(degres(valeurs.getOrNull(1), 90.0), degres(valeurs[0], 180.0))
+    Endroit(degres(valeurs.getOrNull(1), 90.0), degres(valeurs[0], 180.0))
 }
 
 /** `org.json` n'existe pas dans les tests unitaires : seule cette fonction, très courte, s'en sert. */
@@ -415,12 +416,12 @@ private val GEOMETRIES = setOf(
     "Point", "MultiPoint", "LineString", "MultiLineString", "Polygon", "MultiPolygon", "GeometryCollection",
 )
 
-private fun polygonesGeoJson(geometrie: Any?): List<List<List<Sommet>>> {
+private fun polygonesGeoJson(geometrie: Any?): List<List<List<Endroit>>> {
     val objet = geometrie as? Map<*, *> ?: return emptyList()
     fun polygone(valeur: Any?) = liste(valeur).map { contour ->
         liste(contour).map { sommet ->
             val (longitude, latitude) = liste(sommet).also { if (it.size < 2) throw GpxInvalide("Sommet") }
-            Sommet(degresJson(latitude, 90.0), degresJson(longitude, 180.0))
+            Endroit(degresJson(latitude, 90.0), degresJson(longitude, 180.0))
         }
     }
     return when (objet["type"]) {
@@ -440,11 +441,11 @@ private fun degresJson(valeur: Any?, maximum: Double): Double =
 
 /** Comme [sansDoublons] : la date de création ne compte pas. */
 fun zonesSansDoublons(lues: List<ZoneLue>, groupes: List<Groupe>, zones: List<Zone>): List<ZoneLue> {
-    data class Cle(val nom: String, val note: String, val sommets: Set<Set<Set<Sommet>>>, val groupe: String?)
+    data class Cle(val nom: String, val note: String, val sommets: Set<Set<Set<Endroit>>>, val groupe: String?)
 
     // Un contour peut revenir dans l'autre sens : le GeoJSON impose le sien.
-    fun sommets(forme: Forme) = forme.polygones.mapTo(HashSet<Set<Set<Sommet>>>()) { polygone ->
-        polygone.mapTo(HashSet<Set<Sommet>>()) { it.toHashSet() }
+    fun sommets(forme: Forme) = forme.polygones.mapTo(HashSet<Set<Set<Endroit>>>()) { polygone ->
+        polygone.mapTo(HashSet<Set<Endroit>>()) { it.toHashSet() }
     }
     val noms = groupes.associate { it.id to cleGroupe(it.nom) }
     val connues = zones.mapTo(HashSet()) { Cle(it.nom, it.note, sommets(it.forme), noms[it.groupeId]) }

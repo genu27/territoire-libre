@@ -1,16 +1,17 @@
 package ca.territoirelibre.app.points
 
-import java.io.File
+import ca.territoirelibre.app.geo.Endroit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class ZonesTest {
     /** Environ 1 112 m de haut sur 758 m de large à cette latitude. */
-    private val carre = listOf(Sommet(47.0, -73.0), Sommet(47.0, -72.99), Sommet(47.01, -72.99), Sommet(47.01, -73.0))
-    private val trou = listOf(Sommet(47.004, -72.996), Sommet(47.004, -72.994), Sommet(47.006, -72.994), Sommet(47.006, -72.996))
+    private val carre = listOf(Endroit(47.0, -73.0), Endroit(47.0, -72.99), Endroit(47.01, -72.99), Endroit(47.01, -73.0))
+    private val trou = listOf(Endroit(47.004, -72.996), Endroit(47.004, -72.994), Endroit(47.006, -72.994), Endroit(47.006, -72.996))
 
     @Test
     fun `la superficie et le périmètre sont justes`() {
@@ -23,7 +24,7 @@ class ZonesTest {
 
     @Test
     fun `un trou et une autre partie comptent pour savoir si un endroit est dans la zone`() {
-        val loin = carre.map { Sommet(it.latitude + 1, it.longitude) }
+        val loin = carre.map { Endroit(it.latitude + 1, it.longitude) }
         val forme = Forme(listOf(listOf(carre, trou), listOf(loin)))
         assertTrue(contient(forme, 47.002, -72.998))
         assertFalse(contient(forme, 47.005, -72.995))
@@ -38,8 +39,8 @@ class ZonesTest {
         assertFalse(seCroise(carre.take(3)))
         assertTrue(seCroise(listOf(carre[0], carre[2], carre[1], carre[3])))
         // Un coin qui revient sur le côté précédent, ou posé sur un autre côté.
-        assertTrue(seCroise(listOf(Sommet(0.0, 0.0), Sommet(0.0, 2.0), Sommet(0.0, 1.0), Sommet(1.0, 1.0))))
-        assertTrue(seCroise(listOf(Sommet(0.0, 0.0), Sommet(0.0, 4.0), Sommet(2.0, 4.0), Sommet(0.0, 2.0), Sommet(2.0, 0.0))))
+        assertTrue(seCroise(listOf(Endroit(0.0, 0.0), Endroit(0.0, 2.0), Endroit(0.0, 1.0), Endroit(1.0, 1.0))))
+        assertTrue(seCroise(listOf(Endroit(0.0, 0.0), Endroit(0.0, 4.0), Endroit(2.0, 4.0), Endroit(0.0, 2.0), Endroit(2.0, 0.0))))
     }
 
     @Test
@@ -51,7 +52,7 @@ class ZonesTest {
 
     @Test
     fun `la forme enregistrée est rendue exactement`() {
-        val forme = Forme(listOf(listOf(carre, trou), listOf(carre.map { Sommet(it.latitude / 3, -1.2e-7) })))
+        val forme = Forme(listOf(listOf(carre, trou), listOf(carre.map { Endroit(it.latitude / 3, -1.2e-7) })))
         assertEquals(forme, ConversionForme().lire(ConversionForme().ecrire(forme)))
     }
 
@@ -74,7 +75,7 @@ class ZonesTest {
         }
     }
 
-    private fun dessin(vararg coins: Sommet) = coins.fold(Dessin()) { dessin, coin -> dessin.toucher(coin, null) }
+    private fun dessin(vararg coins: Endroit) = coins.fold(Dessin()) { dessin, coin -> dessin.toucher(coin, null) }
 
     @Test
     fun `chaque toucher ajoute un coin et toucher le premier ferme la zone`() {
@@ -86,14 +87,14 @@ class ZonesTest {
         assertTrue(ferme.peutEnregistrer)
         assertEquals(formeSimple(carre), ferme.forme)
         // Une fois fermée, un toucher ailleurs ne change rien.
-        assertEquals(ferme, ferme.toucher(Sommet(48.0, -73.0), null))
+        assertEquals(ferme, ferme.toucher(Endroit(48.0, -73.0), null))
     }
 
     @Test
     fun `un coin se déplace, s'ajoute et se supprime`() {
         val ferme = dessin(*carre.toTypedArray()).fermer()
-        val ailleurs = Sommet(47.02, -72.98)
-        val glisse = ferme.glisser(PartieTouchee(2), Sommet(47.5, -72.5))
+        val ailleurs = Endroit(47.02, -72.98)
+        val glisse = ferme.glisser(PartieTouchee(2), Endroit(47.5, -72.5))
         assertEquals(2, glisse.choisi)
         // Chaque mouvement part du même dessin : tout le geste se défait d'un coup.
         val fini = ferme.glisser(PartieTouchee(2), ailleurs)

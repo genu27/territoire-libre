@@ -1,6 +1,6 @@
 package ca.territoirelibre.app.carte
 
-import ca.territoirelibre.app.statut.Contour
+import ca.territoirelibre.app.geo.Contour
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression.all
 import org.maplibre.android.style.expressions.Expression.any

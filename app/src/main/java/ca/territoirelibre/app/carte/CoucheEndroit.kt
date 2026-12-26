@@ -1,6 +1,6 @@
 package ca.territoirelibre.app.carte
 
-import org.maplibre.android.geometry.LatLng
+import ca.territoirelibre.app.geo.Endroit
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.PropertyFactory.circleColor
@@ -27,7 +27,7 @@ fun Style.Builder.avecEndroit(): Style.Builder {
 }
 
 /** Déplace le repère, ou l'efface si [endroit] est nul. */
-fun Style.montrerEndroit(endroit: LatLng?) {
+fun Style.montrerEndroit(endroit: Endroit?) {
     val points = listOfNotNull(endroit?.let { Feature.fromGeometry(Point.fromLngLat(it.longitude, it.latitude)) })
     getSourceAs<GeoJsonSource>(SOURCE)?.setGeoJson(FeatureCollection.fromFeatures(points))
 }

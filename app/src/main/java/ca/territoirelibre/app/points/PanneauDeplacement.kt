@@ -16,9 +16,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.geo.Endroit
 import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.ui.CadreCarte
-import org.maplibre.android.geometry.LatLng
 
 /**
  * Remplace la fiche d'un point pendant que l'utilisateur choisit sa nouvelle place.
@@ -27,7 +27,7 @@ import org.maplibre.android.geometry.LatLng
 @Composable
 fun PanneauDeplacement(
     point: PointInteret,
-    nouvelEndroit: LatLng?,
+    nouvelEndroit: Endroit?,
     positionImprecise: Boolean,
     utiliserPosition: () -> Unit,
     annuler: () -> Unit,

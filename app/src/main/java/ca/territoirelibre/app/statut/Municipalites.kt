@@ -1,18 +1,17 @@
 package ca.territoirelibre.app.statut
 
 import android.content.Context
+import ca.territoirelibre.app.geo.Mercator
+import ca.territoirelibre.app.geo.lireTuile
 import ca.territoirelibre.app.territoire.GenreMunicipalite
 import ca.territoirelibre.app.territoire.Municipalite
 import kotlin.math.PI
-import kotlin.math.asinh
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.math.tan
 
 /** Les contours inclus dans l'application sont simplifiés : plus près d'une limite, elle ne tranche pas. */
 private const val MARGE = 100.0
 private const val DIRECTIONS = 8
-private const val CIRCONFERENCE = 40_075_016.686
 
 /** Municipalités, territoires non organisés et territoires autochtones de tout le Québec. */
 class Municipalites(donnees: () -> ByteArray) {
@@ -20,9 +19,10 @@ class Municipalites(donnees: () -> ByteArray) {
 
     /** Celle de l'endroit d'abord, puis celles à moins de [MARGE] mètres. Vide hors du Québec. */
     fun chercher(latitude: Double, longitude: Double): List<Municipalite> {
-        val x = (longitude + 180) / 360 * couche.etendue
-        val y = (1 - asinh(tan(latitude * PI / 180)) / PI) / 2 * couche.etendue
-        val marge = MARGE * couche.etendue / (CIRCONFERENCE * cos(latitude * PI / 180))
+        val projection = Mercator(couche.etendue)
+        val x = projection.x(longitude)
+        val y = projection.y(latitude)
+        val marge = MARGE / projection.metres(latitude)
         // Presque tous les polygones sont loin.
         val proches = couche.objets.filter {
             x >= it.gauche - marge && x <= it.droite + marge && y >= it.haut - marge && y <= it.bas + marge

@@ -3,6 +3,10 @@ package ca.territoirelibre.app.statut
 import android.content.Context
 import android.database.sqlite.SQLiteException
 import ca.territoirelibre.app.donnees.MagasinTuiles
+import ca.territoirelibre.app.geo.CoucheTuile
+import ca.territoirelibre.app.geo.Mercator
+import ca.territoirelibre.app.geo.Objet
+import ca.territoirelibre.app.geo.lireTuile
 import ca.territoirelibre.app.territoire.Affectation
 import ca.territoirelibre.app.territoire.Categorie
 import ca.territoirelibre.app.territoire.Droit
@@ -18,17 +22,14 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import kotlin.math.PI
-import kotlin.math.asinh
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.sin
-import kotlin.math.tan
 
 /** Seul zoom sans aucune simplification, donc le seul qui permet de situer une limite. */
 private const val ZOOM = 13
-private const val TUILES_PAR_COTE = 1 shl ZOOM
-private const val CIRCONFERENCE = 40_075_016.686
+private val PROJECTION = Mercator.auZoom(ZOOM)
 
 private val COUCHES = setOf("tenure", "trq", "patp", "patp_points", "regions")
 
@@ -79,10 +80,10 @@ class RechercheStatut(
         toleranceSite: Double = 0.0,
     ): Lieu = withContext(Dispatchers.Default) {
         verrou.withLock {
-            val x = colonne(longitude)
-            val y = rangee(latitude)
+            val x = PROJECTION.x(longitude)
+            val y = PROJECTION.y(latitude)
             // Largeur d'un mètre à cette latitude, en tuiles.
-            val metre = TUILES_PAR_COTE / (CIRCONFERENCE * cos(latitude * PI / 180))
+            val metre = 1 / PROJECTION.metres(latitude)
             val lieu = examiner(x, y)
             lieu.copy(
                 affectations = lieu.affectations + sites(x, y, minOf(toleranceSite, TOLERANCE_SITE_MAXIMALE) * metre),
@@ -160,13 +161,13 @@ class RechercheStatut(
     }
 
     private fun regionsA(x: Double, y: Double): List<Int?> {
-        val echelle = regions.etendue.toDouble() / TUILES_PAR_COTE
+        val echelle = regions.etendue.toDouble() / (1 shl ZOOM)
         return regions.objets.filter { it.contient(x * echelle, y * echelle) }.map { it.entier("r") }
     }
 
     /** Région à télécharger pour cet endroit, ou nul s'il est déjà couvert ou hors du Québec. */
     suspend fun regionManquante(latitude: Double, longitude: Double): Int? = withContext(Dispatchers.Default) {
-        val ici = regionsA(colonne(longitude), rangee(latitude))
+        val ici = regionsA(PROJECTION.x(longitude), PROJECTION.y(latitude))
         // Les contours se chevauchent un peu : près d'une limite, une région installée suffit.
         if (ici.any { it in installees }) null else ici.firstOrNull()
     }
@@ -208,9 +209,5 @@ class RechercheStatut(
         val ILLISIBLE = Tuile(emptyMap())
     }
 }
-
-private fun colonne(longitude: Double) = (longitude + 180) / 360 * TUILES_PAR_COTE
-
-private fun rangee(latitude: Double) = (1 - asinh(tan(latitude * PI / 180)) / PI) / 2 * TUILES_PAR_COTE
 
 private fun Set<Int>.containsAll(numeros: List<Int?>) = numeros.all { it in this }

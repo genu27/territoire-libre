@@ -1,5 +1,6 @@
 package ca.territoirelibre.app.points
 
+import ca.territoirelibre.app.geo.Endroit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -8,8 +9,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FichiersZonesTest {
-    private val carre = listOf(Sommet(47.0, -73.0), Sommet(47.0, -72.99), Sommet(47.01, -72.99), Sommet(47.01, -73.123456789012))
-    private val trou = listOf(Sommet(47.004, -72.996), Sommet(47.006, -72.996), Sommet(47.006, -72.994))
+    private val carre = listOf(Endroit(47.0, -73.0), Endroit(47.0, -72.99), Endroit(47.01, -72.99), Endroit(47.01, -73.123456789012))
+    private val trou = listOf(Endroit(47.004, -72.996), Endroit(47.006, -72.996), Endroit(47.006, -72.994))
     private val groupe = Groupe(1, "Chasse & pêche", CouleurPoint.VERT.code)
     private val zones = listOf(
         Zone(1, "Secteur <Nord> 🦌", "Ligne 1\nLigne \"2\"", formeSimple(carre), 1_798_122_600_123, 1, CouleurPoint.BLEU.code),

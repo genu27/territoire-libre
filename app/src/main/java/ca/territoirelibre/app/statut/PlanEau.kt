@@ -1,20 +1,19 @@
 package ca.territoirelibre.app.statut
 
 import android.database.sqlite.SQLiteException
-import ca.territoirelibre.app.position.distance
+import ca.territoirelibre.app.geo.CoucheTuile
+import ca.territoirelibre.app.geo.Etendue
+import ca.territoirelibre.app.geo.Mercator
+import ca.territoirelibre.app.geo.Objet
+import ca.territoirelibre.app.geo.distance
+import ca.territoirelibre.app.geo.lireTuile
 import ca.territoirelibre.app.territoire.Eau
 import ca.territoirelibre.app.territoire.GenreEau
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
-import kotlin.math.PI
-import kotlin.math.asinh
-import kotlin.math.atan
-import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.hypot
-import kotlin.math.sinh
-import kotlin.math.tan
 
 /** [grand] : l'un des lacs dont la carte montre le nom de très loin. */
 data class LacNomme(val nom: String, val latitude: Double, val longitude: Double, val grand: Boolean = false)
@@ -41,7 +40,6 @@ private const val COURS_EAU_MAXIMAL = 100.0
 
 /** Une rivière étroite est un simple trait sur la carte : l'endroit est dessus à moins de cette distance, en mètres. */
 private const val DEMI_RIVIERE = 10.0
-private const val CIRCONFERENCE = 40_075_016.686
 
 /**
  * Eau où se trouve l'endroit, d'après la carte de base installée. Le plan d'eau est suivi de tuile en tuile, puis on
@@ -129,7 +127,7 @@ class SuiviEau(
 
 /** Eau reliée à un endroit : polygones de tuiles voisines qui se continuent au même endroit de leur bord commun. */
 private class PlanEau(private val zoom: Int, private val lire: suspend (z: Int, x: Int, y: Int) -> ByteArray?) {
-    private val cote = 1 shl zoom
+    private val projection = Mercator.auZoom(zoom)
 
     private class Tuile(val etendue: Int, val eaux: List<Objet>, val noms: List<Objet>, val rivieres: List<Objet>)
     private class Morceau(val colonne: Int, val rangee: Int, val tuile: Tuile, val objet: Objet)
@@ -142,15 +140,10 @@ private class PlanEau(private val zoom: Int, private val lire: suspend (z: Int, 
         private set
     val etiquettes = mutableListOf<LacNomme>()
 
-    private fun x(longitude: Double) = (longitude + 180) / 360 * cote
-    private fun y(latitude: Double) = (1 - asinh(tan(latitude * PI / 180)) / PI) / 2 * cote
-    private fun longitude(x: Double) = x / cote * 360 - 180
-    private fun latitude(y: Double) = atan(sinh(PI * (1 - 2 * y / cote))) * 180 / PI
-
     /** Faux si l'endroit n'est pas dans l'eau. */
     suspend fun suivre(latitude: Double, longitude: Double): Boolean {
-        val x = x(longitude)
-        val y = y(latitude)
+        val x = projection.x(longitude)
+        val y = projection.y(latitude)
         val colonne = floor(x).toInt()
         val rangee = floor(y).toInt()
         val depart = tuile(colonne, rangee) ?: return false
@@ -179,10 +172,10 @@ private class PlanEau(private val zoom: Int, private val lire: suspend (z: Int, 
     }
 
     fun etendue() = Etendue(
-        nord = latitude(morceaux.minOf { it.rangee }.toDouble()),
-        sud = latitude(morceaux.maxOf { it.rangee } + 1.0),
-        est = longitude(morceaux.maxOf { it.colonne } + 1.0),
-        ouest = longitude(morceaux.minOf { it.colonne }.toDouble()),
+        nord = projection.latitude(morceaux.minOf { it.rangee }.toDouble()),
+        sud = projection.latitude(morceaux.maxOf { it.rangee } + 1.0),
+        est = projection.longitude(morceaux.maxOf { it.colonne } + 1.0),
+        ouest = projection.longitude(morceaux.minOf { it.colonne }.toDouble()),
     )
 
     fun contient(lac: LacNomme) = contient(lac.latitude, lac.longitude)
@@ -235,9 +228,9 @@ private class PlanEau(private val zoom: Int, private val lire: suspend (z: Int, 
 
     /** Cours d'eau des tuiles déjà lues, avec leur distance. */
     private fun traits(latitude: Double, longitude: Double): List<Trait> {
-        val x = x(longitude)
-        val y = y(latitude)
-        val metres = CIRCONFERENCE * cos(latitude * PI / 180) / cote
+        val x = projection.x(longitude)
+        val y = projection.y(latitude)
+        val metres = projection.metres(latitude)
         return tuiles.flatMap { (cle, tuile) ->
             tuile?.rivieres.orEmpty().map { trait ->
                 val u = (x - cle.first) * tuile!!.etendue
@@ -252,8 +245,8 @@ private class PlanEau(private val zoom: Int, private val lire: suspend (z: Int, 
     }
 
     fun contient(latitude: Double, longitude: Double): Boolean {
-        val x = x(longitude)
-        val y = y(latitude)
+        val x = projection.x(longitude)
+        val y = projection.y(latitude)
         return morceaux.any {
             it.colonne == floor(x).toInt() && it.rangee == floor(y).toInt() &&
                 it.objet.contient((x - it.colonne) * it.tuile.etendue, (y - it.rangee) * it.tuile.etendue)
@@ -265,7 +258,9 @@ private class PlanEau(private val zoom: Int, private val lire: suspend (z: Int, 
             val (px, py) = nom.parties.first().map { it.toDouble() }
             if (!m.objet.contient(px, py)) continue
             etiquettes += LacNomme(
-                nom.texte("name")!!, latitude(m.rangee + py / m.tuile.etendue), longitude(m.colonne + px / m.tuile.etendue),
+                nom.texte("name")!!,
+                projection.latitude(m.rangee + py / m.tuile.etendue),
+                projection.longitude(m.colonne + px / m.tuile.etendue),
             )
         }
     }

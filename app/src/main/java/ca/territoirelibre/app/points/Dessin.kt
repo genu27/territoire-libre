@@ -1,5 +1,6 @@
 package ca.territoirelibre.app.points
 
+import ca.territoirelibre.app.geo.Endroit
 import java.io.Serializable
 
 /** Une zone dessinée au doigt n'en a jamais besoin d'autant. Au-delà, le contour ne peut pas être modifié. */
@@ -19,12 +20,12 @@ data class PartieTouchee(val rang: Int, val milieu: Boolean = false)
  */
 data class Dessin(
     val zone: Long = 0,
-    val coins: List<Sommet> = emptyList(),
+    val coins: List<Endroit> = emptyList(),
     val ferme: Boolean = false,
     val choisi: Int? = null,
     private val etapes: List<Etape> = emptyList(),
 ) : Serializable {
-    data class Etape(val coins: List<Sommet>, val ferme: Boolean) : Serializable
+    data class Etape(val coins: List<Endroit>, val ferme: Boolean) : Serializable
 
     val modifie get() = etapes.isNotEmpty()
     val croise get() = coins.size > 3 && seCroise(coins)
@@ -36,7 +37,7 @@ data class Dessin(
     val peutSupprimerCoin get() = choisi != null && (!ferme || coins.size > 3)
 
     /** Toucher bref. Toucher le premier coin ferme la zone; toucher un autre coin le choisit, pour le supprimer. */
-    fun toucher(endroit: Sommet, partie: PartieTouchee?): Dessin {
+    fun toucher(endroit: Endroit, partie: PartieTouchee?): Dessin {
         val coin = partie?.takeIf { !it.milieu }?.rang
         return when {
             coin == 0 && peutFermer -> fermer()
@@ -51,7 +52,7 @@ data class Dessin(
      * Amène [partie] à [endroit]. Le milieu d'un côté devient un nouveau coin. Tout le geste compte pour une seule
      * étape s'il part toujours du même dessin.
      */
-    fun glisser(partie: PartieTouchee, endroit: Sommet): Dessin {
+    fun glisser(partie: PartieTouchee, endroit: Endroit): Dessin {
         if (partie.milieu && coins.size >= MAXIMUM_COINS) return this
         val nouveaux = coins.toMutableList()
         val rang = if (partie.milieu) partie.rang + 1 else partie.rang
@@ -70,13 +71,13 @@ data class Dessin(
     }
 
     /** Milieu du côté qui part du coin [rang]. */
-    fun milieu(rang: Int): Sommet {
+    fun milieu(rang: Int): Endroit {
         val a = coins[rang]
         val b = coins[(rang + 1) % coins.size]
-        return Sommet((a.latitude + b.latitude) / 2, (a.longitude + b.longitude) / 2)
+        return Endroit((a.latitude + b.latitude) / 2, (a.longitude + b.longitude) / 2)
     }
 
-    private fun suite(nouveaux: List<Sommet>, ferme: Boolean = this.ferme): Dessin {
+    private fun suite(nouveaux: List<Endroit>, ferme: Boolean = this.ferme): Dessin {
         val toutes = etapes + Etape(coins, this.ferme)
         var total = 0
         // La plus récente est toujours gardée.

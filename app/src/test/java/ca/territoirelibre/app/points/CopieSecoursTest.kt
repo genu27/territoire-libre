@@ -1,5 +1,6 @@
 package ca.territoirelibre.app.points
 
+import ca.territoirelibre.app.geo.Endroit
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -20,8 +21,8 @@ class CopieSecoursTest {
             PointInteret(8, "Sans groupe", "", -1.0, 2.0, null, 0, null),
         ),
         listOf(
-            Zone(4, "Secteur", "Note", formeSimple(listOf(Sommet(47.0, -73.0), Sommet(47.1, -73.0), Sommet(47.0, -72.9))), 7, 3, 6),
-            Zone(6, "Autre", "", formeSimple(listOf(Sommet(1.0, 1.0), Sommet(1.0, 2.0), Sommet(2.0, 1.0))), 8),
+            Zone(4, "Secteur", "Note", formeSimple(listOf(Endroit(47.0, -73.0), Endroit(47.1, -73.0), Endroit(47.0, -72.9))), 7, 3, 6),
+            Zone(6, "Autre", "", formeSimple(listOf(Endroit(1.0, 1.0), Endroit(1.0, 2.0), Endroit(2.0, 1.0))), 8),
         ),
     )
 

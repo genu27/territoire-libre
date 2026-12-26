@@ -1,12 +1,13 @@
 package ca.territoirelibre.app.recherche
 
+import ca.territoirelibre.app.geo.Contour
+import ca.territoirelibre.app.geo.Endroit
+import ca.territoirelibre.app.geo.Etendue
 import ca.territoirelibre.app.parametres.FormatCoordonnees
 import ca.territoirelibre.app.points.Groupe
 import ca.territoirelibre.app.points.PointInteret
 import ca.territoirelibre.app.points.Zone
 import ca.territoirelibre.app.points.coordonnees
-import ca.territoirelibre.app.statut.Contour
-import ca.territoirelibre.app.statut.Etendue
 import ca.territoirelibre.app.territoire.Categorie
 import java.io.Serializable
 
@@ -68,7 +69,7 @@ private val LONGITUDES_QUEBEC = 57.0..80.0
  * Lit une latitude et une longitude, en degrés décimaux, en minutes ou en secondes, avec virgule ou point.
  * Sans signe ni lettre, une longitude du Québec est à l'ouest. Nul si [texte] n'est pas entièrement compris.
  */
-fun lireCoordonnees(texte: String): Pair<Double, Double>? {
+fun lireCoordonnees(texte: String): Endroit? {
     var net = texte.trim().removePrefix("geo:").uppercase().replace('\u2212', '-').replace('–', '-')
     for ((mot, lettre) in MOTS) net = net.replace(Regex("\\b${mot.uppercase()}\\b"), lettre)
     net = net.replace('W', 'O')
@@ -103,15 +104,15 @@ fun lireCoordonnees(texte: String): Pair<Double, Double>? {
     }
 }
 
-private fun sansLettres(a: Double, b: Double): Pair<Double, Double>? = when {
-    a in LATITUDES_QUEBEC && b in LONGITUDES_QUEBEC -> a to -b
+private fun sansLettres(a: Double, b: Double): Endroit? = when {
+    a in LATITUDES_QUEBEC && b in LONGITUDES_QUEBEC -> Endroit(a, -b)
     // Longitude en premier, comme dans certains logiciels de cartographie.
-    b in LATITUDES_QUEBEC && kotlin.math.abs(a) in LONGITUDES_QUEBEC -> b to -kotlin.math.abs(a)
+    b in LATITUDES_QUEBEC && kotlin.math.abs(a) in LONGITUDES_QUEBEC -> Endroit(b, -kotlin.math.abs(a))
     else -> valides(a, b)
 }
 
 private fun valides(latitude: Double, longitude: Double) =
-    (latitude to longitude).takeIf { latitude in -90.0..90.0 && longitude in -180.0..180.0 }
+    Endroit(latitude, longitude).takeIf { latitude in -90.0..90.0 && longitude in -180.0..180.0 }
 
 /** Degrés, puis minutes et secondes s'il y en a. Seule la dernière valeur peut avoir des décimales. */
 private fun angle(valeurs: List<String>): Double? {

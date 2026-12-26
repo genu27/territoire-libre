@@ -1,33 +1,14 @@
-package ca.territoirelibre.app.statut
+package ca.territoirelibre.app.geo
 
 import android.database.sqlite.SQLiteException
-import ca.territoirelibre.app.territoire.Lieu
-import ca.territoirelibre.app.territoire.Statut
-import ca.territoirelibre.app.territoire.Territoire
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.io.Serializable
-import kotlin.math.PI
-import kotlin.math.asinh
-import kotlin.math.atan
 import kotlin.math.floor
-import kotlin.math.sinh
-import kotlin.math.tan
 
 /** Territoire ou zone à faire ressortir sur la carte : ses objets portent tous ce [code] et ce [nom] dans les tuiles. */
 data class Contour(val couche: String, val cle: String, val code: Int, val nom: String)
-
-/** Zecs, parcs et réserves de cet endroit, sinon la zone d'affectation. Vide si rien n'y a de nom. */
-fun contours(lieu: Lieu): List<Contour> {
-    val territoires = lieu.territoires.mapNotNull { territoire ->
-        val nom = territoire.nom ?: return@mapNotNull null
-        territoire.categorie?.let { Contour("trq", "c", it.code, nom) }
-    }
-    if (territoires.isNotEmpty() || lieu.statut == Statut.PRIVE) return territoires
-    return lieu.affectations.filter { !it.projetee && !it.site && it.nom != null }
-        .map { Contour("patp", "v", it.vocation.code, it.nom!!) }
-}
 
 data class Etendue(val nord: Double, val sud: Double, val est: Double, val ouest: Double) : Serializable {
     operator fun plus(autre: Etendue) = Etendue(
@@ -75,9 +56,9 @@ private suspend fun suivre(
     longitude: Double,
     lire: suspend (z: Int, x: Int, y: Int) -> ByteArray?,
 ): Etendue? {
-    val cote = 1 shl zoom
-    val x = (longitude + 180) / 360 * cote
-    val y = (1 - asinh(tan(latitude * PI / 180)) / PI) / 2 * cote
+    val projection = Mercator.auZoom(zoom)
+    val x = projection.x(longitude)
+    val y = projection.y(latitude)
     val lues = mutableMapOf<Pair<Int, Int>, CoucheTuile?>()
     suspend fun tuile(colonne: Int, rangee: Int): CoucheTuile? {
         val cle = colonne to rangee
@@ -134,6 +115,7 @@ private suspend fun suivre(
         }
     }
     if (gauche > droite) return null
-    fun latitude(rang: Double) = atan(sinh(PI * (1 - 2 * rang / cote))) * 180 / PI
-    return Etendue(latitude(haut), latitude(bas), droite / cote * 360 - 180, gauche / cote * 360 - 180)
+    return Etendue(
+        projection.latitude(haut), projection.latitude(bas), projection.longitude(droite), projection.longitude(gauche),
+    )
 }

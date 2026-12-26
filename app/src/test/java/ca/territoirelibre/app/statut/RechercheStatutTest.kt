@@ -1,5 +1,9 @@
 package ca.territoirelibre.app.statut
 
+import ca.territoirelibre.app.geo.ObjetEssai
+import ca.territoirelibre.app.geo.ecrireTuile
+import ca.territoirelibre.app.geo.lireTuile
+import ca.territoirelibre.app.geo.rectangle
 import ca.territoirelibre.app.territoire.Affectation
 import ca.territoirelibre.app.territoire.Statut
 import ca.territoirelibre.app.territoire.Vocation

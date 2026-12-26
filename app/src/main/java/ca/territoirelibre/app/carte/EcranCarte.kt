@@ -61,6 +61,9 @@ import ca.territoirelibre.app.R
 import ca.territoirelibre.app.donnees.Installation
 import ca.territoirelibre.app.donnees.MagasinSatellite
 import ca.territoirelibre.app.donnees.MagasinTuiles
+import ca.territoirelibre.app.geo.Endroit
+import ca.territoirelibre.app.geo.Etendue
+import ca.territoirelibre.app.geo.chercherEtendue
 import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.parametres.changerAffichage
 import ca.territoirelibre.app.parametres.lireAffichage
@@ -78,7 +81,6 @@ import ca.territoirelibre.app.points.FicheZone
 import ca.territoirelibre.app.points.PanneauDeplacement
 import ca.territoirelibre.app.points.PanneauDessin
 import ca.territoirelibre.app.points.PanneauPlacement
-import ca.territoirelibre.app.points.Sommet
 import ca.territoirelibre.app.points.ZonesIci
 import ca.territoirelibre.app.points.dessinDe
 import ca.territoirelibre.app.points.ecrire
@@ -101,12 +103,10 @@ import ca.territoirelibre.app.statut.BandeauPosition
 import ca.territoirelibre.app.statut.BandeauRecherche
 import ca.territoirelibre.app.statut.BoutonPrincipal
 import ca.territoirelibre.app.statut.BoutonSecondaire
-import ca.territoirelibre.app.statut.Etendue
 import ca.territoirelibre.app.statut.FicheEndroit
 import ca.territoirelibre.app.statut.RechercheStatut
 import ca.territoirelibre.app.statut.SuiviEau
 import ca.territoirelibre.app.statut.Titre
-import ca.territoirelibre.app.statut.chercherEtendue
 import ca.territoirelibre.app.statut.contours
 import ca.territoirelibre.app.statut.eauIci
 import ca.territoirelibre.app.territoire.Lieu
@@ -116,8 +116,6 @@ import ca.territoirelibre.app.territoire.avecEau
 import ca.territoirelibre.app.ui.CadreBouton
 import ca.territoirelibre.app.ui.CadreCarte
 import kotlinx.coroutines.launch
-import org.maplibre.android.camera.CameraPosition
-import org.maplibre.android.geometry.LatLng
 
 /** Hauteur des quatre boutons et de leurs marges, à ne pas couvrir sur un écran étroit. */
 private val HAUTEUR_BOUTONS = 260.dp
@@ -154,7 +152,7 @@ fun EcranCarte(
     terminerDeplacement: () -> Unit,
     centrerPoint: Boolean,
     apresCentragePoint: () -> Unit,
-    ajouterPoint: (LatLng) -> Unit,
+    ajouterPoint: (Endroit) -> Unit,
     modifierPoint: (Long) -> Unit,
     ouvrirPoints: () -> Unit,
     ouvrirParametres: () -> Unit,
@@ -247,10 +245,10 @@ fun EcranCarte(
                 .avecEau(suiviEau.eau(position.latitude, position.longitude), planEau, coursEau)
         }
     }
-    var vueCarte by remember { mutableStateOf<CameraPosition?>(null) }
+    var vueCarte by remember { mutableStateOf<VueActuelle?>(null) }
     // Région au centre de la carte, assez agrandie pour que ses couches manquent.
     val regionManquante by produceState<Int?>(null, recherche, vueCarte) {
-        val centre = vueCarte?.takeIf { it.zoom >= ZOOM_DETAIL_TERRITOIRE }?.target
+        val centre = vueCarte?.takeIf { it.zoom >= ZOOM_DETAIL_TERRITOIRE }?.centre
         value = centre?.let { recherche?.regionManquante(it.latitude, it.longitude) }
     }
     val accesPoints = remember { BasePoints.acces(contexte) }
@@ -268,18 +266,18 @@ fun EcranCarte(
     var cadre by remember { mutableStateOf<Etendue?>(null) }
     var rechercheOuverte by rememberSaveable { mutableStateOf(false) }
     // Endroit trouvé par la recherche, où amener la carte.
-    var destination by remember { mutableStateOf<LatLng?>(null) }
+    var destination by remember { mutableStateOf<Endroit?>(null) }
     var zoomDestination by remember { mutableStateOf<Double?>(null) }
     var endroitCherche by rememberSaveable { mutableStateOf(false) }
     // Nom officiel choisi dans la recherche : un territoire est montré en entier, un autre lieu par un repère.
     var lieuChoisi by rememberSaveable { mutableStateOf<Resultat.Lieu?>(null) }
-    var endroitTouche by rememberSaveable { mutableStateOf<LatLng?>(null) }
+    var endroitTouche by rememberSaveable { mutableStateOf<Endroit?>(null) }
     var proprieteChoisie by rememberSaveable { mutableStateOf<ProprieteMunicipale?>(null) }
     // Objets des couches facultatives à [endroitTouche].
     var objetsTouches by rememberSaveable { mutableStateOf<List<ObjetTouche>>(emptyList()) }
     var rayonToucher by rememberSaveable { mutableDoubleStateOf(0.0) }
     // Nouvelle place choisie pour le point à déplacer, pas encore enregistrée.
-    var nouvelEndroit by rememberSaveable { mutableStateOf<LatLng?>(null) }
+    var nouvelEndroit by rememberSaveable { mutableStateOf<Endroit?>(null) }
     var enregistrement by remember { mutableStateOf(false) }
     var exporter by rememberSaveable { mutableStateOf(false) }
     var erreur by rememberSaveable { mutableStateOf(false) }
@@ -295,18 +293,18 @@ fun EcranCarte(
     val idPoint = deplacement ?: pointChoisi
     val point = remember(points, idPoint) { points.find { it.id == idPoint } }
     val endroit = remember(point, endroitTouche, nouvelEndroit) {
-        nouvelEndroit ?: point?.let { LatLng(it.latitude, it.longitude) } ?: endroitTouche
+        nouvelEndroit ?: point?.let { Endroit(it.latitude, it.longitude) } ?: endroitTouche
     }
     // Oubliée dès qu'un autre endroit est choisi, de quelque façon que ce soit.
-    val propriete = proprieteChoisie?.takeIf { point == null && endroit == LatLng(it.latitude, it.longitude) }
-    val lieuNomme = lieuChoisi?.takeIf { point == null && endroit == LatLng(it.latitude, it.longitude) }
+    val propriete = proprieteChoisie?.takeIf { point == null && endroit == Endroit(it.latitude, it.longitude) }
+    val lieuNomme = lieuChoisi?.takeIf { point == null && endroit == Endroit(it.latitude, it.longitude) }
     val territoireNomme = lieuChoisi?.takeIf { it.etendue != null && endroit == null && zone == null && !enTravail }
     // Un territoire choisi ne revient pas quand la fiche suivante se ferme.
     LaunchedEffect(endroit, zone, enTravail) { if (territoireNomme == null && lieuNomme == null) lieuChoisi = null }
     val tolerance = if (point == null) rayonToucher else 0.0
     // [produceState] garde sa valeur pendant la recherche suivante : l'endroit l'accompagne, pour ne jamais montrer
     // le statut d'un autre.
-    val trouve by produceState<Pair<LatLng, Lieu>?>(null, recherche, endroit, tolerance) {
+    val trouve by produceState<Pair<Endroit, Lieu>?>(null, recherche, endroit, tolerance) {
         value = endroit?.let {
             val eau = eauIci(it.latitude, it.longitude, tolerance, IndexNoms.instance(contexte)::lacs, base::lire)
             recherche?.chercher(it.latitude, it.longitude, toleranceSite = tolerance)
@@ -357,7 +355,7 @@ fun EcranCarte(
             // Centre la carte sur la position, ou explique pourquoi elle manque.
             positionDemandee = true
             if (connue != null && fiable) {
-                nouvelEndroit = LatLng(connue.position.latitude, connue.position.longitude)
+                nouvelEndroit = connue.position.endroit
             }
         }
     }
@@ -373,7 +371,7 @@ fun EcranCarte(
         endroitCherche = true
         fun marquer(latitude: Double, longitude: Double) {
             choisirPoint(null)
-            endroitTouche = LatLng(latitude, longitude)
+            endroitTouche = Endroit(latitude, longitude)
             destination = endroitTouche
         }
         when (resultat) {
@@ -381,7 +379,7 @@ fun EcranCarte(
             is Resultat.Point -> {
                 endroitTouche = null
                 choisirPoint(resultat.point.id)
-                destination = LatLng(resultat.point.latitude, resultat.point.longitude)
+                destination = Endroit(resultat.point.latitude, resultat.point.longitude)
             }
             is Resultat.ZoneTrouvee -> {
                 endroitTouche = null
@@ -471,7 +469,7 @@ fun EcranCarte(
                     rechercheOuverte = false
                     proprieteChoisie = it
                     objetsTouches = emptyList()
-                    endroitTouche = LatLng(it.latitude, it.longitude)
+                    endroitTouche = Endroit(it.latitude, it.longitude)
                     endroitCherche = false
                     rayonToucher = 0.0
                 },
@@ -500,7 +498,7 @@ fun EcranCarte(
                 dessin = dessin,
                 auDessiner = { touche, partie ->
                     if (dessin != null && !enregistrement) {
-                        dessiner(dessin.toucher(Sommet(touche.latitude, touche.longitude), partie))
+                        dessiner(dessin.toucher(touche, partie))
                     }
                 },
             )
@@ -573,8 +571,8 @@ fun EcranCarte(
                             groupes = groupes,
                             points = points,
                             zones = zones,
-                            position = connue?.position?.let { it.latitude to it.longitude },
-                            centre = vueCarte?.target?.let { it.latitude to it.longitude },
+                            position = connue?.position?.endroit,
+                            centre = vueCarte?.centre,
                             choisir = allerA,
                             fermer = { rechercheOuverte = false },
                             modifier = Modifier.heightIn(max = hauteurPanneaux),
@@ -606,7 +604,7 @@ fun EcranCarte(
                             utiliserPosition = {
                                 if (connue != null && fiable) {
                                     enPlacement = false
-                                    ajouterPoint(LatLng(connue.position.latitude, connue.position.longitude))
+                                    ajouterPoint(connue.position.endroit)
                                 } else {
                                     utiliserPosition()
                                 }
@@ -712,7 +710,7 @@ fun EcranCarte(
                             },
                             ouvrirInstallation = ouvrirInstallation,
                             ajouterPoint = {
-                                ajouterPoint(LatLng(connue.position.latitude, connue.position.longitude))
+                                ajouterPoint(connue.position.endroit)
                             },
                         )
                     }

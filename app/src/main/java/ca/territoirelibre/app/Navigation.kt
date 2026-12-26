@@ -23,6 +23,7 @@ import ca.territoirelibre.app.donnees.DialogueNouvelleVersion
 import ca.territoirelibre.app.donnees.EcranInstallation
 import ca.territoirelibre.app.donnees.EtatInstallation
 import ca.territoirelibre.app.donnees.Installation
+import ca.territoirelibre.app.geo.Endroit
 import ca.territoirelibre.app.parametres.EcranAPropos
 import ca.territoirelibre.app.parametres.EcranParametres
 import ca.territoirelibre.app.points.AvisRetablissement
@@ -34,7 +35,6 @@ import ca.territoirelibre.app.points.ModifierZone
 import ca.territoirelibre.app.points.NouveauPoint
 import ca.territoirelibre.app.points.NouvelleZone
 import kotlinx.coroutines.flow.first
-import org.maplibre.android.geometry.LatLng
 
 /** Chaque écran connaît celui où mène le bouton de retour. La carte est la racine. */
 private enum class Ecran(val parent: Ecran?) {
@@ -84,7 +84,7 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
     var nommerZone by rememberSaveable { mutableStateOf(false) }
     var centrerPoint by rememberSaveable { mutableStateOf(false) }
     // Le formulaire s'ouvre par-dessus l'écran actuel : au plus un des deux n'est pas nul.
-    var nouveauPoint by rememberSaveable { mutableStateOf<LatLng?>(null) }
+    var nouveauPoint by rememberSaveable { mutableStateOf<Endroit?>(null) }
     var pointAModifier by rememberSaveable { mutableStateOf<Long?>(null) }
     // Point dont la nouvelle place se choisit sur la carte. Son formulaire, s'il était ouvert, est caché
     // en attendant et garde ce qui a été tapé. [ecranAvantDeplacement] : écran où revenir ensuite.

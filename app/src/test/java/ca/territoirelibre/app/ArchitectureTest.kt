@@ -11,14 +11,22 @@ class ArchitectureTest {
         "conditions" to "parametres", "donnees" to "parametres", "points" to "statut",
     )
 
-    @Test
-    fun `aucun nouveau cercle entre deux paquets`() {
+    private val dependances = run {
         val racine = File("src/main/java/ca/territoirelibre/app")
         val importation = Regex("^import ca\\.territoirelibre\\.app\\.([a-z]+)\\.", RegexOption.MULTILINE)
-        val dependances = racine.listFiles { fichier -> fichier.isDirectory }!!.associate { paquet ->
+        racine.listFiles { fichier -> fichier.isDirectory }!!.associate { paquet ->
             val sources = paquet.walk().filter { it.extension == "kt" }
             paquet.name to sources.flatMap { importation.findAll(it.readText()) }.map { it.groupValues[1] }.toSet() - paquet.name
         }
+    }
+
+    @Test
+    fun `les paquets de base ne dependent d'aucun autre`() {
+        for (paquet in listOf("geo", "territoire")) assertEquals(paquet, emptySet<String>(), dependances.getValue(paquet))
+    }
+
+    @Test
+    fun `aucun nouveau cercle entre deux paquets`() {
         val cercles = dependances.flatMap { (a, vus) ->
             vus.filter { b -> a < b && a in dependances[b].orEmpty() }.map { b -> a to b }
         }.toSet()

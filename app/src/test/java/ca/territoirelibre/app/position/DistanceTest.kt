@@ -1,5 +1,7 @@
 package ca.territoirelibre.app.position
 
+import ca.territoirelibre.app.geo.distance
+import ca.territoirelibre.app.geo.relevement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
