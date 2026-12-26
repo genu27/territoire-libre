@@ -21,6 +21,10 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteQuery
+import ca.territoirelibre.app.points.fichiers.PointGpx
+import ca.territoirelibre.app.points.fichiers.ZoneLue
+import ca.territoirelibre.app.points.fichiers.sansDoublons
+import ca.territoirelibre.app.points.fichiers.zonesSansDoublons
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

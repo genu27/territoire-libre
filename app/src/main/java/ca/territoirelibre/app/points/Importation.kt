@@ -24,6 +24,13 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.points.fichiers.ContenuFichier
+import ca.territoirelibre.app.points.fichiers.FichierInvalide
+import ca.territoirelibre.app.points.fichiers.GpxTropGros
+import ca.territoirelibre.app.points.fichiers.ZonesTropGrosses
+import ca.territoirelibre.app.points.fichiers.lireFichier
+import ca.territoirelibre.app.points.fichiers.sansDoublons
+import ca.territoirelibre.app.points.fichiers.zonesSansDoublons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -75,7 +82,7 @@ private suspend fun lireApercu(contexte: Context, fichier: Uri): Apercu = withCo
         Apercu.Refuse(R.string.import_trop_gros)
     } catch (_: ZonesTropGrosses) {
         Apercu.Refuse(R.string.import_zones_trop_grosses)
-    } catch (_: GpxInvalide) {
+    } catch (_: FichierInvalide) {
         Apercu.Refuse(R.string.import_invalide)
     } catch (_: IOException) {
         Apercu.Refuse(R.string.import_illisible)

@@ -1,6 +1,12 @@
-package ca.territoirelibre.app.points
+package ca.territoirelibre.app.points.fichiers
 
 import ca.territoirelibre.app.geo.Endroit
+import ca.territoirelibre.app.points.CouleurPoint
+import ca.territoirelibre.app.points.Forme
+import ca.territoirelibre.app.points.Groupe
+import ca.territoirelibre.app.points.Zone
+import ca.territoirelibre.app.points.coordonnees
+import ca.territoirelibre.app.points.formeSimple
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -59,11 +65,11 @@ class FichiersZonesTest {
     @Test
     fun `un KML dangereux ou invalide est refusé`() {
         for (mauvais in listOf("400,47 -72,47 -72,48", "-73 -72,47 -72,48", "a,b")) {
-            assertThrows(GpxInvalide::class.java) { kml("<Placemark>${polygone(mauvais)}</Placemark>") }
+            assertThrows(FichierInvalide::class.java) { kml("<Placemark>${polygone(mauvais)}</Placemark>") }
         }
-        assertThrows(GpxInvalide::class.java) { lire("<!DOCTYPE kml [<!ENTITY a \"b\">]><kml>&a;</kml>") }
-        assertThrows(GpxInvalide::class.java) { lire("<html></html>") }
-        assertThrows(GpxInvalide::class.java) { lire("") }
+        assertThrows(FichierInvalide::class.java) { lire("<!DOCTYPE kml [<!ENTITY a \"b\">]><kml>&a;</kml>") }
+        assertThrows(FichierInvalide::class.java) { lire("<html></html>") }
+        assertThrows(FichierInvalide::class.java) { lire("") }
         assertThrows(ZonesTropGrosses::class.java) {
             kml("<Placemark>${polygone(triangle)}</Placemark>".repeat(MAXIMUM_ZONES + 1))
         }
@@ -107,7 +113,7 @@ class FichiersZonesTest {
     fun `un GeoJSON en mètres, mal formé ou trop imbriqué est refusé`() {
         val metres = mapOf("type" to "Polygon", "coordinates" to listOf(listOf(listOf(300_000, 5_200_000))))
         for (mauvais in listOf(metres, null, emptyMap<String, Any>(), mapOf("type" to "FeatureCollection"), mapOf("type" to "Polygon"))) {
-            assertThrows(GpxInvalide::class.java) { zonesGeoJson(mauvais) }
+            assertThrows(FichierInvalide::class.java) { zonesGeoJson(mauvais) }
         }
         assertTrue(tropImbrique("[".repeat(100)))
         assertFalse(tropImbrique("{\"a\":\"${"[".repeat(100)}\\\"[\"}" + "[]".repeat(100)))

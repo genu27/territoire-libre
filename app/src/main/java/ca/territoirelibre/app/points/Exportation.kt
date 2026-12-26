@@ -34,6 +34,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import ca.territoirelibre.app.BuildConfig
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.points.fichiers.ecrireGeoJson
+import ca.territoirelibre.app.points.fichiers.ecrireGpx
+import ca.territoirelibre.app.points.fichiers.ecrireKml
+import ca.territoirelibre.app.points.fichiers.nomFichier
 import ca.territoirelibre.app.ui.Choix
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
