@@ -1,6 +1,11 @@
 package ca.territoirelibre.app.carte
 
 import ca.territoirelibre.app.parametres.Affichage
+import ca.territoirelibre.app.territoire.Lot
+import ca.territoirelibre.app.territoire.TypeMunicipal
+import ca.territoirelibre.app.territoire.UtilisationMunicipale
+import ca.territoirelibre.app.territoire.lireLots
+import ca.territoirelibre.app.territoire.numeroLisible
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

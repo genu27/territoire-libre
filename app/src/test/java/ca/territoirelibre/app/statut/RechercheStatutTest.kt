@@ -1,6 +1,8 @@
 package ca.territoirelibre.app.statut
 
-import ca.territoirelibre.app.carte.Vocation
+import ca.territoirelibre.app.territoire.Affectation
+import ca.territoirelibre.app.territoire.Statut
+import ca.territoirelibre.app.territoire.Vocation
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -2,8 +2,16 @@ package ca.territoirelibre.app.statut
 
 import android.content.Context
 import android.database.sqlite.SQLiteException
-import ca.territoirelibre.app.carte.Vocation
 import ca.territoirelibre.app.donnees.MagasinTuiles
+import ca.territoirelibre.app.territoire.Affectation
+import ca.territoirelibre.app.territoire.Categorie
+import ca.territoirelibre.app.territoire.Droit
+import ca.territoirelibre.app.territoire.Lieu
+import ca.territoirelibre.app.territoire.Municipalite
+import ca.territoirelibre.app.territoire.Statut
+import ca.territoirelibre.app.territoire.Territoire
+import ca.territoirelibre.app.territoire.Vocation
+import ca.territoirelibre.app.territoire.statutTenure
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock

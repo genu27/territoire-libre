@@ -1,13 +1,13 @@
 package ca.territoirelibre.app
 
-import ca.territoirelibre.app.carte.TypeMunicipal
-import ca.territoirelibre.app.carte.UtilisationMunicipale
-import ca.territoirelibre.app.carte.Vocation
 import ca.territoirelibre.app.donnees.Geometrie
-import ca.territoirelibre.app.statut.Categorie
-import ca.territoirelibre.app.statut.Droit
-import ca.territoirelibre.app.statut.Statut
-import ca.territoirelibre.app.statut.statutTenure
+import ca.territoirelibre.app.territoire.Categorie
+import ca.territoirelibre.app.territoire.Droit
+import ca.territoirelibre.app.territoire.Statut
+import ca.territoirelibre.app.territoire.TypeMunicipal
+import ca.territoirelibre.app.territoire.UtilisationMunicipale
+import ca.territoirelibre.app.territoire.Vocation
+import ca.territoirelibre.app.territoire.statutTenure
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import org.junit.Assert.assertEquals

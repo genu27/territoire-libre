@@ -15,13 +15,14 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import ca.territoirelibre.app.R
-import ca.territoirelibre.app.carte.GroupeStatuts
-import ca.territoirelibre.app.carte.GroupeTerritoires
-import ca.territoirelibre.app.carte.TypeMunicipal
-import ca.territoirelibre.app.carte.Vocation
 import ca.territoirelibre.app.conditions.ReponseConditions
 import ca.territoirelibre.app.conditions.VERSION_CONDITIONS
 import ca.territoirelibre.app.conditions.reponseEnregistree
+import ca.territoirelibre.app.territoire.GroupeStatuts
+import ca.territoirelibre.app.territoire.GroupeTerritoires
+import ca.territoirelibre.app.territoire.TypeMunicipal
+import ca.territoirelibre.app.territoire.Vocation
+import ca.territoirelibre.app.ui.Theme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -63,13 +64,6 @@ data class Affichage(
 
 /** Jamais 0 : une couche affichée mais invisible ferait croire à une absence de données. */
 val OPACITES = 10..100
-
-/** Les noms de ces choix sont enregistrés sur l'appareil : ne pas les renommer. */
-enum class Theme(@param:StringRes val libelle: Int) {
-    SYSTEME(R.string.theme_systeme),
-    CLAIR(R.string.theme_clair),
-    SOMBRE(R.string.theme_sombre),
-}
 
 enum class FormatCoordonnees(@param:StringRes val libelle: Int) {
     DECIMAL(R.string.coordonnees_decimal),

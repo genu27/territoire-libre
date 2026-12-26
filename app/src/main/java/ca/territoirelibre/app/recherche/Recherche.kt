@@ -5,9 +5,9 @@ import ca.territoirelibre.app.points.Groupe
 import ca.territoirelibre.app.points.PointInteret
 import ca.territoirelibre.app.points.Zone
 import ca.territoirelibre.app.points.coordonnees
-import ca.territoirelibre.app.statut.Categorie
 import ca.territoirelibre.app.statut.Contour
 import ca.territoirelibre.app.statut.Etendue
+import ca.territoirelibre.app.territoire.Categorie
 import java.io.Serializable
 
 /** Endroit proposé par la recherche. */
@@ -33,7 +33,7 @@ sealed interface Resultat {
         val etendue: Etendue? = null,
     ) : Resultat, Serializable {
         /** Trait bleu du territoire sur la carte. */
-        val contour get() = categorie?.let { Contour("trq", "c", it.ordinal + 1, nom) }
+        val contour get() = categorie?.let { Contour("trq", "c", it.code, nom) }
     }
 }
 

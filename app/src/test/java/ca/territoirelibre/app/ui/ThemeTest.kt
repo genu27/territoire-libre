@@ -1,8 +1,8 @@
 package ca.territoirelibre.app.ui
 
 import androidx.compose.ui.graphics.Color
-import ca.territoirelibre.app.carte.GroupeTerritoires
-import ca.territoirelibre.app.carte.Vocation
+import ca.territoirelibre.app.territoire.GroupeTerritoires
+import ca.territoirelibre.app.territoire.Vocation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

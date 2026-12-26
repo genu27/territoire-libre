@@ -70,7 +70,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.parametres.LocalReglages
-import ca.territoirelibre.app.statut.COULEUR_PRIVE
+import ca.territoirelibre.app.territoire.COULEUR_PRIVE
 import ca.territoirelibre.app.ui.PageSecondaire
 import ca.territoirelibre.app.ui.taille
 import kotlinx.coroutines.delay

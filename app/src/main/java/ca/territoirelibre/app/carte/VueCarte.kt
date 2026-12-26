@@ -46,6 +46,8 @@ import ca.territoirelibre.app.position.dernierePosition
 import ca.territoirelibre.app.position.suivreOrientation
 import ca.territoirelibre.app.statut.Contour
 import ca.territoirelibre.app.statut.Etendue
+import ca.territoirelibre.app.territoire.ObjetTouche
+import ca.territoirelibre.app.territoire.ProprieteMunicipale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope

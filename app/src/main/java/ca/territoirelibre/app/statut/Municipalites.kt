@@ -1,22 +1,13 @@
 package ca.territoirelibre.app.statut
 
 import android.content.Context
-import androidx.annotation.StringRes
-import ca.territoirelibre.app.R
+import ca.territoirelibre.app.territoire.GenreMunicipalite
+import ca.territoirelibre.app.territoire.Municipalite
 import kotlin.math.PI
 import kotlin.math.asinh
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.tan
-
-/** Les codes viennent de `outils/paquets/noms.py`. */
-enum class GenreMunicipalite(val code: Int, @param:StringRes val libelle: Int) {
-    MUNICIPALITE(1, R.string.champ_municipalite),
-    NON_ORGANISE(2, R.string.champ_non_organise),
-    AUTOCHTONE(3, R.string.champ_autochtone),
-}
-
-data class Municipalite(val nom: String, val genre: GenreMunicipalite)
 
 /** Les contours inclus dans l'application sont simplifiés : plus près d'une limite, elle ne tranche pas. */
 private const val MARGE = 100.0

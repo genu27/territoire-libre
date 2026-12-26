@@ -1,10 +1,10 @@
 package ca.territoirelibre.app.recherche
 
+import ca.territoirelibre.app.parametres.FormatCoordonnees
 import ca.territoirelibre.app.points.Groupe
 import ca.territoirelibre.app.points.PointInteret
-import ca.territoirelibre.app.parametres.FormatCoordonnees
-import ca.territoirelibre.app.statut.Categorie
 import ca.territoirelibre.app.statut.Etendue
+import ca.territoirelibre.app.territoire.Categorie
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

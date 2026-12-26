@@ -1,8 +1,10 @@
 package ca.territoirelibre.app.carte
 
 import ca.territoirelibre.app.parametres.Affichage
-import ca.territoirelibre.app.statut.Statut
-import ca.territoirelibre.app.statut.statutTenure
+import ca.territoirelibre.app.territoire.GroupeStatuts
+import ca.territoirelibre.app.territoire.Statut
+import ca.territoirelibre.app.territoire.groupeStatut
+import ca.territoirelibre.app.territoire.statutTenure
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

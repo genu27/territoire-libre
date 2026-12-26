@@ -1,6 +1,9 @@
 package ca.territoirelibre.app.statut
 
 import android.database.sqlite.SQLiteException
+import ca.territoirelibre.app.territoire.Lieu
+import ca.territoirelibre.app.territoire.Statut
+import ca.territoirelibre.app.territoire.Territoire
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -19,7 +22,7 @@ data class Contour(val couche: String, val cle: String, val code: Int, val nom: 
 fun contours(lieu: Lieu): List<Contour> {
     val territoires = lieu.territoires.mapNotNull { territoire ->
         val nom = territoire.nom ?: return@mapNotNull null
-        territoire.categorie?.let { Contour("trq", "c", it.ordinal + 1, nom) }
+        territoire.categorie?.let { Contour("trq", "c", it.code, nom) }
     }
     if (territoires.isNotEmpty() || lieu.statut == Statut.PRIVE) return territoires
     return lieu.affectations.filter { !it.projetee && !it.site && it.nom != null }

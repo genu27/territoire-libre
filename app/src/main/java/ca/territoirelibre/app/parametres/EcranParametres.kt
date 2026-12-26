@@ -46,6 +46,7 @@ import ca.territoirelibre.app.ui.Bascule
 import ca.territoirelibre.app.ui.Choix
 import ca.territoirelibre.app.ui.Detail
 import ca.territoirelibre.app.ui.PageSecondaire
+import ca.territoirelibre.app.ui.Theme
 import ca.territoirelibre.app.ui.taille
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt

@@ -1,5 +1,14 @@
 package ca.territoirelibre.app.statut
 
+import ca.territoirelibre.app.territoire.COULEUR_EAU
+import ca.territoirelibre.app.territoire.COULEUR_PRIVE
+import ca.territoirelibre.app.territoire.Eau
+import ca.territoirelibre.app.territoire.GenreEau
+import ca.territoirelibre.app.territoire.Lieu
+import ca.territoirelibre.app.territoire.Statut
+import ca.territoirelibre.app.territoire.avecEau
+import ca.territoirelibre.app.territoire.couleurLieu
+import ca.territoirelibre.app.territoire.surEau
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

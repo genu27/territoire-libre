@@ -21,7 +21,6 @@ import androidx.core.net.toUri
 import ca.territoirelibre.app.conditions.AvecConditions
 import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.parametres.lireReglages
-import ca.territoirelibre.app.ui.Navigation
 import ca.territoirelibre.app.ui.ThemeTerritoireLibre
 
 /** Voiles par défaut d'`enableEdgeToEdge`, derrière les trois boutons de navigation. */

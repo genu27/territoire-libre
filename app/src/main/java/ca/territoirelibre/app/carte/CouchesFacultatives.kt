@@ -12,6 +12,7 @@ import ca.territoirelibre.app.donnees.CoucheInstallee
 import ca.territoirelibre.app.donnees.Geometrie
 import ca.territoirelibre.app.donnees.Motif
 import ca.territoirelibre.app.parametres.Affichage
+import ca.territoirelibre.app.territoire.ObjetTouche
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
@@ -43,7 +44,6 @@ import org.maplibre.android.style.layers.PropertyFactory.lineJoin
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.layers.PropertyFactory.visibility
 import org.maplibre.android.style.layers.SymbolLayer
-import java.io.Serializable
 
 /** Longueurs du trait et de l'espace, en largeurs de ligne. Nul pour un trait plein. */
 val Motif.tirets: FloatArray?
@@ -181,16 +181,6 @@ fun Style.appliquerFacultatives(affichage: Affichage, couches: List<CoucheInstal
         }
     }
 }
-
-/** Objet d'une couche facultative, touché sur la carte. [champs] : nom et valeur, dans l'ordre de la fiche. */
-data class ObjetTouche(
-    val couche: String,
-    val classe: String,
-    val couleur: Int,
-    val couleurSombre: Int,
-    val champs: List<Pair<String, String>>,
-    val avertissement: String,
-) : Serializable
 
 /** Du plus près au plus loin du doigt, pour choisir le bon chemin là où il y en a plusieurs. */
 private val MARGES_TOUCHER_DP = listOf(3, 8, 14)

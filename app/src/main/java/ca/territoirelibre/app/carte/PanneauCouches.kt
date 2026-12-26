@@ -50,6 +50,12 @@ import ca.territoirelibre.app.donnees.CoucheInstallee
 import ca.territoirelibre.app.donnees.Geometrie
 import ca.territoirelibre.app.donnees.Motif
 import ca.territoirelibre.app.parametres.Affichage
+import ca.territoirelibre.app.territoire.COULEUR_MUNICIPALE
+import ca.territoirelibre.app.territoire.COULEUR_MUNICIPALE_PALE
+import ca.territoirelibre.app.territoire.GroupeStatuts
+import ca.territoirelibre.app.territoire.GroupeTerritoires
+import ca.territoirelibre.app.territoire.TypeMunicipal
+import ca.territoirelibre.app.territoire.Vocation
 import ca.territoirelibre.app.ui.Bascule
 import ca.territoirelibre.app.ui.Choix
 import ca.territoirelibre.app.ui.Detail

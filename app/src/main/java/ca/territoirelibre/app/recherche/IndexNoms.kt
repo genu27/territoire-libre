@@ -2,9 +2,9 @@ package ca.territoirelibre.app.recherche
 
 import android.content.Context
 import ca.territoirelibre.app.position.distance
-import ca.territoirelibre.app.statut.Categorie
 import ca.territoirelibre.app.statut.Etendue
 import ca.territoirelibre.app.statut.LacNomme
+import ca.territoirelibre.app.territoire.Categorie
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -25,7 +25,7 @@ private val MOTS_VIDES = setOf("a", "au", "aux", "d", "de", "des", "du", "en", "
 private val ABREGES = mapOf("st" to "saint", "ste" to "sainte")
 
 /** Un petit lac aménagé ne passe pas avant les autres lacs du même nom. */
-private val PETIT_LAC = (Categorie.PETIT_LAC.ordinal + 1).toByte()
+private val PETIT_LAC = Categorie.PETIT_LAC.code.toByte()
 
 /** Lacs et étangs dont le nom peut désigner un plan d'eau touché sur la carte. */
 private val TYPES_LAC = setOf(

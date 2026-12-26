@@ -2,6 +2,8 @@ package ca.territoirelibre.app.statut
 
 import android.database.sqlite.SQLiteException
 import ca.territoirelibre.app.position.distance
+import ca.territoirelibre.app.territoire.Eau
+import ca.territoirelibre.app.territoire.GenreEau
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -40,11 +42,6 @@ private const val COURS_EAU_MAXIMAL = 100.0
 /** Une rivière étroite est un simple trait sur la carte : l'endroit est dessus à moins de cette distance, en mètres. */
 private const val DEMI_RIVIERE = 10.0
 private const val CIRCONFERENCE = 40_075_016.686
-
-enum class GenreEau { ETENDUE, RIVIERE, RUISSEAU }
-
-/** Eau à un endroit. [nom] est nul si la carte ne le donne pas. */
-data class Eau(val nom: String?, val genre: GenreEau)
 
 /**
  * Eau où se trouve l'endroit, d'après la carte de base installée. Le plan d'eau est suivi de tuile en tuile, puis on
