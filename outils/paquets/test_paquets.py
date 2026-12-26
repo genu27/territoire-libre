@@ -1,7 +1,9 @@
 #!/opt/homebrew/bin/python3 -I
 """Tests des calculs purs : outils/paquets/test_paquets.py"""
+import functools
 import importlib.util
 import json
+import operator
 import sys
 import unittest
 from pathlib import Path
@@ -14,7 +16,7 @@ import mvt  # noqa: E402
 import noms  # noqa: E402
 import satellite  # noqa: E402
 import territoire  # noqa: E402
-from commun import RACINE  # noqa: E402
+from commun import RACINE, REGIONS, lire_json  # noqa: E402
 
 
 def _script(nom):
@@ -243,11 +245,30 @@ class Municipal(unittest.TestCase):
         self.assertIsNone(chercher(lieu("Parc industriel", -72.7505, type_entite="Parc industriel")))
         self.assertIsNone(chercher())
 
-    def test_libelles_de_l_application(self):
-        """Chaque code gardé doit avoir son libellé dans l'application."""
-        source = (RACINE / "app/src/main/java/ca/territoirelibre/app/carte/CouchesMunicipal.kt").read_text("utf-8")
-        for code in territoire.PARCS | territoire.NON_AMENAGES:
-            self.assertIn(f"({code},", source)
+
+class Codes(unittest.TestCase):
+    """codes.json est aussi lu par CodesPartagesTest.kt : une inversion d'un seul côté y paraît tout de suite."""
+    CODES = lire_json(RACINE / "outils/paquets/codes.json")
+
+    def _codes(self, liste):
+        return {element["source"]: element["code"] for element in self.CODES[liste]}
+
+    def test_territoire(self):
+        self.assertEqual(self._codes("vocations"), territoire.VOCATIONS)
+        self.assertEqual(self._codes("categories"), {c: i for i, c in enumerate(territoire.CATEGORIES, 1)})
+        self.assertEqual(self._codes("domanialites"), territoire.DOMANIALITES)
+        self.assertEqual(self.CODES["droits"], {nom: getattr(territoire, nom) for nom in self.CODES["droits"]})
+        self.assertEqual(sum(self.CODES["droits"].values()), functools.reduce(operator.or_, territoire.DROITS.values()))
+
+    def test_municipal(self):
+        municipal = {"PARC": territoire.PARCS, "NON_AMENAGE": territoire.NON_AMENAGES}
+        self.assertEqual({nom: set(codes) for nom, codes in self.CODES["municipal"].items()}, municipal)
+
+    def test_motifs(self):
+        self.assertEqual({nom: set(motifs) for nom, motifs in self.CODES["motifs"].items()}, facultatives.MOTIFS)
+
+    def test_regions(self):
+        self.assertEqual({region["code"]: region["nom"] for region in self.CODES["regions"]}, REGIONS)
 
 
 class Noms(unittest.TestCase):

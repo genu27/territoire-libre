@@ -1,0 +1,57 @@
+{
+ "vocations": [
+  {"code": 1, "source": "Utilisation multiple", "application": "MULTIPLE"},
+  {"code": 2, "source": "Utilisation multiple modulée", "application": "MULTIPLE_MODULEE"},
+  {"code": 3, "source": "Utilisation prioritaire", "application": "PRIORITAIRE"},
+  {"code": 4, "source": "Utilisation spécifique", "application": "SPECIFIQUE"},
+  {"code": 5, "source": "Protection", "application": "PROTECTION"},
+  {"code": 6, "source": "Protection stricte", "application": "PROTECTION_STRICTE"},
+  {"code": 7, "source": "Affectation différée", "application": "DIFFEREE"}
+ ],
+ "categories": [
+  {"code": 1, "source": "Terzec_s", "application": "ZEC"},
+  {"code": 2, "source": "Terpde_s", "application": "POURVOIRIE"},
+  {"code": 3, "source": "Terref_s", "application": "RESERVE_FAUNIQUE"},
+  {"code": 4, "source": "Terpnq_s", "application": "PARC_QUEBEC"},
+  {"code": 5, "source": "Terpnc_s", "application": "PARC_CANADA"},
+  {"code": 6, "source": "Terpre_s", "application": "PARC_REGIONAL"},
+  {"code": 7, "source": "Terrec_s", "application": "RESERVE_ECOLOGIQUE"},
+  {"code": 8, "source": "Terrfa_s", "application": "REFUGE_FAUNIQUE"},
+  {"code": 9, "source": "Terrnf_s", "application": "RESERVE_NATIONALE_FAUNE"},
+  {"code": 10, "source": "Terrom_s", "application": "REFUGE_OISEAUX"},
+  {"code": 11, "source": "Terpma_s", "application": "PARC_MARIN"},
+  {"code": 12, "source": "Terafc_s", "application": "AIRE_FAUNIQUE"},
+  {"code": 13, "source": "Terpla_s", "application": "PETIT_LAC"},
+  {"code": 14, "source": "Terfer_s", "application": "FORET_ENSEIGNEMENT"},
+  {"code": 15, "source": "Tersfo_s", "application": "STATION_FORESTIERE"},
+  {"code": 16, "source": "Tertec_s", "application": "CHASSE_EXCLUSIVE"},
+  {"code": 17, "source": "Terepa_s", "application": "ENTENTE_AUTOCHTONES"}
+ ],
+ "droits": {"CHASSE": 1, "PECHE": 2, "PIEGEAGE": 4, "SAUMON": 8},
+ "domanialites": [
+  {"code": 1, "source": "PU", "mode": 1, "application": "LIBRE"},
+  {"code": 2, "source": "PR", "mode": 20, "application": "PRIVE"},
+  {"code": 3, "source": "PP", "mode": 71, "application": "MIXTE"}
+ ],
+ "municipal": {"PARC": [7421, 7422, 7423, 7610, 7611, 7612, 7613, 7620, 7631, 7639], "NON_AMENAGE": [9100, 9220]},
+ "motifs": {"surface": ["plein"], "ligne": ["plein", "tirets", "pointilles"], "point": ["plein", "triangle", "triangle_creux"]},
+ "regions": [
+  {"code": 1, "nom": "Bas-Saint-Laurent"},
+  {"code": 2, "nom": "Saguenay–Lac-Saint-Jean"},
+  {"code": 3, "nom": "Capitale-Nationale"},
+  {"code": 4, "nom": "Mauricie"},
+  {"code": 5, "nom": "Estrie"},
+  {"code": 6, "nom": "Montréal"},
+  {"code": 7, "nom": "Outaouais"},
+  {"code": 8, "nom": "Abitibi-Témiscamingue"},
+  {"code": 9, "nom": "Côte-Nord"},
+  {"code": 10, "nom": "Nord-du-Québec"},
+  {"code": 11, "nom": "Gaspésie–Îles-de-la-Madeleine"},
+  {"code": 12, "nom": "Chaudière-Appalaches"},
+  {"code": 13, "nom": "Laval"},
+  {"code": 14, "nom": "Lanaudière"},
+  {"code": 15, "nom": "Laurentides"},
+  {"code": 16, "nom": "Montérégie"},
+  {"code": 17, "nom": "Centre-du-Québec"}
+ ]
+}

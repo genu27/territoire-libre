@@ -83,6 +83,13 @@ android {
     }
 }
 
+// Fichiers lus par CodesPartagesTest et ArchitectureTest : sans eux, Gradle reprendrait un ancien résultat.
+tasks.withType<Test>().configureEach {
+    inputs.file(rootProject.file("outils/paquets/codes.json")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir("src/main/java").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file("src/main/res/values/strings.xml").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 ksp {
     // Structure de chaque version de la base des points, à garder dans git pour écrire et vérifier les migrations.
     arg("room.schemaLocation", "$projectDir/schemas")
