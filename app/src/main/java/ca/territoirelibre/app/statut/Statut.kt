@@ -94,23 +94,46 @@ data class Lieu(
     val territoires: List<Territoire> = emptyList(),
     val affectations: List<Affectation> = emptyList(),
     val limiteProche: Boolean = false,
+    /** Plusieurs près d'une limite : la première est la plus probable. */
+    val municipalites: List<Municipalite> = emptyList(),
+    /** Nom du lac ou de la rivière à cet endroit. Il remplace « libre » ou « privé » : seule la rive a un tel statut. */
+    val nomEau: String? = null,
+    /** Ruisseau dessiné d'un simple trait. Le statut du terrain reste affiché. */
+    val ruisseau: String? = null,
 ) {
     /**
      * Dans une zec ou un autre territoire, « libre » induirait en erreur : des règles d'accès s'y appliquent.
      * Tout autre statut, par exemple un terrain privé, s'affiche avec le territoire.
      */
-    val statutAffiche get() = statut.takeUnless { it == Statut.LIBRE && territoires.isNotEmpty() }
+    val statutAffiche get() = if (nomEau != null && statut in STATUTS_REMPLACES_PAR_L_EAU) null else statut.takeUnless { it == Statut.LIBRE && territoires.isNotEmpty() }
 }
+
+/** Une eau sans nom sur la carte ne s'annonce jamais « Terrain privé » : [etendue] ou [riviere] le remplace. */
+fun Lieu.avecEau(eau: Eau?, etendue: String, riviere: String): Lieu = when (eau?.genre) {
+    null -> this
+    GenreEau.RUISSEAU -> copy(ruisseau = eau.nom)
+    GenreEau.ETENDUE -> copy(nomEau = eau.nom ?: etendue.takeIf { statut == Statut.PRIVE })
+    GenreEau.RIVIERE -> copy(nomEau = eau.nom ?: riviere.takeIf { statut == Statut.PRIVE })
+}
+
+/** Un lac ou une rivière garde les autres statuts, par exemple une réserve indienne ou un territoire protégé. */
+private val STATUTS_REMPLACES_PAR_L_EAU =
+    setOf(Statut.LIBRE, Statut.PRIVE, Statut.MIXTE, Statut.EAU, Statut.INCONNU)
 
 /** Terrain privé : plus foncé que l'« Utilisation spécifique » de la légende. Sert aussi à la corbeille des cartes. */
 internal const val COULEUR_PRIVE = 0xFFB3261E.toInt()
 
+/** Lac ou rivière. Plus vif que le bleu de l'application, qui est aussi celui des réserves fauniques. */
+internal const val COULEUR_EAU = 0xFF1F7FBF.toInt()
+
 /**
- * Couleur de l'arbre du bandeau : rouge pour un terrain privé, sinon celle de la zec, du parc ou de la réserve sur la
+ * Couleur de l'arbre du bandeau : bleu sur un lac ou une rivière, même près de la rive, rouge pour un terrain privé, sinon celle de la zec, du parc ou de la réserve sur la
  * carte, sinon celle de l'affectation. Nulle quand les données ne tranchent pas, pour ne rien laisser croire de faux.
  */
 fun couleurLieu(lieu: Lieu): Int? = when {
+    lieu.nomEau != null && lieu.statut in STATUTS_REMPLACES_PAR_L_EAU -> COULEUR_EAU
     lieu.limiteProche -> null
+    lieu.statut == Statut.EAU -> COULEUR_EAU
     lieu.statut == Statut.PRIVE -> COULEUR_PRIVE
     lieu.statut !in STATUTS_COLORES -> null
     lieu.territoires.isNotEmpty() ->
@@ -119,7 +142,7 @@ fun couleurLieu(lieu: Lieu): Int? = when {
     else -> lieu.affectations.filter { !it.projetee && !it.site }.map { it.vocation }.distinct().singleOrNull()?.couleur
 }
 
-private val STATUTS_COLORES = setOf(Statut.LIBRE, Statut.PROTEGE, Statut.ATTRIBUE, Statut.EAU, Statut.FEDERAL)
+private val STATUTS_COLORES = setOf(Statut.LIBRE, Statut.PROTEGE, Statut.ATTRIBUE, Statut.FEDERAL)
 
 private fun groupe(categorie: Categorie?): GroupeTerritoires {
     val code = categorie?.let { it.ordinal + 1 }

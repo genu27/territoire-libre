@@ -13,11 +13,10 @@ Voir aussi [REFLEXIONS.md](REFLEXIONS.md) : analyse détaillée des amélioratio
 - **Refaire automatiquement les couches facultatives** quand leur source change, dans le travail hebdomadaire. Pour l'instant : `outils/ajouter-couche.py chemins` et `baux`, à la main. Les baux changent chaque mois. La source des chemins change environ chaque trimestre, et fait 409 Mo.
 - **Sentiers de motoneige et de quad**, en couches facultatives. Ils sont dans le même fichier que les chemins multiusages.
 - **Courbes de niveau**, dans un paquet facultatif.
-- **Zones de chasse.**
+- **Zones de chasse.** + autres infos relatives a la chasse + zones de peches inf quand on clique sur un point dans le drop down si l'utilisateur a active le toggle pour avoir plus d'informations de chasse 
 
 ## Application
 
-- **Rechercher un lieu par son nom** (lac, municipalité, zec), avec le bouton de recherche existant. Il faut un index des noms tiré des paquets de base. La fonction `rechercher` renvoie déjà une liste de résultats.
 - **Vibrer à l'approche d'un terrain privé.** La marge d'erreur du GPS ne doit pas donner une fausse assurance.
 - **Enregistrer un tracé GPS.**
 - **Relèvement magnétique**, pour suivre une boussole sans correction. L'écart avec le nord géographique est important au Québec, et Android peut le calculer hors ligne (`GeomagneticField`). Lié à l'étape 10.

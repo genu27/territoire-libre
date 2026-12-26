@@ -65,4 +65,4 @@ Look at each screenshot before claiming that a screen works.
 
 ## Minimum check
 
-Fresh start, map in airplane mode, both map types, overlay with one type hidden, status banner closed and open, position following and its stop on a drag, a coordinate search, one waypoint created and still there after a restart, no error in the logs.
+Fresh start, map in airplane mode, both map types, overlay with one type hidden, status banner closed and open, position following and its stop on a drag, a coordinate search, a search by name (lake, zec, town), a tap on a lake and on a river, one waypoint created and still there after a restart, no error in the logs.

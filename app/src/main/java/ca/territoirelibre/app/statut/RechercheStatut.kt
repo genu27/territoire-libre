@@ -42,11 +42,13 @@ class RechercheStatut(
     private val installees: Set<Int>,
     /** Contours simplifiés des 17 régions : une seule tuile, pour le monde entier. */
     private val contours: () -> ByteArray,
+    private val municipalites: (latitude: Double, longitude: Double) -> List<Municipalite> = { _, _ -> emptyList() },
     private val lire: suspend (z: Int, x: Int, y: Int) -> ByteArray?,
 ) {
     constructor(contexte: Context, magasin: MagasinTuiles, installees: Set<Int>) : this(
         installees,
         { contexte.assets.open("regions.mvt").use { it.readBytes() } },
+        Municipalites.instance(contexte)::chercher,
         magasin::lire,
     )
 
@@ -76,6 +78,7 @@ class RechercheStatut(
             val lieu = examiner(x, y)
             lieu.copy(
                 affectations = lieu.affectations + sites(x, y, minOf(toleranceSite, TOLERANCE_SITE_MAXIMALE) * metre),
+                municipalites = municipalites(latitude, longitude),
                 limiteProche = precision != null && limiteProche(lieu, x, y, precision * metre),
             )
         }

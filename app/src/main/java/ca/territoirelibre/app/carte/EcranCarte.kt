@@ -91,7 +91,10 @@ import ca.territoirelibre.app.position.DistanceDepuisPosition
 import ca.territoirelibre.app.position.EtatPosition
 import ca.territoirelibre.app.position.PRECISION_FAIBLE
 import ca.territoirelibre.app.position.suivrePosition
+import ca.territoirelibre.app.recherche.FicheTerritoire
+import ca.territoirelibre.app.recherche.IndexNoms
 import ca.territoirelibre.app.recherche.PanneauRecherche
+import ca.territoirelibre.app.recherche.TitreLieu
 import ca.territoirelibre.app.recherche.Resultat
 import ca.territoirelibre.app.statut.BandeauImprecis
 import ca.territoirelibre.app.statut.BandeauPosition
@@ -104,7 +107,10 @@ import ca.territoirelibre.app.statut.Lieu
 import ca.territoirelibre.app.statut.RechercheStatut
 import ca.territoirelibre.app.statut.Titre
 import ca.territoirelibre.app.statut.chercherEtendue
+import ca.territoirelibre.app.statut.SuiviEau
+import ca.territoirelibre.app.statut.avecEau
 import ca.territoirelibre.app.statut.contours
+import ca.territoirelibre.app.statut.eauIci
 import ca.territoirelibre.app.ui.CadreBouton
 import ca.territoirelibre.app.ui.CadreCarte
 import kotlinx.coroutines.launch
@@ -113,6 +119,10 @@ import org.maplibre.android.geometry.LatLng
 
 /** Hauteur des quatre boutons et de leurs marges, à ne pas couvrir sur un écran étroit. */
 private val HAUTEUR_BOUTONS = 260.dp
+
+/** Une ville ou un grand lac se montre de plus loin qu'un étang. */
+private const val ZOOM_GRAND_LIEU = 11.0
+private const val ZOOM_LIEU = 13.0
 
 /** Hauteur du bouton de recherche et de la mention des sources. */
 private val HAUTEUR_GAUCHE = 120.dp
@@ -220,15 +230,19 @@ fun EcranCarte(
     val recherche = remember(regionsTerritoire) {
         regionsTerritoire?.let { RechercheStatut(contexte, territoire, it.keys) }
     }
+    val suiviEau = remember(regions) { SuiviEau({ IndexNoms.instance(contexte)::lacs }, base::lire) }
     val connue = etatPosition as? EtatPosition.Connue
     val imprecise = connue != null && (connue.position.precision ?: 0f) > PRECISION_FAIBLE
     val fiable = connue != null && connue.exacte && connue.minutes == null && !imprecise
-    val lieuPosition by produceState<Lieu?>(null, recherche, connue?.position, imprecise) {
+    val planEau = stringResource(R.string.eau_etendue)
+    val coursEau = stringResource(R.string.eau_riviere)
+    val lieuPosition by produceState<Lieu?>(null, recherche, suiviEau, connue?.position, imprecise) {
         val position = connue?.position
         value = if (recherche == null || position == null || imprecise) {
             null
         } else {
             recherche.chercher(position.latitude, position.longitude, position.precision?.toDouble())
+                .avecEau(suiviEau.eau(position.latitude, position.longitude), planEau, coursEau)
         }
     }
     var vueCarte by remember { mutableStateOf<CameraPosition?>(null) }
@@ -253,7 +267,10 @@ fun EcranCarte(
     var rechercheOuverte by rememberSaveable { mutableStateOf(false) }
     // Endroit trouvé par la recherche, où amener la carte.
     var destination by remember { mutableStateOf<LatLng?>(null) }
+    var zoomDestination by remember { mutableStateOf<Double?>(null) }
     var endroitCherche by rememberSaveable { mutableStateOf(false) }
+    // Nom officiel choisi dans la recherche : un territoire est montré en entier, un autre lieu par un repère.
+    var lieuChoisi by rememberSaveable { mutableStateOf<Resultat.Lieu?>(null) }
     var endroitTouche by rememberSaveable { mutableStateOf<LatLng?>(null) }
     var proprieteChoisie by rememberSaveable { mutableStateOf<ProprieteMunicipale?>(null) }
     // Objets des couches facultatives à [endroitTouche].
@@ -280,12 +297,20 @@ fun EcranCarte(
     }
     // Oubliée dès qu'un autre endroit est choisi, de quelque façon que ce soit.
     val propriete = proprieteChoisie?.takeIf { point == null && endroit == LatLng(it.latitude, it.longitude) }
+    val lieuNomme = lieuChoisi?.takeIf { point == null && endroit == LatLng(it.latitude, it.longitude) }
+    val territoireNomme = lieuChoisi?.takeIf { it.etendue != null && endroit == null && zone == null && !enTravail }
+    // Un territoire choisi ne revient pas quand la fiche suivante se ferme.
+    LaunchedEffect(endroit, zone, enTravail) { if (territoireNomme == null && lieuNomme == null) lieuChoisi = null }
     val tolerance = if (point == null) rayonToucher else 0.0
     val lieuTouche by produceState<Lieu?>(null, recherche, endroit, tolerance) {
-        value = endroit?.let { recherche?.chercher(it.latitude, it.longitude, toleranceSite = tolerance) }
+        value = endroit?.let {
+            val eau = eauIci(it.latitude, it.longitude, tolerance, IndexNoms.instance(contexte)::lacs, base::lire)
+            recherche?.chercher(it.latitude, it.longitude, toleranceSite = tolerance)?.avecEau(eau, planEau, coursEau)
+        }
     }
     val fermerFiche = {
         endroitTouche = null
+        lieuChoisi = null
         choisirPoint(null)
     }
     // Efface d'abord la place choisie : la carte la garderait pour le prochain déplacement.
@@ -331,19 +356,44 @@ fun EcranCarte(
         }
     }
     val contoursIci = remember(lieuPosition) { lieuPosition?.let(::contours).orEmpty() }
-    val contoursMontres =
-        if (bandeauDeplie && fiable && endroit == null && zone == null && !enTravail && !rechercheOuverte) contoursIci else emptyList()
+    val contoursMontres = territoireNomme?.let { listOfNotNull(it.contour) }
+        ?: if (bandeauDeplie && fiable && endroit == null && zone == null && !enTravail && !rechercheOuverte) contoursIci else emptyList()
     val allerA = { resultat: Resultat ->
         rechercheOuverte = false
-        choisirPoint(null)
-        endroitTouche = LatLng(resultat.latitude, resultat.longitude)
+        lieuChoisi = resultat as? Resultat.Lieu
+        zoomDestination = null
         objetsTouches = emptyList()
-        endroitCherche = true
         rayonToucher = 0.0
-        destination = endroitTouche
+        endroitCherche = true
+        fun marquer(latitude: Double, longitude: Double) {
+            choisirPoint(null)
+            endroitTouche = LatLng(latitude, longitude)
+            destination = endroitTouche
+        }
+        when (resultat) {
+            is Resultat.Coordonnees -> marquer(resultat.latitude, resultat.longitude)
+            is Resultat.Point -> {
+                endroitTouche = null
+                choisirPoint(resultat.point.id)
+                destination = LatLng(resultat.point.latitude, resultat.point.longitude)
+            }
+            is Resultat.ZoneTrouvee -> {
+                endroitTouche = null
+                choisirZone(resultat.zone.id)
+                cadre = etendue(resultat.zone.forme)
+            }
+            is Resultat.Lieu -> if (resultat.etendue != null) {
+                endroitTouche = null
+                choisirPoint(null)
+                cadre = resultat.etendue
+            } else {
+                zoomDestination = if (resultat.grand) ZOOM_GRAND_LIEU else ZOOM_LIEU
+                marquer(resultat.latitude, resultat.longitude)
+            }
+        }
     }
     BackHandler(enabled = rechercheOuverte) { rechercheOuverte = false }
-    BackHandler(enabled = !rechercheOuverte && (endroit != null || zone != null || enTravail)) {
+    BackHandler(enabled = !rechercheOuverte && (endroit != null || zone != null || territoireNomme != null || enTravail)) {
         when {
             enDessin -> if (!enregistrement) quitterDessin()
             enPlacement -> enPlacement = false
@@ -371,7 +421,7 @@ fun EcranCarte(
                     // Une position périmée ou approximative garde son avis, et la suivante recentrera la carte.
                     if (connue != null && connue.exacte && connue.minutes == null) positionDemandee = false
                 },
-                suivre = suivi && fiable && endroit == null && zone == null && !enTravail && !rechercheOuverte,
+                suivre = suivi && fiable && endroit == null && zone == null && territoireNomme == null && !enTravail && !rechercheOuverte,
                 auDeplacement = {
                     positionDemandee = false
                     suivi = false
@@ -424,6 +474,7 @@ fun EcranCarte(
                     if (!enDeplacement) ajouterPoint(it) else if (!enregistrement) nouvelEndroit = it
                 },
                 cible = destination ?: if (centrerPoint && point != null) endroit else null,
+                zoomCible = if (destination != null) zoomDestination else null,
                 apresCible = {
                     positionDemandee = false
                     suivi = false
@@ -513,7 +564,16 @@ fun EcranCarte(
                     val ici = lieuPosition
                     // Un seul statut à la fois, pour ne pas confondre l'endroit touché et la position.
                     if (rechercheOuverte) {
-                        PanneauRecherche(choisir = allerA, fermer = { rechercheOuverte = false })
+                        PanneauRecherche(
+                            groupes = groupes,
+                            points = points,
+                            zones = zones,
+                            position = connue?.position?.let { it.latitude to it.longitude },
+                            centre = vueCarte?.target?.let { it.latitude to it.longitude },
+                            choisir = allerA,
+                            fermer = { rechercheOuverte = false },
+                            modifier = Modifier.heightIn(max = hauteurPanneaux),
+                        )
                     } else if (enDeplacement) {
                         if (point != null) {
                             PanneauDeplacement(
@@ -564,14 +624,17 @@ fun EcranCarte(
                                 lieu = touche,
                                 latitude = endroit.latitude,
                                 longitude = endroit.longitude,
-                                terrainApart = point != null,
+                                terrainApart = point != null || lieuNomme != null,
+                                nomCherche = lieuNomme?.nom,
                                 propriete = propriete,
                                 objets = if (point == null) objetsTouches else emptyList(),
                                 fondFonce = sombre,
                                 ouvrirInstallation = ouvrirInstallation,
                                 fermer = fermerFiche,
                                 entete = {
-                                    if (point == null) {
+                                    if (lieuNomme != null) {
+                                        TitreLieu(lieuNomme)
+                                    } else if (point == null) {
                                         Titre(
                                             stringResource(
                                                 if (endroitCherche) {
@@ -608,6 +671,17 @@ fun EcranCarte(
                                 },
                             )
                         }
+                    } else if (territoireNomme != null) {
+                        FicheTerritoire(
+                            territoire = territoireNomme,
+                            voirEtendue = { cadre = territoireNomme.etendue },
+                            fermer = fermerFiche,
+                            mesure = {
+                                connue?.let {
+                                    DistanceDepuisPosition(it, territoireNomme.latitude, territoireNomme.longitude)
+                                }
+                            },
+                        )
                     } else if (regions?.isEmpty() == true) {
                         InvitationTelechargement(ouvrirInstallation)
                     } else if (etat == EtatPosition.Recherche && !positionDemandee) {
@@ -640,7 +714,7 @@ fun EcranCarte(
                         )
                     }
                     val manquante = regionManquante
-                    if (manquante != null && !regions.isNullOrEmpty() && endroit == null && zone == null && !enTravail &&
+                    if (manquante != null && !regions.isNullOrEmpty() && endroit == null && zone == null && territoireNomme == null && !enTravail &&
                         !rechercheOuverte
                     ) {
                         AvisRegionManquante(manquante, ouvrirInstallation)

@@ -16,7 +16,7 @@ Les cinq idées qui changeraient le plus de choses :
 | 2 | **Annoncer les nouvelles versions de l'application** (2.2) | Sans magasin d'applications, personne ne saura qu'une correction existe | P |
 | 3 | **Catalogue de couches facultatives** (3). *Fait le 25 décembre 2026* | Chaque nouvelle couche est une recette plutôt qu'un développement | G |
 | 4 | **Zones dessinées, nommées, importées et exportées** (4). *Fait le 25 décembre 2026, sauf l'analyse* | Demandé. Permet aussi d'analyser un secteur au complet | G |
-| 5 | **Recherche par nom** (5.1) | On cherche un lac ou une zec, rarement des coordonnées | M |
+| 5 | **Recherche par nom** (5.1). *Fait le 25 décembre 2026* | On cherche un lac ou une zec, rarement des coordonnées | M |
 
 ## 2. Ce qui pourrait être amélioré dans l'existant
 
@@ -248,7 +248,7 @@ Le plan dit « GPX seulement » : **ce point demande votre décision.** À véri
 
 ### 5.1 Trouver
 
-- **Par nom.** Les [toponymes officiels](https://www.donneesquebec.ca/recherche/dataset/toponymes-officiels) (CSV de 26,5 Mo, CC BY, chaque trimestre) sont préférables aux noms tirés des tuiles : complets et officiels. Ajouter les zecs, parcs et réserves. Ignorer les accents, et montrer type et municipalité, car des centaines de lacs portent le même nom. `rechercher` renvoie déjà une liste. **(M)**
+- **Par nom.** *Fait le 25 décembre 2026 : étape 29 du plan.* Les [toponymes officiels](https://www.donneesquebec.ca/recherche/dataset/toponymes-officiels) (CSV de 26,5 Mo, CC BY, chaque trimestre) sont préférables aux noms tirés des tuiles : complets et officiels. Ajouter les zecs, parcs et réserves. Ignorer les accents, et montrer type et municipalité, car des centaines de lacs portent le même nom. `rechercher` renvoie déjà une liste. **(M)**
 - **« Le territoire libre le plus proche ».** Un bouton qui répond à la question centrale : partir de la position, parcourir les tuiles voisines, proposer les secteurs publics libres d'une superficie minimale, avec distance et direction. **(M)**
 - **« Et accessible ».** Croisé avec les chemins multiusages : public libre, à moins de 500 m d'un chemin, plus grand que 50 ha. Calculé à la construction, pas sur le téléphone. **Ce serait la fonction phare de l'application.** Dire « près d'un chemin », jamais « accès permis ». **(G)**
 

@@ -1,5 +1,24 @@
 # Journal des modifications
 
+## 0.1.24 (25 décembre 2026)
+
+### Ajouté
+
+- Recherche par nom dans tout le Québec, même hors ligne et sans carte téléchargée : lacs, rivières, villes, cantons, territoires non organisés, hameaux, montagnes, zecs, parcs, réserves, pourvoiries et bien d'autres. Les accents, les traits d'union et l'ordre des mots ne comptent pas. Chaque résultat donne le type de lieu, la municipalité et la distance. Pour distinguer deux lacs du même nom, ajoutez la municipalité : « lac long la tuque ».
+- Vos points et vos zones se trouvent aussi par leur nom, en tête de liste.
+- Une zec, un parc, une réserve ou une pourvoirie trouvés par leur nom s'affichent en entier, entourés de bleu.
+- La fiche d'un endroit touché et les détails de votre position donnent la municipalité, le territoire non organisé ou le territoire autochtone. Près d'une limite, les deux noms sont donnés.
+
+### Modifié
+
+- Quand vous touchez un lac ou une rivière, ou que vous êtes dessus, son nom remplace le statut du terrain dans le haut de la fiche ou du bandeau, dans les régions installées. Une rivière ou un lac ne s'affiche plus jamais comme « Terrain privé », même sans nom connu, et son icône est bleue. Pour un ruisseau, touchez le trait : son nom s'affiche avec le statut du terrain.
+- Après une recherche, le repère reste visible sous la fiche.
+
+### À savoir
+
+- Les rues et les adresses ne font pas partie de la recherche.
+- L'application pèse environ 1,6 Mo de plus.
+
 ## 0.1.23 (25 décembre 2026)
 
 ### Modifié

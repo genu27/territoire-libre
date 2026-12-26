@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import base  # noqa: E402
 import facultatives  # noqa: E402
 import mvt  # noqa: E402
+import noms  # noqa: E402
 import satellite  # noqa: E402
 import territoire  # noqa: E402
 from commun import RACINE  # noqa: E402
@@ -247,6 +248,32 @@ class Municipal(unittest.TestCase):
         source = (RACINE / "app/src/main/java/ca/territoirelibre/app/carte/CouchesMunicipal.kt").read_text("utf-8")
         for code in territoire.PARCS | territoire.NON_AMENAGES:
             self.assertIn(f"({code},", source)
+
+
+class Noms(unittest.TestCase):
+    def test_plier(self):
+        self.assertEqual("lac a l ours", noms.plier("Lac à l'Ours"))
+        self.assertEqual("ile aux coeurs", noms.plier("Île-aux-Cœurs"))
+
+    def test_toponymes_gardes(self):
+        def lieu(nom, genre, y=47.0, x=-73.0):
+            return {"ToponymeRedresse": nom, "Type_entite": genre, "Municipalite": "La Tuque",
+                    "Latitude": str(y), "Longitude": str(x)}
+
+        territoires = [("Lac Castor", noms.PETIT_LAC, 47.0, -73.0, (47.1, 46.9, -72.9, -73.1))]
+        lignes = [lieu("La Tuque", "Bureau de poste"), lieu("La Tuque", "Ville"), lieu("Zec X", "Réserve faunique"),
+                  lieu("Lac Castor", "Lac"), lieu("Lac Castor", "Lac", y=48.0)]
+        self.assertEqual([("La Tuque", "Ville", "La Tuque", 47.0, -73.0), ("Lac Castor", "Lac", "La Tuque", 48.0, -73.0)],
+                         list(noms.gardes(lignes, territoires)))
+
+    def test_encoder(self):
+        """Même contenu que dans IndexNomsTest.kt, qui le relit."""
+        contenu = noms.encoder([("Zec É", 1, 47.5, -73.5, (48.0, 47.0, -73.0, -74.0))],
+                               [("Lac Long", "Lac", "La Tuque", 47.25, -73.25, False)])
+        self.assertEqual("00000001000000034c6163" "00000001000000084c61205475717565"
+                         "000000020000000f5a656320c3890a4c6163204c6f6e67" "0000000101"
+                         "00075300" "00072bf0" "fff4dc70" "fff4b560" "0000" "0000" "00"
+                         "00073f78" "000735b4" "fff4c8e8" "fff4d2ac", contenu.hex())
 
 
 def _expressions(element):

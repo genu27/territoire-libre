@@ -4,7 +4,7 @@
     outils/construire-paquets.py                        toutes les étapes, régions 4, 14 et 16
     outils/construire-paquets.py -r 4 7 -e base         une étape, régions choisies
 
-Étapes : sources, zones, territoire, base, satellite, manifeste, verifier. Les résultats intermédiaires de
+Étapes : sources, zones, territoire, base, noms, satellite, manifeste, verifier. Les résultats intermédiaires de
 donnees/travail/ sont réutilisés; les supprimer pour repartir de zéro.
 """
 import argparse
@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "paquets"))
 
 import base  # noqa: E402
 import manifeste  # noqa: E402
+import noms  # noqa: E402
 import satellite  # noqa: E402
 import sources  # noqa: E402
 import territoire  # noqa: E402
@@ -26,8 +27,8 @@ import zones  # noqa: E402
 from commun import REGIONS  # noqa: E402
 
 VERSIONNEES = {"territoire": territoire, "base": base, "satellite": satellite}
-SIMPLES = {"sources": sources, "zones": zones, "manifeste": manifeste, "verifier": verifier}
-ETAPES = ("sources", "zones", "territoire", "base", "satellite", "manifeste", "verifier")
+SIMPLES = {"sources": sources, "zones": zones, "noms": noms, "manifeste": manifeste, "verifier": verifier}
+ETAPES = ("sources", "zones", "territoire", "base", "noms", "satellite", "manifeste", "verifier")
 
 
 def main():

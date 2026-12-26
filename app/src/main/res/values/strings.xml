@@ -50,6 +50,8 @@
     <string name="statut_mixte">Statut indéterminé (lot mixte)</string>
     <string name="statut_attribue">Terrain public attribué à un organisme</string>
     <string name="statut_protege">Territoire public protégé</string>
+    <string name="eau_etendue">Plan d\'eau</string>
+    <string name="eau_riviere">Cours d\'eau</string>
     <string name="statut_eau">Plan d\'eau public</string>
     <string name="statut_libre">Territoire public libre</string>
     <string name="statut_inconnu">Statut inconnu</string>
@@ -71,6 +73,11 @@
     <string name="champ_derniere_position">Dernière position</string>
     <string name="champ_precision">Précision</string>
     <string name="precision">À %1$d\u00A0m près</string>
+    <string name="champ_municipalite">Municipalité</string>
+    <string name="champ_non_organise">Territoire non organisé</string>
+    <string name="champ_autochtone">Territoire autochtone</string>
+    <!-- Les limites incluses dans l'application sont simplifiées. -->
+    <string name="municipalite_limite">%1$s ou %2$s (limite à proximité)</string>
     <string name="champ_vocation">Vocation</string>
     <string name="champ_vocation_projetee">Vocation projetée</string>
     <string name="champ_zone">Zone</string>
@@ -78,12 +85,21 @@
     <string name="statut_avertissement">À titre indicatif, sans valeur légale.</string>
     <string name="statut_etendue">Voir l\'étendue</string>
     <string name="statut_endroit_cherche">Endroit cherché</string>
-    <string name="recherche_ouvrir">Rechercher des coordonnées</string>
-    <string name="recherche_champ">Coordonnées</string>
+    <string name="recherche_ouvrir">Rechercher un lieu</string>
+    <string name="recherche_champ">Lac, ville, zec ou coordonnées</string>
     <string name="recherche_fermer">Fermer la recherche</string>
     <string name="recherche_aller">Aller à cet endroit</string>
-    <string name="recherche_refus">Coordonnées non reconnues. Vérifiez la latitude et la longitude.</string>
-    <string name="recherche_exemples">Exemples\u00A0:\n46,81228 -71,21454\n46° 48′ 44″ N 71° 12′ 52″ O</string>
+    <string name="recherche_aucun">Aucun lieu trouvé. Vérifiez l\'orthographe ou essayez avec moins de mots.</string>
+    <string name="recherche_refus">Écrivez un nom d\'au moins deux lettres, ou une latitude et une longitude.</string>
+    <string name="recherche_exemples">Exemples\u00A0:\nLac Long, La Tuque\nZec Wessonneau\n46,81228 -71,21454\n46° 48′ 44″ N 71° 12′ 52″ O</string>
+    <string name="recherche_plus">Seuls les premiers résultats sont affichés. Ajoutez la municipalité pour préciser.</string>
+    <string name="recherche_votre_point">Votre point</string>
+    <string name="recherche_votre_zone">Votre zone</string>
+    <!-- Type, municipalité ou groupe, distance. -->
+    <string name="recherche_separateur" translatable="false">\u0020·\u0020</string>
+    <string name="recherche_distance">à %1$s</string>
+    <string name="recherche_statut_repere">Statut à l\'endroit du repère. Il peut être différent ailleurs dans ce lieu.</string>
+    <string name="recherche_territoire_statut">Le statut des terres peut varier dans ce territoire. Touchez un endroit sur la carte pour le connaître.</string>
     <string name="statut_afficher_details">Afficher les détails</string>
     <string name="statut_masquer_details">Masquer les détails</string>
     <string name="categorie_parc_quebec">Parc national du Québec</string>
@@ -498,7 +514,7 @@
     <string name="apropos_titre">À propos</string>
     <string name="apropos_version">Version\u00A0%1$s</string>
     <string name="apropos_confidentialite">L\'application ne contient ni publicité, ni compte, ni collecte de données. Votre position reste sur l\'appareil. Le réseau sert seulement à télécharger les cartes et, si vous le souhaitez, à vérifier les mises à jour des cartes et de l\'application.</string>
-    <string name="apropos_sources">Carte de base\u00A0: © les contributeurs d\'OpenStreetMap (licence ODbL), tuiles Protomaps. Territoire public, zecs, pourvoiries, réserves et parcs\u00A0: ministère des Ressources naturelles et des Forêts du Québec (licence CC\u00A0BY\u00A04.0), données adaptées. Propriétés municipales\u00A0: rôles d\'évaluation foncière, ministère des Affaires municipales et de l\'Habitation du Québec, et noms de parcs de la Commission de toponymie (licence CC\u00A0BY\u00A04.0), données adaptées. Imagerie satellite\u00A0: © ESA WorldCover project 2021 (licence CC\u00A0BY\u00A04.0), contient des données Copernicus Sentinel modifiées de 2021, traitées par le consortium ESA WorldCover. Couches facultatives\u00A0: données adaptées, dont la source et la licence sont inscrites dans «\u00A0Couches et légende\u00A0». Affichage\u00A0: MapLibre. Police\u00A0: Noto Sans.</string>
+    <string name="apropos_sources">Carte de base\u00A0: © les contributeurs d\'OpenStreetMap (licence ODbL), tuiles Protomaps. Territoire public, zecs, pourvoiries, réserves et parcs\u00A0: ministère des Ressources naturelles et des Forêts du Québec (licence CC\u00A0BY\u00A04.0), données adaptées. Propriétés municipales\u00A0: rôles d\'évaluation foncière, ministère des Affaires municipales et de l\'Habitation du Québec (licence CC\u00A0BY\u00A04.0), données adaptées. Noms de lieux\u00A0: Commission de toponymie du Québec (licence CC\u00A0BY\u00A04.0), données adaptées. Limites des municipalités\u00A0: ministère des Ressources naturelles et des Forêts (licence CC\u00A0BY\u00A04.0), données adaptées. Imagerie satellite\u00A0: © ESA WorldCover project 2021 (licence CC\u00A0BY\u00A04.0), contient des données Copernicus Sentinel modifiées de 2021, traitées par le consortium ESA WorldCover. Couches facultatives\u00A0: données adaptées, dont la source et la licence sont inscrites dans «\u00A0Couches et légende\u00A0». Affichage\u00A0: MapLibre. Police\u00A0: Noto Sans.</string>
     <string name="apropos_licence">Code source distribué sous licence Apache\u00A02.0.</string>
 
     <!-- Avis de la première ouverture, repris dans « À propos ». Si le sens change, augmenter VERSION_CONDITIONS. -->
