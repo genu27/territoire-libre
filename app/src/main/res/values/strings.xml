@@ -273,7 +273,7 @@
 
     <string name="points_titre">Points et zones</string>
     <string name="points_vide">Aucun point ni aucune zone</string>
-    <string name="points_aide">Pour ajouter un point, maintenez le doigt sur la carte. Pour enregistrer l\'endroit où vous êtes, ouvrez les détails de votre position. Pour délimiter un secteur, dessinez une zone.</string>
+    <string name="points_aide">Pour ajouter un point, maintenez le doigt sur la carte ou utilisez le bouton en forme de repère. Pour enregistrer l\'endroit où vous êtes, ouvrez les détails de votre position. Pour délimiter un secteur, dessinez une zone.</string>
     <string name="points_sans_groupe">Sans groupe</string>
     <plurals name="points_nombre">
         <item quantity="one">%1$d\u00A0point</item>
@@ -281,6 +281,8 @@
         <item quantity="other">%1$d\u00A0points</item>
     </plurals>
     <string name="point_ajouter">Ajouter un point</string>
+    <string name="points_liste">Voir la liste</string>
+    <string name="point_placer_aide">Touchez l\'endroit sur la carte ou utilisez votre position.</string>
     <string name="point_nouveau">Nouveau point</string>
     <string name="point_modifier">Modifier le point</string>
     <string name="point_modifier_nom">Modifier %1$s</string>
@@ -366,7 +368,7 @@
     <string name="zone_dessiner">Dessiner une zone</string>
     <string name="zone_nouvelle">Nouvelle zone</string>
     <string name="zone_modifier">Modifier la zone</string>
-    <string name="zone_contour">Contour</string>
+    <string name="zone_contour">Ajuster</string>
     <string name="zone_modifier_contour">Modifier le contour</string>
     <string name="zone_contour_complexe">Ce contour importé est trop complexe pour être modifié dans l\'application.</string>
     <string name="zone_nom_defaut">Zone du %1$s</string>
@@ -378,10 +380,10 @@
     <string name="zone_supprimer_titre">Supprimer cette zone?</string>
     <string name="dessin_aide_debut">Touchez la carte pour placer le premier coin.</string>
     <string name="dessin_aide_suite">Touchez la carte pour placer le coin suivant. Il en faut au moins trois.</string>
-    <string name="dessin_aide_fermer">Ajoutez d\'autres coins, ou touchez le premier pour fermer la zone.</string>
-    <string name="dessin_aide_ferme">Touchez un coin pour le déplacer, ou un petit rond blanc pour ajouter un coin.</string>
-    <string name="dessin_aide_choisi">Touchez la nouvelle place de ce coin.</string>
-    <string name="dessin_croise">Le contour se croise. Déplacez ou supprimez un coin.</string>
+    <string name="dessin_aide_fermer">Ajoutez d\'autres coins ou faites-les glisser. Touchez le premier pour fermer la zone.</string>
+    <string name="dessin_aide_ferme">Faites glisser un coin pour ajuster la zone, ou un rond blanc pour ajouter un coin.</string>
+    <string name="dessin_aide_choisi">Faites glisser ce coin ou supprimez-le.</string>
+    <string name="dessin_croise">Le contour se croise. Faites glisser ou supprimez un coin.</string>
     <string name="dessin_defaire">Défaire</string>
     <string name="dessin_supprimer_coin">Supprimer le coin</string>
     <string name="dessin_fermer">Fermer la zone</string>

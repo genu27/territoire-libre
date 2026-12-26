@@ -72,7 +72,9 @@ import ca.territoirelibre.app.points.ExporterPoint
 import ca.territoirelibre.app.points.ExporterZone
 import ca.territoirelibre.app.points.FicheZone
 import ca.territoirelibre.app.points.PanneauDeplacement
+import ca.territoirelibre.app.points.MenuPoints
 import ca.territoirelibre.app.points.PanneauDessin
+import ca.territoirelibre.app.points.PanneauPlacement
 import ca.territoirelibre.app.points.Sommet
 import ca.territoirelibre.app.points.ZonesIci
 import ca.territoirelibre.app.points.dessinDe
@@ -262,8 +264,12 @@ fun EcranCarte(
     var abandonner by rememberSaveable { mutableStateOf(false) }
     val enDeplacement = deplacement != null
     val enDessin = dessin != null
+    val glisse = remember { mutableStateOf<Dessin?>(null) }
+    var menuPoints by rememberSaveable { mutableStateOf(false) }
+    // Vrai tant que l'utilisateur doit toucher la place d'un nouveau point.
+    var enPlacement by rememberSaveable { mutableStateOf(false) }
     // La carte sert alors à choisir une place : les fiches et les autres écrans attendent.
-    val enTravail = enDeplacement || enDessin
+    val enTravail = enDeplacement || enDessin || enPlacement
     val idPoint = deplacement ?: pointChoisi
     val point = remember(points, idPoint) { points.find { it.id == idPoint } }
     val endroit = remember(point, endroitTouche, nouvelEndroit) {
@@ -337,6 +343,7 @@ fun EcranCarte(
     BackHandler(enabled = !rechercheOuverte && (endroit != null || zone != null || enTravail)) {
         when {
             enDessin -> if (!enregistrement) quitterDessin()
+            enPlacement -> enPlacement = false
             !enDeplacement -> fermerFiche()
             !enregistrement -> quitterDeplacement()
         }
@@ -378,7 +385,10 @@ fun EcranCarte(
                 },
                 endroit = endroit,
                 auToucher = { touche, rayon, objets ->
-                    if (enDeplacement) {
+                    if (enPlacement) {
+                        enPlacement = false
+                        ajouterPoint(touche)
+                    } else if (enDeplacement) {
                         if (!enregistrement) nouvelEndroit = touche
                     } else {
                         choisirPoint(null)
@@ -406,6 +416,7 @@ fun EcranCarte(
                     rayonToucher = 0.0
                 },
                 auToucherLong = {
+                    enPlacement = false
                     if (!enDeplacement) ajouterPoint(it) else if (!enregistrement) nouvelEndroit = it
                 },
                 cible = destination ?: if (centrerPoint && point != null) endroit else null,
@@ -417,6 +428,8 @@ fun EcranCarte(
                 },
                 description = stringResource(R.string.carte_description),
                 modifier = Modifier.fillMaxSize(),
+                auGlisser = { glisse.value = it },
+                apresGlissement = { if (!enregistrement) dessiner(it) },
                 zones = zonesTracees,
                 auToucherZone = {
                     rechercheOuverte = false
@@ -505,10 +518,24 @@ fun EcranCarte(
                     } else if (dessin != null) {
                         PanneauDessin(
                             dessin = dessin,
+                            glisse = { glisse.value },
                             changer = dessiner,
                             abandonner = quitterDessin,
                             enregistrer = enregistrerDessin,
                             actif = !enregistrement,
+                        )
+                    } else if (enPlacement) {
+                        PanneauPlacement(
+                            positionImprecise = imprecise,
+                            utiliserPosition = {
+                                if (connue != null && fiable) {
+                                    enPlacement = false
+                                    ajouterPoint(LatLng(connue.position.latitude, connue.position.longitude))
+                                } else {
+                                    utiliserPosition()
+                                }
+                            },
+                            annuler = { enPlacement = false },
                         )
                     } else if (zone != null) {
                         FicheZone(
@@ -559,11 +586,6 @@ fun EcranCarte(
                                 },
                                 boutons = {
                                     if (point == null) {
-                                        BoutonSecondaire(null, R.string.zone_dessiner) {
-                                            // L'endroit touché est le premier coin.
-                                            val coin = Sommet(endroit.latitude, endroit.longitude)
-                                            dessiner(Dessin().toucher(coin, null))
-                                        }
                                         BoutonPrincipal(R.drawable.ic_ajouter, R.string.point_ajouter) {
                                             ajouterPoint(endroit)
                                         }
@@ -636,7 +658,31 @@ fun EcranCarte(
                         BoutonCarte(R.drawable.ic_couches, R.string.couches_titre) { panneauOuvert = true }
                     }
                     if (!enTravail) {
-                        BoutonCarte(R.drawable.ic_points, R.string.points_titre, action = ouvrirPoints)
+                        Box {
+                            BoutonCarte(R.drawable.ic_points, R.string.points_titre, actif = menuPoints) { menuPoints = true }
+                            if (menuPoints) {
+                                val choisir = { action: () -> Unit ->
+                                    menuPoints = false
+                                    action()
+                                }
+                                MenuPoints(
+                                    fermer = { menuPoints = false },
+                                    ajouterPoint = {
+                                        choisir {
+                                            fermerFiche()
+                                            enPlacement = true
+                                        }
+                                    },
+                                    dessinerZone = {
+                                        choisir {
+                                            fermerFiche()
+                                            dessiner(Dessin())
+                                        }
+                                    },
+                                    ouvrirListe = { choisir(ouvrirPoints) },
+                                )
+                            }
+                        }
                         BoutonCarte(R.drawable.ic_parametres, R.string.parametres_titre, action = ouvrirParametres)
                     }
                 }

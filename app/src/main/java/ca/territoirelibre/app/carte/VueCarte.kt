@@ -1,8 +1,13 @@
 package ca.territoirelibre.app.carte
 
+import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.PointF
 import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
 import android.view.Surface
+import android.view.View
+import android.view.ViewConfiguration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -31,6 +36,7 @@ import ca.territoirelibre.app.parametres.Affichage
 import ca.territoirelibre.app.points.Dessin
 import ca.territoirelibre.app.points.PartieTouchee
 import ca.territoirelibre.app.points.Repere
+import ca.territoirelibre.app.points.Sommet
 import ca.territoirelibre.app.points.ZoneTracee
 import ca.territoirelibre.app.position.EtatPosition
 import ca.territoirelibre.app.position.Orientation
@@ -129,7 +135,8 @@ private const val COTE_IMAGE = 256
  * et [auToucherPropriete] la propriété municipale touchée, sauf si [reperesTouchables] est faux.
  * [zones] : zones de l'utilisateur. [auToucherZone] reçoit le numéro de celle dont le contour ou le nom est touché.
  * Tant que [dessin] n'est pas nul, [auDessiner] reçoit chaque toucher et la partie du dessin qui est sous le doigt;
- * rien d'autre ne peut alors être touché.
+ * rien d'autre ne peut alors être touché. Pendant qu'un coin glisse, [auGlisser] reçoit chaque état provisoire, puis nul
+ * à la fin du geste; [apresGlissement] reçoit le résultat.
  * [auToucherLong] reçoit l'endroit où le doigt est resté appuyé.
  * [cible] : point d'intérêt où se rendre une fois, avant d'appeler [apresCible].
  * [contours] : territoires à faire ressortir. [cadre] : étendue à montrer en entier, avant d'appeler [apresCadre].
@@ -140,6 +147,8 @@ private const val COTE_IMAGE = 256
  * [apercuSeulement] : ignore les régions installées et le territoire, pour qui n'a pas accepté les conditions.
  * Tant que [centrer] est vrai, la carte se centre sur [position] dès qu'elle est connue, puis appelle [apresCentrage].
  */
+// Le toucher sans mouvement passe par [Glissement], qui n'a pas besoin de performClick.
+@SuppressLint("ClickableViewAccessibility")
 @Composable
 fun VueCarte(
     base: MagasinTuiles,
@@ -173,6 +182,8 @@ fun VueCarte(
     auToucherZone: (Long) -> Unit = {},
     dessin: Dessin? = null,
     auDessiner: (LatLng, PartieTouchee?) -> Unit = { _, _ -> },
+    auGlisser: (Dessin?) -> Unit = {},
+    apresGlissement: (Dessin) -> Unit = {},
 ) {
     val contexte = LocalContext.current
     val ressources = LocalResources.current
@@ -210,6 +221,27 @@ fun VueCarte(
     val auToucherZoneActuel by rememberUpdatedState(auToucherZone)
     val dessinActuel by rememberUpdatedState(dessin)
     val auDessinerActuel by rememberUpdatedState(auDessiner)
+    val auGlisserActuel by rememberUpdatedState(auGlisser)
+    val apresGlissementActuel by rememberUpdatedState(apresGlissement)
+    DisposableEffect(vue, carte) {
+        val prete = carte
+        if (prete != null) {
+            vue.setOnTouchListener(
+                Glissement(
+                    prete, ressources.displayMetrics.density, ViewConfiguration.get(contexte).scaledTouchSlop,
+                    dessin = { dessinActuel },
+                    toucher = { endroit, partie -> auDessinerActuel(endroit, partie) },
+                    glisser = {
+                        // Après le geste, le nouvel état du dessin redessine la carte lui-même.
+                        if (it != null) prete.style?.montrerDessin(it)
+                        auGlisserActuel(it)
+                    },
+                    terminer = { apresGlissementActuel(it) },
+                ),
+            )
+        }
+        onDispose { vue.setOnTouchListener(null) }
+    }
     LaunchedEffect(vue) {
         vue.getMapAsync { prete ->
             prete.setMinZoomPreference(ZOOM_MINIMAL)
@@ -507,6 +539,70 @@ private class Mouvement {
         private fun terminer() {
             if (animation === this) animation = null
         }
+    }
+}
+
+/**
+ * Fait glisser les coins du dessin. Le geste n'est pris que s'il commence sur un coin ou le milieu d'un côté : ailleurs,
+ * la carte se déplace comme d'habitude. Un geste sans mouvement reste un toucher.
+ */
+private class Glissement(
+    private val carte: MapLibreMap,
+    private val densite: Float,
+    private val seuil: Int,
+    private val dessin: () -> Dessin?,
+    private val toucher: (LatLng, PartieTouchee) -> Unit,
+    private val glisser: (Dessin?) -> Unit,
+    private val terminer: (Dessin) -> Unit,
+) : View.OnTouchListener {
+    private var depart: Dessin? = null
+    private var partie = PartieTouchee(0)
+    private var debut = PointF()
+
+    /** Du doigt au centre du coin, pour que celui-ci ne saute pas sous le doigt. */
+    private var ecart = PointF()
+    private var resultat: Dessin? = null
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouch(vue: View, geste: MotionEvent): Boolean {
+        if (geste.actionMasked == MotionEvent.ACTION_DOWN) {
+            depart = null
+            resultat = null
+            val actuel = dessin() ?: return false
+            debut = PointF(geste.x, geste.y)
+            partie = carte.partieTouchee(carte.projection.fromScreenLocation(debut), actuel, densite) ?: return false
+            val sommet = if (partie.milieu) actuel.milieu(partie.rang) else actuel.coins[partie.rang]
+            val centre = carte.projection.toScreenLocation(LatLng(sommet.latitude, sommet.longitude))
+            ecart = PointF(centre.x - debut.x, centre.y - debut.y)
+            depart = actuel
+            return true
+        }
+        val origine = depart ?: return false
+        when (geste.actionMasked) {
+            MotionEvent.ACTION_MOVE -> {
+                if (resultat == null && hypot(geste.x - debut.x, geste.y - debut.y) < seuil) return true
+                val endroit = carte.projection.fromScreenLocation(PointF(geste.x + ecart.x, geste.y + ecart.y)).wrap()
+                resultat = origine.glisser(partie, Sommet(endroit.latitude, endroit.longitude)).also(glisser)
+            }
+            MotionEvent.ACTION_UP -> {
+                val fini = resultat
+                depart = null
+                if (fini == null) {
+                    toucher(carte.projection.fromScreenLocation(debut).wrap(), partie)
+                } else {
+                    terminer(fini.copy(choisi = null))
+                    glisser(null)
+                }
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                depart = null
+                if (resultat != null) {
+                    glisser(origine)
+                    glisser(null)
+                }
+            }
+        }
+        return true
     }
 }
 
