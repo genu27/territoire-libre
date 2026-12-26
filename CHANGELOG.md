@@ -5,6 +5,7 @@
 ### Modifié
 
 - Le bouton des points et des zones s'allonge maintenant en une seule barre de trois icônes : ajouter un point, dessiner une zone et voir la liste. Maintenez le doigt sur une icône pour lire son nom. Touchez la croix ou la carte pour refermer la barre.
+- Pendant le dessin d'une zone, le trait et les coins sont plus fins. Le coin touché s'entoure d'un halo. La surface sensible au doigt ne change pas.
 
 ## 0.1.22 (25 décembre 2026)
 
