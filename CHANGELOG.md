@@ -9,6 +9,7 @@
 ### Modifié
 
 - Les triangles des baux passent par-dessus les routes au lieu d'être en partie cachés.
+- Les avertissements du panneau des couches sont beaucoup plus courts.
 
 ### À savoir
 

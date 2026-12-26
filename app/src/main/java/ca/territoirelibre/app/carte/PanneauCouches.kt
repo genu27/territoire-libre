@@ -187,6 +187,7 @@ fun PanneauCouches(
                 basculer = { choix -> changer { it.copy(municipal = choix) } },
                 avertissements = listOfNotNull(
                     if (municipalManquant) stringResource(R.string.municipal_manquant) else null,
+                    stringResource(R.string.facultative_zoom),
                     stringResource(R.string.municipal_avertissement),
                 ),
             ) {
