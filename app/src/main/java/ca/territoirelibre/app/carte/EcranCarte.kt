@@ -128,7 +128,7 @@ fun EcranCarte(
     val recherche = remember(regionsTerritoire) {
         regionsTerritoire?.let { RechercheStatut(contexte, territoire, it.keys) }
     }
-    val suiviEau = remember(regions) { SuiviEau({ IndexNoms.instance(contexte)::lacs }, base::lire) }
+    val suiviEau = remember(regions) { SuiviEau({ IndexNoms.instance(contexte).lacs(it) }, base::lire) }
     val planEau = stringResource(R.string.eau_etendue)
     val coursEau = stringResource(R.string.eau_riviere)
     val lieuPosition by produceState<Lieu?>(null, recherche, suiviEau, position.connue?.position, position.imprecise) {
@@ -177,7 +177,7 @@ fun EcranCarte(
     // le statut d'un autre.
     val trouve by produceState<Pair<Endroit, Lieu>?>(null, recherche, endroit, tolerance) {
         value = endroit?.let {
-            val eau = eauIci(it.latitude, it.longitude, tolerance, IndexNoms.instance(contexte)::lacs, base::lire)
+            val eau = eauIci(it.latitude, it.longitude, tolerance, { cadre -> IndexNoms.instance(contexte).lacs(cadre) }, base::lire)
             recherche?.chercher(it.latitude, it.longitude, toleranceSite = tolerance)
                 ?.let { lieu -> it to lieu.avecEau(eau, planEau, coursEau) }
         }
