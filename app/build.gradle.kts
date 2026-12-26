@@ -72,6 +72,11 @@ android {
         buildConfig = true
     }
 
+    packaging {
+        // L'APK vient de GitHub, qui ne compresse rien : la bibliothèque de carte y passe de 11 à 4 Mo.
+        jniLibs.useLegacyPackaging = true
+    }
+
     androidResources {
         // Écarte les traductions inutilisées des bibliothèques.
         localeFilters += listOf("fr", "fr-rCA")
