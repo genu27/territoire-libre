@@ -5,10 +5,14 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-enum class Geometrie { SURFACE, LIGNE, POINT }
+/** [PLEIN] convient à toutes les géométries : pour un point, c'est un rond. */
+enum class Motif { PLEIN, TIRETS, POINTILLES, TRIANGLE, TRIANGLE_CREUX }
 
-/** Seules les lignes ont un autre motif que [PLEIN]. */
-enum class Motif { PLEIN, TIRETS, POINTILLES }
+enum class Geometrie(val motifs: Set<Motif>) {
+    SURFACE(setOf(Motif.PLEIN)),
+    LIGNE(setOf(Motif.PLEIN, Motif.TIRETS, Motif.POINTILLES)),
+    POINT(setOf(Motif.PLEIN, Motif.TRIANGLE, Motif.TRIANGLE_CREUX)),
+}
 
 /** [valeur] : attribut `c` des tuiles. [masquee] : cachée tant que l'utilisateur ne l'affiche pas. */
 data class Classe(
@@ -54,7 +58,7 @@ data class CoucheFacultative(
         require(zoomMin in 4..zoomMax && zoomMax <= ZOOM_MAX_FACULTATIF) { "Zooms invalides" }
         require(classes.isNotEmpty() && classes.distinctBy { it.valeur }.size == classes.size) { "Classes invalides" }
         require(classes.size <= CLASSES_MAX) { "Trop de classes" }
-        require(geometrie == Geometrie.LIGNE || classes.all { it.motif == Motif.PLEIN }) { "Motif impossible" }
+        require(classes.all { it.motif in geometrie.motifs }) { "Motif impossible" }
         require(paquets.all { it.cle.couche == couche && it.compresse }) { "Paquet invalide" }
     }
 

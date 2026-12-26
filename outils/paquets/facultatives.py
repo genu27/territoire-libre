@@ -26,7 +26,7 @@ LICENCES = {"cc-by": "CC BY 4.0"}
 FICHE_JEU = "https://www.donneesquebec.ca/recherche/api/3/action/package_show?id="
 
 # Vocabulaire que l'application sait dessiner (donnees/Catalogue.kt). Elle ignore une couche qui en sort.
-MOTIFS = {"ligne": {"plein", "tirets", "pointilles"}, "surface": {"plein"}, "point": {"plein"}}
+MOTIFS = {"ligne": {"plein", "tirets", "pointilles"}, "surface": {"plein"}, "point": {"plein", "triangle", "triangle_creux"}}
 CHAMPS = {"nom", "description", "geometrie", "zooms", "avertissement", "source", "licence", "jeu", "adresse", "fichier",
           "requete", "minimum", "classes", "fiche"}
 # Vrai pour une couche téléchargée avec chaque région. Sinon, l'utilisateur la choisit.

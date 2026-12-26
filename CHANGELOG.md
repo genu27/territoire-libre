@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## 0.1.20 (25 décembre 2026)
+
+### Modifié
+
+- Les baux sont maintenant des triangles bleus : pleins pour la villégiature, creux pour les abris sommaires.
+
+### À savoir
+
+- Après la mise à jour de l'application, touchez « Vérifier maintenant » dans les paramètres pour voir les triangles tout de suite.
+
 ## 0.1.19 (25 décembre 2026)
 
 ### Ajouté
