@@ -47,8 +47,12 @@ import androidx.compose.ui.window.DialogProperties
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.carte.AvisPosition
 import ca.territoirelibre.app.carte.BoutonPosition
+import ca.territoirelibre.app.carte.ContenuCarte
+import ca.territoirelibre.app.carte.DemandeCamera
 import ca.territoirelibre.app.carte.FondCarte
+import ca.territoirelibre.app.carte.GestesCarte
 import ca.territoirelibre.app.carte.LocalTransitionCarte
+import ca.territoirelibre.app.carte.PositionCarte
 import ca.territoirelibre.app.carte.TransitionCarte
 import ca.territoirelibre.app.carte.VueCarte
 import ca.territoirelibre.app.carte.rememberPositionCarte
@@ -63,7 +67,6 @@ import ca.territoirelibre.app.points.ExporterPoints
 import ca.territoirelibre.app.points.Section
 import ca.territoirelibre.app.points.classer
 import ca.territoirelibre.app.position.AvisPosition
-import ca.territoirelibre.app.position.EtatPosition
 import ca.territoirelibre.app.ui.CadreCarte
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -170,13 +173,7 @@ private fun ApercuCarte() {
 
 /** Carte incluse dans l'application, sans couche du territoire ni carte téléchargée. Rien ne s'y touche. */
 @Composable
-private fun CarteSimple(
-    position: EtatPosition.Connue? = null,
-    centrer: Boolean = false,
-    apresCentrage: () -> Unit = {},
-    suivre: Boolean = false,
-    auDeplacement: () -> Unit = {},
-) {
+private fun CarteSimple(position: PositionCarte? = null, suivre: Boolean = false) {
     val contexte = LocalContext.current
     val base = remember { MagasinTuiles.carteDeBase(contexte) }
     val territoire = remember { MagasinTuiles.territoire(contexte) }
@@ -192,31 +189,13 @@ private fun CarteSimple(
             VueCarte(
                 base = base,
                 territoire = territoire,
-                facultatives = emptyList(),
-                images = emptyList(),
-                affichage = SANS_COUCHE,
                 sombre = isSystemInDarkTheme(),
-                position = position,
-                centrer = centrer,
-                apresCentrage = apresCentrage,
-                suivre = suivre,
-                auDeplacement = auDeplacement,
-                auRepos = {},
-                contours = emptyList(),
-                cadre = null,
-                apresCadre = {},
-                endroit = null,
-                auToucher = { _, _, _ -> },
-                reperes = emptyList(),
-                reperesTouchables = false,
-                auToucherRepere = {},
-                auToucherPropriete = {},
-                auToucherLong = {},
-                cible = null,
-                zoomCible = null,
-                apresCible = {},
-                description = stringResource(R.string.carte_description),
+                contenu = ContenuCarte(SANS_COUCHE, position?.connue),
                 modifier = Modifier.fillMaxSize(),
+                gestes = GestesCarte(deplacer = { position?.lacher() }),
+                suivre = suivre,
+                demande = DemandeCamera.Position.takeIf { position?.demandee == true },
+                apresCamera = { position?.centree() },
                 apercuSeulement = true,
             )
         }
@@ -241,13 +220,7 @@ private fun EcranLimite(accepter: () -> Unit) {
     }
     val suivie = position.suivi && position.fiable
 
-    CarteSimple(
-        position = position.connue,
-        centrer = position.demandee,
-        apresCentrage = position::centree,
-        suivre = suivie,
-        auDeplacement = position::lacher,
-    )
+    CarteSimple(position, suivie)
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
         Column(
             Modifier

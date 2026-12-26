@@ -41,7 +41,6 @@ import ca.territoirelibre.app.donnees.Installation
 import ca.territoirelibre.app.donnees.MagasinSatellite
 import ca.territoirelibre.app.donnees.MagasinTuiles
 import ca.territoirelibre.app.geo.Endroit
-import ca.territoirelibre.app.geo.Etendue
 import ca.territoirelibre.app.geo.chercherEtendue
 import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.parametres.changerAffichage
@@ -163,10 +162,8 @@ fun EcranCarte(
     }
 
     var bandeauDeplie by rememberSaveable { mutableStateOf(false) }
-    var cadre by remember { mutableStateOf<Etendue?>(null) }
-    // Endroit trouvé par la recherche, où amener la carte.
-    var destination by remember { mutableStateOf<Endroit?>(null) }
-    var zoomDestination by remember { mutableStateOf<Double?>(null) }
+    // Endroit ou territoire où amener la carte, une fois.
+    var demande by remember { mutableStateOf<DemandeCamera?>(null) }
     var exporter by rememberSaveable { mutableStateOf(false) }
     val glisse = remember { mutableStateOf<Dessin?>(null) }
     var menuPoints by rememberSaveable { mutableStateOf(false) }
@@ -187,7 +184,7 @@ fun EcranCarte(
     }
     val lieuTouche = trouve?.takeIf { it.first == endroit }?.second
     LaunchedEffect(centrerPoint, zone) {
-        if (centrerPoint && zone != null && actuel.deplacement == null) cadre = etendue(zone.forme)
+        if (centrerPoint && zone != null && actuel.deplacement == null) demande = DemandeCamera.Cadre(etendue(zone.forme))
     }
     val contoursIci = remember(lieuPosition) { lieuPosition?.let(::contours).orEmpty() }
     val nomme = (actuel.selection as? Selection.Nomme)?.lieu?.takeUnless { actuel.enTravail }
@@ -198,18 +195,29 @@ fun EcranCarte(
     }
     val allerA = { resultat: Resultat ->
         changer { it.choisir(resultat) }
-        zoomDestination = null
-        when (resultat) {
-            is Resultat.Coordonnees -> destination = Endroit(resultat.latitude, resultat.longitude)
-            is Resultat.Point -> destination = Endroit(resultat.point.latitude, resultat.point.longitude)
-            is Resultat.ZoneTrouvee -> cadre = etendue(resultat.zone.forme)
-            is Resultat.Lieu -> if (resultat.etendue != null) {
-                cadre = resultat.etendue
-            } else {
-                zoomDestination = if (resultat.grand) ZOOM_GRAND_LIEU else ZOOM_LIEU
-                destination = Endroit(resultat.latitude, resultat.longitude)
-            }
+        demande = when (resultat) {
+            is Resultat.Coordonnees -> DemandeCamera.Lieu(Endroit(resultat.latitude, resultat.longitude))
+            is Resultat.Point -> DemandeCamera.Lieu(Endroit(resultat.point.latitude, resultat.point.longitude))
+            is Resultat.ZoneTrouvee -> DemandeCamera.Cadre(etendue(resultat.zone.forme))
+            is Resultat.Lieu -> resultat.etendue?.let { DemandeCamera.Cadre(it) } ?: DemandeCamera.Lieu(
+                Endroit(resultat.latitude, resultat.longitude), if (resultat.grand) ZOOM_GRAND_LIEU else ZOOM_LIEU,
+            )
         }
+    }
+    // Un endroit choisi du doigt sert au point qu'on déplace, sinon à un nouveau point.
+    val placerIci = { touche: Endroit ->
+        if (actuel.deplacement == null) {
+            changer(EtatCarte::terminer)
+            actions.ajouterPoint(touche)
+        } else if (!travail.enregistrement) {
+            changer { it.placerIci(touche) }
+        }
+    }
+    val demandeActuelle = when {
+        demande != null -> demande
+        centrerPoint && point != null && endroit != null -> DemandeCamera.Lieu(endroit)
+        position.demandee -> DemandeCamera.Position
+        else -> null
     }
     BackHandler(enabled = !actuel.libre) { travail.retour() }
     BackHandler(enabled = menuPoints) { menuPoints = false }
@@ -222,65 +230,43 @@ fun EcranCarte(
             VueCarte(
                 base = base,
                 territoire = territoire,
+                sombre = sombre,
+                contenu = ContenuCarte(
+                    choix, position.connue, contoursMontres, endroit, reperes, objets.zonesTracees, dessin,
+                ),
+                modifier = Modifier.fillMaxSize(),
                 facultatives = installees,
                 images = images,
-                affichage = choix,
-                sombre = sombre,
-                position = position.connue,
-                centrer = position.demandee,
-                apresCentrage = position::centree,
+                gestes = GestesCarte(
+                    toucher = { selection ->
+                        if (actuel.enTravail) {
+                            if (selection is Selection.Place) placerIci(selection.endroit)
+                        } else {
+                            changer { it.choisir(selection) }
+                        }
+                    },
+                    objetsTouchables = !actuel.enTravail,
+                    toucherLong = placerIci,
+                    dessiner = { touche, partie ->
+                        if (!travail.enregistrement) {
+                            changer { avant -> avant.dessin?.let { avant.dessiner(it.toucher(touche, partie)) } ?: avant }
+                        }
+                    },
+                    glisser = { glisse.value = it },
+                    finirGlissement = { resultat -> if (!travail.enregistrement) changer { it.dessiner(resultat) } },
+                    deplacer = position::lacher,
+                    reposer = { vueCarte = it },
+                ),
                 suivre = position.suivi && position.fiable && actuel.libre,
-                auDeplacement = position::lacher,
-                auRepos = { vueCarte = it },
-                contours = contoursMontres,
-                cadre = cadre,
-                apresCadre = {
-                    position.suivi = false
-                    cadre = null
-                    if (centrerPoint && zone != null) {
-                        position.demandee = false
+                demande = demandeActuelle,
+                apresCamera = {
+                    if (it == DemandeCamera.Position) {
+                        position.centree()
+                    } else {
+                        position.lacher()
+                        demande = null
                         apresCentragePoint()
                     }
-                },
-                endroit = endroit,
-                auToucher = { touche, rayon, objets ->
-                    when (actuel.mode) {
-                        Mode.Placement -> {
-                            changer(EtatCarte::terminer)
-                            actions.ajouterPoint(touche)
-                        }
-                        is Mode.Deplacement -> if (!travail.enregistrement) changer { it.placerIci(touche) }
-                        else -> changer { it.choisir(Selection.Place(touche, rayon, objets)) }
-                    }
-                },
-                reperes = reperes,
-                reperesTouchables = !actuel.enTravail,
-                auToucherRepere = { id -> changer { it.choisir(Selection.Point(id)) } },
-                auToucherPropriete = { propriete -> changer { it.choisir(Selection.Propriete(propriete)) } },
-                auToucherLong = { touche ->
-                    if (actuel.deplacement == null) {
-                        changer(EtatCarte::terminer)
-                        actions.ajouterPoint(touche)
-                    } else if (!travail.enregistrement) {
-                        changer { it.placerIci(touche) }
-                    }
-                },
-                cible = destination ?: if (centrerPoint && point != null) endroit else null,
-                zoomCible = if (destination != null) zoomDestination else null,
-                apresCible = {
-                    position.lacher()
-                    destination = null
-                    apresCentragePoint()
-                },
-                description = stringResource(R.string.carte_description),
-                modifier = Modifier.fillMaxSize(),
-                auGlisser = { glisse.value = it },
-                apresGlissement = { resultat -> if (!travail.enregistrement) changer { it.dessiner(resultat) } },
-                zones = objets.zonesTracees,
-                auToucherZone = { id -> changer { it.choisir(Selection.Zone(id)) } },
-                dessin = dessin,
-                auDessiner = { touche, partie ->
-                    if (!travail.enregistrement) changer { avant -> avant.dessin?.let { avant.dessiner(it.toucher(touche, partie)) } ?: avant }
                 },
             )
         }
@@ -338,11 +324,12 @@ fun EcranCarte(
                         voirEtendueIci = position.connue?.position?.takeIf { contoursMontres.isNotEmpty() }?.let { ici ->
                             {
                                 portee.launch {
-                                    cadre = chercherEtendue(contoursMontres, ici.latitude, ici.longitude, territoire::lire)
+                                    chercherEtendue(contoursMontres, ici.latitude, ici.longitude, territoire::lire)
+                                        ?.let { demande = DemandeCamera.Cadre(it) }
                                 }
                             }
                         },
-                        voirEtendue = { cadre = it },
+                        voirEtendue = { demande = DemandeCamera.Cadre(it) },
                         allerA = allerA,
                         exporter = { exporter = true },
                     )
