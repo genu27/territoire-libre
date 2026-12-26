@@ -126,14 +126,18 @@ internal const val COULEUR_PRIVE = 0xFFB3261E.toInt()
 /** Lac ou rivière. Plus vif que le bleu de l'application, qui est aussi celui des réserves fauniques. */
 internal const val COULEUR_EAU = 0xFF1F7FBF.toInt()
 
+/** Vrai si le bandeau et la fiche parlent d'un lac ou d'une rivière : un poisson y remplace l'arbre. */
+fun surEau(lieu: Lieu): Boolean =
+    lieu.nomEau != null && lieu.statut in STATUTS_REMPLACES_PAR_L_EAU || lieu.statut == Statut.EAU && !lieu.limiteProche
+
 /**
- * Couleur de l'arbre du bandeau : bleu sur un lac ou une rivière, même près de la rive, rouge pour un terrain privé, sinon celle de la zec, du parc ou de la réserve sur la
- * carte, sinon celle de l'affectation. Nulle quand les données ne tranchent pas, pour ne rien laisser croire de faux.
+ * Couleur de l'icône du bandeau : bleu sur un lac ou une rivière, même près de la rive, rouge pour un terrain privé,
+ * sinon celle de la zec, du parc ou de la réserve sur la carte, sinon celle de l'affectation. Nulle quand les données
+ * ne tranchent pas, pour ne rien laisser croire de faux.
  */
 fun couleurLieu(lieu: Lieu): Int? = when {
-    lieu.nomEau != null && lieu.statut in STATUTS_REMPLACES_PAR_L_EAU -> COULEUR_EAU
+    surEau(lieu) -> COULEUR_EAU
     lieu.limiteProche -> null
-    lieu.statut == Statut.EAU -> COULEUR_EAU
     lieu.statut == Statut.PRIVE -> COULEUR_PRIVE
     lieu.statut !in STATUTS_COLORES -> null
     lieu.territoires.isNotEmpty() ->

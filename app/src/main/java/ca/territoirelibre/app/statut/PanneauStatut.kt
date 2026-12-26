@@ -102,6 +102,7 @@ fun BandeauPosition(
             // Une ancienne position ne dit plus sur quel terrain se trouve l'utilisateur.
             Entete(
                 couleur = if (minutes == null) couleurLieu(lieu)?.let { Color(it) } else null,
+                eau = minutes == null && surEau(lieu),
                 gps = { IndicateurGps(niveauGps(precision, perimee = minutes != null)) },
                 deplie = deplie,
                 modifier = Modifier.clickable(onClickLabel = stringResource(libelle)) { basculer() },
@@ -156,8 +157,8 @@ fun BandeauRecherche(modifier: Modifier = Modifier) {
 }
 
 /**
- * À gauche, l'arbre dit par sa [couleur] sur quel terrain on est, gris si elle est nulle. À droite, le GPS dit si on
- * peut s'y fier. [deplie] est nul s'il n'y a rien à déplier.
+ * À gauche, l'arbre dit par sa [couleur] sur quel terrain on est, gris si elle est nulle. Un poisson le remplace sur
+ * l'[eau]. À droite, le GPS dit si on peut s'y fier. [deplie] est nul s'il n'y a rien à déplier.
  */
 @Composable
 private fun Entete(
@@ -165,6 +166,7 @@ private fun Entete(
     gps: @Composable () -> Unit,
     deplie: Boolean?,
     modifier: Modifier = Modifier,
+    eau: Boolean = false,
     texte: @Composable () -> Unit,
 ) {
     Row(
@@ -173,10 +175,11 @@ private fun Entete(
     ) {
         // Les deux côtés ont la même largeur, marge comprise, pour que le texte soit au centre du bandeau.
         Box(Modifier.width(60.dp)) {
-            // L'arbre est blanc avec les deux thèmes.
+            // L'icône est blanche avec les deux thèmes.
             val fond = fondPourBlanc(couleur ?: Color(0xFF6C757D))
             Box(Modifier.size(32.dp).background(fond, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.ic_arbre), contentDescription = null, tint = Color.White)
+                val icone = if (eau) R.drawable.ic_poisson else R.drawable.ic_arbre
+                Icon(painterResource(icone), contentDescription = null, tint = Color.White)
             }
         }
         TexteCentre(Modifier.weight(1f), texte)
@@ -280,7 +283,7 @@ fun BandeauImprecis(modifier: Modifier = Modifier) {
 }
 
 /**
- * Tout ce que les données disent de l'endroit touché sur la carte ou d'un point d'intérêt, avec le même arbre que le
+ * Tout ce que les données disent de l'endroit touché sur la carte ou d'un point d'intérêt, avec la même icône que le
  * bandeau. [entete] décrit l'endroit, [mesure] le situe par rapport à la position et [boutons] sont ceux qui lui sont
  * propres. [terrainApart] : vrai si l'en-tête est pris par le nom d'un point, le terrain étant alors décrit dessous.
  * [propriete] : propriété municipale touchée. Pour les données du statut, elle est privée comme tout ce qui n'est pas à
@@ -309,6 +312,7 @@ fun FicheEndroit(
         Column {
             Entete(
                 couleur = (if (propriete != null) COULEUR_MUNICIPALE else couleurLieu(lieu))?.let { Color(it) },
+                eau = propriete == null && surEau(lieu),
                 gps = {
                     IconButton(onClick = fermer) {
                         Icon(painterResource(R.drawable.ic_fermer), stringResource(R.string.fermer))

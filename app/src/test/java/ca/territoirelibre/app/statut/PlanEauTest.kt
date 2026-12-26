@@ -2,7 +2,9 @@ package ca.territoirelibre.app.statut
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.PI
 import kotlin.math.atan
@@ -158,5 +160,16 @@ class PlanEauTest {
         assertEquals(COULEUR_EAU, couleurLieu(Lieu(Statut.EAU)))
         assertNull(couleurLieu(Lieu(Statut.RESERVE_INDIENNE, nomEau = "Lac")))
         assertEquals(COULEUR_PRIVE, couleurLieu(Lieu(Statut.PRIVE, ruisseau = "Ruisseau")))
+    }
+
+    @Test
+    fun `le poisson remplace l'arbre seulement sur l'eau`() {
+        assertTrue(surEau(Lieu(Statut.LIBRE, nomEau = "Lac")))
+        assertTrue(surEau(Lieu(Statut.PRIVE, nomEau = "Lac", limiteProche = true)))
+        assertTrue(surEau(Lieu(Statut.EAU)))
+        assertFalse(surEau(Lieu(Statut.EAU, limiteProche = true)))
+        assertFalse(surEau(Lieu(Statut.LIBRE)))
+        assertFalse(surEau(Lieu(Statut.RESERVE_INDIENNE, nomEau = "Lac")))
+        assertFalse(surEau(Lieu(Statut.PRIVE, ruisseau = "Ruisseau")))
     }
 }

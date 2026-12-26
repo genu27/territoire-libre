@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 0.1.25 (26 décembre 2026)
+
+### Modifié
+
+- Sur un lac ou une rivière, un poisson remplace l'arbre dans le bandeau du haut et dans la fiche d'un endroit touché.
+
 ## 0.1.24 (25 décembre 2026)
 
 ### Ajouté
