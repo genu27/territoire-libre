@@ -34,7 +34,8 @@ CHAMPS = {"nom", "description", "geometrie", "zooms", "avertissement", "source",
 # incluse : vrai pour une couche téléchargée avec chaque région. Sinon, l'utilisateur la choisit.
 # dossier : recette dont la source est la même, pour ne la télécharger qu'une fois.
 # preparation : calcul qui remplace le fichier de la source avant la requête.
-CHAMPS_LIBRES = {"incluse", "dossier", "preparation"}
+# classes_commutables : faux pour un seul interrupteur, la légende montrant les classes sans le leur.
+CHAMPS_LIBRES = {"incluse", "dossier", "preparation", "classes_commutables"}
 PREPARATIONS = {"portes": portes.preparer}
 CHAMPS_CLASSE = {"valeur", "codes", "nom", "couleur", "couleur_sombre", "motif", "masquee"}
 
@@ -72,7 +73,8 @@ def verifier_recette(nom, recette):
     exiger(re.fullmatch("[a-z]{3,20}", nom) and nom not in ("base", "territoire", "satellite"), "nom de fichier invalide")
     ecart = (set(recette) - CHAMPS_LIBRES) ^ CHAMPS
     exiger(not ecart, f"champs manquants ou inconnus {sorted(ecart)}")
-    exiger(isinstance(recette.get("incluse", False), bool), "« incluse » doit être vrai ou faux")
+    for champ in ("incluse", "classes_commutables"):
+        exiger(isinstance(recette.get(champ, False), bool), f"« {champ} » doit être vrai ou faux")
     exiger(recette.get("preparation", "portes") in PREPARATIONS, "préparation inconnue")
     exiger(recette["geometrie"] in MOTIFS, "géométrie inconnue")
     exiger(recette["licence"] in LICENCES.values(), "licence non permise")
@@ -196,6 +198,7 @@ def entree_catalogue(nom, recette, date, paquets):
     classes = [{"valeur": c["valeur"], "nom": c["nom"], "couleur": c["couleur"], "couleurSombre": c["couleur_sombre"],
                 "motif": c["motif"], "masquee": c.get("masquee", False)} for c in recette["classes"]]
     return {"id": nom, **{cle: recette[cle] for cle in repris}, "incluse": recette.get("incluse", False),
+            "classesCommutables": recette.get("classes_commutables", True),
             "date": date, "classes": classes, "paquets": paquets}
 
 

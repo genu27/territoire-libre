@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 0.1.28 (26 décembre 2026)
+
+### Modifié
+
+- La couche « Portes d'entrée » a un seul interrupteur. La légende montre encore ce que veut dire chaque sapin.
+
 ## 0.1.27 (26 décembre 2026)
 
 ### Ajouté

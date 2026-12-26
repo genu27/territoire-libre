@@ -1,6 +1,6 @@
 # Carte du code
 
-Pour trouver vite où se fait chaque chose, et quoi toucher pour en ajouter une. Décrit le code au 26 décembre 2026 (version 0.1.27).
+Pour trouver vite où se fait chaque chose, et quoi toucher pour en ajouter une. Décrit le code au 26 décembre 2026 (version 0.1.28).
 
 - Règles et décisions : [AGENTS.md](../AGENTS.md). Plan : [PLAN.md](../PLAN.md). Données et formats : [DONNEES.md](DONNEES.md).
 - Revue du code, et ce qui en reste à faire : [REVUE-CODE.md](REVUE-CODE.md).

@@ -54,6 +54,8 @@ data class CoucheFacultative(
     val offerte: Boolean = true,
     /** Vrai si elle accompagne chaque région, sans être choisie. Elle se masque, mais ne se retire pas seule. */
     val incluse: Boolean = false,
+    /** Faux si la légende montre les classes sans interrupteur : toute la couche s'affiche ou se cache d'un coup. */
+    val classesCommutables: Boolean = true,
 ) {
     init {
         require(couche !in Couche.ESSENTIELLES) { "Nom réservé" }
@@ -166,6 +168,7 @@ data class Catalogue(val couches: List<CoucheFacultative>) {
                 paquets = fiche.getJSONArray("paquets").objets().map { lirePaquet(ClePaquet(it.getInt("region"), couche), it) },
                 offerte = fiche.optBoolean("offerte", true),
                 incluse = fiche.optBoolean("incluse"),
+                classesCommutables = fiche.optBoolean("classesCommutables", true),
             )
         } catch (_: JSONException) {
             null

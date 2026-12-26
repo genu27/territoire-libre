@@ -7,6 +7,9 @@ avertissement = "Le chemin y mène, selon les cartes. Un vieux chemin forestier 
 
 source = "MRNF"
 licence = "CC BY 4.0"
+# Un seul interrupteur pour toute la couche, au choix de l'utilisateur.
+classes_commutables = false
+
 # Mêmes données que la couche « chemins », téléchargées une seule fois.
 dossier = "chemins"
 jeu = "referentiel-quebecois-du-transport-terrestre"

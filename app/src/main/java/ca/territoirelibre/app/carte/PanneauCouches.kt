@@ -255,11 +255,7 @@ private fun Facultative(
                     null
                 }
             }
-            TypeLegende(
-                classe.nom,
-                visible = affichage.montre(definition, classe),
-                changer = { choix -> changer { it.avecClasses(definition, listOf(classe), choix) } },
-            ) {
+            val dessin: DrawScope.() -> Unit = {
                 drawRect(fond)
                 when (definition.geometrie) {
                     Geometrie.LIGNE -> {
@@ -277,6 +273,16 @@ private fun Facultative(
                         drawImage(forme, Offset(center.x - forme.width / 2, center.y - forme.height / 2))
                     }
                 }
+            }
+            if (definition.classesCommutables) {
+                TypeLegende(
+                    classe.nom,
+                    visible = affichage.montre(definition, classe),
+                    changer = { choix -> changer { it.avecClasses(definition, listOf(classe), choix) } },
+                    dessin,
+                )
+            } else {
+                LigneLegende(classe.nom, dessin)
             }
         }
     }
@@ -386,13 +392,16 @@ private fun TypeLegende(
 }
 
 @Composable
-private fun LigneLegende(@StringRes libelle: Int, dessin: DrawScope.() -> Unit) {
+private fun LigneLegende(@StringRes libelle: Int, dessin: DrawScope.() -> Unit) = LigneLegende(stringResource(libelle), dessin)
+
+@Composable
+private fun LigneLegende(libelle: String, dessin: DrawScope.() -> Unit) {
     Row(
         Modifier.heightIn(min = 36.dp).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Canvas(Modifier.size(36.dp, 22.dp), dessin)
-        Text(stringResource(libelle), style = MaterialTheme.typography.bodyMedium)
+        Text(libelle, style = MaterialTheme.typography.bodyMedium)
     }
 }
