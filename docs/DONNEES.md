@@ -13,6 +13,7 @@ Sources, structure et pièges connus. Renseignements vérifiés le 24 décembre 
 | [Rôle d'évaluation foncière](https://donneesouvertes.affmunqc.net/role/ROLE2026_FGDB.zip) 2026 | Propriétés municipales | FGDB, 575 Mo (3,4 Go décompressé) | CC BY 4.0 |
 | [Toponymes officiels](https://www.donneesquebec.ca/recherche/dataset/toponymes-officiels) | Noms de parcs municipaux | CSV, 26,5 Mo, UTF-8 avec marque d'ordre | CC BY 4.0 |
 | [Référentiel québécois du transport terrestre](https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-du-transport-terrestre) (RQTT) | Chemins multiusages (couche facultative) | 409 Mo, chaque trimestre | CC BY 4.0 |
+| [Droits fonciers (baux)](https://www.donneesquebec.ca/recherche/dataset/couche-des-droits-fonciers-baux) | Baux de villégiature et d'abri sommaire | SHP, 4,3 Mo, chaque mois | CC BY 4.0 |
 | [Protomaps](https://build.protomaps.com) | Carte de base OpenStreetMap | PMTiles, extraction par région | ODbL 1.0 |
 | [ESA WorldCover](https://esa-worldcover.org) 2021 | Imagerie satellite | GeoTIFF, carreaux d'un degré | CC BY 4.0 |
 
@@ -88,6 +89,15 @@ Vérifié le 25 décembre 2026, données du 3 juillet 2026. Ce sont les chemins 
 
 - **État réel inconnu :** la source le dit elle-même. `An_Classi`, l'année du classement, est connue pour environ 84 % des segments et remonte parfois aux années 1960.
 - Les sentiers de motoneige et de quad sont dans le même fichier, mais ne sont pas repris.
+
+## Droits fonciers (baux)
+
+Vérifié le 25 décembre 2026, données du 18 décembre 2026. Baux de location sur les terres du domaine de l'État, accordés par le ministère, les MRC ou des villes. Les baux sur des terrains privés n'y sont pas.
+
+- **Gardés :** codes `CO_PRECS_N` 002 (villégiature, 33 132), 005 et 006 (abri sommaire de 20 et 30 m², 9 838). Les autres usages (résidence principale, pourvoirie, éoliennes, etc.) sont laissés de côté.
+- **Deux fichiers complémentaires :** `Baux_p` (points) et `Baux_s` (contours). Les 776 baux de villégiature de `Baux_s` ne sont pas dans `Baux_p` : lire les deux. Ces contours deviennent des points.
+- **Texte en UTF-8**, contrairement au PATP.
+- **Échéance :** presque toujours dans l'année qui vient, et déjà passée pour environ 8 % des baux. Elle n'est pas montrée.
 
 ## Imagerie satellite
 
@@ -201,6 +211,8 @@ Une recette par couche dans `outils/couches/`, un seul moteur : `outils/ajouter-
 
 `catalogue.json`, à côté du manifeste, décrit chaque couche : textes, source, licence, date, `geometrie` (`ligne`, `surface` ou `point`), `zooms`, `classes`, `fiche` (champs montrés au toucher) et `paquets`, dans le même format que ceux du manifeste. Une région sans donnée n'a pas de paquet. L'application ignore une couche dont elle ne connaît pas un motif ou une géométrie, et garde les autres.
 
+`incluse`, facultatif dans la recette : la couche accompagne chaque région, sans être choisie. Une région déjà installée la reçoit par une mise à jour.
+
 Dans les tuiles, tout est dans la couche `objets`. L'attribut `c` est la `valeur` de la classe : ne jamais la renuméroter. Les autres attributs sont les champs de la fiche.
 
 **Fluidité**, sur l'émulateur, en déplaçant la carte dans un secteur chargé : environ 60 images par seconde avec les chemins et leurs quatre types, et autant avec trois couches; environ 22 avec 11 couches affichées, dont les chemins copiés huit fois. À mesurer de nouveau avant d'offrir une dizaine de couches lourdes.
@@ -253,6 +265,8 @@ Mesures du 25 décembre 2026, en Mo (millions d'octets) : téléchargement, puis
 | **Tout le Québec** | 1 087,0 / 1 803,0 | 158,3 / 250,1 | 4 172,8 / 4 172,8 | **5 418,1 / 6 225,9** |
 
 **Chemins multiusages**, en plus, si l'utilisateur les choisit (téléchargement / installé) : 01 5,1 / 7,3; 02 19,0 / 26,9; 03 4,1 / 5,7; 04 8,1 / 11,5; 05 0,2 / 0,3; 06 moins de 0,1; 07 8,2 / 11,7; 08 11,3 / 16,1; 09 8,3 / 11,9; 10 9,0 / 13,0; 11 6,3 / 8,7; 12 0,9 / 1,4; 13 aucun; 14 3,3 / 4,6; 15 5,9 / 8,3; 16 0,1 / 0,1; 17 0,1 / 0,2. Tout le Québec : 90,0 / 127,7.
+
+**Baux de villégiature et d'abri sommaire**, inclus dans chaque région : au plus 0,4 / 1,1 (Saguenay–Lac-Saint-Jean). Tout le Québec : 1,6 / 5,4. Aucun à Montréal ni à Laval.
 
 Les tuiles communes à deux régions voisines sont comptées deux fois : l'espace réel est un peu plus petit. Les régions 09 et 10 forment près de 70 % de l'imagerie.
 

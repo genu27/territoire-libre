@@ -10,9 +10,10 @@ Voir aussi [REFLEXIONS.md](REFLEXIONS.md) : analyse détaillée des amélioratio
 
 - **Photos aériennes détaillées, en paquets facultatifs par secteur.** L'imagerie satellite s'arrête à 10 m par pixel. Le gouvernement publie des photos aériennes de 20 à 30 cm (CC BY 4.0) qui couvrent presque tout le sud, mais peu la Côte-Nord et le Nord-du-Québec. [Index](https://www.donneesquebec.ca/recherche/dataset/imagerie-orthorectifiee-du-quebec). À vérifier : lecture à résolution réduite sans tout télécharger, et taille réelle. Lié à l'étape 13.
 - **Réduire la carte de base du Nord-du-Québec.** Elle pèse 352 Mo à elle seule, jusqu'au zoom 13. Lié à l'étape 13.
-- **Refaire automatiquement les couches facultatives** quand leur source change, dans le travail hebdomadaire. Pour l'instant : `outils/ajouter-couche.py chemins`, à la main. La source des chemins change environ chaque trimestre, et fait 409 Mo.
+- **Refaire automatiquement les couches facultatives** quand leur source change, dans le travail hebdomadaire. Pour l'instant : `outils/ajouter-couche.py chemins` et `baux`, à la main. Les baux changent chaque mois. La source des chemins change environ chaque trimestre, et fait 409 Mo.
 - **Sentiers de motoneige et de quad**, en couches facultatives. Ils sont dans le même fichier que les chemins multiusages.
 - **Courbes de niveau**, dans un paquet facultatif.
+- **Signaler un bail à proximité dans le bandeau.** Au milieu de chalets loués, il dit encore « Territoire public libre ». Ce serait un avertissement seulement, sans changer le statut.
 - **Zones de chasse.**
 
 ## Application

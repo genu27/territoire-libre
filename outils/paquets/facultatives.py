@@ -29,6 +29,8 @@ FICHE_JEU = "https://www.donneesquebec.ca/recherche/api/3/action/package_show?id
 MOTIFS = {"ligne": {"plein", "tirets", "pointilles"}, "surface": {"plein"}, "point": {"plein"}}
 CHAMPS = {"nom", "description", "geometrie", "zooms", "avertissement", "source", "licence", "jeu", "adresse", "fichier",
           "requete", "minimum", "classes", "fiche"}
+# Vrai pour une couche téléchargée avec chaque région. Sinon, l'utilisateur la choisit.
+CHAMPS_LIBRES = {"incluse"}
 CHAMPS_CLASSE = {"valeur", "codes", "nom", "couleur", "couleur_sombre", "motif", "masquee"}
 
 # Fonds de la carte : terre du thème clair, puis terre du thème sombre et forêt de l'imagerie.
@@ -63,7 +65,9 @@ def verifier_recette(nom, recette):
             raise ValueError(f"Recette « {nom} » : {message}")
 
     exiger(re.fullmatch("[a-z]{3,20}", nom) and nom not in ("base", "territoire", "satellite"), "nom de fichier invalide")
-    exiger(set(recette) == CHAMPS, f"champs manquants ou inconnus {sorted(set(recette) ^ CHAMPS)}")
+    ecart = (set(recette) - CHAMPS_LIBRES) ^ CHAMPS
+    exiger(not ecart, f"champs manquants ou inconnus {sorted(ecart)}")
+    exiger(isinstance(recette.get("incluse", False), bool), "« incluse » doit être vrai ou faux")
     exiger(recette["geometrie"] in MOTIFS, "géométrie inconnue")
     exiger(recette["licence"] in LICENCES.values(), "licence non permise")
     exiger(recette["adresse"].startswith("https://"), "adresse non sécurisée")
@@ -176,7 +180,8 @@ def entree_catalogue(nom, recette, date, paquets):
     repris = ("nom", "description", "geometrie", "zooms", "avertissement", "source", "licence", "fiche")
     classes = [{"valeur": c["valeur"], "nom": c["nom"], "couleur": c["couleur"], "couleurSombre": c["couleur_sombre"],
                 "motif": c["motif"], "masquee": c.get("masquee", False)} for c in recette["classes"]]
-    return {"id": nom, **{cle: recette[cle] for cle in repris}, "date": date, "classes": classes, "paquets": paquets}
+    return {"id": nom, **{cle: recette[cle] for cle in repris}, "incluse": recette.get("incluse", False),
+            "date": date, "classes": classes, "paquets": paquets}
 
 
 def ecrire_catalogue():

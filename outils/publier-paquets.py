@@ -27,7 +27,7 @@ NOTES = """Cartes téléchargées par l'application Territoire Libre. Il n'est p
 
 Données modifiées, chacune sous sa propre licence :
 
-- Territoire public, limites et chemins multiusages : © Gouvernement du Québec, ministère des Ressources naturelles et des Forêts (CC BY 4.0)
+- Territoire public, limites, baux et chemins multiusages : © Gouvernement du Québec, ministère des Ressources naturelles et des Forêts (CC BY 4.0)
 - Carte de base : © les contributeurs d'OpenStreetMap (ODbL 1.0), tuiles Protomaps
 - Imagerie : © ESA WorldCover project 2021 (CC BY 4.0), contient des données Copernicus Sentinel modifiées (2021) \
 traitées par le consortium ESA WorldCover

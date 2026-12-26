@@ -309,7 +309,8 @@ fun VueCarte(
             style.avecTerritoire(
                 sourceTerritoire, satellite, affichageActuel.opacite, sombre || satellite, ressources.displayMetrics,
             )
-            for ((definition) in facultatives) {
+            // Les points passent par-dessus les lignes, et les lignes par-dessus les surfaces.
+            for ((definition) in facultatives.sortedBy { it.definition.geometrie }) {
                 val nom = "${definition.couche.id}-$numero"
                 style.withSource(
                     CustomVectorSource(

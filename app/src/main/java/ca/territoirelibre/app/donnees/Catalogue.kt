@@ -25,7 +25,7 @@ data class Classe(
 data class ChampFiche(val champ: String, val nom: String)
 
 /**
- * Couche facultative, entièrement décrite par le catalogue : en ajouter une ne demande aucun changement à l'application.
+ * Couche du catalogue, facultative ou [incluse], entièrement décrite par le catalogue : en ajouter une ne demande aucun changement à l'application.
  * Elle ne sert jamais au statut des terres. Voir « Couches facultatives » dans `docs/DONNEES.md`.
  */
 data class CoucheFacultative(
@@ -45,6 +45,8 @@ data class CoucheFacultative(
     val paquets: List<Paquet>,
     /** Faux si la couche n'est plus au catalogue : elle reste utilisable, mais ne se télécharge plus. */
     val offerte: Boolean = true,
+    /** Vrai si elle accompagne chaque région, sans être choisie. Elle se masque, mais ne se retire pas seule. */
+    val incluse: Boolean = false,
 ) {
     init {
         require(couche !in Couche.ESSENTIELLES) { "Nom réservé" }
@@ -82,9 +84,12 @@ data class Catalogue(val couches: List<CoucheFacultative>) {
 
     fun trouver(couche: Couche): CoucheFacultative? = couches.find { it.couche == couche }
 
-    /** Paquets installés dont une autre version est offerte, par couche. */
+    /** Paquets installés dont une autre version est offerte, par couche. Une couche incluse est due à toute région installée. */
     fun misesAJour(installes: Map<ClePaquet, String>): Map<CoucheFacultative, List<Paquet>> = couches
-        .associateWith { couche -> couche.aTelecharger(installes, installes.keys.filter { it.couche == couche.couche }.map { it.region }.toSet()) }
+        .associateWith { couche ->
+            val repere = if (couche.incluse) Couche.BASE else couche.couche
+            couche.aTelecharger(installes, installes.keys.filter { it.couche == repere }.map { it.region }.toSet())
+        }
         .filterValues { it.isNotEmpty() }
 
     companion object {
@@ -153,6 +158,7 @@ data class Catalogue(val couches: List<CoucheFacultative>) {
                 fiche = fiche.getJSONArray("fiche").objets().map { ChampFiche(it.getString("champ"), it.getString("nom")) },
                 paquets = fiche.getJSONArray("paquets").objets().map { lirePaquet(ClePaquet(it.getInt("region"), couche), it) },
                 offerte = fiche.optBoolean("offerte", true),
+                incluse = fiche.optBoolean("incluse"),
             )
         } catch (_: JSONException) {
             null

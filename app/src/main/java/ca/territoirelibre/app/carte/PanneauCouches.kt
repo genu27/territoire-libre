@@ -220,7 +220,8 @@ fun PanneauCouches(
                     }
                 }
             }
-            for (couche in facultatives) {
+            // Les couches incluses suivent celles du territoire.
+            for (couche in facultatives.sortedByDescending { it.definition.incluse }) {
                 HorizontalDivider()
                 Facultative(couche, affichage, fond, fondFonce = sombre || satellite, changer)
             }

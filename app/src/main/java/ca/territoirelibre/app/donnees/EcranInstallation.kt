@@ -143,7 +143,8 @@ fun EcranInstallation(installation: Installation, versFacultatives: Boolean, ret
     LaunchedEffect(demandes) {
         if (demandes != null) {
             // Une couche peut être demandée seule : ses régions sont alors déjà installées.
-            val (essentiels, facultatifs) = demandes.partition { it.couche in Couche.ESSENTIELLES }
+            val incluses = catalogue?.couches.orEmpty().filter { it.incluse }.map { it.couche }
+            val (essentiels, facultatifs) = demandes.partition { it.couche in Couche.ESSENTIELLES || it.couche in incluses }
             choixRegions.value = essentiels.map { it.region }.distinct()
             choixCouches.value = facultatifs.map { it.couche.id }.distinct()
         }
@@ -303,7 +304,7 @@ private fun BasTermine(ouvrirCarte: () -> Unit) = Bas {
 private fun Selection(
     installation: Installation,
     manifeste: Manifeste,
-    couches: List<CoucheFacultative>,
+    catalogue: List<CoucheFacultative>,
     installes: Map<ClePaquet, String>,
     etat: EtatInstallation,
     demandes: Set<ClePaquet>?,
@@ -324,7 +325,12 @@ private fun Selection(
     val wifiSeulement = LocalReglages.current.wifiSeulement
     var confirmer by rememberSaveable { mutableStateOf(false) }
 
-    val offertes = manifeste.regions.associateWith { it.aTelecharger(installes, satellite) }
+    // Une couche incluse fait partie de chaque région. Retirée du catalogue, elle devient une couche ordinaire, qu'on peut retirer.
+    val (incluses, couches) = catalogue.partition { it.incluse && it.offerte }
+    val paquetsInclus = incluses.flatMap { it.paquets }
+    val offertes = manifeste.regions.associateWith { region ->
+        region.aTelecharger(installes, satellite) + incluses.flatMap { it.aTelecharger(installes, setOf(region.numero)) }
+    }
     val disponibles = offertes.filterValues { it.isNotEmpty() }.keys.map { it.numero }
     val regionsInstallees = installes.keys.filter { it.couche == Couche.BASE }.map { it.region }.toSet()
     val regionsVisees = regionsInstallees + cochees
@@ -353,7 +359,8 @@ private fun Selection(
     val enRetrait = retrait != null || retraitCouche != null
     val verrouille = demandes != null || enRetrait
     val regions = if (etat.active) {
-        avancementPar(ClePaquet::region, manifeste.paquets(demandes.orEmpty()), installes, avancement)
+        val demandees = manifeste.paquets(demandes.orEmpty()) + paquetsInclus.filter { it.cle in demandes.orEmpty() }
+        avancementPar(ClePaquet::region, demandees, installes, avancement)
     } else {
         emptyMap()
     }
@@ -466,7 +473,7 @@ private fun Selection(
             HorizontalDivider()
         }
         offertes.forEach { (region, manquants) ->
-            val presents = region.paquets.filter { it.cle in installes }
+            val presents = (region.paquets + paquetsInclus.filter { it.cle.region == region.numero }).filter { it.cle in installes }
             LigneRegion(
                 region.nom,
                 etatRegion(presents, manquants, regions[region.numero], retrait == region.numero),

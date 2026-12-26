@@ -4,11 +4,14 @@
 
 ### Ajouté
 
+- Nouvelle couche « Baux de villégiature et d'abri sommaire » : un point par terrain public loué pour un chalet ou un abri en forêt. Elle accompagne chaque région, et chaque type se masque dans « Couches et légende ». Touchez un point pour voir son type et l'année du bail.
 - Des couches facultatives s'ajoutent maintenant dans « Cartes hors ligne », sous les régions. Elles se téléchargent pour toutes vos régions, suivent celles que vous ajouterez et se retirent en tout temps.
 - Première couche offerte : « Chemins multiusages », soit les chemins forestiers et d'accès aux ressources. Quatre types s'affichent séparément : praticable à deux roues motrices, praticable à quatre roues motrices seulement, impraticable (masqué au départ) et état inconnu. Touchez un chemin pour voir son type et, s'ils sont connus, son nom, son numéro et l'année de son classement.
 
 ### À savoir
 
+- Pour vos régions déjà installées, l'application propose les baux comme une mise à jour.
+- Un bail est montré par un point, sans les limites du terrain. Il ne change pas le statut affiché : l'endroit reste une terre publique, mais il est loué à quelqu'un.
 - L'état réel des chemins n'est pas connu : un chemin peut être fermé, emporté ou bloqué. Un chemin sur la carte ne donne pas le droit d'y passer.
 
 ## 0.1.18 (25 décembre 2026)

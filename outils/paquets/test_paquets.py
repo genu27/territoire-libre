@@ -204,6 +204,8 @@ class Recettes(unittest.TestCase):
 
     def test_catalogue_sans_details_de_construction(self):
         entree = facultatives.entree_catalogue("chemins", facultatives.lire_recette("chemins"), "2026-07-03", [])
+        self.assertFalse(entree["incluse"])
+        self.assertTrue(facultatives.entree_catalogue("baux", facultatives.lire_recette("baux"), "2026-12-18", [])["incluse"])
         self.assertEqual("chemins", entree["id"])
         self.assertTrue({"requete", "adresse", "minimum"}.isdisjoint(entree))
         self.assertEqual([False, False, True, False], [c["masquee"] for c in entree["classes"]])

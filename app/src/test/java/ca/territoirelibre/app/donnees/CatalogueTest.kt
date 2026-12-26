@@ -73,6 +73,15 @@ class CatalogueTest {
     }
 
     @Test
+    fun `une couche incluse est offerte a toute region installee, meme si elle y manque`() {
+        val incluse = COUCHE.copy(incluse = true)
+        val installes = mapOf(ClePaquet(4, Couche.BASE) to "1", ClePaquet(13, Couche.BASE) to "1")
+        assertEquals(mapOf(incluse to listOf(paquet(4))), Catalogue(listOf(incluse)).misesAJour(installes))
+        assertEquals(emptyMap<CoucheFacultative, List<Paquet>>(), Catalogue(listOf(incluse)).misesAJour(installes + (paquet(4).cle to "2")))
+        assertEquals(emptyMap<CoucheFacultative, List<Paquet>>(), Catalogue(listOf(incluse.copy(offerte = false))).misesAJour(installes))
+    }
+
+    @Test
     fun `la date n'est donnee que pour les donnees installees`() {
         assertTrue(CoucheInstallee(COUCHE, mapOf(4 to "2")).aJour)
         assertFalse(CoucheInstallee(COUCHE, mapOf(4 to "2", 14 to "1")).aJour)

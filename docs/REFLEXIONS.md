@@ -187,7 +187,7 @@ Vérifié le 24 décembre 2026 dans le catalogue de Données Québec. La taille 
 
 - **Territoires fauniques structurés :** CC BY-NC-ND, qui interdit les versions modifiées. À ne pas utiliser sans autorisation écrite.
 - **Zones de chasse :** aucune couche ouverte trouvée dans le catalogue. Écrire au ministère. Ne pas recopier les cartes PDF : une limite mal tracée pourrait coûter une amende.
-- **Baux de villégiature et camps :** rien trouvé dans le catalogue. Dommage, car un bail explique souvent un camp sur une terre publique.
+- **Baux de villégiature et camps :** *fait, étape 25.* Ils existent bel et bien, sous le nom « Couche des droits fonciers (baux) ».
 - **Carte de base (ODbL) :** garder les couches du gouvernement dans des paquets séparés, sans les fusionner avec OpenStreetMap, dont la licence impose un partage aux mêmes conditions.
 
 ### 3.7 Couches personnelles
