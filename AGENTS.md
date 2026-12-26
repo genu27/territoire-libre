@@ -19,7 +19,7 @@ Stated by the user on 2026-12-25: the owner of this project is the app's only us
 3. **Never overstate land status.** Private or public status comes from STF `DOMANIALIT`, never from missing PATP data. Unknown is shown as "Statut inconnu".
 4. **Not official.** Never use the Québec government logo or signature.
 5. **Waypoints and zones belong to the user.** Never lose them in a migration, and never send them anywhere without an explicit export.
-6. **Public repository.** No personal names, emails, absolute local paths, keys, raw data or map packs in commits.
+6. **Public repository.** No personal names, emails, absolute local paths, keys, raw data or map packs in commits. Exception: the owner's own name and email, see "Commits".
 
 ## Conventions
 
@@ -40,6 +40,7 @@ Stated by the user on 2026-12-25: the owner of this project is the app's only us
 - One commit per feature, in French, saying what the change does. Example: `Ajouter l'exportation GPX d'un groupe`.
 - **No AI attribution:** no `Co-Authored-By`, no "Generated with".
 - Identity is `genu27` with the GitHub no-reply address, set locally. Check with `git config user.email` before committing; setup is in `PLAN.md`.
+- **The owner's name and email may be public** (user's decision, 2026-12-26). GitHub adds them as the author of merge commits: do not report it, change the history or block a push or release for it. Commits made locally keep the `genu27` identity, and other people's details stay forbidden.
 - Tick the completed step in `PLAN.md` in the same commit.
 - Publish a release or map packs, or change GitHub settings, only when the user asks.
 
@@ -67,7 +68,7 @@ Push the current branch without asking once a `PLAN.md` step, or a feature or fi
 
 1. Unit tests and lint pass, once they exist. If a check fails or could not be run, do not push: tell the user.
 2. Review everything about to be published with `git log -p origin/main..HEAD`: no keys, passwords, personal names or emails, absolute local paths, raw data, map packs or unexpectedly large files. Check every commit, since a later deletion does not remove content from history.
-3. Every author and committer is `genu27` with the no-reply address: `git log --format='%an <%ae> | %cn <%ce>' origin/main..HEAD`.
+3. Every author and committer is `genu27` with the no-reply address, except in merge commits made by GitHub: `git log --format='%an <%ae> | %cn <%ce>' origin/main..HEAD`.
 4. Use a plain `git push`. Never force-push or bypass a hook. If the push is rejected, stop and explain.
 
 If a secret or personal detail is found, stop and tell the user before changing history. After pushing, tell the user what was published.
