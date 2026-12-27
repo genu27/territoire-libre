@@ -4,10 +4,12 @@ import ca.territoirelibre.app.geo.Endroit
 import ca.territoirelibre.app.points.CouleurPoint
 import ca.territoirelibre.app.points.Forme
 import ca.territoirelibre.app.points.Groupe
+import ca.territoirelibre.app.points.LONGUEUR_NOTE
 import ca.territoirelibre.app.points.Zone
 import ca.territoirelibre.app.points.coordonnees
 import ca.territoirelibre.app.points.formeSimple
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -45,6 +47,29 @@ class FichiersZonesTest {
             contenu,
         )
         assertTrue(zonesSansDoublons(contenu.zones, listOf(groupe), zones).isEmpty())
+    }
+
+    @Test
+    fun `une note exportée en KML reste du texte dans un lecteur qui interprète le HTML`() {
+        fun description(kml: String) = kml.substringAfter("<description>").substringBefore("</description>")
+        for (note in listOf("<img src=\"http://localhost:1/a\">", "&lt;b&gt; &amp;amp; A & B", "]]><b>", "<".repeat(LONGUEUR_NOTE))) {
+            val fichier = ecrireKml(listOf(zones[0].copy(note = note)), emptyList())
+            // Après la lecture du XML, il ne reste aucun chevron, et chaque « & » est lui-même codé.
+            val texte = description(fichier).replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+            assertFalse(texte, '<' in texte || Regex("&(?!amp;|lt;|gt;)") in texte)
+            val contenu = (lire(fichier) as ContenuFichier.Zones).contenu
+            assertEquals(note, contenu.zones.single().note)
+            assertFalse(contenu.raccourcis)
+        }
+        val simple = ecrireKml(listOf(zones[0]), emptyList())
+        assertEquals(zones[0].note, description(simple))
+        assertFalse("noteHtml" in simple)
+    }
+
+    @Test
+    fun `la description d'une autre application est gardée telle quelle`() {
+        val lue = kml("<Placemark><description>A &amp;lt; B</description>${polygone(triangle)}</Placemark>").zones.single()
+        assertEquals("A &lt; B", lue.note)
     }
 
     @Test
