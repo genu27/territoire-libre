@@ -10,6 +10,7 @@ import tomllib
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
+import foret
 import mvt
 import portes
 import sources
@@ -34,9 +35,11 @@ CHAMPS = {"nom", "description", "geometrie", "zooms", "avertissement", "source",
 # incluse : vrai pour une couche téléchargée avec chaque région. Sinon, l'utilisateur la choisit.
 # dossier : recette dont la source est la même, pour ne la télécharger qu'une fois.
 # preparation : calcul qui remplace le fichier de la source avant la requête.
+# seconde : autre jeu, dont les tables s'ajoutent à celles de la source pour la même requête.
+# detail : finesse de la grille des tuiles, en puissance de 2 (12 par défaut). 10 suffit à une source généralisée.
 # classes_commutables : faux pour un seul interrupteur, la légende montrant les classes sans le leur.
-CHAMPS_LIBRES = {"incluse", "dossier", "preparation", "classes_commutables"}
-PREPARATIONS = {"portes": portes.preparer}
+CHAMPS_LIBRES = {"incluse", "dossier", "preparation", "seconde", "detail", "classes_commutables"}
+PREPARATIONS = {"foret": foret.preparer, "portes": portes.preparer}
 CHAMPS_CLASSE = {"valeur", "codes", "nom", "couleur", "couleur_sombre", "motif", "masquee"}
 
 # Fonds de la carte : terre du thème clair, puis terre du thème sombre et forêt de l'imagerie.
@@ -79,6 +82,10 @@ def verifier_recette(nom, recette):
     exiger(recette["geometrie"] in MOTIFS, "géométrie inconnue")
     exiger(recette["licence"] in LICENCES.values(), "licence non permise")
     exiger(recette["adresse"].startswith("https://"), "adresse non sécurisée")
+    if seconde := recette.get("seconde"):
+        exiger(set(seconde) == {"jeu", "adresse", "fichier"}, "champs de la seconde source")
+        exiger(seconde["adresse"].startswith("https://"), "adresse non sécurisée")
+    exiger(recette.get("detail", 12) in range(9, 13), "détail hors de 9 à 12")
     minimum, maximum = recette["zooms"]
     exiger(4 <= minimum <= maximum <= ZOOM_MAX, f"zooms hors de 4 à {ZOOM_MAX}")
     classes = recette["classes"]
@@ -110,11 +117,19 @@ def recettes():
     return sorted(fichier.stem for fichier in RECETTES.glob("*.toml"))
 
 
-def _verifier_licence(recette):
-    with urllib.request.urlopen(FICHE_JEU + recette["jeu"], timeout=60) as reponse:
+def _verifier_licence(jeu, licence):
+    with urllib.request.urlopen(FICHE_JEU + jeu, timeout=60) as reponse:
         code = json.load(reponse)["result"]["license_id"]
-    if LICENCES.get(code) != recette["licence"]:
-        raise ValueError(f"Licence de la source : « {code} », et non {recette['licence']}. Ne pas publier.")
+    if LICENCES.get(code) != licence:
+        raise ValueError(f"Licence de « {jeu} » : « {code} », et non {licence}. Ne pas publier.")
+
+
+def _telecharger(nom, dossier, source, licence):
+    """Vérifie la licence, puis retourne le fichier de la source, téléchargée seulement si elle a changé."""
+    _verifier_licence(source["jeu"], licence)
+    etat = dossier / "source.json"
+    ecrire_json(etat, sources.obtenir(nom, source["adresse"], dossier / "source.zip", lire_json(etat) if etat.exists() else None))
+    return dossier / "x" / source["fichier"]
 
 
 def requete_finale(recette):
@@ -147,9 +162,14 @@ def _exporter(recette, source, sortie):
 
 def _tuiler(recette, entree, sortie):
     minimum, maximum = recette["zooms"]
+    options = list(OPTIONS[recette["geometrie"]])
+    if detail := recette.get("detail"):
+        # Réunir les objets empêcherait de simplifier leurs limites communes de la même façon. Et sur une grille moins fine,
+        # tippecanoe remplacerait les petites surfaces par des carrés sans rapport avec leur forme.
+        options = [o for o in options if o != "--coalesce"] + [f"-d{detail}", f"-D{detail}", "--no-tiny-polygon-reduction-at-maximum-zoom"]
     with nouveau(sortie) as partiel:
         executer("tippecanoe", "-q", "-f", "-P", "-o", partiel, f"-Z{minimum}", f"-z{maximum}", "-r1",
-                 "--no-feature-limit", "--no-tile-size-limit", *OPTIONS[recette["geometrie"]], "-L", f"objets:{entree}")
+                 "--no-feature-limit", "--no-tile-size-limit", *options, "-L", f"objets:{entree}")
 
 
 def _paquet(nom, region, tuiles, version, zoom):
@@ -172,12 +192,15 @@ def _paquet(nom, region, tuiles, version, zoom):
 def construire(nom, version):
     """Toujours pour les 17 régions, à partir des mêmes tuiles : celles que deux régions partagent sont identiques."""
     recette = lire_recette(nom)
-    _verifier_licence(recette)
-    dossier = dossier_source(nom, recette)
-    etat = dossier / "source.json"
-    ecrire_json(etat, sources.obtenir(nom, recette["adresse"], dossier / "source.zip", lire_json(etat) if etat.exists() else None))
+    fichier = _telecharger(nom, dossier_source(nom, recette), recette, recette["licence"])
+    if "seconde" in recette:
+        autre = _telecharger(f"{nom} (seconde source)", BRUT / f"{nom}-seconde", recette["seconde"], recette["licence"])
+        reunis = TRAVAIL / f"{nom}.gpkg"
+        with nouveau(reunis) as partiel:
+            executer("ogr2ogr", "-q", "-f", "GPKG", partiel, fichier)
+            executer("ogr2ogr", "-q", "-f", "GPKG", "-update", partiel, autre)
+        fichier = reunis
     objets, tuiles = TRAVAIL / f"{nom}.geojsonl", TRAVAIL / f"{nom}.pmtiles"
-    fichier = dossier / "x" / recette["fichier"]
     if "preparation" in recette:
         fichier = PREPARATIONS[recette["preparation"]](fichier)
     _exporter(recette, fichier, objets)

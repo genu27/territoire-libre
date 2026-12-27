@@ -1,0 +1,49 @@
+# Recette de la couche « Chablis récents ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md.
+nom = "Chablis récents"
+description = "Forêts renversées par le vent depuis dix ans"
+geometrie = "surface"
+zooms = [8, 13]
+avertissement = "Un chablis récent peut manquer, et un ancien avoir été ramassé."
+
+source = "MRNF"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "epidemies-chablis-et-verglas"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/PERTURBATIONS_NATURELLES/Epidemies_chablis_verglas/02-Donnees/PROV/PERTU_AUTRE_PROV_GPKG.zip"
+fichier = "PERTU_AUTRE_PROV.gpkg"
+
+# Les dix dernières années de la source. Aucun verglas n'y est cartographié après 2012 : VER ou VEP arrêterait la construction.
+requete = """
+SELECT geom, CASE WHEN origine IN ('CHT', 'VER') THEN origine ELSE perturb END AS classe,
+       CAST(CASE WHEN origine IN ('CHT', 'VER') THEN an_origine ELSE an_perturb END AS INTEGER) AS an,
+       round(superficie, 1) AS ha
+FROM pertu_autre_prov
+WHERE (origine IN ('CHT', 'VER') AND CAST(an_origine AS INTEGER) > (SELECT max(CAST(an_origine AS INTEGER)) FROM pertu_autre_prov) - 10)
+   OR (COALESCE(origine, '') NOT IN ('CHT', 'VER') AND perturb IN ('CHP', 'VEP')
+       AND CAST(an_perturb AS INTEGER) > (SELECT max(CAST(an_origine AS INTEGER)) FROM pertu_autre_prov) - 10)"""
+minimum = 20_000 # 42 224 polygones en juin 2026. Bien moins voudrait dire que le format a changé.
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["CHT"]
+nom = "Chablis total (plus de 75 % des arbres)"
+couleur = "#7A0F4A"
+couleur_sombre = "#FF9AD0"
+motif = "plein"
+
+[[classes]]
+valeur = 2
+codes = ["CHP"]
+nom = "Chablis partiel (de 25 à 75 % des arbres)"
+couleur = "#B5588D"
+couleur_sombre = "#FFD0E8"
+motif = "plein"
+
+[[fiche]]
+champ = "an"
+nom = "Année"
+
+[[fiche]]
+champ = "ha"
+nom = "Superficie (ha)"

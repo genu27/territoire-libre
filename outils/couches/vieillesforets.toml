@@ -1,0 +1,70 @@
+# Recette de la couche « Vieilles forêts et forêts rares ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md.
+nom = "Vieilles forêts et forêts rares"
+description = "Écosystèmes forestiers exceptionnels et refuges biologiques"
+geometrie = "surface"
+zooms = [7, 13]
+avertissement = "Milieu fragile : ne laissez aucune trace."
+
+source = "MRNF"
+licence = "CC BY 4.0"
+# Fiches de Données Québec : les licences y sont vérifiées à chaque construction.
+jeu = "refuge-biologique-designe-et-en-projet"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/donneegratuite/foret/CONSERVATION_PROTECTION/Refuge_biologique/REFUGE_BIO_GPKG.zip"
+fichier = "REFUGE_BIO_GPKG/STF_REFUGE_BIO.gpkg"
+
+# Le type « refuge » abrite des plantes menacées : laissé de côté, car le montrer pourrait leur nuire.
+requete = """
+SELECT geom, MODE_GEST AS classe, NULL AS nom, NO_REF_BIO AS no, round(SUPERFICIE, 1) AS ha FROM STF_REFUGE_BIO
+UNION ALL
+SELECT geom, TYPE, NOM_SITE, CAST(NO_EFE AS TEXT), round(SUPERFICIE, 1) FROM STF_EFE WHERE TYPE <> 'refuge'"""
+minimum = 3_700 # 3 914 polygones en juin 2026. Bien moins voudrait dire que le format a changé.
+
+[seconde]
+jeu = "ecosysteme-forestier-exceptionnel-efe"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/donneegratuite/foret/CONSERVATION_PROTECTION/EFE/EFE_GPKG.zip"
+fichier = "EFE_GPKG/STF_EFE.gpkg"
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["ancien", "ancien-rare"]
+nom = "Forêt ancienne"
+couleur = "#4A148C"
+couleur_sombre = "#D9B8FF"
+motif = "plein"
+
+[[classes]]
+valeur = 2
+codes = ["rare", "rare-ancien"]
+nom = "Forêt rare"
+couleur = "#AD1457"
+couleur_sombre = "#FF9EC4"
+motif = "plein"
+
+[[classes]]
+valeur = 3
+codes = ["59"]
+nom = "Refuge biologique désigné"
+couleur = "#00695C"
+couleur_sombre = "#7FE0D0"
+motif = "plein"
+
+[[classes]]
+valeur = 4
+codes = ["55", "58"] # Le 58 est aussi une forêt d'expérimentation.
+nom = "Refuge biologique en projet"
+couleur = "#4F7F78"
+couleur_sombre = "#BFE8E1"
+motif = "plein"
+
+[[fiche]]
+champ = "nom"
+nom = "Nom"
+
+[[fiche]]
+champ = "no"
+nom = "Numéro"
+
+[[fiche]]
+champ = "ha"
+nom = "Superficie (ha)"

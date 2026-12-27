@@ -232,6 +232,7 @@ Sur le téléphone : `cartes/*.mbtiles` (`base`, `territoire`, `facultative-<id>
 | `sources` → `zones` → `territoire` → `base` → `noms` → `satellite` → `manifeste` → `verifier` | Étapes, dans cet ordre |
 | `adresses` | Numéros civiques d'OpenStreetMap et du rôle, ajoutés aux tuiles par `base` |
 | `facultatives` | Moteur des recettes de `outils/couches/*.toml` |
+| `foret` | Type de forêt : réduit la carte écoforestière à trois classes, pour la recette `foret` |
 | `portes` | Calcul des portes d'entrée, appelé par la recette `portes` (`preparation`) |
 | `mvt` | Lecture et écriture de tuiles, projection (`monde`, `degres`) |
 | `codes.json` | Codes partagés avec l'application |

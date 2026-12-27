@@ -273,6 +273,17 @@ class Recettes(unittest.TestCase):
         self.assertEqual(recette["adresse"], facultatives.lire_recette("chemins")["adresse"])
         self.assertTrue({"preparation", "dossier"}.isdisjoint(facultatives.entree_catalogue("portes", recette, "2026-07-03", [])))
 
+    def test_seconde_source(self):
+        seconde = {"jeu": "a", "adresse": "https://exemple.ca/a.zip", "fichier": "a.gpkg"}
+        self.refuse("seconde source", seconde={"adresse": "https://exemple.ca"})
+        self.refuse("non sécurisée", seconde=seconde | {"adresse": "http://exemple.ca/a.zip"})
+        entree = facultatives.entree_catalogue("vieillesforets", facultatives.lire_recette("vieillesforets"), "2026-06-03", [])
+        self.assertNotIn("seconde", entree)
+
+    def test_detail(self):
+        self.refuse("détail", detail=13)
+        self.assertEqual(10, facultatives.lire_recette("foret")["detail"])
+
     def test_contraste(self):
         self.assertAlmostEqual(21, facultatives.contraste("#000000", "#FFFFFF"))
         self.assertAlmostEqual(1, facultatives.contraste("#5B2A0C", "#5B2A0C"))

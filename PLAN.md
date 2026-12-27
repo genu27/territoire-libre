@@ -53,6 +53,7 @@ Step 0 (project documents and git setup) is done. Tick each step here in the sam
 - [x] Step 38
 - [x] Step 39
 - [x] Step 40
+- [x] Step 41
 
 Each completed step is pushed to GitHub automatically after the checks in `AGENTS.md`, section "Automatic push". Releases and map packs still need the user's approval.
 
@@ -298,6 +299,7 @@ First public release: 0.1.11, on 2026-12-25. Newer versions are developed on the
 38. **Requested 2026-12-27.** Performance modes in the settings, chosen in a dialog: "Performance élevée" (position every second, smoother beam), "Normal" (as before) and "Économie d'énergie" (position every 30 seconds, or 10 in a vehicle, no beam, map limited to 30 images per second). The boundary warning allows for the distance covered between two positions. Done. Still to measure: the battery on a real phone (`docs/PERFORMANCE.md`, section 7).
 39. **Requested 2026-12-27** (issue 179). What is new after an app update: at most three changes, shown once when the map is free, never after a new installation. The last ten versions can be read offline from "À propos". The text comes from `CHANGELOG.md`, copied by Gradle, which refuses to build a release without an entry for its version.
 40. **Requested 2026-12-27.** Security fixes for files received from other apps: limits on bytes, depth, values and corners while a file is read, a reading that can be cancelled and stops after a minute, and zone notes exported to KML as inert text. Done.
+41. **Requested 2026-12-27.** Four optional layers from ideas 45, 46, 48 and 51 of `docs/IDEES-COUCHES.md`: "Vieilles forêts et forêts rares", "Chablis récents" (last ten years), "Type de forêt" (three classes, with its size reduced) and "Tourbières". Recipes, without app development.
 
 Commit messages are in French, describe the change, and contain no attribution line.
 
