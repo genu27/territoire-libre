@@ -31,7 +31,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -80,7 +79,10 @@ fun PanneauCouches(
     municipalManquant: Boolean,
     facultatives: List<CoucheInstallee>,
     sombre: Boolean,
+    /** Couches épinglées, dans l'ordre choisi. Celles qui ne sont plus installées sont ignorées. */
+    favoris: List<String>,
     changer: ((Affichage) -> Affichage) -> Unit,
+    changerFavoris: ((List<String>) -> List<String>) -> Unit,
     ouvrirInstallation: () -> Unit,
     ouvrirFacultatives: () -> Unit,
     fermer: () -> Unit,
@@ -90,7 +92,7 @@ fun PanneauCouches(
     val couleurs = listOf(legende.statut(apercuManquant), legende.affectation())
     // Les couches incluses suivent celles du territoire. Les autres se rangent sous le titre donné par le catalogue.
     val (incluses, choisies) = facultatives.partition { it.definition.incluse }
-    val familles = buildMap {
+    val toutes = buildMap {
         put(
             stringResource(R.string.couches_famille_territoire),
             listOf(legende.territoires(), legende.municipal(municipalManquant)) + incluses.map { legende.facultative(it) },
@@ -101,7 +103,12 @@ fun PanneauCouches(
             put(famille, couches.map { legende.facultative(it) })
         }
     }
+    val parId = toutes.values.flatten().associateBy { it.id }
+    val epinglees = favoris.mapNotNull { parId[it] }
+    // Une seule ligne par couche : un favori quitte sa famille.
+    val familles = toutes.mapValues { (_, couches) -> couches - epinglees.toSet() }.filterValues { it.isNotEmpty() }
     var ouverte by rememberSaveable { mutableStateOf<String?>(null) }
+    var modification by rememberSaveable { mutableStateOf(false) }
     // Hors de la page du menu, pour y revenir au même endroit.
     val defilement = rememberScrollState()
     ModalBottomSheet(
@@ -110,11 +117,26 @@ fun PanneauCouches(
         scrimColor = Color.Transparent,
         tonalElevation = 0.dp,
     ) {
-        val page = (couleurs + familles.values.flatten()).find { it.id == ouverte }
+        val page = couleurs.find { it.id == ouverte } ?: parId[ouverte]
         if (page != null) {
             BackHandler { ouverte = null }
-            PageCouche(page, avecInterrupteur = page !in couleurs) { ouverte = null }
+            PageCouche(
+                page,
+                actions = {
+                    if (page !in couleurs) {
+                        Etoile(page, page in epinglees, changerFavoris)
+                        Interrupteur(page, Modifier.padding(horizontal = 12.dp))
+                    }
+                },
+            ) { ouverte = null }
+        } else if (modification) {
+            BackHandler { modification = false }
+            Entete(R.string.couches_termine) { modification = false }
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                ModifierFavoris(epinglees, familles, changerFavoris)
+            }
         } else {
+            Entete(R.string.modifier) { modification = true }
             Column(Modifier.verticalScroll(defilement).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
                 TitreFamille(stringResource(R.string.couches_type))
                 ChoixCompact(
@@ -141,6 +163,10 @@ fun PanneauCouches(
                     Spacer(Modifier.height(8.dp))
                     Carte(listOf(couche), avecInterrupteur = false) { ouverte = it }
                 }
+                if (epinglees.isNotEmpty()) {
+                    TitreFamille(stringResource(R.string.favoris_titre))
+                    Carte(epinglees, avecInterrupteur = true) { ouverte = it }
+                }
                 for ((famille, couches) in familles) {
                     TitreFamille(famille)
                     Carte(couches, avecInterrupteur = true) { ouverte = it }
@@ -153,8 +179,21 @@ fun PanneauCouches(
     }
 }
 
+/** Hors de la partie qui défile : « Terminé » reste à portée. */
 @Composable
-private fun TitreFamille(texte: String) = Text(
+private fun Entete(@StringRes libelle: Int, action: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(R.string.couches_titre),
+            Modifier.weight(1f).semantics { heading() },
+            style = MaterialTheme.typography.titleMedium,
+        )
+        TextButton(onClick = action) { Text(stringResource(libelle)) }
+    }
+}
+
+@Composable
+internal fun TitreFamille(texte: String) = Text(
     texte,
     Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() },
     style = MaterialTheme.typography.titleSmall,
@@ -195,12 +234,10 @@ private fun ChoixCompact(options: List<Option>) {
 
 @Composable
 private fun Carte(couches: List<CoucheMenu>, avecInterrupteur: Boolean, ouvrir: (String) -> Unit) {
-    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)) {
-        Column {
-            couches.forEachIndexed { rang, couche ->
-                if (rang > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
-                key(couche.id) { LigneCouche(couche, avecInterrupteur) { ouvrir(couche.id) } }
-            }
+    CadreCouches {
+        couches.forEachIndexed { rang, couche ->
+            if (rang > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
+            key(couche.id) { LigneCouche(couche, avecInterrupteur) { ouvrir(couche.id) } }
         }
     }
 }
@@ -217,11 +254,7 @@ private fun LigneCouche(couche: CoucheMenu, avecInterrupteur: Boolean, ouvrir: (
                 .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(couche.titre, style = MaterialTheme.typography.bodyLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (type in couche.types) Vignette(type, couche.active)
-                }
+            NomCouche(couche, Modifier.weight(1f)) {
                 // Dès le menu : des types masqués ne doivent pas passer pour une absence de données.
                 if (couche.active && couche.masques > 0) {
                     Detail(pluralStringResource(R.plurals.couches_masquees, couche.masques, couche.masques))
@@ -239,6 +272,18 @@ private fun LigneCouche(couche: CoucheMenu, avecInterrupteur: Boolean, ouvrir: (
             VerticalDivider(Modifier.padding(vertical = 14.dp))
             Interrupteur(couche, Modifier.fillMaxHeight().padding(horizontal = 12.dp))
         }
+    }
+}
+
+/** Nom de la couche et sa légende réduite, suivis de [suite]. */
+@Composable
+internal fun NomCouche(couche: CoucheMenu, modifier: Modifier, suite: @Composable () -> Unit = {}) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(couche.titre, style = MaterialTheme.typography.bodyLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (type in couche.types) Vignette(type, couche.active)
+        }
+        suite()
     }
 }
 
@@ -263,7 +308,7 @@ private fun Vignette(type: TypeCouche, active: Boolean) {
 }
 
 @Composable
-private fun PageCouche(couche: CoucheMenu, avecInterrupteur: Boolean, retour: () -> Unit) {
+private fun PageCouche(couche: CoucheMenu, actions: @Composable () -> Unit, retour: () -> Unit) {
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
         Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = retour) { Icon(painterResource(R.drawable.ic_retour), stringResource(R.string.retour)) }
@@ -272,7 +317,7 @@ private fun PageCouche(couche: CoucheMenu, avecInterrupteur: Boolean, retour: ()
                 Modifier.weight(1f).semantics { heading() },
                 style = MaterialTheme.typography.titleMedium,
             )
-            if (avecInterrupteur) Interrupteur(couche, Modifier.padding(horizontal = 12.dp))
+            actions()
         }
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { Detail(couche.detail) }
         if (couche.active) TypesMasques(couche.masques, couche.toutAfficher)

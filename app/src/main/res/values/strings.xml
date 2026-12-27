@@ -182,6 +182,13 @@
     <string name="couches_famille_territoire">Territoire</string>
     <string name="couches_famille_autres">Autres couches</string>
     <string name="couches_ouvrir">Voir la légende et les types</string>
+    <string name="couches_termine">Terminé</string>
+    <string name="favoris_titre">Favoris</string>
+    <string name="favoris_aide">Touchez une étoile pour placer une couche en haut du menu.</string>
+    <string name="favoris_etoile">%1$s, dans les favoris</string>
+    <string name="favoris_deplacer">Déplacer %1$s</string>
+    <string name="favoris_monter">Monter</string>
+    <string name="favoris_descendre">Descendre</string>
     <string name="terres_titre">Statut des terres</string>
     <string name="terres_detail">Public ou privé</string>
     <string name="terres_public">Territoire public</string>
@@ -503,6 +510,7 @@
 
     <string name="parametres_titre">Paramètres</string>
     <string name="parametres_cartes">Cartes et téléchargement</string>
+    <string name="parametres_couches">Choisir ce que la carte montre</string>
     <string name="parametres_affichage">Affichage</string>
     <string name="parametres_satellite">Remplace la carte standard là où l\'imagerie est installée</string>
     <string name="wifi_titre">Télécharger par Wi-Fi seulement</string>

@@ -81,6 +81,7 @@ Ne dépendent d'aucun autre paquet : `ArchitectureTest` le vérifie, et refuse t
 | `StyleCarte` | Palettes, et transformation du modèle `assets/style.json` |
 | `TransitionCarte` | `FondCarte` : couvre le temps qu'une nouvelle carte se dessine |
 | `PanneauCouches` | Menu des couches : une ligne et une page par couche |
+| `FavorisCouches` | Couches épinglées en haut du menu : étoiles, poignées et ordre |
 | `LegendeCouches` | Ce que le menu montre de chaque couche : `CoucheMenu`, `TypeCouche` |
 | `CouchesStatut` | Terres publiques et privées. L'eau se dessine par-dessus. L'expression MapLibre est tirée de `statutTenure` |
 | `CouchesTerritoire` | PATP et TRQ |

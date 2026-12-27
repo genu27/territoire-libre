@@ -101,6 +101,8 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
     var centrerPoint by rememberSaveable { mutableStateOf(false) }
     // Recherche passée où amener la carte, une fois.
     var aMontrer by remember { mutableStateOf<Resultat?>(null) }
+    // Le menu des couches demandé dans les paramètres s'ouvre sur la carte, pour voir l'effet de chaque choix.
+    var ouvrirCouches by rememberSaveable { mutableStateOf(false) }
     var positionHistorique by rememberSaveable { mutableStateOf<Endroit?>(null) }
     val portee = rememberCoroutineScope()
     // Le formulaire s'ouvre par-dessus l'écran actuel.
@@ -170,6 +172,8 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
                 apresCentragePoint = { centrerPoint = false },
                 aMontrer = aMontrer,
                 apresMontrer = { aMontrer = null },
+                ouvrirCouches = ouvrirCouches,
+                apresOuvertureCouches = { ouvrirCouches = false },
             )
         }
         Ecran.INSTALLATION -> EcranInstallation(installation, versFacultatives, retour, ouvrirCarte = { ecran = Ecran.CARTE })
@@ -207,6 +211,10 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
             installation,
             retour,
             ouvrirInstallation = { ouvrirInstallation(Ecran.PARAMETRES) },
+            ouvrirCouches = {
+                ouvrirCouches = true
+                ecran = Ecran.CARTE
+            },
             ouvrirAPropos = { ecran = Ecran.A_PROPOS },
         )
         Ecran.A_PROPOS -> EcranAPropos(retour, ouvrirNouveautes = { ouvrirNouveautes(Ecran.A_PROPOS) })
