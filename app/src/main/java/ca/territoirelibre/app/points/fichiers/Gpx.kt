@@ -10,8 +10,6 @@ import ca.territoirelibre.app.points.cleGroupe
 import ca.territoirelibre.app.points.coordonnees
 import org.xml.sax.Attributes
 import org.xml.sax.ext.DefaultHandler2
-import java.io.IOException
-import java.io.InputStream
 import java.time.Instant
 
 /** Au-delà, le fichier est refusé : la carte et la liste deviendraient inutilisables. */
@@ -54,20 +52,15 @@ fun ecrireGpx(points: List<PointInteret>, groupes: List<Groupe>): String = build
     append("</gpx>\n")
 }
 
+/** Éléments d'un point que l'application utilise. Les autres ne sont pas gardés. */
+private val CHAMPS_LUS = setOf("name", "desc", "cmt", "ele", "time", "type", "sym")
+
 /**
  * Lit les points d'intérêt (`wpt`) d'un fichier GPX 1.0 ou 1.1, sans les tracés ni les itinéraires.
- * Le fichier peut venir de n'importe où : toute déclaration DOCTYPE est refusée, donc aucune entité
- * externe ou récursive n'est lue.
+ * Passer par [lireFichier], qui refuse les déclarations DOCTYPE et les fichiers trop gros ou trop imbriqués.
  *
  * SAX plutôt que `XmlPullParser` : il existe aussi sur le Mac, où les tests unitaires s'exécutent.
  */
-@Throws(FichierInvalide::class, IOException::class)
-fun lireGpx(flux: InputStream): ContenuGpx {
-    val lecteur = LecteurGpx()
-    analyserXml(flux, lecteur)
-    return lecteur.contenu
-}
-
 internal class LecteurGpx : DefaultHandler2() {
     private val points = mutableListOf<PointGpx>()
     private var raccourcis = false
@@ -77,10 +70,9 @@ internal class LecteurGpx : DefaultHandler2() {
     private var latitude = 0.0
     private var longitude = 0.0
     private var dansPoint = false
+    private var champ: String? = null
     private val textes = mutableMapOf<String, String>()
     private val texte = StringBuilder()
-
-    override fun startDTD(name: String?, publicId: String?, systemId: String?) = throw FichierInvalide("DOCTYPE")
 
     override fun startElement(uri: String?, localName: String, qName: String?, attributes: Attributes) {
         niveau++
@@ -93,20 +85,26 @@ internal class LecteurGpx : DefaultHandler2() {
                 textes.clear()
                 dansPoint = true
             }
-            3 -> texte.clear()
+            3 -> {
+                champ = localName.takeIf { dansPoint && it in CHAMPS_LUS }
+                texte.clear()
+            }
         }
     }
 
     // Les éléments plus profonds, comme le nom d'un lien, ne décrivent pas le point.
     override fun characters(ch: CharArray, start: Int, length: Int) {
-        if (!dansPoint || niveau != 3) return
+        if (champ == null || niveau != 3) return
         val gardes = minOf(length, MAXIMUM_CARACTERES - texte.length)
         texte.appendRange(ch, start, start + gardes)
         if (gardes < length) raccourcis = true
     }
 
     override fun endElement(uri: String?, localName: String, qName: String?) {
-        if (dansPoint && niveau == 3) textes.putIfAbsent(localName, texte.toString().trim())
+        if (niveau == 3) {
+            champ?.let { textes.putIfAbsent(it, texte.toString().trim()) }
+            champ = null
+        }
         if (dansPoint && niveau == 2) {
             points += point()
             dansPoint = false

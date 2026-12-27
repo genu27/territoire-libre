@@ -74,6 +74,7 @@ internal class LecteurKml : DefaultHandler2() {
     private val polygones = mutableListOf<List<List<Endroit>>>()
     private var exterieur: List<Endroit>? = null
     private val trous = mutableListOf<List<Endroit>>()
+    private var sommets = 0
 
     override fun startElement(uri: String?, localName: String, qName: String?, attributes: Attributes) {
         if (chemin.isEmpty() && localName != "kml") throw FichierInvalide("Racine $localName")
@@ -119,7 +120,8 @@ internal class LecteurKml : DefaultHandler2() {
                 if (donnee == CLE_CREATION) creeLe = lu else if (donnee == CLE_COULEUR) couleur = lu
             }
             "coordinates" -> if (parent(3) == "Polygon") {
-                if (parent(2) == "outerBoundaryIs") exterieur = sommetsKml(lu) else trous += sommetsKml(lu)
+                val contour = contour(lu)
+                if (parent(2) == "outerBoundaryIs") exterieur = contour else trous += contour
             }
             "Polygon" -> if ("Placemark" in chemin) exterieur?.let { polygones += listOf(it) + trous }
             "Placemark" ->
@@ -129,10 +131,22 @@ internal class LecteurKml : DefaultHandler2() {
         texte.clear()
         chemin.removeAt(chemin.lastIndex)
     }
+
+    /**
+     * Sommets « longitude,latitude[,altitude] » séparés par des blancs. Ils sont comptés avant d'être gardés, et un
+     * contour vide compte aussi : un seul repère peut en contenir assez pour remplir la mémoire.
+     */
+    private fun contour(texte: String): List<Endroit> {
+        compter()
+        return texte.splitToSequence(' ', '\n', '\r', '\t').filter { it.isNotEmpty() }.map {
+            compter()
+            val valeurs = it.split(',', limit = 4)
+            Endroit(degres(valeurs.getOrNull(1), 90.0), degres(valeurs[0], 180.0))
+        }.toList()
+    }
+
+    private fun compter() {
+        if (++sommets > MAXIMUM_SOMMETS_LUS) throw ZonesTropGrosses()
+    }
 }
 
-/** Sommets « longitude,latitude[,altitude] » séparés par des blancs. */
-private fun sommetsKml(texte: String): List<Endroit> = texte.split(Regex("\\s+")).filter { it.isNotEmpty() }.map {
-    val valeurs = it.split(',')
-    Endroit(degres(valeurs.getOrNull(1), 90.0), degres(valeurs[0], 180.0))
-}
