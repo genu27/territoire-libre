@@ -3,7 +3,7 @@ nom = "Vieilles forêts et forêts rares"
 description = "Écosystèmes forestiers exceptionnels et refuges biologiques"
 geometrie = "surface"
 zooms = [7, 13]
-avertissement = "Milieu fragile : ne laissez aucune trace."
+avertissement = "" # Aucun, au choix de l'utilisateur : ne laisser aucune trace va de soi.
 
 source = "MRNF"
 licence = "CC BY 4.0"

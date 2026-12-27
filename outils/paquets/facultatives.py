@@ -22,6 +22,13 @@ CATALOGUE = PAQUETS / "catalogue.json"
 SCHEMA = 1
 ZOOM_MAX = 13
 
+# Couches réunies sous un seul interrupteur et un seul téléchargement, dans l'ordre de la légende. Elles gardent chacune leurs
+# paquets. Ne jamais renommer un identifiant de groupe : il est enregistré sur les appareils.
+GROUPES = {
+    "forets": {"nom": "Forêts et tourbières", "description": "Type de forêt, vieilles forêts, chablis et tourbières",
+               "couches": ["foret", "vieillesforets", "chablis", "tourbieres"]},
+}
+
 # Seules licences permises, selon le code de Données Québec. En ajouter une demande l'accord de l'utilisateur.
 LICENCES = {"cc-by": "CC BY 4.0"}
 FICHE_JEU = "https://www.donneesquebec.ca/recherche/api/3/action/package_show?id="
@@ -215,19 +222,27 @@ def construire(nom, version):
           f"{sum(f['installe'] for f in fiches) / 1e6:.1f} Mo installés")
 
 
+def ordre_catalogue(noms):
+    """Les groupes d'abord, dans leur ordre, puis les autres couches."""
+    groupees = [nom for groupe in GROUPES.values() for nom in groupe["couches"]]
+    return [nom for nom in groupees if nom in noms] + [nom for nom in noms if nom not in groupees]
+
+
 def entree_catalogue(nom, recette, date, paquets):
     """Ce que lit l'application. Rien sur la façon de construire la couche."""
     repris = ("nom", "description", "geometrie", "zooms", "avertissement", "source", "licence", "fiche")
     classes = [{"valeur": c["valeur"], "nom": c["nom"], "couleur": c["couleur"], "couleurSombre": c["couleur_sombre"],
                 "motif": c["motif"], "masquee": c.get("masquee", False)} for c in recette["classes"]]
-    return {"id": nom, **{cle: recette[cle] for cle in repris}, "incluse": recette.get("incluse", False),
+    groupe = {"groupe": {"id": cle, "nom": g["nom"], "description": g["description"]}
+              for cle, g in GROUPES.items() if nom in g["couches"]}
+    return {"id": nom, **groupe, **{cle: recette[cle] for cle in repris}, "incluse": recette.get("incluse", False),
             "classesCommutables": recette.get("classes_commutables", True),
             "date": date, "classes": classes, "paquets": paquets}
 
 
 def ecrire_catalogue():
     couches = []
-    for nom in recettes():
+    for nom in ordre_catalogue(recettes()):
         paquets = [{"region": r, **lire_json(fiche_paquet(nom, r))} for r in REGIONS if fiche_paquet(nom, r).exists()]
         if paquets:
             recette = lire_recette(nom)

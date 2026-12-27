@@ -280,6 +280,15 @@ class Recettes(unittest.TestCase):
         entree = facultatives.entree_catalogue("vieillesforets", facultatives.lire_recette("vieillesforets"), "2026-06-03", [])
         self.assertNotIn("seconde", entree)
 
+    def test_groupes(self):
+        self.assertEqual(["foret", "vieillesforets", "chablis", "tourbieres", "baux"],
+                         facultatives.ordre_catalogue(["baux", "chablis", "foret", "tourbieres", "vieillesforets"]))
+        for groupe in facultatives.GROUPES.values():
+            self.assertLessEqual(set(groupe["couches"]), set(facultatives.recettes()))
+        entree = facultatives.entree_catalogue("foret", facultatives.lire_recette("foret"), "2026-06-12", [])
+        self.assertEqual({"id", "nom", "description"}, set(entree["groupe"]))
+        self.assertNotIn("groupe", facultatives.entree_catalogue("baux", facultatives.lire_recette("baux"), "2026-12-18", []))
+
     def test_detail(self):
         self.refuse("détail", detail=13)
         self.assertEqual(10, facultatives.lire_recette("foret")["detail"])

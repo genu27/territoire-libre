@@ -318,14 +318,14 @@ private fun Selection(
     val portee = rememberCoroutineScope()
     var aRetirer by rememberSaveable { mutableStateOf<Int?>(null) }
     var retrait by remember { mutableStateOf<Int?>(null) }
-    var coucheARetirer by rememberSaveable { mutableStateOf<String?>(null) }
-    var retraitCouche by remember { mutableStateOf<Couche?>(null) }
+    var lotARetirer by rememberSaveable { mutableStateOf<String?>(null) }
+    var retraitLot by remember { mutableStateOf<String?>(null) }
     var retraitEchoue by rememberSaveable { mutableStateOf(false) }
 
-    val espaceLibre = remember(installes, retrait, retraitCouche) { installation.espaceLibre }
-    val espaceUtilise by produceState<Long?>(null, installes, retrait, retraitCouche) { value = installation.espaceOccupe() }
+    val espaceLibre = remember(installes, retrait, retraitLot) { installation.espaceLibre }
+    val espaceUtilise by produceState<Long?>(null, installes, retrait, retraitLot) { value = installation.espaceOccupe() }
     // Le choix est verrouillé jusqu'à la fin, à l'annulation ou à « Modifier la sélection ».
-    val enRetrait = retrait != null || retraitCouche != null
+    val enRetrait = retrait != null || retraitLot != null
     val verrouille = demandes != null || enRetrait
     val regions = if (etat.active) {
         val demandees = manifeste.paquets(demandes.orEmpty()) + plan.inclus.filter { it.cle in demandes.orEmpty() }
@@ -333,9 +333,9 @@ private fun Selection(
     } else {
         emptyMap()
     }
-    val avancementCouches = if (etat.active) {
-        val demandees = plan.couches.flatMap { it.paquets }.filter { it.cle in demandes.orEmpty() }
-        avancementPar(ClePaquet::couche, demandees, installes, avancement)
+    val avancementLots = if (etat.active) {
+        val demandees = plan.lots.flatMap { it.paquets }.filter { it.cle in demandes.orEmpty() }
+        avancementPar({ cle -> plan.lots.first { cle.couche.id in it.ids }.id }, demandees, installes, avancement)
     } else {
         emptyMap()
     }
@@ -459,7 +459,7 @@ private fun Selection(
                 changer { it.copy(regions = if (cochee) it.regions + region.numero else it.regions - region.numero) }
             }
         }
-        if (plan.couches.isNotEmpty()) {
+        if (plan.lots.isNotEmpty()) {
             HorizontalDivider()
             val section = remember { BringIntoViewRequester() }
             // Une seule fois : une rotation ou un retrait ne doit pas ramener la liste ici.
@@ -480,25 +480,25 @@ private fun Selection(
                 DetailBas(stringResource(R.string.facultatives_intro))
             }
         }
-        for (couche in plan.couches) {
-            val presents = couche.paquets.filter { it.cle in installes }
-            val installee = installes.keys.any { it.couche == couche.couche }
-            val manquants = couche.aTelecharger(installes, if (installee) plan.regionsInstallees else plan.regionsVisees)
-            val avancementCouche = avancementCouches[couche.couche]
+        for (lot in plan.lots) {
+            val presents = lot.paquets.filter { it.cle in installes }
+            val installee = lot.installe(installes)
+            val manquants = lot.aTelecharger(installes, if (installee) plan.regionsInstallees else plan.regionsVisees)
+            val avancementLot = avancementLots[lot.id]
             LigneRegion(
-                couche.nom,
-                couche.description + "\n" + when {
+                lot.nom,
+                lot.description + "\n" + when {
                     !installee && plan.regionsVisees.isEmpty() -> stringResource(R.string.facultative_sans_region)
-                    !installee && manquants.isEmpty() && avancementCouche == null -> stringResource(R.string.facultative_vide)
-                    else -> etatRegion(presents, manquants, avancementCouche, retraitCouche == couche.couche, imagerieSeparee = false)
+                    !installee && manquants.isEmpty() && avancementLot == null -> stringResource(R.string.facultative_vide)
+                    else -> etatRegion(presents, manquants, avancementLot, retraitLot == lot.id, imagerieSeparee = false)
                 },
-                cochee = couche.couche.id in choix.couches,
-                installee = avancementCouche?.terminee ?: (installee && manquants.isEmpty()),
+                cochee = lot.ids.any { it in choix.couches },
+                installee = avancementLot?.terminee ?: (installee && manquants.isEmpty()),
                 verrouille = verrouille || !installee && manquants.isEmpty(),
-                avancement = avancementCouche,
-                retirer = { coucheARetirer = couche.couche.id }.takeIf { installee && !etat.active && !enRetrait },
+                avancement = avancementLot,
+                retirer = { lotARetirer = lot.id }.takeIf { installee && !etat.active && !enRetrait },
             ) { cochee ->
-                changer { it.copy(couches = if (cochee) it.couches + couche.couche.id else it.couches - couche.couche.id) }
+                changer { it.copy(couches = if (cochee) it.couches + lot.ids else it.couches - lot.ids.toSet()) }
             }
         }
     }
@@ -520,16 +520,16 @@ private fun Selection(
             retirer({ retrait = region }, { retrait = null }) { installation.retirer(region, satelliteSeulement) }
         }
     }
-    plan.couches.find { it.couche.id == coucheARetirer }?.let { couche ->
+    plan.lots.find { it.id == lotARetirer }?.let { lot ->
         DialogueRetrait(
-            nom = couche.nom,
+            nom = lot.nom,
             imagerieSeparee = false,
             action = R.string.retrait_couche,
-            fermer = { coucheARetirer = null },
+            fermer = { lotARetirer = null },
         ) {
-            coucheARetirer = null
-            changer { it.copy(couches = it.couches - couche.couche.id) }
-            retirer({ retraitCouche = couche.couche }, { retraitCouche = null }) { installation.retirerCouche(couche.couche) }
+            lotARetirer = null
+            changer { it.copy(couches = it.couches - lot.ids.toSet()) }
+            retirer({ retraitLot = lot.id }, { retraitLot = null }) { for (couche in lot.couches) installation.retirerCouche(couche.couche) }
         }
     }
     if (retraitEchoue) DialogueRetraitEchoue { retraitEchoue = false }

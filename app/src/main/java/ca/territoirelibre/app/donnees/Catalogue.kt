@@ -31,6 +31,9 @@ data class Classe(
 /** Attribut des tuiles à montrer quand un objet est touché. */
 data class ChampFiche(val champ: String, val nom: String)
 
+/** Couches réunies sous un seul interrupteur et un seul téléchargement. [id] est enregistré sur l'appareil. */
+data class GroupeCouches(val id: String, val nom: String, val description: String)
+
 /**
  * Couche du catalogue, facultative ou [incluse], entièrement décrite par le catalogue : en ajouter une ne demande aucun changement à l'application.
  * Elle ne sert jamais au statut des terres. Voir « Couches facultatives » dans `docs/DONNEES.md`.
@@ -56,6 +59,7 @@ data class CoucheFacultative(
     val incluse: Boolean = false,
     /** Faux si la légende montre les classes sans interrupteur : toute la couche s'affiche ou se cache d'un coup. */
     val classesCommutables: Boolean = true,
+    val groupe: GroupeCouches? = null,
 ) {
     init {
         require(couche !in Couche.ESSENTIELLES) { "Nom réservé" }
@@ -169,6 +173,9 @@ data class Catalogue(val couches: List<CoucheFacultative>) {
                 offerte = fiche.optBoolean("offerte", true),
                 incluse = fiche.optBoolean("incluse"),
                 classesCommutables = fiche.optBoolean("classesCommutables", true),
+                groupe = fiche.optJSONObject("groupe")?.let {
+                    GroupeCouches(it.getString("id"), it.getString("nom"), it.getString("description"))
+                },
             )
         } catch (_: JSONException) {
             null

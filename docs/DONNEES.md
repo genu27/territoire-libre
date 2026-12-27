@@ -250,6 +250,8 @@ Une recette par couche dans `outils/couches/`, un seul moteur : `outils/ajouter-
 
 Dans les tuiles, tout est dans la couche `objets`. L'attribut `c` est la `valeur` de la classe : ne jamais la renuméroter. Les autres attributs sont les champs de la fiche.
 
+`groupe`, dans le catalogue seulement : `id`, `nom` et `description` d'un ensemble de couches qui se téléchargent, se retirent et s'affichent d'un coup. Il vient de `GROUPES`, dans `outils/paquets/facultatives.py`, dont l'ordre est celui de la légende et du dessin. Chaque couche garde ses paquets : en mettre une à jour ne fait pas retélécharger les autres.
+
 `classes_commutables`, facultatif : faux pour un seul interrupteur, sans en donner un à chaque classe.
 
 `preparation`, facultatif : calcul à faire avant la requête, qui en lit le résultat. `dossier`, facultatif : recette dont la source est la même, pour ne la télécharger qu'une fois. Les motifs `balise` et `balise_creuse` demandent un attribut `cap`, de 0 à 15 : direction de la pointe, en seizièmes de tour depuis le nord.

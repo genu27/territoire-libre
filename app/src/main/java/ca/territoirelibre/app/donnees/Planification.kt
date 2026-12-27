@@ -9,6 +9,23 @@ data class ChoixCartes(
     val couches: List<String> = emptyList(),
 ) : Serializable
 
+/** Ce qui se choisit et se retire d'un coup : une couche seule, ou toutes celles d'un [GroupeCouches]. */
+class LotCouches(val couches: List<CoucheFacultative>) {
+    private val groupe = couches.first().groupe
+    val id = idLot(couches.first())
+    val nom = groupe?.nom ?: couches.first().nom
+    val description = groupe?.description ?: couches.first().description
+    val ids = couches.map { it.couche.id }
+    val paquets = couches.flatMap { it.paquets }
+
+    fun installe(installes: Map<ClePaquet, String>) = installes.keys.any { it.couche.id in ids }
+
+    fun aTelecharger(installes: Map<ClePaquet, String>, regions: Set<Int>) = couches.flatMap { it.aTelecharger(installes, regions) }
+}
+
+/** Le deux-points ne peut pas être dans l'identifiant d'une couche. */
+private fun idLot(couche: CoucheFacultative) = couche.groupe?.let { "groupe:${it.id}" } ?: couche.couche.id
+
 /** Ce que [ChoixCartes] demande de télécharger, et ce qui peut encore être choisi. */
 class PlanTelechargement(
     /** À télécharger maintenant. */
@@ -18,7 +35,7 @@ class PlanTelechargement(
     /** Paquets des couches qui accompagnent chaque région sans être choisies. */
     val inclus: List<Paquet>,
     /** Couches qui se choisissent et se retirent. */
-    val couches: List<CoucheFacultative>,
+    val lots: List<LotCouches>,
     val regionsInstallees: Set<Int>,
     /** Régions que couvrirait une couche choisie : installées ou cochées. */
     val regionsVisees: Set<Int>,
@@ -41,20 +58,21 @@ fun planifier(
     }
     val regionsInstallees = installes.keys.filter { it.couche == Couche.BASE }.map { it.region }.toSet()
     val regionsVisees = regionsInstallees + choix.regions
-    // Une couche choisie couvre toutes les régions. Une couche déjà installée suit les régions ajoutées.
-    val paquetsCouches = couches.flatMap { couche ->
+    val lots = couches.groupBy(::idLot).values.map(::LotCouches)
+    // Un lot choisi couvre toutes les régions. Un lot déjà installé suit les régions ajoutées.
+    val paquetsCouches = lots.flatMap { lot ->
         val regions = when {
-            couche.couche.id in choix.couches -> regionsVisees
-            installes.keys.any { it.couche == couche.couche } -> choix.regions.toSet()
+            lot.ids.any { it in choix.couches } -> regionsVisees
+            lot.installe(installes) -> choix.regions.toSet()
             else -> emptySet()
         }
-        couche.aTelecharger(installes, regions)
+        lot.aTelecharger(installes, regions)
     }
     return PlanTelechargement(
         paquets = offertes.filterKeys { it.numero in choix.regions }.values.flatten() + paquetsCouches,
         offertes = offertes,
         inclus = incluses.flatMap { it.paquets },
-        couches = couches,
+        lots = lots,
         regionsInstallees = regionsInstallees,
         regionsVisees = regionsVisees,
         toutInstalle = offertes.values.all { it.isEmpty() } &&

@@ -118,7 +118,7 @@ Chaque fichier de couche suit la même convention, et chaque couche est inscrite
 | Fichier | Rôle |
 |---|---|
 | `Manifeste` | `Couche`, `ClePaquet`, `Paquet`, `Region`; validation; comparaison des versions |
-| `Catalogue` | Couches facultatives : `CoucheFacultative`, `Classe`, `Motif`, `Geometrie` |
+| `Catalogue` | Couches facultatives : `CoucheFacultative`, `GroupeCouches`, `Classe`, `Motif`, `Geometrie` |
 | `Installation` | Façade unique : listes, paquets installés, mises à jour, retrait, lancement du travail |
 | `TravailInstallation` | Travail WorkManager : un paquet à la fois, reprise après interruption |
 | `Telechargement` | HTTP avec reprise, SHA-256, décompression `xz` |

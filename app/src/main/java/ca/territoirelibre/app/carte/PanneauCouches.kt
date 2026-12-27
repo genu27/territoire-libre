@@ -2,6 +2,7 @@ package ca.territoirelibre.app.carte
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,16 +18,23 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -38,16 +46,21 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.donnees.CoucheFacultative
 import ca.territoirelibre.app.donnees.CoucheInstallee
 import ca.territoirelibre.app.donnees.Geometrie
+import ca.territoirelibre.app.donnees.GroupeCouches
 import ca.territoirelibre.app.donnees.Motif
 import ca.territoirelibre.app.parametres.Affichage
 import ca.territoirelibre.app.territoire.COULEUR_MUNICIPALE
@@ -207,9 +220,16 @@ fun PanneauCouches(
                 }
             }
             // Les couches incluses suivent celles du territoire.
-            for (couche in facultatives.sortedByDescending { it.definition.incluse }) {
+            val lots = facultatives.sortedByDescending { it.definition.incluse }
+                .groupBy { it.definition.groupe?.id ?: ":${it.definition.couche.id}" }.values
+            for (lot in lots) {
                 HorizontalDivider()
-                Facultative(couche, affichage, fond, fondFonce = sombre || satellite, changer)
+                val groupe = lot.first().definition.groupe
+                if (groupe == null) {
+                    Facultative(lot.first(), affichage, fond, fondFonce = sombre || satellite, changer)
+                } else {
+                    Groupe(groupe, lot, affichage, fond, fondFonce = sombre || satellite, changer)
+                }
             }
             HorizontalDivider()
             TextButton(onClick = ouvrirFacultatives, Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
@@ -234,9 +254,9 @@ private fun Facultative(
         basculer = { choix -> changer { it.avecFacultative(definition, choix) } },
         masques = definition.classes.count { !affichage.montre(definition, it) },
         toutAfficher = { changer { it.avecClasses(definition, definition.classes, visible = true) } },
-        avertissements = listOf(
+        avertissements = listOfNotNull(
             stringResource(R.string.facultative_zoom),
-            definition.avertissement,
+            definition.avertissement.ifEmpty { null },
             if (couche.aJour) {
                 stringResource(R.string.facultative_source_date, definition.source, definition.licence, dateLisible(definition.date))
             } else {
@@ -244,46 +264,142 @@ private fun Facultative(
                 stringResource(R.string.facultative_source, definition.source, definition.licence)
             },
         ),
+    ) { Legende(definition, affichage, fond, fondFonce, definition.classesCommutables, changer) }
+}
+
+/** Couches réunies : un interrupteur pour toutes, puis une ligne par couche, dont la légende s'ouvre au toucher. */
+@Composable
+private fun Groupe(
+    groupe: GroupeCouches,
+    couches: List<CoucheInstallee>,
+    affichage: Affichage,
+    fond: Color,
+    fondFonce: Boolean,
+    changer: ((Affichage) -> Affichage) -> Unit,
+) {
+    SectionCouche(
+        groupe.nom, groupe.description, affichage.montre(groupe),
+        basculer = { choix -> changer { it.avecGroupe(groupe, choix) } },
+        masques = 0,
+        toutAfficher = {},
+        avertissements = listOf(stringResource(R.string.facultatives_zoom)) +
+            couches.map { stringResource(R.string.facultative_source, it.definition.source, it.definition.licence) }.distinct(),
     ) {
-        for (classe in definition.classes) {
-            val couleur = Color(classe.couleur(fondFonce))
-            val ecran = LocalResources.current.displayMetrics
-            val forme = remember(classe, fondFonce, ecran.density) {
-                if (definition.geometrie == Geometrie.POINT && classe.motif != Motif.PLEIN) {
-                    dessinerForme(classe, fondFonce, ecran).asImageBitmap()
-                } else {
-                    null
-                }
-            }
-            val dessin: DrawScope.() -> Unit = {
-                drawRect(fond)
-                when (definition.geometrie) {
-                    Geometrie.LIGNE -> {
-                        val largeur = 3.dp.toPx()
-                        val tirets = classe.motif.tirets?.let { t -> PathEffect.dashPathEffect(FloatArray(t.size) { t[it] * largeur }) }
-                        drawLine(couleur, Offset(0f, center.y), Offset(size.width, center.y), largeur, pathEffect = tirets)
-                    }
-                    Geometrie.SURFACE -> {
-                        drawRect(couleur, alpha = 0.45f)
-                        drawRect(couleur, style = Stroke(2.dp.toPx()))
-                    }
-                    Geometrie.POINT -> if (forme == null) {
-                        drawCircle(couleur, radius = 6.dp.toPx())
-                    } else {
-                        drawImage(forme, Offset(center.x - forme.width / 2, center.y - forme.height / 2))
-                    }
-                }
-            }
-            if (definition.classesCommutables) {
-                TypeLegende(
-                    classe.nom,
-                    visible = affichage.montre(definition, classe),
-                    changer = { choix -> changer { it.avecClasses(definition, listOf(classe), choix) } },
-                    dessin,
-                )
+        for (couche in couches) {
+            key(couche.definition.couche.id) { SousCouche(couche, affichage, fond, fondFonce, changer) }
+        }
+    }
+}
+
+@Composable
+private fun SousCouche(
+    couche: CoucheInstallee,
+    affichage: Affichage,
+    fond: Color,
+    fondFonce: Boolean,
+    changer: ((Affichage) -> Affichage) -> Unit,
+) {
+    val definition = couche.definition
+    val choisie = affichage.choisie(definition)
+    var ouverte by rememberSaveable { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        val etat = stringResource(if (ouverte) R.string.legende_ouverte else R.string.legende_fermee)
+        Row(
+            Modifier
+                .weight(1f)
+                .clickable(role = Role.Button) { ouverte = !ouverte }
+                .semantics { stateDescription = etat }
+                .heightIn(min = 48.dp)
+                .padding(start = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_deplier),
+                contentDescription = null,
+                Modifier.size(24.dp).rotate(if (ouverte) 0f else -90f),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                definition.nom,
+                style = MaterialTheme.typography.bodyLarge,
+                color = with(MaterialTheme.colorScheme) { if (choisie) onSurface else onSurfaceVariant },
+            )
+        }
+        Box(
+            Modifier
+                .toggleable(choisie, role = Role.Switch) { choix -> changer { it.avecFacultative(definition, choix) } }
+                .semantics { contentDescription = definition.nom }
+                .heightIn(min = 48.dp)
+                .padding(start = 12.dp, end = 16.dp),
+            contentAlignment = Alignment.Center,
+        ) { PetitInterrupteur(choisie) }
+    }
+    // Même fermée : des types masqués ne doivent pas passer pour une absence de données.
+    if (choisie) {
+        TypesMasques(definition.classes.count { !affichage.montre(definition, it) }) {
+            changer { it.avecClasses(definition, definition.classes, visible = true) }
+        }
+    }
+    if (!ouverte) return
+    Column(Modifier.padding(start = 32.dp, bottom = 8.dp)) {
+        Legende(definition, affichage, fond, fondFonce, choisie && definition.classesCommutables, changer)
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (definition.avertissement.isNotEmpty()) Detail(definition.avertissement)
+            // La date du catalogue n'est pas toujours celle des données installées.
+            if (couche.aJour) Detail(stringResource(R.string.facultative_date, dateLisible(definition.date)))
+        }
+    }
+}
+
+/** [commutables] : un interrupteur par classe. */
+@Composable
+private fun Legende(
+    definition: CoucheFacultative,
+    affichage: Affichage,
+    fond: Color,
+    fondFonce: Boolean,
+    commutables: Boolean,
+    changer: ((Affichage) -> Affichage) -> Unit,
+) {
+    for (classe in definition.classes) {
+        val couleur = Color(classe.couleur(fondFonce))
+        val ecran = LocalResources.current.displayMetrics
+        val forme = remember(classe, fondFonce, ecran.density) {
+            if (definition.geometrie == Geometrie.POINT && classe.motif != Motif.PLEIN) {
+                dessinerForme(classe, fondFonce, ecran).asImageBitmap()
             } else {
-                LigneLegende(classe.nom, dessin)
+                null
             }
+        }
+        val dessin: DrawScope.() -> Unit = {
+            drawRect(fond)
+            when (definition.geometrie) {
+                Geometrie.LIGNE -> {
+                    val largeur = 3.dp.toPx()
+                    val tirets = classe.motif.tirets?.let { t -> PathEffect.dashPathEffect(FloatArray(t.size) { t[it] * largeur }) }
+                    drawLine(couleur, Offset(0f, center.y), Offset(size.width, center.y), largeur, pathEffect = tirets)
+                }
+                Geometrie.SURFACE -> {
+                    drawRect(couleur, alpha = 0.45f)
+                    drawRect(couleur, style = Stroke(2.dp.toPx()))
+                }
+                Geometrie.POINT -> if (forme == null) {
+                    drawCircle(couleur, radius = 6.dp.toPx())
+                } else {
+                    drawImage(forme, Offset(center.x - forme.width / 2, center.y - forme.height / 2))
+                }
+            }
+        }
+        if (commutables) {
+            TypeLegende(
+                classe.nom,
+                visible = affichage.montre(definition, classe),
+                changer = { choix -> changer { it.avecClasses(definition, listOf(classe), choix) } },
+                dessin,
+            )
+        } else {
+            LigneLegende(classe.nom, dessin)
         }
     }
 }
@@ -385,9 +501,14 @@ private fun TypeLegende(
             color = with(MaterialTheme.colorScheme) { if (visible) onSurface else onSurfaceVariant },
         )
         // Plus petit que l'interrupteur de la couche, dont il dépend. Toute la ligne se touche.
-        Box(Modifier.size(38.dp, 24.dp), contentAlignment = Alignment.Center) {
-            Switch(visible, onCheckedChange = null, Modifier.requiredSize(52.dp, 32.dp).scale(0.7f))
-        }
+        PetitInterrupteur(visible)
+    }
+}
+
+@Composable
+private fun PetitInterrupteur(active: Boolean) {
+    Box(Modifier.size(38.dp, 24.dp), contentAlignment = Alignment.Center) {
+        Switch(active, onCheckedChange = null, Modifier.requiredSize(52.dp, 32.dp).scale(0.7f))
     }
 }
 

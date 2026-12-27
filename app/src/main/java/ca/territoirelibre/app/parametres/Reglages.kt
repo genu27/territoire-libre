@@ -51,7 +51,7 @@ data class Affichage(
     val territoiresMasques: Set<GroupeTerritoires> = emptySet(),
     /** Les terrains non aménagés sont à activer à part : sans leurs limites, il est facile d'en sortir. */
     val municipalMasques: Set<TypeMunicipal> = setOf(TypeMunicipal.NON_AMENAGE),
-    /** Couches facultatives cachées. Une couche tout juste installée est donc visible. */
+    /** Couches facultatives cachées, et leurs groupes. Une couche tout juste installée est donc visible. */
     val facultativesMasquees: Set<String> = emptySet(),
     /** Classes de ces couches dont la visibilité est le contraire de celle prévue par le catalogue. */
     val classesInversees: Set<String> = emptySet(),

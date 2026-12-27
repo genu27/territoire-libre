@@ -1,5 +1,17 @@
 # Journal des modifications
 
+## 0.1.35 (27 décembre 2026)
+
+### Ajouté
+
+- « Forêts et tourbières », dans « Cartes hors ligne », réunit quatre nouvelles couches : type de forêt, vieilles forêts et forêts rares, chablis récents et tourbières. Elles se téléchargent ensemble.
+- Dans « Couches et légende », un seul interrupteur les affiche ou les cache toutes. Chacune garde aussi le sien, et sa légende s'ouvre au toucher.
+
+### À savoir
+
+- Le type de forêt paraît seulement de près. Il est simplifié : une tache de moins d'un hectare n'y est pas.
+- La source des tourbières couvre peu le nord du 51e parallèle.
+
 ## 0.1.34 (27 décembre 2026)
 
 ### Corrigé

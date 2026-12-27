@@ -10,6 +10,7 @@ import ca.territoirelibre.app.donnees.Classe
 import ca.territoirelibre.app.donnees.CoucheFacultative
 import ca.territoirelibre.app.donnees.CoucheInstallee
 import ca.territoirelibre.app.donnees.Geometrie
+import ca.territoirelibre.app.donnees.GroupeCouches
 import ca.territoirelibre.app.donnees.Motif
 import ca.territoirelibre.app.parametres.Affichage
 import ca.territoirelibre.app.territoire.ObjetTouche
@@ -63,14 +64,26 @@ fun Classe.couleur(fondFonce: Boolean) = if (fondFonce) couleurSombre else coule
 /** Enregistré sur l'appareil : ne pas changer cette forme. */
 private fun cle(couche: CoucheFacultative, classe: Classe) = "${couche.couche.id}:${classe.valeur}"
 
-fun Affichage.montre(couche: CoucheFacultative) = couche.couche.id !in facultativesMasquees
+/** Enregistré sur l'appareil, avec les couches cachées : le deux-points les distingue. */
+private fun cle(groupe: GroupeCouches) = "groupe:${groupe.id}"
+
+/** Vrai si la couche est dessinée : son propre interrupteur, et celui de son groupe. */
+fun Affichage.montre(couche: CoucheFacultative) = choisie(couche) && couche.groupe?.let(::montre) != false
+
+fun Affichage.montre(groupe: GroupeCouches) = cle(groupe) !in facultativesMasquees
+
+/** L'interrupteur de la couche seule : cacher son groupe ne le change pas. */
+fun Affichage.choisie(couche: CoucheFacultative) = couche.couche.id !in facultativesMasquees
 
 fun Affichage.montre(couche: CoucheFacultative, classe: Classe) =
     classe.masquee == (couche.classesCommutables && cle(couche, classe) in classesInversees)
 
-fun Affichage.avecFacultative(couche: CoucheFacultative, visible: Boolean) = copy(
-    facultativesMasquees = if (visible) facultativesMasquees - couche.couche.id else facultativesMasquees + couche.couche.id,
-)
+fun Affichage.avecFacultative(couche: CoucheFacultative, visible: Boolean) = avecCle(couche.couche.id, visible)
+
+fun Affichage.avecGroupe(groupe: GroupeCouches, visible: Boolean) = avecCle(cle(groupe), visible)
+
+private fun Affichage.avecCle(cle: String, visible: Boolean) =
+    copy(facultativesMasquees = if (visible) facultativesMasquees - cle else facultativesMasquees + cle)
 
 fun Affichage.avecClasses(couche: CoucheFacultative, classes: Collection<Classe>, visible: Boolean): Affichage {
     val (inversees, normales) = classes.partition { it.masquee == visible }

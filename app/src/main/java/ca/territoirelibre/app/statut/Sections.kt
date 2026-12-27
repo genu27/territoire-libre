@@ -28,7 +28,7 @@ fun ObjetTouche.section(type: String, fondFonce: Boolean) = Section(
     titre = couche,
     champs = listOf(Renseignement(type, classe, if (fondFonce) couleurSombre else couleur)) +
         champs.map { (nom, valeur) -> Renseignement(nom, valeur) },
-    avertissement = avertissement,
+    avertissement = avertissement.ifEmpty { null },
 )
 
 /** Ce que le rôle d'évaluation dit de la propriété. Elle n'a pas de limites, d'où l'avertissement. */
