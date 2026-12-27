@@ -59,6 +59,9 @@ private val PALETTE_SATELLITE = PALETTE_SOMBRE + mapOf(
     "autoroute" to "#F5C97B",
 )
 
+/** Eau par-dessus l'imagerie, quand le statut des terres est affiché. */
+internal val COULEUR_EAU_SATELLITE = PALETTE_SATELLITE.getValue("eau")
+
 /** Fond des échantillons de la légende. */
 fun couleurTerre(sombre: Boolean) =
     Color((if (sombre) PALETTE_SOMBRE else PALETTE_CLAIRE).getValue("terre").toColorInt())

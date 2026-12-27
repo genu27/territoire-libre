@@ -9,6 +9,8 @@ import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.expressions.Expression.coalesce
 import org.maplibre.android.style.expressions.Expression.color
+import org.maplibre.android.style.expressions.Expression.eq
+import org.maplibre.android.style.expressions.Expression.geometryType
 import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.expressions.Expression.literal
 import org.maplibre.android.style.expressions.Expression.match
@@ -29,6 +31,12 @@ private const val VERSION_APERCU = "20261225"
 fun apercuManquant(versions: Collection<String>) = versions.any { it < VERSION_APERCU }
 
 private const val PREFIXE_STATUT = "statut-"
+
+/** Première couche d'eau de `style.json` : le statut se dessine dessous, pour que les lacs et les rivières restent bleus. */
+internal const val COUCHE_EAU = "eau"
+
+/** L'imagerie cache l'eau de la carte de base : cette copie la remet par-dessus le statut. */
+private const val EAU_SATELLITE = "${PREFIXE_STATUT}eau"
 
 /** Couche des tuiles qui sert au statut du lieu, au zoom 13, et sa version simplifiée pour les zooms inférieurs. */
 private const val ZOOM_TENURE = 13f
@@ -63,8 +71,9 @@ private fun parStatut(valeur: (Statut) -> Expression): Expression {
     return match(coalesce(get("d"), literal(0)), valeur(Statut.INCONNU), *domanialites.toTypedArray())
 }
 
-/** Ajoute les terres publiques et privées, sous les autres couches du territoire. */
-fun Style.Builder.avecStatut(source: String, satellite: Boolean, opacite: Int): Style.Builder {
+/** Ajoute les terres publiques et privées, sous l'eau et sous les autres couches du territoire. */
+fun Style.Builder.avecStatut(source: String, sourceBase: String, satellite: Boolean, opacite: Int): Style.Builder {
+    val repere = if (satellite) COUCHE_AU_DESSUS else COUCHE_EAU
     // Un plan d'eau ne passe pas le filtre : sa couleur ne sert jamais.
     val couleur = parStatut { color((groupeStatut(it) ?: GroupeStatuts.INDETERMINE).couleur) }
     for (couche in listOf("statut", "tenure")) {
@@ -75,8 +84,14 @@ fun Style.Builder.avecStatut(source: String, satellite: Boolean, opacite: Int): 
         for (element in listOf(fond, contour)) {
             if (couche == "tenure") element.minZoom = ZOOM_TENURE else element.maxZoom = ZOOM_TENURE
             if (element is LineLayer) element.minZoom = maxOf(element.minZoom, ZOOM_CONTOURS)
-            withLayerBelow(element, COUCHE_AU_DESSUS)
+            withLayerBelow(element, repere)
         }
+    }
+    if (satellite) {
+        val eau = FillLayer(EAU_SATELLITE, sourceBase).withSourceLayer("water")
+            .withFilter(eq(geometryType(), literal("Polygon")))
+            .withProperties(fillColor(COULEUR_EAU_SATELLITE))
+        withLayerBelow(eau, repere)
     }
     return this
 }
@@ -87,6 +102,7 @@ fun Style.appliquerStatut(affichage: Affichage, satellite: Boolean) {
     for (couche in layers) {
         if (!couche.id.startsWith(PREFIXE_STATUT)) continue
         couche.setProperties(visibility(if (affichage.statut) Property.VISIBLE else Property.NONE))
+        if (couche.id == EAU_SATELLITE) continue
         when (couche) {
             is FillLayer -> {
                 couche.setFilter(filtre)
