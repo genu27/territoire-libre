@@ -19,9 +19,9 @@ import ca.territoirelibre.app.R
 import ca.territoirelibre.app.territoire.COULEUR_MUNICIPALE
 import ca.territoirelibre.app.territoire.Lieu
 import ca.territoirelibre.app.territoire.ProprieteMunicipale
+import ca.territoirelibre.app.territoire.Sommet
 import ca.territoirelibre.app.territoire.Statut
 import ca.territoirelibre.app.territoire.couleurLieu
-import ca.territoirelibre.app.territoire.surEau
 import ca.territoirelibre.app.ui.Annonce
 import ca.territoirelibre.app.ui.BoutonSecondaire
 import ca.territoirelibre.app.ui.Boutons
@@ -37,6 +37,8 @@ import ca.territoirelibre.app.ui.Titre
  * propres. [terrainApart] : vrai si l'en-tête est pris par le nom d'un point, le terrain étant alors décrit dessous.
  * [propriete] : propriété municipale touchée. Pour les données du statut, elle est privée comme tout ce qui n'est pas à
  * l'État; le dire ici serait trompeur. Un autre statut est donné, car il compte pour la personne qui s'y rend.
+ * [sommet] : montagne touchée. Son nom passe en premier, mais le statut reste dessous : elle peut être privée.
+ * [montagne] : vrai si la fiche parle d'une montagne, touchée ou cherchée.
  * [sections] : les autres renseignements, dont ceux des couches facultatives. Ils ne changent jamais le statut.
  * [lieu] : nul pendant la recherche. La fiche le dit, sans garder le statut de l'endroit précédent.
  */
@@ -49,6 +51,8 @@ fun FicheEndroit(
     /** Nom officiel choisi dans la recherche, déjà écrit dans l'entête. */
     nomCherche: String?,
     propriete: ProprieteMunicipale?,
+    sommet: Sommet?,
+    montagne: Boolean,
     sections: List<Section>,
     ouvrirInstallation: () -> Unit,
     fermer: () -> Unit,
@@ -61,7 +65,11 @@ fun FicheEndroit(
         Column {
             Entete(
                 couleur = (if (propriete != null) COULEUR_MUNICIPALE else lieu?.let(::couleurLieu))?.let { Color(it) },
-                eau = propriete == null && lieu != null && surEau(lieu),
+                icone = when {
+                    montagne -> R.drawable.ic_montagne
+                    propriete == null && lieu != null -> iconeLieu(lieu)
+                    else -> R.drawable.ic_arbre
+                },
                 gps = {
                     IconButton(onClick = fermer) {
                         Icon(painterResource(R.drawable.ic_fermer), stringResource(R.string.fermer))
@@ -71,6 +79,7 @@ fun FicheEndroit(
             ) {
                 Annonce(Alignment.CenterHorizontally) {
                     entete()
+                    if (sommet != null) Principal(sommet.nom ?: stringResource(R.string.sommet_sans_nom))
                     if (propriete != null) {
                         val type = stringResource(R.string.municipal_propriete)
                         Principal(propriete.nom ?: type)
@@ -78,7 +87,7 @@ fun FicheEndroit(
                     } else if (lieu == null) {
                         Ligne(stringResource(R.string.statut_recherche))
                     } else if (!terrainApart) {
-                        Resume(lieu, deplie = true)
+                        Resume(lieu, deplie = true, sousUnNom = sommet != null)
                     }
                 }
             }

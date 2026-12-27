@@ -54,6 +54,8 @@ Step 0 (project documents and git setup) is done. Tick each step here in the sam
 - [x] Step 39
 - [x] Step 40
 - [x] Step 41
+- [x] Step 42
+- [x] Step 43
 
 Each completed step is pushed to GitHub automatically after the checks in `AGENTS.md`, section "Automatic push". Releases and map packs still need the user's approval.
 
@@ -301,6 +303,8 @@ First public release: 0.1.11, on 2026-12-25. Newer versions are developed on the
 40. **Requested 2026-12-27.** Security fixes for files received from other apps: limits on bytes, depth, values and corners while a file is read, a reading that can be cancelled and stops after a minute, and zone notes exported to KML as inert text. Done.
 41. **Requested 2026-12-27.** Four optional layers from ideas 45, 46, 48 and 51 of `docs/IDEES-COUCHES.md`: "Vieilles forêts et forêts rares", "Chablis récents" (last ten years), "Type de forêt" (three classes, with its size reduced) and "Tourbières". Downloaded as a single entry, "Forêts et tourbières".
 42. **Requested 2026-12-27.** Shorter layers menu: one line per layer, sorted by family, and a page per layer with its legend and types. Land status and land use become a single choice.
+43. **Requested 2026-12-27.** Mountains on the base map, with an icon, a name and a height, visible from farther away when they stand alone. OpenStreetMap's peaks, completed by the official place names; a missing height comes from the Canadian terrain model and is marked approximate. Tapping one opens a sheet headed by its name and a mountain icon, with the land status right under it.
+44. **Requested 2026-12-27.** "Courbes de niveau": an optional layer with a line every 20 m and a thicker one, with its height, every 100 m. Computed from the Canadian terrain model (MRDEM), under the Open Government Licence – Canada, approved by the user. The base map keeps no contour lines.
 
 Commit messages are in French, describe the change, and contain no attribution line.
 

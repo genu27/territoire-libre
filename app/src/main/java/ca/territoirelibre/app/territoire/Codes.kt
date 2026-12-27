@@ -144,6 +144,16 @@ internal fun lireLots(texte: String?): List<Lot> =
 /** Exemple : 3 461 856, comme sur les documents du cadastre. */
 internal fun numeroLisible(numero: String) = numero.reversed().chunked(3).joinToString("\u00A0").reversed()
 
+/** Montagne touchée sur la carte. [nom] ou [altitude], en mètres, peut manquer, mais jamais les deux. */
+data class Sommet(
+    val latitude: Double,
+    val longitude: Double,
+    val nom: String?,
+    val altitude: Int?,
+    /** Altitude tirée d'un modèle de terrain, à une dizaine de mètres près. */
+    val approximative: Boolean,
+) : Serializable
+
 /** Propriété touchée sur la carte. Ses limites sont inconnues : le rôle ne donne que ce point. */
 data class ProprieteMunicipale(
     val latitude: Double,

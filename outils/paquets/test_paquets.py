@@ -18,6 +18,7 @@ import mvt  # noqa: E402
 import noms  # noqa: E402
 import portes  # noqa: E402
 import satellite  # noqa: E402
+import sommets  # noqa: E402
 import territoire  # noqa: E402
 from commun import RACINE, REGIONS, lire_json  # noqa: E402
 
@@ -126,6 +127,58 @@ class Allegement(unittest.TestCase):
                         self.assertLessEqual({valeurs} if isinstance(valeurs, str) else set(valeurs), genres)
 
 
+class Sommets(unittest.TestCase):
+    X, Y = -74.0, 47.0
+    M = 1 / sommets.METRES_PAR_DEGRE  # un mètre vers le nord
+
+    def noms(self, osm, officiels):
+        """Places en mètres au nord du même point. Retourne {nom: (place, altitude)}."""
+        reunis = sommets.reunir([(self.X, self.Y + y * self.M, nom, h) for y, nom, h in osm],
+                                [(self.X, self.Y + y * self.M, nom, genre) for y, nom, genre in officiels])
+        return {nom: (round((y - self.Y) / self.M), h) for _, y, nom, h, _ in reunis}
+
+    def test_meme_montagne_dans_les_deux_sources(self):
+        self.assertEqual({"Mont Bleu": (0, 500)}, self.noms([(0, "Mont-Bleu", 500)], [(2000, "Mont Bleu", "Montagne")]))
+        # Trop loin : deux montagnes du même nom.
+        self.assertEqual(2, len(sommets.reunir([(self.X, self.Y, "Mont Bleu", 500)],
+                                               [(self.X, self.Y + 5000 * self.M, "Mont Bleu", "Montagne")])))
+
+    def test_nom_officiel_au_meme_endroit(self):
+        self.assertEqual({"Mont Bleu": (0, 500)}, self.noms([(0, None, 500)], [(200, "Mont Bleu", "Montagne")]))
+        self.assertEqual({None: (0, 500), "Mont Bleu": (400, None)},
+                         self.noms([(0, None, 500)], [(400, "Mont Bleu", "Montagne")]))
+        # Le sommet et son pic ont chacun leur nom officiel.
+        self.assertEqual({"Pic A": (0, 932), "Mont B": (40, None)},
+                         self.noms([(0, "Pic A", 932)], [(0, "Pic A", "Pic"), (40, "Mont B", "Montagne")]))
+
+    def test_doublon_retire(self):
+        self.assertEqual({"Mont Bleu": (300, 500)}, self.noms([(0, "Mont Bleu", None), (300, "Mont Bleu", 500)], []))
+
+    def test_altitude(self):
+        self.assertEqual((783, False), sommets.altitude_affichee(783, 771.2))
+        self.assertEqual((1652, False), sommets.altitude_affichee(1652, 1530))  # pic raboté par le modèle
+        self.assertEqual((770, True), sommets.altitude_affichee(2569, 771.2))  # en pieds
+        self.assertEqual((770, True), sommets.altitude_affichee(None, 771.2))
+        self.assertIsNone(sommets.altitude_affichee(None, 3))
+        self.assertIsNone(sommets.altitude_affichee(None, None))
+
+    def test_une_montagne_isolee_se_voit_de_loin(self):
+        pas = sommets.ESPACEMENT / 2 ** sommets.ZOOM_MIN
+        haute, voisine, isolee, massif, pic = (
+            sommets.importance(*s) for s in (("Mont A", 900, False), ("Mont B", 800, False), ("Mont Royal", 233, False),
+                                             ("Monts C", 1000, True), ("Pic D", 902, False)))
+        self.assertEqual([9, 10, 9, 13, 13], sommets.zooms([(0.5, 0.5, haute), (0.5 + pas * 0.6, 0.5, voisine),
+                                                          (0.5 + pas * 3, 0.5, isolee), (0.5, 0.5, massif), (0.5, 0.5, pic)]))
+
+    def test_tuiles(self):
+        sommet = {"longitude": self.X, "latitude": self.Y, "zoom": 12, "name": "Mont Bleu", "h": 780, "a": 1}
+        tuiles = sommets.tuiles([sommet], 15)
+        self.assertEqual([12, 13, 14, 15], sorted(z for z, _, _ in tuiles))
+        for donnees in tuiles.values():
+            ((_, attributs, _),) = mvt.lire(donnees)["sommets"][1]
+            self.assertEqual({"name": "Mont Bleu", "h": 780, "a": 1}, attributs)
+
+
 class Adresses(unittest.TestCase):
     M = 1 / (adresses.METRES_PAR_TUILE * 0.69)  # un mètre, près de 46° N, en tuiles du zoom 15
     X, Y = 9700, 11600
@@ -172,7 +225,7 @@ class Adresses(unittest.TestCase):
     def test_ajout_a_une_tuile(self):
         terre = {"earth": (4096, [(mvt.POLYGONE, {}, [CARRE])])}
         (tuile, couche), = adresses.tuiles([("12", self.X, self.Y)], 15).items()
-        (*_, donnees), = base._avec_numeros([(15, *tuile, mvt.ecrire(terre))], {(15, *tuile): couche})
+        (*_, donnees), = base._completer([(15, *tuile, mvt.ecrire(terre))], {(15, *tuile): couche})
         self.assertEqual({"earth", "adresses"}, set(mvt.lire(donnees)))
 
 

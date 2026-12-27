@@ -115,6 +115,18 @@ Vérifié le 25 décembre 2026, données du 18 décembre 2026. Baux de location 
 - **Montrés au toucher :** l'année de la prise d'effet, l'organisme actuel (`NM_ORGAN_A`, toujours connu), l'émetteur d'origine (`NM_EMETR_O`, vide pour environ un bail sur trois) et le numéro de dossier (`VA_IDENT_D`, écrit comme dans la source). Le nom du locataire n'est pas dans les données.
 - **Échéance :** presque toujours dans l'année qui vient, et déjà passée pour environ 8 % des baux. Elle n'est pas montrée.
 
+## Montagnes et modèle de terrain (MRDEM)
+
+Vérifié le 27 décembre 2026. [Fiche](https://ouvert.canada.ca/data/fr/dataset/18752265-bda3-498c-a4ba-9dfe68cb98da), Licence du gouvernement ouvert – Canada, avec une mention Copernicus à reprendre (`NOTICE`). Sol sans les arbres, 30 m par pixel, tout le Canada en un seul GeoTIFF de 84 Go (EPSG:3979), lu par morceaux et jamais téléchargé en entier.
+
+- **Montagnes** (`sommets.py`) : 3 294, dont 3 029 nommées. OpenStreetMap en donne environ 2 300 et la Commission de toponymie 2 614. Même nom à moins de 3 km, ou n'importe quel nom à moins de 250 m : une seule montagne, à la place d'OpenStreetMap et sous le nom officiel.
+- **Le point officiel est sur le sommet :** l'écart entre l'altitude d'OpenStreetMap et le modèle y est le même qu'aux points d'OpenStreetMap.
+- **Altitudes du modèle :** point le plus haut à moins de 100 m. Écart médian de 4 m avec OpenStreetMap sur 393 sommets, et de 15 m ou plus pour un sur dix. Elles sont donc arrondies à 10 m et marquées approximatives (attribut `a`, « ~ » sur la carte).
+- **Piège :** le modèle rabote les pics du Nord (1 530 m au lieu de 1 652 pour le mont D'Iberville). Une altitude d'OpenStreetMap est donc gardée jusqu'à 20 % d'écart; plus loin, elle est sans doute en pieds.
+- **Un massif ou un groupe de collines** n'a pas d'altitude, sauf si OpenStreetMap en donne une : son point est au milieu de l'ensemble.
+- **Tuiles :** couche `sommets` de la carte de base, attributs `name`, `h` (mètres) et `a`. Une montagne paraît entre les zooms 9 et 13, dès qu'aucune plus haute n'est trop proche.
+- La liste est gardée dans `donnees/travail/sommets.json` : l'effacer après de nouveaux toponymes ou une nouvelle version de Protomaps.
+
 ## Imagerie satellite
 
 Composite Sentinel-2 d'ESA WorldCover, version de 2021 : 285 carreaux d'un degré touchent les régions, soit 138 Go à lire une seule fois sur le Mac de construction. Seules les couleurs sont conservées, sur la grille du zoom 14.

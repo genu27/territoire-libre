@@ -7,7 +7,9 @@ import androidx.compose.ui.res.stringResource
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.territoire.ObjetTouche
 import ca.territoirelibre.app.territoire.ProprieteMunicipale
+import ca.territoirelibre.app.territoire.Sommet
 import ca.territoirelibre.app.territoire.numeroLisible
+import ca.territoirelibre.app.ui.nombre
 import ca.territoirelibre.app.ui.superficie
 
 /** Renseignements sur un endroit, préparés avant l'affichage. Ils accompagnent le statut et ne le changent jamais. */
@@ -46,6 +48,12 @@ fun ProprieteMunicipale.section() = Section(
     ),
     avertissement = stringResource(R.string.municipal_acces),
 )
+
+@Composable
+fun Sommet.section() = altitude?.let {
+    val valeur = stringResource(if (approximative) R.string.altitude_environ else R.string.altitude, nombre(it.toDouble()))
+    Section(titre = null, champs = listOf(Renseignement(stringResource(R.string.champ_altitude), valeur)))
+}
 
 /** Le numéro permet de trouver les limites dans le cadastre, que sa licence interdit d'inclure ici. */
 @Composable

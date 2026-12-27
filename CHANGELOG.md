@@ -4,6 +4,7 @@
 
 ### Ajouté
 
+- Les montagnes ont une nouvelle icône, leur altitude, et se voient de plus loin. Environ 1 000 montagnes et collines officielles s'ajoutent. Touchez-en une pour voir son nom, son altitude et le statut du terrain.
 - « Forêts et tourbières », dans « Cartes hors ligne », réunit quatre nouvelles couches : type de forêt, vieilles forêts et forêts rares, chablis récents et tourbières. Elles se téléchargent ensemble.
 - « Couches et légende » est plus court : une ligne par couche, avec ses couleurs et son interrupteur. Touchez son nom pour voir la légende et choisir les types affichés.
 
@@ -14,6 +15,7 @@
 
 ### À savoir
 
+- Les montagnes demandent la mise à jour de la carte de base de vos régions. Une altitude précédée de « ~ » est approximative.
 - Le type de forêt paraît seulement de près. Il est simplifié : une tache de moins d'un hectare n'y est pas.
 - La source des tourbières couvre peu le nord du 51e parallèle.
 

@@ -12,7 +12,7 @@ Voir aussi [REFLEXIONS.md](REFLEXIONS.md) : analyse détaillée des amélioratio
 - **Réduire la carte de base du Nord-du-Québec.** Elle pèse 352 Mo à elle seule, jusqu'au zoom 13. Lié à l'étape 13.
 - **Refaire automatiquement les couches facultatives** quand leur source change, dans le travail hebdomadaire. Pour l'instant : `outils/ajouter-couche.py chemins` et `baux`, à la main. Les baux changent chaque mois. La source des chemins change environ chaque trimestre, et fait 409 Mo.
 - **Sentiers de motoneige et de quad**, en couches facultatives. Ils sont dans le même fichier que les chemins multiusages.
-- **Courbes de niveau**, dans un paquet facultatif.
+- **Relief ombré**, en couche facultative. Demande un nouveau type « image » dans l'application. Estimé à 60 Mo pour tout le Québec à 52 m par pixel, 160 Mo à 26 m, d'après huit carrés de 40 km. Même source que les courbes de niveau (`outils/paquets/courbes.py`). Suite de l'étape 44.
 - **Zones de chasse.** + autres infos relatives a la chasse + zones de peches inf quand on clique sur un point dans le drop down si l'utilisateur a active le toggle pour avoir plus d'informations de chasse 
 
 ## Application

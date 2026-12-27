@@ -1,6 +1,7 @@
 package ca.territoirelibre.app.carte
 
 import android.content.Context
+import android.content.res.Configuration
 import android.util.DisplayMetrics
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -72,6 +73,9 @@ internal fun styleComplet(
     territoire: MagasinTuiles,
     apercuSeulement: Boolean,
 ): Style.Builder {
+    // Sur l'imagerie, foncée avec les deux thèmes, les repères prennent leurs couleurs de nuit.
+    val nuit = if (c.fondFonce) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+    val ressources = c.contexte.createConfigurationContext(Configuration(c.contexte.resources.configuration).apply { uiMode = nuit }).resources
     val style = Style.Builder()
         .fromJson(modele)
         // Sans fondu des étiquettes : chaque mouvement de la boussole le relançait, et la carte se redessinait sans arrêt.
@@ -95,8 +99,8 @@ internal fun styleComplet(
                 ZOOM_MIN_TERRITOIRE, ZOOM_MAX_TERRITOIRE,
             ),
         )
-        .withImage("sommet", c.contexte.resources.getDrawable(R.drawable.ic_carte_sommet, null))
-        .withImage("camping", c.contexte.resources.getDrawable(R.drawable.ic_carte_camping, null))
+        .withImage("sommet", ressources.getDrawable(R.drawable.ic_carte_sommet, null))
+        .withImage("camping", ressources.getDrawable(R.drawable.ic_carte_camping, null))
     // L'imagerie couvre les surfaces de la carte standard, qui reste visible là où elle manque.
     for (image in c.images) {
         val nom = "${image.name}-${c.numero}"

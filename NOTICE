@@ -47,9 +47,18 @@ sa propre licence, que toute redistribution doit respecter.
 
 - Propriétés municipales et numéros civiques de la carte de base, tirés des rôles d'évaluation foncière du Québec :
   © Gouvernement du Québec, ministère des Affaires municipales et de
-  l'Habitation. Noms de lieux et de parcs : Toponymes officiels, Commission de toponymie.
+  l'Habitation. Noms de lieux, de montagnes et de parcs : Toponymes officiels, Commission de toponymie.
   Licence CC BY 4.0. Données modifiées.
   https://creativecommons.org/licenses/by/4.0/deed.fr
+
+- Altitudes approximatives des montagnes, tirées du modèle numérique d'élévation de moyenne
+  résolution (MRDEM-30), série CanElevation, Ressources naturelles Canada. Contient de
+  l'information visée par la Licence du gouvernement ouvert – Canada. Données modifiées.
+  https://ouvert.canada.ca/fr/licence-du-gouvernement-ouvert-canada
+  This product was in part produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and
+  © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union
+  and ESA; all rights reserved. The organisations in charge of the Copernicus program by law
+  or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
 
 - Carte de base : © les contributeurs d'OpenStreetMap. Licence ODbL 1.0.
   https://www.openstreetmap.org/copyright

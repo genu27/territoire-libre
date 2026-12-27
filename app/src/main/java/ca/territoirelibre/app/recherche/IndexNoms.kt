@@ -33,6 +33,15 @@ private val TYPES_LAC = setOf(
     "Lac", "Lacs", "Étang", "Étangs", "Réservoir", "Lac artificiel", "Lacs artificiels", "Mare",
 )
 
+/** Mêmes types que `outils/paquets/sommets.py`. */
+private val TYPES_MONTAGNE = setOf(
+    "Montagne", "Colline", "Butte", "Sommet", "Pic", "Montagnes", "Collines", "Buttes", "Sommets", "Crête", "Crêtes",
+    "Massif", "Chaîne de montagnes",
+)
+
+/** Vrai pour un lieu que sa fiche annonce avec l'icône d'une montagne. */
+val Resultat.Lieu.montagne get() = type in TYPES_MONTAGNE
+
 /**
  * Noms officiels et territoires du TRQ, inclus dans l'application pour tout le Québec. Le fichier est écrit par
  * `outils/paquets/noms.py`. Les noms restent dans deux longs textes : 130 000 objets prendraient trop de mémoire.

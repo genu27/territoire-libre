@@ -39,6 +39,7 @@ import ca.territoirelibre.app.recherche.FicheTerritoire
 import ca.territoirelibre.app.recherche.PanneauRecherche
 import ca.territoirelibre.app.recherche.Resultat
 import ca.territoirelibre.app.recherche.TitreLieu
+import ca.territoirelibre.app.recherche.montagne
 import ca.territoirelibre.app.statut.BandeauImprecis
 import ca.territoirelibre.app.statut.BandeauPosition
 import ca.territoirelibre.app.statut.BandeauRecherche
@@ -158,7 +159,7 @@ fun PanneauHaut(
                     modifier = { actions.modifierZone(zone.id) },
                 )
             }
-            is Selection.Place, is Selection.Propriete, is Selection.Point, is Selection.Nomme -> if (endroit != null) {
+            is Selection.Place, is Selection.Propriete, is Selection.Montagne, is Selection.Point, is Selection.Nomme -> if (endroit != null) {
                 FicheChoisie(selection, changer, actions, ajouterPoint, position, objets, endroit, lieuTouche, exporter, fermer)
             } else if (selection is Selection.Nomme) {
                 val territoire = selection.lieu
@@ -173,7 +174,7 @@ fun PanneauHaut(
     }
 }
 
-/** Endroit touché, propriété municipale, point de l'utilisateur ou lieu trouvé par son nom. */
+/** Endroit touché, propriété municipale, montagne, point de l'utilisateur ou lieu trouvé par son nom. */
 @Composable
 private fun FicheChoisie(
     selection: Selection,
@@ -191,6 +192,7 @@ private fun FicheChoisie(
     val nomme = (selection as? Selection.Nomme)?.lieu
     val place = selection as? Selection.Place
     val propriete = (selection as? Selection.Propriete)?.propriete
+    val sommet = (selection as? Selection.Montagne)?.sommet
     FicheEndroit(
         lieu = lieu,
         latitude = endroit.latitude,
@@ -198,7 +200,9 @@ private fun FicheChoisie(
         terrainApart = point != null || nomme != null,
         nomCherche = nomme?.nom,
         propriete = propriete,
-        sections = listOfNotNull(propriete?.section()) +
+        sommet = sommet,
+        montagne = sommet != null || nomme?.montagne == true,
+        sections = listOfNotNull(propriete?.section(), sommet?.section()) +
             place?.objets.orEmpty().map { it.section(stringResource(R.string.champ_type), isSystemInDarkTheme()) },
         ouvrirInstallation = actions.ouvrirInstallation,
         fermer = fermer,
@@ -207,7 +211,7 @@ private fun FicheChoisie(
                 TitreLieu(nomme)
             } else if (point != null) {
                 EntetePoint(point, objets.groupe(point.groupeId))
-            } else {
+            } else if (sommet == null) {
                 val cherche = place?.cherche == true
                 Titre(stringResource(if (cherche) R.string.statut_endroit_cherche else R.string.statut_endroit_touche))
             }
