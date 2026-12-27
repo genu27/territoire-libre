@@ -5,8 +5,9 @@ import urllib.error
 import urllib.request
 from itertools import groupby
 
+import adresses
 import mvt
-from commun import (RACINE, TRAVAIL, creer_tuiles, decouper, ecrire_apercu, ecrire_json, lire_json, nouveau,
+from commun import (RACINE, REGIONS, TRAVAIL, creer_tuiles, decouper, ecrire_apercu, ecrire_json, lire_json, nouveau,
                     ouvrir_tuiles, publier)
 
 # Un seul nom par objet : le premier que l'application peut écrire. Ses polices couvrent le latin et la
@@ -27,6 +28,7 @@ COUCHES = {
               {"highway", "major_road", "minor_road", "other", "path", "rail", "ferry"}),
     "pois": (("kind", "name"), {"peak", "camp_site"}),
     "places": (("kind", "kind_detail", "population_rank", "name"), None),
+    adresses.COUCHE: (("n",), None),  # Absente de Protomaps : ajoutée par adresses.py.
 }
 
 # La végétation n'a pas besoin de la précision d'une route : points ramenés à une grille de 1/1024 de tuile.
@@ -88,7 +90,7 @@ def alleger(donnees):
             if genres and attributs.get("kind") not in genres:
                 continue
             if genre == mvt.POINT and nom == "buildings":
-                continue  # Numéros d'immeuble, jamais affichés.
+                continue  # Numéros civiques : adresses.py les reprend, avec ceux du rôle.
             nom_affiche = nom_lisible(attributs) if "name" in gardes else None
             attributs = {cle: attributs[cle] for cle in gardes if cle in attributs and cle != "name"}
             if nom_affiche:
@@ -116,6 +118,20 @@ def _alleger_ligne(ligne):
     return (*ligne[:3], alleger(ligne[3]))
 
 
+def _avec_numeros(lignes, numeros):
+    """Une tuile est une suite de couches : celle des numéros s'ajoute à la fin."""
+    for *tuile, donnees in lignes:
+        if donnees:
+            yield *tuile, donnees + numeros.get(tuple(tuile), b"")
+
+
+def _brut(date, region):
+    fichier = TRAVAIL / f"base-brut-{region:02}.mbtiles"
+    if not fichier.exists():
+        decouper(adresse(date), region, fichier, f"--maxzoom={ZOOM_MAX.get(region, 15)}")
+    return fichier
+
+
 def derniere_version():
     """Protomaps ne conserve que les versions récentes."""
     for jours in range(8):
@@ -140,14 +156,17 @@ def construire(regions, version):
     date = lire_json(etat)["date"]
     if not APERCU.exists():
         _apercu(date)
+    # Les numéros demandent toutes les régions : une adresse et son double peuvent être de part et d'autre d'une limite.
+    fichier_numeros = TRAVAIL / "adresses.mbtiles"
+    if not fichier_numeros.exists():
+        bruts = {r: _brut(date, r) for r in REGIONS}
+        adresses.construire(bruts.values(), {bruts[r]: zoom for r, zoom in ZOOM_MAX.items()}, fichier_numeros)
+    numeros = adresses.lire(fichier_numeros)
     for region in regions:
-        brut, leger = TRAVAIL / f"base-brut-{region:02}.mbtiles", TRAVAIL / f"base-{region:02}.mbtiles"
-        if not brut.exists():
-            decouper(adresse(date), region, brut, f"--maxzoom={ZOOM_MAX.get(region, 15)}")
+        brut, leger = _brut(date, region), TRAVAIL / f"base-{region:02}.mbtiles"
         with multiprocessing.Pool() as processus, ouvrir_tuiles(brut) as source, nouveau(leger) as partiel:
             lignes = source.execute("SELECT zoom_level, tile_column, tile_row, tile_data FROM tiles ORDER BY 1, 2, 3").fetchall()
-            creer_tuiles(partiel, (ligne for ligne in processus.imap(_alleger_ligne, lignes, 64) if ligne[3]),
-                         format="pbf")
+            creer_tuiles(partiel, _avec_numeros(processus.imap(_alleger_ligne, lignes, 64), numeros), format="pbf")
         publier("base", region, version, leger, compresser=True)
 
 

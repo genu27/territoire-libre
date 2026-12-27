@@ -1,5 +1,16 @@
 # Journal des modifications
 
+## 0.1.32 (26 décembre 2026)
+
+### Ajouté
+
+- Les numéros civiques paraissent sur la carte de base, de très près. Ils viennent d'OpenStreetMap, et des rôles d'évaluation foncière là où OpenStreetMap n'en a pas.
+
+### À savoir
+
+- Il faut mettre vos cartes à jour pour les voir : l'application le propose.
+- Un numéro tiré du rôle est au centre de la propriété, pas toujours sur la maison. Quelques-uns manquent ou sont mal placés.
+
 ## 0.1.31 (26 décembre 2026)
 
 ### Ajouté

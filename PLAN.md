@@ -48,6 +48,7 @@ Step 0 (project documents and git setup) is done. Tick each step here in the sam
 - [x] Step 33
 - [x] Step 34
 - [x] Step 35
+- [x] Step 36
 
 Each completed step is pushed to GitHub automatically after the checks in `AGENTS.md`, section "Automatic push". Releases and map packs still need the user's approval.
 
@@ -288,6 +289,7 @@ First public release: 0.1.11, on 2026-12-25. Newer versions are developed on the
 33. **Requested 2026-12-26.** Icons for waypoints: 143 icons in eleven categories, each with its own marker shape, drawn for this app and reviewed by the user. Chosen in the waypoint form from a grid by category, with a search field that also knows common words. Shown on the map, in the list and in the sheet, in the group's colour. Kept in the backup copy and in GPX (`<sym>`). Not included: fields of their own per type of waypoint, icons for zones, and icons on the optional layers.
 34. **Requested 2026-12-26.** Adding a waypoint without leaving the map: it is saved at once, then a panel at the bottom asks for the name, the icon and the group, one small step at a time. Also: a waypoint is moved by holding and dragging it, with an undo; overlapping waypoints open a list at the bottom; and each icon category gets its own colour, the group's colour being kept for the plain pin.
 35. **Requested 2026-12-26.** "Sentiers de motoneige" and "Sentiers de quad" (idea 2 of `docs/IDEES-COUCHES.md`): two optional layers from the RQTT, as recipes, without app development. Snowmobile trails by network (Trans-Québec, regional, local), quad trails by season.
+36. **Requested 2026-12-26.** Civic numbers on the base map, from zoom 16: OpenStreetMap's, completed by the property assessment roll where it has none. Not included: address search, and other data from the roll.
 
 Commit messages are in French, describe the change, and contain no attribution line.
 

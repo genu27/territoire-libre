@@ -134,6 +134,7 @@ Add dated entries here when a choice is settled, under the package they concern.
 
 - **2026-12-24, pack tools:** Python standard library plus GDAL, tippecanoe, pmtiles and `xz`, nothing from pip. Scripts start with `python3 -I`, because they read downloaded files.
 - **2026-12-24, base map packs:** `COUCHES` in `outils/paquets/base.py` lists what `style.json` reads. Change both together (a test checks it), then rebuild the packs.
+- **2026-12-26, civic numbers:** `outils/paquets/adresses.py` adds an `adresses` layer (attribute `n`) to the base tiles, at zoom 15, or 13 for region 10. User's choice: OpenStreetMap's place when it has the number, otherwise the assessment roll, whose point is the centre of the property. Matched over all of Québec at once, so that border tiles stay identical: it needs the raw base tiles of the 17 regions. The result is kept in `donnees/travail/adresses.mbtiles`: delete it after a new roll or a new Protomaps version. Numbers only, never values, dates or anything about owners. Display only: never used for the banner or the land status.
 - **2026-12-24, tile codes:** vocation, category, rights and tenure are numbers, listed in `docs/DONNEES.md`. Never renumber them: installed packs would become wrong.
 - **2026-12-24, map pack zooms:** base to 15, but 13 for region 10; territory to 13; satellite to 14, because zoom 13 lost some of the 10 m detail at Québec latitudes, but 13 for region 10.
 - **2026-12-24, region outlines:** `assets/regions.mvt` is built by the `zones` step. See `docs/DONNEES.md`.

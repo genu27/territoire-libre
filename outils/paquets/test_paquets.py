@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import adresses  # noqa: E402
 import base  # noqa: E402
 import facultatives  # noqa: E402
 import mvt  # noqa: E402
@@ -123,6 +124,56 @@ class Allegement(unittest.TestCase):
                 if operateur == "match" and arguments[0] == ["get", "kind"] and genres and couche["type"] != "line":
                     for valeurs in arguments[1:-1:2]:
                         self.assertLessEqual({valeurs} if isinstance(valeurs, str) else set(valeurs), genres)
+
+
+class Adresses(unittest.TestCase):
+    M = 1 / (adresses.METRES_PAR_TUILE * 0.69)  # un mètre, près de 46° N, en tuiles du zoom 15
+    X, Y = 9700, 11600
+
+    def completer(self, osm, role):
+        """Places en mètres. Adresses du rôle : (numéro, x, y, dernier numéro, écart permis)."""
+        place = lambda x, y: (self.X + x * self.M, self.Y + y * self.M)
+        return [n for n, _, _ in adresses.completer(
+            [(n, *place(x, y)) for n, x, y in osm], [(n, *place(x, y), d, e) for n, x, y, d, e in role])]
+
+    def test_numeros(self):
+        self.assertEqual(["12", "12A", "12½", None, None, None],
+                         [adresses.numero_osm(n) for n in ("12", "12 a", "12 1/2", "12;14", "", "0")])
+        self.assertEqual(["12", "12A", "12A", "12½", "12", None],
+                         [adresses.numero_role(*n) for n in (("0012", ""), ("12", "A"), ("12", "-A"), ("12", "½"),
+                                                             ("12", "101"), ("", "A"))])
+
+    def test_osm_remplace_le_role(self):
+        self.assertEqual(["14"], self.completer([("12", 0, 0)], [("12", 60, 0, 0, 100), ("14", 60, 0, 0, 100)]))
+
+    def test_trop_loin(self):
+        self.assertEqual(["12"], self.completer([("12", 0, 0)], [("12", 400, 0, 0, 100)]))
+        self.assertEqual([], self.completer([("12", 0, 0)], [("12", 400, 0, 0, adresses.ecart_permis(100_000))]))
+
+    def test_meme_numero_sur_deux_rues(self):
+        """Un seul numéro d'OpenStreetMap : l'adresse la plus proche disparaît, l'autre reste."""
+        self.assertEqual(1, len(self.completer([("12", 0, 0)], [("12", 80, 0, 0, 100), ("12", 20, 0, 0, 100)])))
+
+    def test_double_de_part_et_d_autre_d_une_case(self):
+        self.assertEqual([], self.completer([("12", -30, -30)], [("12", 30, 30, 0, 100)]))
+
+    def test_immeuble_a_plusieurs_numeros(self):
+        self.assertEqual([], self.completer([("122", 0, 0)], [("120", 10, 0, 124, 100)]))
+        self.assertEqual(["120"], self.completer([("121", 0, 0)], [("120", 10, 0, 124, 100)]))
+
+    def test_tuiles(self):
+        """Le point garde sa place, à deux zooms, et un double n'est écrit qu'une fois."""
+        points = [("12", self.X + 0.5, self.Y + 0.25)] * 2
+        for zoom, colonne, rangee, place in ((15, 9700, 11600, (2048, 1024)), (13, 2425, 2900, (512, 256))):
+            resultat = adresses.tuiles(points, zoom)
+            self.assertEqual([(colonne, 2 ** zoom - 1 - rangee)], list(resultat))
+            self.assertEqual({"adresses": (4096, [(mvt.POINT, {"n": "12"}, [[place]])])}, mvt.lire(*resultat.values()))
+
+    def test_ajout_a_une_tuile(self):
+        terre = {"earth": (4096, [(mvt.POLYGONE, {}, [CARRE])])}
+        (tuile, couche), = adresses.tuiles([("12", self.X, self.Y)], 15).items()
+        (*_, donnees), = base._avec_numeros([(15, *tuile, mvt.ecrire(terre))], {(15, *tuile): couche})
+        self.assertEqual({"earth", "adresses"}, set(mvt.lire(donnees)))
 
 
 class Satellite(unittest.TestCase):
