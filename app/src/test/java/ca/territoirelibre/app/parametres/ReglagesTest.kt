@@ -1,6 +1,7 @@
 package ca.territoirelibre.app.parametres
 
 import androidx.datastore.preferences.core.mutablePreferencesOf
+import androidx.datastore.preferences.core.stringPreferencesKey
 import ca.territoirelibre.app.territoire.GroupeStatuts
 import ca.territoirelibre.app.territoire.GroupeTerritoires
 import ca.territoirelibre.app.territoire.TypeMunicipal
@@ -33,6 +34,7 @@ class ReglagesTest {
         wifiSeulement = true,
         verifierMisesAJour = false,
         derniereVerification = 5,
+        versionVue = 34,
     )
 
     /** Un champ ajouté sans exemple ici ferait passer le test sans rien vérifier. */
@@ -59,6 +61,17 @@ class ReglagesTest {
     fun `rien d'enregistré donne les valeurs prévues`() {
         assertEquals(Affichage(), mutablePreferencesOf().affichage())
         assertEquals(Reglages(), mutablePreferencesOf().reglages())
+    }
+
+    @Test
+    fun `seule une installation neuve passe les nouveautes`() {
+        val neuve = mutablePreferencesOf().apply { reconnaitreInstallationNeuve(34) }
+        assertEquals(34, neuve.reglages().versionVue)
+        // Mise à jour suivante : la version déjà retenue ne change pas.
+        assertEquals(34, neuve.apply { reconnaitreInstallationNeuve(35) }.reglages().versionVue)
+        // Version d'avant ce réglage, dont l'utilisateur a répondu aux conditions.
+        val ancienne = mutablePreferencesOf(stringPreferencesKey("conditions") to "ACCEPTEES")
+        assertEquals(0, ancienne.apply { reconnaitreInstallationNeuve(34) }.reglages().versionVue)
     }
 
     @Test

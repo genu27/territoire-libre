@@ -18,6 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -81,5 +83,14 @@ fun Bascule(titre: String, detail: String, active: Boolean, permis: Boolean = tr
             Detail(detail)
         }
         Switch(checked = active, onCheckedChange = null, enabled = permis)
+    }
+}
+
+/** Élément d'une liste. TalkBack ne lit pas la puce. */
+@Composable
+fun Puce(texte: String) {
+    Row(Modifier.semantics(mergeDescendants = true) {}) {
+        Text("•", Modifier.padding(end = 8.dp).clearAndSetSemantics {})
+        Text(texte)
     }
 }

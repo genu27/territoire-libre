@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -40,8 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import ca.territoirelibre.app.R
@@ -68,6 +65,7 @@ import ca.territoirelibre.app.points.Section
 import ca.territoirelibre.app.points.sections
 import ca.territoirelibre.app.position.AvisPosition
 import ca.territoirelibre.app.ui.CadreCarte
+import ca.territoirelibre.app.ui.Puce
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -122,10 +120,7 @@ fun TexteConditions() {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.conditions_introduction))
         for (condition in stringArrayResource(R.array.conditions)) {
-            Row(Modifier.semantics(mergeDescendants = true) {}) {
-                Text("•", Modifier.padding(end = 8.dp).clearAndSetSemantics {})
-                Text(condition)
-            }
+            Puce(condition)
         }
     }
 }

@@ -6,6 +6,7 @@
 
 - Les paramètres offrent trois modes de performance : « Performance élevée », « Normal » et « Économie d'énergie ». Le mode « Normal » ne change rien à ce que vous connaissez.
 - « Économie d'énergie » demande votre position toutes les 30 secondes, ou toutes les 10 secondes en véhicule. Le faisceau de direction disparaît et la carte bouge moins doucement.
+- Après une mise à jour, l'application présente ses nouveautés une fois. Les changements des dernières versions se lisent dans « À propos », même hors ligne.
 
 ### À savoir
 

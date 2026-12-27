@@ -48,7 +48,7 @@ Stated by the user on 2026-12-25: the owner of this project is the app's only us
 
 - During development, raise only the last number: 0.1.0, 0.1.1, 0.1.2, and so on. Never move to 0.2.0 or 1.0.0 unless the user asks.
 - Raise `versionName` and add 1 to `versionCode` in `app/build.gradle.kts`, in the commit that completes a step or fix that changes the app. Documents and scripts alone do not count.
-- Never create a release without its `CHANGELOG.md` entry, in Québec French. Create the file with the first release. Details are in `PLAN.md`, "Versions and changelog".
+- Never create a release without its `CHANGELOG.md` entry, in Québec French. Create the file with the first release. Details are in `PLAN.md`, "Versions and changelog". The app shows this text: only `##` and `###` titles and `-` lists on one line, without bold, code or links. Put the most useful changes first, because the first three are announced after an update.
 
 ### Branches, once 0.1.11 is published
 
@@ -156,6 +156,7 @@ Add dated entries here when a choice is settled, under the package they concern.
 - **2026-12-24, preferences:** DataStore, in `parametres/Reglages.kt`. The map type and visible layers are kept between uses.
 - **2026-12-24, theme choice:** `ThemeTerritoireLibre` replaces the Compose configuration and context, so `isSystemInDarkTheme()` and `values-night` resources follow the chosen theme. Never read the night mode from the activity or application context.
 - **2026-12-24, coordinate format:** display only. Points imported without a name always get decimal coordinates as their name, otherwise a second import would not recognize them.
+- **2026-12-27, what is new:** the Gradle task `copierNouveautes` puts the last ten entries of `CHANGELOG.md` in the assets, read by `lireJournal` (`parametres/Nouveautes.kt`). It stops any build on an unknown format, and a release without an entry for its version. `versionVue` holds the last `versionCode` announced, written when the notice is closed. `reconnaitreInstallationNeuve` runs at every start, before the conditions are answered: with neither a version nor an answer stored, the installation is new and nothing is announced. The notice comes before the offers of new maps or of a new version, and waits for the restored waypoints notice.
 - **2026-12-26, packages:** `geo` (coordinates, projection, tiles) and `territoire` (codes, colours, legend names) depend on no other package, and `Navigation` is at the root because it knows every screen. `ArchitectureTest` refuses any new circle between two packages. `Endroit` is the only type of coordinates: MapLibre's `LatLng` stays in `VueCarte` and the layers.
 
 ### Installation and tiles (`donnees/`)

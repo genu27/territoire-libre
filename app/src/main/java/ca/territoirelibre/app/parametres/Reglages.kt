@@ -14,6 +14,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import ca.territoirelibre.app.BuildConfig
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.conditions.ReponseConditions
 import ca.territoirelibre.app.conditions.VERSION_CONDITIONS
@@ -81,6 +82,8 @@ data class Reglages(
     val verifierMisesAJour: Boolean = true,
     /** Moment de la dernière vérification terminée, en millisecondes, ou 0. */
     val derniereVerification: Long = 0,
+    /** `versionCode` dont les nouveautés ont été vues, ou 0. */
+    val versionVue: Int = 0,
     /** Réponse à l'avis de la première ouverture, ou nul s'il faut le montrer. Changée par [retenirConditions]. */
     val conditions: ReponseConditions? = null,
 )
@@ -108,6 +111,7 @@ private val PERFORMANCE = stringPreferencesKey("performance")
 private val WIFI_SEULEMENT = booleanPreferencesKey("wifi_seulement")
 private val VERIFIER = booleanPreferencesKey("verifier_mises_a_jour")
 private val DERNIERE_VERIFICATION = longPreferencesKey("derniere_verification")
+private val VERSION_VUE = intPreferencesKey("version_vue")
 private val CONDITIONS = stringPreferencesKey("conditions")
 private val CONDITIONS_VERSION = intPreferencesKey("conditions_version")
 private val POSITION_DEMANDEE = booleanPreferencesKey("position_demandee")
@@ -149,6 +153,7 @@ internal fun Preferences.reglages(): Reglages {
         wifiSeulement = this[WIFI_SEULEMENT] ?: defaut.wifiSeulement,
         verifierMisesAJour = this[VERIFIER] ?: defaut.verifierMisesAJour,
         derniereVerification = this[DERNIERE_VERIFICATION] ?: defaut.derniereVerification,
+        versionVue = this[VERSION_VUE] ?: defaut.versionVue,
         conditions = reponseEnregistree(this[CONDITIONS], this[CONDITIONS_VERSION]),
     )
 }
@@ -182,6 +187,19 @@ suspend fun Context.retenirDernierGroupe(groupe: Long?) = ecrire {
     if (groupe == null) it.remove(DERNIER_GROUPE) else it[DERNIER_GROUPE] = groupe
 }
 
+suspend fun Context.retenirVersionVue() = changerReglages { it.copy(versionVue = BuildConfig.VERSION_CODE) }
+
+/** À appeler à chaque ouverture, avant la réponse aux conditions. */
+suspend fun Context.reconnaitreInstallationNeuve() = ecrire { it.reconnaitreInstallationNeuve(BuildConfig.VERSION_CODE) }
+
+/**
+ * Une installation neuve n'a pas de nouveautés à annoncer. Une version d'avant ce réglage n'a rien retenu non plus, mais
+ * son utilisateur a déjà répondu aux conditions.
+ */
+internal fun MutablePreferences.reconnaitreInstallationNeuve(version: Int) {
+    if (this[VERSION_VUE] == null && this[CONDITIONS] == null) this[VERSION_VUE] = version
+}
+
 suspend fun Context.retenirConditions(reponse: ReponseConditions) = ecrire {
     it[CONDITIONS] = reponse.name
     it[CONDITIONS_VERSION] = VERSION_CONDITIONS
@@ -212,6 +230,7 @@ internal fun MutablePreferences.retenir(reglages: Reglages) {
     this[WIFI_SEULEMENT] = reglages.wifiSeulement
     this[VERIFIER] = reglages.verifierMisesAJour
     this[DERNIERE_VERIFICATION] = reglages.derniereVerification
+    this[VERSION_VUE] = reglages.versionVue
 }
 
 /** [changer] reçoit les valeurs enregistrées, et non celles de l'écran, pour ne perdre aucun choix rapide. */

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -18,7 +19,7 @@ import ca.territoirelibre.app.ui.Logo
 import ca.territoirelibre.app.ui.PageSecondaire
 
 @Composable
-fun EcranAPropos(retour: () -> Unit) {
+fun EcranAPropos(retour: () -> Unit, ouvrirNouveautes: () -> Unit) {
     PageSecondaire(stringResource(R.string.apropos_titre), retour) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -37,6 +38,7 @@ fun EcranAPropos(retour: () -> Unit) {
                     )
                 }
             }
+            OutlinedButton(ouvrirNouveautes) { Text(stringResource(R.string.nouveautes_titre)) }
             TexteConditions()
             Text(stringResource(R.string.apropos_confidentialite))
             Text(stringResource(R.string.apropos_sources))
