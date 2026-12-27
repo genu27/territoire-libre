@@ -6,6 +6,7 @@ import ca.territoirelibre.app.points.Dessin
 import ca.territoirelibre.app.recherche.Resultat
 import ca.territoirelibre.app.territoire.ObjetTouche
 import ca.territoirelibre.app.territoire.ProprieteMunicipale
+import ca.territoirelibre.app.territoire.Sommet
 import java.io.Serializable
 
 /** Ce que l'utilisateur est en train de faire sur la carte. */
@@ -39,6 +40,7 @@ sealed interface Selection : Serializable {
     ) : Selection
 
     data class Propriete(val propriete: ProprieteMunicipale) : Selection
+    data class Montagne(val sommet: Sommet) : Selection
     data class Point(val id: Long) : Selection
     data class Zone(val id: Long) : Selection
 
@@ -92,6 +94,7 @@ data class EtatCarte(
             when (selection) {
                 is Selection.Place -> selection.endroit
                 is Selection.Propriete -> Endroit(selection.propriete.latitude, selection.propriete.longitude)
+                is Selection.Montagne -> Endroit(selection.sommet.latitude, selection.sommet.longitude)
                 is Selection.Nomme -> selection.lieu.takeIf { it.etendue == null }?.let { Endroit(it.latitude, it.longitude) }
                 is Selection.Point, is Selection.Zone, is Selection.Superposes, is Selection.Deplace,
                 Selection.Aucune,

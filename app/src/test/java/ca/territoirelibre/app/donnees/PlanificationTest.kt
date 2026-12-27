@@ -43,7 +43,7 @@ class PlanificationTest {
     fun `une region vient avec ses couches incluses, mais pas avec les facultatives`() {
         val plan = plan(emptyMap(), ChoixCartes(regions = listOf(4)))
         assertEquals(setOf(4 to "base", 4 to "territoire", 4 to "satellite", 4 to "baux"), cles(plan))
-        assertEquals(listOf(chemins), plan.couches.map { it.couche })
+        assertEquals(listOf("chemins"), plan.lots.flatMap { it.ids })
     }
 
     @Test
@@ -79,7 +79,7 @@ class PlanificationTest {
     fun `une couche incluse retiree du catalogue ne se telecharge plus, mais peut etre retiree`() {
         val plan = plan(region4, ChoixCartes(regions = listOf(14)), listOf(facultative(baux, incluse = true, offerte = false)))
         assertEquals(setOf(14 to "base", 14 to "territoire", 14 to "satellite"), cles(plan))
-        assertEquals(listOf(baux), plan.couches.map { it.couche })
+        assertEquals(listOf("baux"), plan.lots.flatMap { it.ids })
         assertTrue(plan.inclus.isEmpty())
     }
 
@@ -88,5 +88,20 @@ class PlanificationTest {
         val tout = region4 + installes(14 to Couche.BASE, 14 to Couche.TERRITOIRE, 14 to Couche.SATELLITE, 14 to baux)
         assertFalse(plan(tout, ChoixCartes()).toutInstalle)
         assertTrue(plan(tout + installes(4 to chemins, 14 to chemins), ChoixCartes()).toutInstalle)
+    }
+
+    @Test
+    fun `les couches d'un groupe se choisissent et suivent les regions ensemble`() {
+        val groupe = GroupeCouches("forets", "Forêts et tourbières", "")
+        val foret = facultative(Couche("foret")).copy(groupe = groupe)
+        val chablis = facultative(Couche("chablis")).copy(groupe = groupe)
+        val couches = listOf(foret, chablis, facultative(chemins))
+        val plan = plan(region4, ChoixCartes(couches = listOf("foret")), couches)
+        assertEquals(setOf(4 to "foret", 4 to "chablis"), cles(plan))
+        assertEquals(listOf("Forêts et tourbières", "chemins"), plan.lots.map { it.nom })
+        // Une couche ajoutée plus tard au groupe suit aussi.
+        val suite = cles(plan(region4 + installes(4 to foret.couche), ChoixCartes(regions = listOf(14)), couches))
+        assertTrue(suite.containsAll(setOf(14 to "foret", 14 to "chablis")))
+        assertFalse(14 to "chemins" in suite)
     }
 }

@@ -1,6 +1,6 @@
 # Idées de couches
 
-Remue-méninges du 25 décembre 2026. **Rien ici n'est approuvé ni commencé.** Une idée retenue passe d'abord dans `PLAN.md`.
+Remue-méninges du 25 décembre 2026. Une idée retenue passe d'abord dans `PLAN.md`. Les couches 45, 46, 48 et 51 sont faites (étape 41 du plan); le reste n'est ni approuvé ni commencé, sauf mention contraire.
 
 **289 idées**, numérotées une seule fois pour pouvoir dire « fais la 117 ». L'utilité compte plus que l'originalité, et plusieurs des meilleures sont très ordinaires. Les idées 1 à 97 partent surtout de données existantes : tous les titres du catalogue de Données Québec ont été parcourus (1 624 jeux). Les idées 98 à 289 portent surtout sur l'histoire, la nature et des **jeux de données à créer**.
 
@@ -114,13 +114,13 @@ Je commencerais par les ponts : petite couche, forte utilité, fichier déjà su
 | 42 ★ | **Feux récents, par âge** | Morilles surtout [les deux premières années](https://nouvelles.ulaval.ca/pages/archives/2006/01.26/morille.html), paysages ouverts | [Feux de forêt](https://www.donneesquebec.ca/recherche/dataset/feux-de-foret), 414 Mo. Fiche | Arbres qui tombent. Nord partiellement couvert | P |
 | 43 ★ | **Coupes autorisées cette année** | Éviter la machinerie, choisir un autre coin | [PRANA](https://www.donneesquebec.ca/recherche/dataset/programmation-annuelle-des-activites-de-recolte-autorisee), 31 Mo, **chaque mois**. Fiche | Autorisée ne veut pas dire commencée. À mettre à jour automatiquement | P |
 | 44 ★ | **Coupes en consultation publique** | Savoir qu'un coin aimé est visé, et **donner son avis** à temps | [PAFIO](https://www.donneesquebec.ca/recherche/dataset/pafio-consultes), par région. Fiche | Un projet n'est pas une certitude. Périmé vite | M |
-| 45 ★ | **Vieilles forêts et forêts rares** | Une destination, pas une contrainte | [Écosystèmes exceptionnels](https://www.donneesquebec.ca/recherche/dataset/ecosysteme-forestier-exceptionnel-efe) (256) et [refuges biologiques](https://www.donneesquebec.ca/recherche/dataset/refuge-biologique-designe-et-en-projet) (3 704). Fiche | Milieux fragiles : inviter à la discrétion | P |
-| 46 | **Chablis et verglas** | Secteurs presque impossibles à traverser à pied | [MRNF](https://www.donneesquebec.ca/recherche/dataset/epidemies-chablis-et-verglas), 566 Mo. Fiche | Garder les dix dernières années | P |
+| 45 ★ | **Vieilles forêts et forêts rares** | Une destination, pas une contrainte | [Écosystèmes exceptionnels](https://www.donneesquebec.ca/recherche/dataset/ecosysteme-forestier-exceptionnel-efe) (256) et [refuges biologiques](https://www.donneesquebec.ca/recherche/dataset/refuge-biologique-designe-et-en-projet) (3 704). *Fait le 27 décembre 2026.* | Milieux fragiles : inviter à la discrétion | P |
+| 46 | **Chablis et verglas** | Secteurs presque impossibles à traverser à pied | [MRNF](https://www.donneesquebec.ca/recherche/dataset/epidemies-chablis-et-verglas), 566 Mo. *Fait le 27 décembre 2026.* | Dix dernières années. Aucun verglas n'y est cartographié après 2012 : la couche s'appelle « Chablis récents » | P |
 | 47 | **Forêt attaquée par la tordeuse** | Arbres morts, risque de chute, paysage gris | [MRNF](https://www.donneesquebec.ca/recherche/dataset/donnees-sur-les-perturbations-naturelles-insecte-tordeuse-des-bourgeons-de-lepinette), chaque année. Fiche | Défoliation n'est pas mortalité | P |
-| 48 | **Type de forêt** : feuillus, mélangée, résineux | Couleurs d'automne, abri, bois sec, gibier | [Carte écoforestière](https://www.donneesquebec.ca/recherche/dataset/carte-ecoforestiere-avec-perturbations), 12,4 Go. Fiche | Très lourd : trois classes, une région d'essai | M |
+| 48 | **Type de forêt** : feuillus, mélangée, résineux | Couleurs d'automne, abri, bois sec, gibier | [Carte écoforestière](https://www.donneesquebec.ca/recherche/dataset/carte-ecoforestiere-avec-perturbations), 12,4 Go. *Fait le 27 décembre 2026.* | Réduite environ dix fois : voir « Type de forêt » dans [DONNEES.md](DONNEES.md) | M |
 | 49 | **Où voir les couleurs** : érablières et feuillus en hauteur | Sortie d'automne | Calcul à partir de 48 et du relief | Dépend de 48 | M |
 | 50 | **Cueillette** : milieux probables pour bleuets et champignons | Une vraie raison de sortir | Âge des feux, type de forêt et sol | **Jamais** dire qu'une espèce est présente ou comestible | M |
-| 51 | **Tourbières** | À éviter à pied, belles à voir | [Milieux tourbeux](https://www.donneesquebec.ca/recherche/dataset/tourbieres). Fiche | Sol instable | P |
+| 51 | **Tourbières** | À éviter à pied, belles à voir | [Milieux tourbeux](https://www.donneesquebec.ca/recherche/dataset/tourbieres). *Fait le 27 décembre 2026.* | Sol instable. Presque rien au nord du 51e parallèle | P |
 
 **Correction à `REFLEXIONS.md` :** « Changement du couvert forestier » y est proposé pour les coupes récentes. Sa fiche précise qu'il contient **seulement** les changements absents des sources officielles. La vraie source est le n° 41.
 

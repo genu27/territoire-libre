@@ -7,6 +7,7 @@ from itertools import groupby
 
 import adresses
 import mvt
+import sommets
 from commun import (RACINE, REGIONS, TRAVAIL, creer_tuiles, decouper, ecrire_apercu, ecrire_json, lire_json, nouveau,
                     ouvrir_tuiles, publier)
 
@@ -26,9 +27,10 @@ COUCHES = {
     "buildings": ((), None),
     "roads": (("kind", "kind_detail", "ref", "name"),
               {"highway", "major_road", "minor_road", "other", "path", "rail", "ferry"}),
-    "pois": (("kind", "name"), {"peak", "camp_site"}),
+    "pois": (("kind", "name"), {"camp_site"}),
     "places": (("kind", "kind_detail", "population_rank", "name"), None),
     adresses.COUCHE: (("n",), None),  # Absente de Protomaps : ajoutée par adresses.py.
+    sommets.COUCHE: (("name", "h", "a"), None),  # Ajoutée par sommets.py. Altitude en mètres; a : approximative.
 }
 
 # La végétation n'a pas besoin de la précision d'une route : points ramenés à une grille de 1/1024 de tuile.
@@ -118,11 +120,11 @@ def _alleger_ligne(ligne):
     return (*ligne[:3], alleger(ligne[3]))
 
 
-def _avec_numeros(lignes, numeros):
-    """Une tuile est une suite de couches : celle des numéros s'ajoute à la fin."""
+def _completer(lignes, *ajouts):
+    """Une tuile est une suite de couches : celles des [ajouts] se placent à la fin."""
     for *tuile, donnees in lignes:
         if donnees:
-            yield *tuile, donnees + numeros.get(tuple(tuile), b"")
+            yield *tuile, donnees + b"".join(ajout.get(tuple(tuile), b"") for ajout in ajouts)
 
 
 def _brut(date, region):
@@ -156,17 +158,22 @@ def construire(regions, version):
     date = lire_json(etat)["date"]
     if not APERCU.exists():
         _apercu(date)
-    # Les numéros demandent toutes les régions : une adresse et son double peuvent être de part et d'autre d'une limite.
-    fichier_numeros = TRAVAIL / "adresses.mbtiles"
-    if not fichier_numeros.exists():
+    # Les numéros et les montagnes demandent toutes les régions : un objet et son double peuvent être de part et d'autre
+    # d'une limite.
+    fichier_numeros, fichier_sommets = TRAVAIL / "adresses.mbtiles", TRAVAIL / "sommets.json"
+    if not fichier_numeros.exists() or not fichier_sommets.exists():
         bruts = {r: _brut(date, r) for r in REGIONS}
+    if not fichier_sommets.exists():
+        ecrire_json(fichier_sommets, sommets.construire({b: ZOOM_MAX.get(r, 15) for r, b in bruts.items()}, nom_lisible))
+    if not fichier_numeros.exists():
         adresses.construire(bruts.values(), {bruts[r]: zoom for r, zoom in ZOOM_MAX.items()}, fichier_numeros)
     numeros = adresses.lire(fichier_numeros)
+    montagnes = sommets.tuiles(lire_json(fichier_sommets), 15)
     for region in regions:
         brut, leger = _brut(date, region), TRAVAIL / f"base-{region:02}.mbtiles"
         with multiprocessing.Pool() as processus, ouvrir_tuiles(brut) as source, nouveau(leger) as partiel:
             lignes = source.execute("SELECT zoom_level, tile_column, tile_row, tile_data FROM tiles ORDER BY 1, 2, 3").fetchall()
-            creer_tuiles(partiel, _avec_numeros(processus.imap(_alleger_ligne, lignes, 64), numeros), format="pbf")
+            creer_tuiles(partiel, _completer(processus.imap(_alleger_ligne, lignes, 64), numeros, montagnes), format="pbf")
         publier("base", region, version, leger, compresser=True)
 
 

@@ -9,6 +9,7 @@ import ca.territoirelibre.app.points.IconePoint
 import ca.territoirelibre.app.recherche.Resultat
 import ca.territoirelibre.app.territoire.Categorie
 import ca.territoirelibre.app.territoire.ObjetTouche
+import ca.territoirelibre.app.territoire.Sommet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -43,6 +44,14 @@ class EtatCarteTest {
         val coordonnees = EtatCarte().rechercher().choisir(Resultat.Coordonnees("", 47.2, -74.0))
         assertEquals(Selection.Place(ici, cherche = true), coordonnees.selection)
         assertEquals(Mode.Consultation, coordonnees.mode)
+    }
+
+    @Test
+    fun `la fiche d'une montagne est a son sommet, et un travail en cours la remplace`() {
+        val montagne = Selection.Montagne(Sommet(47.4, -72.8, "Mont Bleu", 783, approximative = false))
+        val etat = EtatCarte().toucher(montagne)
+        assertEquals(Endroit(47.4, -72.8), etat.endroit)
+        assertNull(etat.placer().endroit)
     }
 
     @Test

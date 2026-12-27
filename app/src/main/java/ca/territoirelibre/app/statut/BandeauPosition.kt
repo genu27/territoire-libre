@@ -20,7 +20,6 @@ import ca.territoirelibre.app.position.niveauGps
 import ca.territoirelibre.app.territoire.Lieu
 import ca.territoirelibre.app.territoire.Statut
 import ca.territoirelibre.app.territoire.couleurLieu
-import ca.territoirelibre.app.territoire.surEau
 import ca.territoirelibre.app.ui.Annonce
 import ca.territoirelibre.app.ui.BoutonPrincipal
 import ca.territoirelibre.app.ui.BoutonSecondaire
@@ -57,7 +56,7 @@ fun BandeauPosition(
             // Une ancienne position ne dit plus sur quel terrain se trouve l'utilisateur.
             Entete(
                 couleur = if (minutes == null) couleurLieu(lieu)?.let { Color(it) } else null,
-                eau = minutes == null && surEau(lieu),
+                icone = if (minutes == null) iconeLieu(lieu) else R.drawable.ic_arbre,
                 gps = { IndicateurGps(niveauGps(precision, perimee = minutes != null)) },
                 deplie = deplie,
                 modifier = Modifier.clickable(onClickLabel = stringResource(libelle)) { basculer() },

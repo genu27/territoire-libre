@@ -115,6 +115,18 @@ Vérifié le 25 décembre 2026, données du 18 décembre 2026. Baux de location 
 - **Montrés au toucher :** l'année de la prise d'effet, l'organisme actuel (`NM_ORGAN_A`, toujours connu), l'émetteur d'origine (`NM_EMETR_O`, vide pour environ un bail sur trois) et le numéro de dossier (`VA_IDENT_D`, écrit comme dans la source). Le nom du locataire n'est pas dans les données.
 - **Échéance :** presque toujours dans l'année qui vient, et déjà passée pour environ 8 % des baux. Elle n'est pas montrée.
 
+## Montagnes et modèle de terrain (MRDEM)
+
+Vérifié le 27 décembre 2026. [Fiche](https://ouvert.canada.ca/data/fr/dataset/18752265-bda3-498c-a4ba-9dfe68cb98da), Licence du gouvernement ouvert – Canada, avec une mention Copernicus à reprendre (`NOTICE`). Sol sans les arbres, 30 m par pixel, tout le Canada en un seul GeoTIFF de 84 Go (EPSG:3979), lu par morceaux et jamais téléchargé en entier.
+
+- **Montagnes** (`sommets.py`) : 3 294, dont 3 029 nommées. OpenStreetMap en donne environ 2 300 et la Commission de toponymie 2 614. Même nom à moins de 3 km, ou n'importe quel nom à moins de 250 m : une seule montagne, à la place d'OpenStreetMap et sous le nom officiel.
+- **Le point officiel est sur le sommet :** l'écart entre l'altitude d'OpenStreetMap et le modèle y est le même qu'aux points d'OpenStreetMap.
+- **Altitudes du modèle :** point le plus haut à moins de 100 m. Écart médian de 4 m avec OpenStreetMap sur 393 sommets, et de 15 m ou plus pour un sur dix. Elles sont donc arrondies à 10 m et marquées approximatives (attribut `a`, « ~ » sur la carte).
+- **Piège :** le modèle rabote les pics du Nord (1 530 m au lieu de 1 652 pour le mont D'Iberville). Une altitude d'OpenStreetMap est donc gardée jusqu'à 20 % d'écart; plus loin, elle est sans doute en pieds.
+- **Un massif ou un groupe de collines** n'a pas d'altitude, sauf si OpenStreetMap en donne une : son point est au milieu de l'ensemble.
+- **Tuiles :** couche `sommets` de la carte de base, attributs `name`, `h` (mètres) et `a`. Une montagne paraît entre les zooms 9 et 13, dès qu'aucune plus haute n'est trop proche.
+- La liste est gardée dans `donnees/travail/sommets.json` : l'effacer après de nouveaux toponymes ou une nouvelle version de Protomaps.
+
 ## Imagerie satellite
 
 Composite Sentinel-2 d'ESA WorldCover, version de 2021 : 285 carreaux d'un degré touchent les régions, soit 138 Go à lire une seule fois sur le Mac de construction. Seules les couleurs sont conservées, sur la grille du zoom 14.
@@ -242,7 +254,7 @@ Les tuiles de territoire sont agrandies jusqu'au zoom 9 seulement : leurs limite
 
 ### Couches facultatives
 
-Une recette par couche dans `outils/couches/`, un seul moteur : `outils/ajouter-couche.py`. Il vérifie la licence auprès de Données Québec, puis s'arrête si une classe est inconnue, si des objets manquent, si des accents sont brisés, si une couleur se voit mal ou si un paquet dépasse 100 Mo.
+Une recette par couche dans `outils/couches/`, un seul moteur : `outils/ajouter-couche.py`. Il vérifie la licence auprès de Données Québec ou du portail du gouvernement du Canada, puis s'arrête si une classe est inconnue, si des objets manquent, si des accents sont brisés, si une couleur se voit mal ou si un paquet dépasse 100 Mo.
 
 `catalogue.json`, à côté du manifeste, décrit chaque couche : textes, source, licence, date, `geometrie` (`ligne`, `surface` ou `point`), `zooms`, `classes`, `fiche` (champs montrés au toucher) et `paquets`, dans le même format que ceux du manifeste. Une région sans donnée n'a pas de paquet. L'application ignore une couche dont elle ne connaît pas un motif ou une géométrie, et garde les autres.
 
@@ -250,9 +262,37 @@ Une recette par couche dans `outils/couches/`, un seul moteur : `outils/ajouter-
 
 Dans les tuiles, tout est dans la couche `objets`. L'attribut `c` est la `valeur` de la classe : ne jamais la renuméroter. Les autres attributs sont les champs de la fiche.
 
+`groupe`, dans le catalogue seulement : `id`, `nom` et `description` d'un ensemble de couches qui se téléchargent et se retirent d'un coup. Il vient de `GROUPES`, dans `outils/paquets/facultatives.py`, dont l'ordre est celui de la légende et du dessin. Chaque couche garde ses paquets : en mettre une à jour ne fait pas retélécharger les autres.
+
+`famille`, facultatif : le titre du menu « Couches et légende » sous lequel la couche est rangée. Sans lui, c'est le nom du groupe, sinon « Autres couches ». Une couche `incluse` va sous « Territoire ».
+
 `classes_commutables`, facultatif : faux pour un seul interrupteur, sans en donner un à chaque classe.
 
 `preparation`, facultatif : calcul à faire avant la requête, qui en lit le résultat. `dossier`, facultatif : recette dont la source est la même, pour ne la télécharger qu'une fois. Les motifs `balise` et `balise_creuse` demandent un attribut `cap`, de 0 à 15 : direction de la pointe, en seizièmes de tour depuis le nord.
+
+`distance`, facultatif : vrai si la source, trop grosse, est lue à son adresse par la préparation. Dans une classe, `zoom` retarde son apparition, et `etiquette` nomme le champ, en mètres, écrit le long des lignes.
+
+`seconde`, facultatif : autre jeu, dont les tables s'ajoutent à celles de la source pour la même requête. `detail`, facultatif : grille des tuiles en puissance de 2, 12 par défaut.
+
+**Vieilles forêts et forêts rares.** Deux jeux : 3 668 polygones de refuges biologiques et 268 d'écosystèmes forestiers exceptionnels, dont 22 de type « refuge », qui protègent des plantes menacées. Ceux-ci sont montrés à la demande de l'utilisateur.
+
+**Chablis récents.** Les dix dernières années de la source : 26 155 chablis totaux et 16 069 partiels, de 2016 à 2025. Le verglas y est absent après 2012. S'il réapparaît, la construction s'arrête sur une classe inconnue.
+
+**Tourbières.** 13 605 polygones, dont 6 654 seulement « potentiels », jamais visités. La source ne dépasse guère le 51e parallèle : une absence ne veut rien dire.
+
+**Type de forêt** (`foret.py`). La carte écoforestière pèse 12,4 Go, 36 une fois extraite, et ses polygones décrivent chaque peuplement. Essais sur le feuillet 31P (La Tuque), 285 000 polygones, taille compressée et part de la forêt qui garde son type :
+
+| Étape | Taille | Accord |
+|---|---|---|
+| Trois classes, polygones de la source, zooms 8 à 13 | 51,7 Mo | 100 % |
+| Voisins réunis sur une grille de 20 m, zooms 8 à 13 | 28,3 Mo | 100 % |
+| Grille de 30 m, taches d'au moins 4 ha, zooms 8 à 13 | 17,9 Mo | 90,8 % |
+| De même, limites simplifiées à 45 m plutôt que 30, zooms 8 à 11 | 7,7 Mo | 90,2 % |
+| De même, coordonnées sur 1 024 par tuile plutôt que 4 096 | 5,0 Mo | 90,2 % |
+
+Seuil des petites taches, avec ces derniers réglages et les zooms 9 à 11 : aucun, 6,2 Mo et 92,7 %; 1 ha, 5,3 Mo et 92,3 %; 2 ha, 5,0 Mo et 91,7 %; 4 ha, 4,6 Mo et 90,2 %. Retenu : 1 ha, car 4 ha n'épargne que 14 % de plus. Le gros du gain vient de la grille et du zoom maximal. Au zoom 9, les contours cachent les couleurs : la couche commence au zoom 10. Pour tout le Québec : 1 256 534 taches, 115,9 Mo. La première construction prend environ 40 minutes, surtout pour réunir les cellules et simplifier les limites. Une nouvelle mise en tuiles prend trois minutes. Un secteur vide est de l'eau, un milieu humide ou une coupe dont la repousse n'a pas encore de type.
+
+**Courbes de niveau** (`courbes.py`). Tirées du [modèle de terrain canadien](#montagnes-et-modèle-de-terrain-mrdem), une tous les 20 m, sauf au niveau de la mer. Le modèle est adouci (`cubicspline`), les lignes simplifiées à 8 m et les boucles de moins de 250 m retirées. Les zooms 10 et 11 n'ont que les lignes de 100 m. Le zoom 12 a tout, sur 2 048 par tuile, et il est agrandi de plus près : le zoom 13 doublerait la taille sans rien ajouter, car un pixel du modèle couvre 30 m. 1 449 013 lignes, 163,4 Mo à télécharger pour tout le Québec, 229,1 Mo installés. La source du Québec au 1/20 000 a été écartée : 2 761 fichiers, équidistance de 8 à 20 m, et presque rien au nord. Après avoir changé une constante, effacer `donnees/travail/courbes.gpkg`.
 
 **Portes d'entrée** (`portes.py`). Les voies praticables du RQTT sont coupées aux limites du STF et du TRQ. Le territoire libre : modes `modes_libres` de `codes.json`, hors de tout territoire du TRQ. Le réseau atteignable : les routes publiques, peu importe à qui sont les terrains voisins, et les chemins hors des terrains privés, des réserves indiennes, des terres de catégorie I et des terrains fédéraux. Une voie privée n'en fait jamais partie. Deux sortes de portes : un chemin qui part de ce réseau et entre dans le territoire libre, et une route publique qui franchit la limite. Un chemin qui part d'une route publique déjà dans le territoire libre n'en est pas une. Il faut au moins 2 km de routes publiques reliées en tout, 250 m de routes avant la limite, pour une porte de route, et 250 m de voies après. Une enclave privée dans le territoire libre a donc une porte de chaque côté. Vers le même réseau, deux portes à moins de 150 m (chemins) ou 300 m (routes) n'en font qu'une. Une autoroute n'en a pas. Résultat : 4 996 portes. Sur 600 portes comparées aux données d'origine, toutes mènent au territoire libre à 6 m près et aucune ne demande de traverser un terrain privé par un chemin. Pour refaire cette comparaison, suivre aussi les voies voisines : la porte est souvent à quelques mètres du bout d'une voie. La date affichée est celle du RQTT. À refaire à la main après une nouvelle version du STF ou du TRQ, avec l'étape `sources` : environ une minute.
 
@@ -312,6 +352,8 @@ Mesures du 26 décembre 2026, en Mo (millions d'octets) : téléchargement, puis
 **Portes d'entrée**, en plus, si l'utilisateur les choisit. Tout le Québec : 0,5 / 2,2. Aucune à Montréal ni à Laval.
 
 **Sentiers de motoneige** et **sentiers de quad**, en plus, si l'utilisateur les choisit. Au plus 0,4 / 0,8 par région pour chaque couche. Tout le Québec : 4,4 / 8,4 pour la motoneige, 3,3 / 6,9 pour le quad. Aucun sentier de quad à Montréal ni à Laval.
+
+**Couches du 27 décembre 2026**, en plus, si l'utilisateur les choisit, pour tout le Québec : vieilles forêts et forêts rares 5,8 / 10,0; chablis récents 7,6 / 10,8 (au plus 2,9 / 4,0, région 01); tourbières 6,7 / 11,1; type de forêt 115,9 / 140,9 (au plus 18,0 / 21,9, région 02).
 
 Les tuiles communes à deux régions voisines sont comptées deux fois : l'espace réel est un peu plus petit. Les régions 09 et 10 forment près de 70 % de l'imagerie.
 

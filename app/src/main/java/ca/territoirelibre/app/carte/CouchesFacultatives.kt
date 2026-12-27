@@ -44,15 +44,31 @@ import org.maplibre.android.style.layers.PropertyFactory.lineColor
 import org.maplibre.android.style.layers.PropertyFactory.lineDasharray
 import org.maplibre.android.style.layers.PropertyFactory.lineJoin
 import org.maplibre.android.style.layers.PropertyFactory.lineWidth
+import org.maplibre.android.style.layers.PropertyFactory.symbolPlacement
+import org.maplibre.android.style.layers.PropertyFactory.symbolSpacing
+import org.maplibre.android.style.layers.PropertyFactory.textColor
+import org.maplibre.android.style.layers.PropertyFactory.textField
+import org.maplibre.android.style.layers.PropertyFactory.textFont
+import org.maplibre.android.style.layers.PropertyFactory.textHaloColor
+import org.maplibre.android.style.layers.PropertyFactory.textHaloWidth
+import org.maplibre.android.style.layers.PropertyFactory.textSize
 import org.maplibre.android.style.layers.PropertyFactory.visibility
 import org.maplibre.android.style.layers.SymbolLayer
 
 /** Longueurs du trait et de l'espace, en largeurs de ligne. Nul pour un trait plein. */
 val Motif.tirets: FloatArray?
     get() = when (this) {
-        Motif.PLEIN, Motif.TRIANGLE, Motif.TRIANGLE_CREUX, Motif.BALISE, Motif.BALISE_CREUSE -> null
+        Motif.PLEIN, Motif.FIN, Motif.FILET, Motif.TRIANGLE, Motif.TRIANGLE_CREUX, Motif.BALISE, Motif.BALISE_CREUSE -> null
         Motif.TIRETS -> floatArrayOf(3f, 1.5f)
         Motif.POINTILLES -> floatArrayOf(1f, 1.5f)
+    }
+
+/** Largeur du trait, en part de celle d'un chemin. */
+val Motif.largeur: Float
+    get() = when (this) {
+        Motif.FIN -> 0.5f
+        Motif.FILET -> 0.25f
+        else -> 1f
     }
 
 /** Vrai si la forme tourne selon l'attribut `cap`. */
@@ -82,6 +98,8 @@ fun Affichage.avecClasses(couche: CoucheFacultative, classes: Collection<Classe>
 private const val PREFIXE = "facultative-"
 /** Première couche de noms de `style.json`. Un point passe par-dessus les routes : une porte d'entrée est toujours sur l'une d'elles. */
 private const val PREMIER_NOM = "nom-cours-eau"
+/** De plus loin, les altitudes couvriraient les lignes. */
+private const val ZOOM_ETIQUETTES = 11.5f
 private const val OPACITE_SURFACE = 0.45f
 
 private fun identifiant(couche: CoucheFacultative, classe: Classe) = "$PREFIXE${cle(couche, classe)}"
@@ -104,13 +122,35 @@ fun Style.Builder.avecFacultative(
         val filtre = eq(get("c"), literal(classe.valeur))
         val couleur = classe.couleur(fondFonce)
         when (couche.geometrie) {
-            Geometrie.LIGNE -> ajouter(
-                LineLayer(nom, source).withSourceLayer(OBJETS).withFilter(filtre).withProperties(
-                    lineColor(couleur),
-                    lineWidth(interpolate(linear(), zoom(), stop(8, 0.5f), stop(11, 1.2f), stop(14, 2.6f), stop(17, 5f))),
-                    lineJoin(Property.LINE_JOIN_ROUND),
-                ).apply { classe.motif.tirets?.let { setProperties(lineDasharray(it.toTypedArray())) } },
-            )
+            Geometrie.LIGNE -> {
+                val part = classe.motif.largeur
+                fun largeur(zoom: Int, points: Float) = stop(zoom, points * part)
+                ajouter(
+                    LineLayer(nom, source).withSourceLayer(OBJETS).withFilter(filtre).withProperties(
+                        lineColor(couleur),
+                        lineWidth(
+                            interpolate(linear(), zoom(), largeur(8, 0.5f), largeur(11, 1.2f), largeur(14, 2.6f), largeur(17, 5f)),
+                        ),
+                        lineJoin(Property.LINE_JOIN_ROUND),
+                    ).apply { classe.motif.tirets?.let { setProperties(lineDasharray(it.toTypedArray())) } },
+                )
+                classe.etiquette?.let { champ ->
+                    // Sous les noms de lieux, qui passent avant une altitude.
+                    withLayerBelow(
+                        SymbolLayer("$nom-texte", source).withSourceLayer(OBJETS).withFilter(filtre).withProperties(
+                            symbolPlacement(Property.SYMBOL_PLACEMENT_LINE),
+                            symbolSpacing(300f),
+                            textField(concat(toString(get(champ)), literal(" m"))),
+                            textFont(arrayOf("Noto Sans Regular")),
+                            textSize(10f),
+                            textColor(couleur),
+                            textHaloColor(couleurHalo(fondFonce)),
+                            textHaloWidth(1.4f),
+                        ).apply { minZoom = ZOOM_ETIQUETTES },
+                        PREMIER_NOM,
+                    )
+                }
+            }
             Geometrie.SURFACE -> {
                 ajouter(
                     FillLayer(nom, source).withSourceLayer(OBJETS).withFilter(filtre)
@@ -242,7 +282,7 @@ fun Style.appliquerFacultatives(affichage: Affichage, couches: List<CoucheInstal
         for (classe in definition.classes) {
             val visible = affichage.montre(definition) && affichage.montre(definition, classe)
             val nom = identifiant(definition, classe)
-            for (dessin in listOfNotNull(getLayer(nom), getLayer("$nom-bord"))) {
+            for (dessin in listOfNotNull(getLayer(nom), getLayer("$nom-bord"), getLayer("$nom-texte"))) {
                 dessin.setProperties(visibility(if (visible) Property.VISIBLE else Property.NONE))
             }
         }

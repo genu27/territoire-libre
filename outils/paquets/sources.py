@@ -27,6 +27,9 @@ SDA = BRUT / "sda/x/BDAT(adm).gdb"
 ROLE = BRUT / "role/x/Role_2026.gdb"
 TOPONYMES = BRUT / "toponymes/source.csv"
 
+# MRDEM-30, Ressources naturelles Canada : sol sans les arbres, à 30 m. Lu à distance par morceaux, jamais téléchargé (84 Go).
+MODELE_TERRAIN = "https://canelevation-dem.s3.ca-central-1.amazonaws.com/mrdem-30/mrdem-30-dtm.tif"
+
 
 def obtenir(nom, adresse, archive, connu):
     """Télécharge l'archive si elle a changé, puis l'extrait. Retourne sa date et ses empreintes."""

@@ -48,6 +48,7 @@ internal fun MapLibreMap.selectionSous(
         val reperes = reperesTouches(touche, densite)
         if (reperes.isNotEmpty()) return choixDePoint(reperes)
         proprieteTouchee(touche, densite)?.let { return Selection.Propriete(it) }
+        sommetTouche(touche, densite)?.let { return Selection.Montagne(it) }
         zoneTouchee(touche, densite)?.let { return Selection.Zone(it) }
     }
     val bord = projection.toScreenLocation(touche)

@@ -1,6 +1,7 @@
 # Recette de la couche « Chemins multiusages ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md.
 nom = "Chemins multiusages"
 description = "Chemins forestiers et d'accès aux ressources"
+famille = "Chemins et sentiers"
 geometrie = "ligne"
 zooms = [8, 13]
 avertissement = "L'état réel des chemins n'est pas connu."

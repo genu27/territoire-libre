@@ -2,4 +2,5 @@
 <resources>
     <color name="fond">#FFFFFF</color>
     <color name="icone_repere">#5A4632</color>
+    <color name="halo_repere">#FFFFFF</color>
 </resources>

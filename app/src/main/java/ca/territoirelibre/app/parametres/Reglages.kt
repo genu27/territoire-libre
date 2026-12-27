@@ -40,8 +40,8 @@ private val Context.reglages by preferencesDataStore(
 data class Affichage(
     val satellite: Boolean = false,
     /** Statut des terres, public ou privé. Jamais en même temps que [affectation] : les couleurs se mêleraient. */
-    val statut: Boolean = false,
-    val affectation: Boolean = true,
+    val statut: Boolean = true,
+    val affectation: Boolean = false,
     val territoires: Boolean = true,
     /** Propriétés municipales, qui ne font pas partie du territoire public. */
     val municipal: Boolean = false,

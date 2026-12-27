@@ -1,5 +1,6 @@
 package ca.territoirelibre.app.statut
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,14 +30,15 @@ import ca.territoirelibre.app.territoire.Statut
 import ca.territoirelibre.app.territoire.Territoire
 import ca.territoirelibre.app.territoire.Vocation
 import ca.territoirelibre.app.territoire.nomSuffit
+import ca.territoirelibre.app.territoire.surEau
 import ca.territoirelibre.app.ui.Ligne
 import ca.territoirelibre.app.ui.Principal
 import ca.territoirelibre.app.ui.TexteCentre
 import ca.territoirelibre.app.ui.fondPourBlanc
 
 /**
- * À gauche, l'arbre dit par sa [couleur] sur quel terrain on est, gris si elle est nulle. Un poisson le remplace sur
- * l'[eau]. À droite, le GPS dit si on peut s'y fier. [deplie] est nul s'il n'y a rien à déplier.
+ * À gauche, l'arbre dit par sa [couleur] sur quel terrain on est, gris si elle est nulle. Une autre [icone] le remplace
+ * sur l'eau ou pour une montagne. À droite, le GPS dit si on peut s'y fier. [deplie] est nul s'il n'y a rien à déplier.
  */
 @Composable
 internal fun Entete(
@@ -44,7 +46,7 @@ internal fun Entete(
     gps: @Composable () -> Unit,
     deplie: Boolean?,
     modifier: Modifier = Modifier,
-    eau: Boolean = false,
+    @DrawableRes icone: Int = R.drawable.ic_arbre,
     texte: @Composable () -> Unit,
 ) {
     Row(
@@ -56,7 +58,6 @@ internal fun Entete(
             // L'icône est blanche avec les deux thèmes.
             val fond = fondPourBlanc(couleur ?: Color(0xFF6C757D))
             Box(Modifier.size(32.dp).background(fond, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                val icone = if (eau) R.drawable.ic_poisson else R.drawable.ic_arbre
                 Icon(painterResource(icone), contentDescription = null, tint = Color.White)
             }
         }
@@ -79,15 +80,21 @@ internal fun Entete(
     }
 }
 
-/** L'endroit, et seulement les avertissements sans lesquels il pourrait être mal compris. */
+@DrawableRes
+internal fun iconeLieu(lieu: Lieu) = if (surEau(lieu)) R.drawable.ic_poisson else R.drawable.ic_arbre
+
+/**
+ * L'endroit, et seulement les avertissements sans lesquels il pourrait être mal compris. [sousUnNom] : vrai si un nom
+ * est déjà écrit au-dessus, le statut venant alors en second.
+ */
 @Composable
-internal fun Resume(lieu: Lieu, deplie: Boolean, nomEau: String? = lieu.nomEau) {
+internal fun Resume(lieu: Lieu, deplie: Boolean, nomEau: String? = lieu.nomEau, sousUnNom: Boolean = false) {
     // Dans une zec, c'est d'abord le terrain privé qui compte pour la personne qui s'y trouve.
     val prive = lieu.statut == Statut.PRIVE && lieu.nomEau == null
     if (nomEau != null) Principal(nomEau)
     // Un ruisseau peut traverser un terrain privé : il n'en cache pas le statut.
     if (lieu.ruisseau != null) Principal(lieu.ruisseau)
-    val secondaire = lieu.nomEau != null || lieu.ruisseau != null
+    val secondaire = sousUnNom || lieu.nomEau != null || lieu.ruisseau != null
     if (prive) Nom(stringResource(Statut.PRIVE.libelle), secondaire)
     for (territoire in lieu.territoires) {
         Nom(nomComplet(territoire), prive || secondaire)

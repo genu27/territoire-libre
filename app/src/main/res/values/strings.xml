@@ -79,6 +79,10 @@
     <string name="champ_autochtone">Territoire autochtone</string>
     <!-- Les limites incluses dans l'application sont simplifiées. -->
     <string name="municipalite_limite">%1$s ou %2$s (limite à proximité)</string>
+    <string name="champ_altitude">Altitude</string>
+    <string name="altitude">%1$s\u00A0m</string>
+    <string name="altitude_environ">Environ %1$s\u00A0m</string>
+    <string name="sommet_sans_nom">Sommet sans nom</string>
     <string name="champ_vocation">Vocation</string>
     <string name="champ_vocation_projetee">Vocation projetée</string>
     <string name="champ_zone">Zone</string>
@@ -171,8 +175,15 @@
     <string name="couches_tout_afficher">Tout afficher</string>
     <string name="couches_ajouter">Ajouter des couches</string>
     <string name="couches_satellite_absent">Aucune imagerie installée</string>
+    <string name="couches_couleurs">Couleurs du territoire</string>
+    <string name="couches_couleurs_statut">Statut</string>
+    <string name="couches_couleurs_affectation">Affectation</string>
+    <string name="couches_couleurs_aucune">Aucune</string>
+    <string name="couches_famille_territoire">Territoire</string>
+    <string name="couches_famille_autres">Autres couches</string>
+    <string name="couches_ouvrir">Voir la légende et les types</string>
     <string name="terres_titre">Statut des terres</string>
-    <string name="terres_detail">Public ou privé. Remplace les couleurs de l\'affectation</string>
+    <string name="terres_detail">Public ou privé</string>
     <string name="terres_public">Territoire public</string>
     <string name="terres_public_particulier">Territoire public protégé ou attribué à un organisme</string>
     <string name="terres_prive">Terrain privé</string>
@@ -254,8 +265,8 @@
     <string name="facultative_sans_region">Choisissez d\'abord une région.</string>
     <string name="facultative_vide">Aucune donnée dans vos régions</string>
     <string name="facultative_zoom">Agrandissez la carte pour voir cette couche.</string>
-    <string name="facultative_source">Source\u00A0: %1$s, licence %2$s.</string>
-    <string name="facultative_source_date">Source\u00A0: %1$s, licence %2$s, données du %3$s.</string>
+    <string name="facultative_source">Source\u00A0: %1$s (%2$s).</string>
+    <string name="facultative_source_date">Source\u00A0: %1$s (%2$s), données du %3$s.</string>
     <string name="installation_toutes">Toutes les régions</string>
     <string name="installation_total">Téléchargement\u00A0: %1$s</string>
     <string name="installation_aucune">Aucun choix</string>
@@ -552,7 +563,7 @@
     <string name="nouveautes_tout">Voir tout</string>
     <string name="apropos_version">Version\u00A0%1$s</string>
     <string name="apropos_confidentialite">L\'application ne contient ni publicité, ni compte, ni collecte de données. Votre position reste sur l\'appareil. Le réseau sert seulement à télécharger les cartes et, si vous le souhaitez, à vérifier les mises à jour des cartes et de l\'application.</string>
-    <string name="apropos_sources">Carte de base\u00A0: © les contributeurs d\'OpenStreetMap (licence ODbL), tuiles Protomaps, avec les numéros civiques des rôles d\'évaluation foncière. Territoire public, zecs, pourvoiries, réserves et parcs\u00A0: ministère des Ressources naturelles et des Forêts du Québec (licence CC\u00A0BY\u00A04.0), données adaptées. Propriétés municipales et numéros civiques\u00A0: rôles d\'évaluation foncière, ministère des Affaires municipales et de l\'Habitation du Québec (licence CC\u00A0BY\u00A04.0), données adaptées. Noms de lieux\u00A0: Commission de toponymie du Québec (licence CC\u00A0BY\u00A04.0), données adaptées. Limites des municipalités\u00A0: ministère des Ressources naturelles et des Forêts (licence CC\u00A0BY\u00A04.0), données adaptées. Imagerie satellite\u00A0: © ESA WorldCover project 2021 (licence CC\u00A0BY\u00A04.0), contient des données Copernicus Sentinel modifiées de 2021, traitées par le consortium ESA WorldCover. Couches facultatives\u00A0: données adaptées, dont la source et la licence sont inscrites dans «\u00A0Couches et légende\u00A0». Affichage\u00A0: MapLibre. Police\u00A0: Noto Sans.</string>
+    <string name="apropos_sources">Carte de base\u00A0: © les contributeurs d\'OpenStreetMap (licence ODbL), tuiles Protomaps, avec les numéros civiques des rôles d\'évaluation foncière. Territoire public, zecs, pourvoiries, réserves et parcs\u00A0: ministère des Ressources naturelles et des Forêts du Québec (licence CC\u00A0BY\u00A04.0), données adaptées. Propriétés municipales et numéros civiques\u00A0: rôles d\'évaluation foncière, ministère des Affaires municipales et de l\'Habitation du Québec (licence CC\u00A0BY\u00A04.0), données adaptées. Noms de lieux\u00A0: Commission de toponymie du Québec (licence CC\u00A0BY\u00A04.0), données adaptées. Altitude des montagnes, quand OpenStreetMap ne la donne pas\u00A0: modèle de terrain MRDEM, Ressources naturelles Canada (Licence du gouvernement ouvert\u00A0– Canada), produit en partie avec les données Copernicus WorldDEM-30. Limites des municipalités\u00A0: ministère des Ressources naturelles et des Forêts (licence CC\u00A0BY\u00A04.0), données adaptées. Imagerie satellite\u00A0: © ESA WorldCover project 2021 (licence CC\u00A0BY\u00A04.0), contient des données Copernicus Sentinel modifiées de 2021, traitées par le consortium ESA WorldCover. Couches facultatives\u00A0: données adaptées, dont la source et la licence sont inscrites dans «\u00A0Couches et légende\u00A0». Affichage\u00A0: MapLibre. Police\u00A0: Noto Sans.</string>
     <string name="apropos_licence">Code source distribué sous licence Apache\u00A02.0.</string>
 
     <!-- Avis de la première ouverture, repris dans « À propos ». Si le sens change, augmenter VERSION_CONDITIONS. -->

@@ -1,0 +1,47 @@
+# Recette de la couche « Courbes de niveau ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md.
+nom = "Courbes de niveau"
+description = "Relief du terrain, une ligne tous les 20 m d'altitude"
+famille = "Relief"
+geometrie = "ligne"
+zooms = [10, 12] # Agrandies de plus près : la trame de 30 m du modèle n'a rien à ajouter.
+avertissement = "Une falaise ou une butte étroite peut manquer."
+
+source = "RNCan"
+licence = "Licence du gouvernement ouvert – Canada"
+# Fiche du portail du gouvernement du Canada : la licence y est vérifiée à chaque construction.
+jeu = "18752265-bda3-498c-a4ba-9dfe68cb98da"
+adresse = "https://canelevation-dem.s3.ca-central-1.amazonaws.com/mrdem-30/mrdem-30-dtm.tif"
+fichier = "mrdem-30-dtm.tif"
+distance = true # 84 Go : lu par morceaux, jamais téléchargé.
+
+# Calcule les lignes (outils/paquets/courbes.py). La requête lit le résultat.
+preparation = "courbes"
+detail = 11
+requete = """
+SELECT geom, CASE WHEN CAST(h AS INTEGER) % 100 = 0 THEN 'maitresse' ELSE 'intermediaire' END AS classe,
+       CAST(h AS INTEGER) AS h FROM courbes"""
+minimum = 500_000
+classes_commutables = false
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["maitresse"]
+nom = "Tous les 100 m"
+couleur = "#9A5B2A"
+couleur_sombre = "#E0B080"
+motif = "fin"
+etiquette = "h"
+
+[[classes]]
+valeur = 2
+codes = ["intermediaire"]
+nom = "Tous les 20 m"
+couleur = "#9A5B2A"
+couleur_sombre = "#E0B080"
+motif = "filet"
+zoom = 12
+
+[[fiche]]
+champ = "h"
+nom = "Altitude (m)"

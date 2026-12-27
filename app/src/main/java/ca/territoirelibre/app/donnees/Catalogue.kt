@@ -7,13 +7,13 @@ import org.json.JSONObject
 
 /**
  * [PLEIN] convient à toutes les géométries : pour un point, c'est un rond. [BALISE] est un sapin dans un rond dont la pointe
- * suit l'attribut `cap` des tuiles.
+ * suit l'attribut `cap` des tuiles. [FIN] et [FILET] sont des traits pleins plus minces, pour des lignes nombreuses.
  */
-enum class Motif { PLEIN, TIRETS, POINTILLES, TRIANGLE, TRIANGLE_CREUX, BALISE, BALISE_CREUSE }
+enum class Motif { PLEIN, TIRETS, POINTILLES, FIN, FILET, TRIANGLE, TRIANGLE_CREUX, BALISE, BALISE_CREUSE }
 
 enum class Geometrie(val motifs: Set<Motif>) {
     SURFACE(setOf(Motif.PLEIN)),
-    LIGNE(setOf(Motif.PLEIN, Motif.TIRETS, Motif.POINTILLES)),
+    LIGNE(setOf(Motif.PLEIN, Motif.TIRETS, Motif.POINTILLES, Motif.FIN, Motif.FILET)),
     POINT(setOf(Motif.PLEIN, Motif.TRIANGLE, Motif.TRIANGLE_CREUX, Motif.BALISE, Motif.BALISE_CREUSE)),
 }
 
@@ -26,10 +26,15 @@ data class Classe(
     val couleurSombre: Int,
     val motif: Motif,
     val masquee: Boolean,
+    /** Attribut des tuiles écrit le long des lignes, en mètres. */
+    val etiquette: String? = null,
 )
 
 /** Attribut des tuiles à montrer quand un objet est touché. */
 data class ChampFiche(val champ: String, val nom: String)
+
+/** Couches réunies en un seul téléchargement, et sous un même titre dans le menu des couches. */
+data class GroupeCouches(val id: String, val nom: String, val description: String)
 
 /**
  * Couche du catalogue, facultative ou [incluse], entièrement décrite par le catalogue : en ajouter une ne demande aucun changement à l'application.
@@ -56,6 +61,9 @@ data class CoucheFacultative(
     val incluse: Boolean = false,
     /** Faux si la légende montre les classes sans interrupteur : toute la couche s'affiche ou se cache d'un coup. */
     val classesCommutables: Boolean = true,
+    val groupe: GroupeCouches? = null,
+    /** Titre du menu des couches sous lequel elle est rangée. */
+    val famille: String? = groupe?.nom,
 ) {
     init {
         require(couche !in Couche.ESSENTIELLES) { "Nom réservé" }
@@ -143,6 +151,9 @@ data class Catalogue(val couches: List<CoucheFacultative>) {
         private fun lireCouche(fiche: JSONObject): CoucheFacultative? = try {
             val couche = Couche(fiche.getString("id"))
             val zooms = fiche.getJSONArray("zooms")
+            val groupe = fiche.optJSONObject("groupe")?.let {
+                GroupeCouches(it.getString("id"), it.getString("nom"), it.getString("description"))
+            }
             CoucheFacultative(
                 couche = couche,
                 nom = fiche.getString("nom"),
@@ -162,6 +173,7 @@ data class Catalogue(val couches: List<CoucheFacultative>) {
                         couleurSombre = it.getString("couleurSombre").toColorInt(),
                         motif = Motif.valueOf(it.getString("motif").uppercase()),
                         masquee = it.getBoolean("masquee"),
+                        etiquette = it.optString("etiquette").ifEmpty { null },
                     )
                 },
                 fiche = fiche.getJSONArray("fiche").objets().map { ChampFiche(it.getString("champ"), it.getString("nom")) },
@@ -169,6 +181,8 @@ data class Catalogue(val couches: List<CoucheFacultative>) {
                 offerte = fiche.optBoolean("offerte", true),
                 incluse = fiche.optBoolean("incluse"),
                 classesCommutables = fiche.optBoolean("classesCommutables", true),
+                groupe = groupe,
+                famille = fiche.optString("famille").ifEmpty { groupe?.nom },
             )
         } catch (_: JSONException) {
             null

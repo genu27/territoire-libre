@@ -80,10 +80,12 @@ Ne dépendent d'aucun autre paquet : `ArchitectureTest` le vérifie, et refuse t
 | `Touches`, `Glissement`, `Camera` | Ordre des touchers, coin déplacé du doigt, mouvements de la carte |
 | `StyleCarte` | Palettes, et transformation du modèle `assets/style.json` |
 | `TransitionCarte` | `FondCarte` : couvre le temps qu'une nouvelle carte se dessine |
-| `PanneauCouches` | Interrupteurs et légende |
+| `PanneauCouches` | Menu des couches : une ligne et une page par couche |
+| `LegendeCouches` | Ce que le menu montre de chaque couche : `CoucheMenu`, `TypeCouche` |
 | `CouchesStatut` | Terres publiques et privées. L'eau se dessine par-dessus. L'expression MapLibre est tirée de `statutTenure` |
 | `CouchesTerritoire` | PATP et TRQ |
 | `CouchesMunicipal` | Propriétés municipales |
+| `CoucheSommets` | Montagne touchée. La couche elle-même est dans `style.json` |
 | `CouchesFacultatives` | **Moteur générique** : dessine n'importe quelle couche du catalogue |
 | `CouchesContour` | Contour bleu du territoire actuel; de loin, d'après `patp_zones` |
 | `CouchesZones` | Zones de l'utilisateur et dessin en cours |
@@ -118,7 +120,7 @@ Chaque fichier de couche suit la même convention, et chaque couche est inscrite
 | Fichier | Rôle |
 |---|---|
 | `Manifeste` | `Couche`, `ClePaquet`, `Paquet`, `Region`; validation; comparaison des versions |
-| `Catalogue` | Couches facultatives : `CoucheFacultative`, `Classe`, `Motif`, `Geometrie` |
+| `Catalogue` | Couches facultatives : `CoucheFacultative`, `GroupeCouches`, `Classe`, `Motif`, `Geometrie` |
 | `Installation` | Façade unique : listes, paquets installés, mises à jour, retrait, lancement du travail |
 | `TravailInstallation` | Travail WorkManager : un paquet à la fois, reprise après interruption |
 | `Telechargement` | HTTP avec reprise, SHA-256, décompression `xz` |
@@ -232,6 +234,9 @@ Sur le téléphone : `cartes/*.mbtiles` (`base`, `territoire`, `facultative-<id>
 | `sources` → `zones` → `territoire` → `base` → `noms` → `satellite` → `manifeste` → `verifier` | Étapes, dans cet ordre |
 | `adresses` | Numéros civiques d'OpenStreetMap et du rôle, ajoutés aux tuiles par `base` |
 | `facultatives` | Moteur des recettes de `outils/couches/*.toml` |
+| `sommets` | Montagnes de la carte de base : OpenStreetMap et toponymes officiels réunis, altitude, premier zoom |
+| `courbes` | Courbes de niveau, calculées par carrés de 100 km, pour la recette `courbes` |
+| `foret` | Type de forêt : réduit la carte écoforestière à trois classes, pour la recette `foret` |
 | `portes` | Calcul des portes d'entrée, appelé par la recette `portes` (`preparation`) |
 | `mvt` | Lecture et écriture de tuiles, projection (`monde`, `degres`) |
 | `codes.json` | Codes partagés avec l'application |
@@ -265,7 +270,7 @@ Les deux côtés doivent changer ensemble. **« Vérifié » veut dire qu'un tes
 2. Nouveau `carte/CouchesX.kt` : `avecX`, `appliquerX`, et `xTouche` au besoin.
 3. `carte/CouchesCarte.kt` : une ligne dans `COUCHES_CARTE`, à sa place. Si elle se touche, `selectionSous` et `Selection`.
 4. `parametres/Reglages.kt` : champ d'`Affichage`, clé, lecture, écriture. `ReglagesTest` échoue si l'une manque.
-5. `carte/PanneauCouches.kt` : une `SectionCouche`. `BoutonsCarte.kt` : `MentionSource`, et l'avis si les vieux paquets n'ont pas la couche.
+5. `carte/LegendeCouches.kt` : une fonction qui donne sa `CoucheMenu`, à ajouter à sa famille dans `PanneauCouches.kt`. `BoutonsCarte.kt` : `MentionSource`, et l'avis si les vieux paquets n'ont pas la couche.
 6. `strings.xml`, tests.
 
 **Un réglage.** `Reglages.kt` (champ, clé, lecture, écriture), `EcranParametres.kt`, `strings.xml`. Le lire par `LocalReglages.current`.
@@ -299,7 +304,7 @@ Les raisons sont dans `AGENTS.md`, « Decisions recorded during development ».
 |---|---|
 | `./gradlew testDebugUnitTest` | 263 tests JVM : architecture, codes partagés, état de la carte, réglages, plan de téléchargement, règles du statut, décodeur, eau, étendue, GPX, KML, GeoJSON, géométrie, dessin, copie de secours, manifeste, catalogue, téléchargement, recherche |
 | `./gradlew lintDebug` | Analyse statique |
-| `outils/paquets/test_paquets.py` | 62 tests du code Python |
+| `outils/paquets/test_paquets.py` | 73 tests du code Python |
 
 `.github/workflows/verifications.yml` lance le tout à chaque demande de fusion. Les tests suivent les mêmes paquets que le code. `statut/TuileEssai.kt` fabrique des tuiles d'essai.
 

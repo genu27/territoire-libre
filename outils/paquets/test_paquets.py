@@ -13,11 +13,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import adresses  # noqa: E402
 import base  # noqa: E402
+import courbes  # noqa: E402
 import facultatives  # noqa: E402
 import mvt  # noqa: E402
 import noms  # noqa: E402
 import portes  # noqa: E402
 import satellite  # noqa: E402
+import sommets  # noqa: E402
+import sources  # noqa: E402
 import territoire  # noqa: E402
 from commun import RACINE, REGIONS, lire_json  # noqa: E402
 
@@ -126,6 +129,58 @@ class Allegement(unittest.TestCase):
                         self.assertLessEqual({valeurs} if isinstance(valeurs, str) else set(valeurs), genres)
 
 
+class Sommets(unittest.TestCase):
+    X, Y = -74.0, 47.0
+    M = 1 / sommets.METRES_PAR_DEGRE  # un mètre vers le nord
+
+    def noms(self, osm, officiels):
+        """Places en mètres au nord du même point. Retourne {nom: (place, altitude)}."""
+        reunis = sommets.reunir([(self.X, self.Y + y * self.M, nom, h) for y, nom, h in osm],
+                                [(self.X, self.Y + y * self.M, nom, genre) for y, nom, genre in officiels])
+        return {nom: (round((y - self.Y) / self.M), h) for _, y, nom, h, _ in reunis}
+
+    def test_meme_montagne_dans_les_deux_sources(self):
+        self.assertEqual({"Mont Bleu": (0, 500)}, self.noms([(0, "Mont-Bleu", 500)], [(2000, "Mont Bleu", "Montagne")]))
+        # Trop loin : deux montagnes du même nom.
+        self.assertEqual(2, len(sommets.reunir([(self.X, self.Y, "Mont Bleu", 500)],
+                                               [(self.X, self.Y + 5000 * self.M, "Mont Bleu", "Montagne")])))
+
+    def test_nom_officiel_au_meme_endroit(self):
+        self.assertEqual({"Mont Bleu": (0, 500)}, self.noms([(0, None, 500)], [(200, "Mont Bleu", "Montagne")]))
+        self.assertEqual({None: (0, 500), "Mont Bleu": (400, None)},
+                         self.noms([(0, None, 500)], [(400, "Mont Bleu", "Montagne")]))
+        # Le sommet et son pic ont chacun leur nom officiel.
+        self.assertEqual({"Pic A": (0, 932), "Mont B": (40, None)},
+                         self.noms([(0, "Pic A", 932)], [(0, "Pic A", "Pic"), (40, "Mont B", "Montagne")]))
+
+    def test_doublon_retire(self):
+        self.assertEqual({"Mont Bleu": (300, 500)}, self.noms([(0, "Mont Bleu", None), (300, "Mont Bleu", 500)], []))
+
+    def test_altitude(self):
+        self.assertEqual((783, False), sommets.altitude_affichee(783, 771.2))
+        self.assertEqual((1652, False), sommets.altitude_affichee(1652, 1530))  # pic raboté par le modèle
+        self.assertEqual((770, True), sommets.altitude_affichee(2569, 771.2))  # en pieds
+        self.assertEqual((770, True), sommets.altitude_affichee(None, 771.2))
+        self.assertIsNone(sommets.altitude_affichee(None, 3))
+        self.assertIsNone(sommets.altitude_affichee(None, None))
+
+    def test_une_montagne_isolee_se_voit_de_loin(self):
+        pas = sommets.ESPACEMENT / 2 ** sommets.ZOOM_MIN
+        haute, voisine, isolee, massif, pic = (
+            sommets.importance(*s) for s in (("Mont A", 900, False), ("Mont B", 800, False), ("Mont Royal", 233, False),
+                                             ("Monts C", 1000, True), ("Pic D", 902, False)))
+        self.assertEqual([9, 10, 9, 13, 13], sommets.zooms([(0.5, 0.5, haute), (0.5 + pas * 0.6, 0.5, voisine),
+                                                          (0.5 + pas * 3, 0.5, isolee), (0.5, 0.5, massif), (0.5, 0.5, pic)]))
+
+    def test_tuiles(self):
+        sommet = {"longitude": self.X, "latitude": self.Y, "zoom": 12, "name": "Mont Bleu", "h": 780, "a": 1}
+        tuiles = sommets.tuiles([sommet], 15)
+        self.assertEqual([12, 13, 14, 15], sorted(z for z, _, _ in tuiles))
+        for donnees in tuiles.values():
+            ((_, attributs, _),) = mvt.lire(donnees)["sommets"][1]
+            self.assertEqual({"name": "Mont Bleu", "h": 780, "a": 1}, attributs)
+
+
 class Adresses(unittest.TestCase):
     M = 1 / (adresses.METRES_PAR_TUILE * 0.69)  # un mètre, près de 46° N, en tuiles du zoom 15
     X, Y = 9700, 11600
@@ -172,7 +227,7 @@ class Adresses(unittest.TestCase):
     def test_ajout_a_une_tuile(self):
         terre = {"earth": (4096, [(mvt.POLYGONE, {}, [CARRE])])}
         (tuile, couche), = adresses.tuiles([("12", self.X, self.Y)], 15).items()
-        (*_, donnees), = base._avec_numeros([(15, *tuile, mvt.ecrire(terre))], {(15, *tuile): couche})
+        (*_, donnees), = base._completer([(15, *tuile, mvt.ecrire(terre))], {(15, *tuile): couche})
         self.assertEqual({"earth", "adresses"}, set(mvt.lire(donnees)))
 
 
@@ -272,6 +327,46 @@ class Recettes(unittest.TestCase):
         self.assertEqual("chemins", facultatives.dossier_source("portes", recette).name)
         self.assertEqual(recette["adresse"], facultatives.lire_recette("chemins")["adresse"])
         self.assertTrue({"preparation", "dossier"}.isdisjoint(facultatives.entree_catalogue("portes", recette, "2026-07-03", [])))
+
+    def test_source_lue_a_distance(self):
+        self.refuse("préparation", distance=True)
+        recette = facultatives.lire_recette("courbes")
+        self.assertEqual(sources.MODELE_TERRAIN, recette["adresse"])
+        classes = facultatives.entree_catalogue("courbes", recette, "2026-06-24", [])["classes"]
+        self.assertEqual(["h", None], [c.get("etiquette") for c in classes])
+        maitresse, intermediaire = recette["classes"]
+        self.refuse("étiquette", classes=[maitresse])
+        self.refuse("zoom de classe", classes=[{c: v for c, v in maitresse.items() if c != "etiquette"} | {"zoom": 14}])
+
+    def test_carres_des_courbes(self):
+        carres = courbes.carres(1_000_000, -50_000, 1_250_000, 90_000)
+        self.assertEqual({0}, {bord % courbes.PIXEL for carre in carres for bord in carre})
+        self.assertLessEqual(min(c[0] for c in carres), 1_000_000)
+        self.assertGreaterEqual(max(c[2] for c in carres), 1_250_000)
+        self.assertLessEqual(min(c[1] for c in carres), -50_000)
+        self.assertGreaterEqual(max(c[3] for c in carres), 90_000)
+
+    def test_seconde_source(self):
+        seconde = {"jeu": "a", "adresse": "https://exemple.ca/a.zip", "fichier": "a.gpkg"}
+        self.refuse("seconde source", seconde={"adresse": "https://exemple.ca"})
+        self.refuse("non sécurisée", seconde=seconde | {"adresse": "http://exemple.ca/a.zip"})
+        entree = facultatives.entree_catalogue("vieillesforets", facultatives.lire_recette("vieillesforets"), "2026-06-03", [])
+        self.assertNotIn("seconde", entree)
+
+    def test_groupes(self):
+        self.assertEqual(["foret", "vieillesforets", "chablis", "tourbieres", "baux"],
+                         facultatives.ordre_catalogue(["baux", "chablis", "foret", "tourbieres", "vieillesforets"]))
+        for groupe in facultatives.GROUPES.values():
+            self.assertLessEqual(set(groupe["couches"]), set(facultatives.recettes()))
+        entree = facultatives.entree_catalogue("foret", facultatives.lire_recette("foret"), "2026-06-12", [])
+        self.assertEqual({"id", "nom", "description"}, set(entree["groupe"]))
+        chemins = facultatives.entree_catalogue("chemins", facultatives.lire_recette("chemins"), "2026-07-03", [])
+        self.assertEqual("Chemins et sentiers", chemins["famille"])
+        self.assertNotIn("groupe", facultatives.entree_catalogue("baux", facultatives.lire_recette("baux"), "2026-12-18", []))
+
+    def test_detail(self):
+        self.refuse("détail", detail=13)
+        self.assertEqual(10, facultatives.lire_recette("foret")["detail"])
 
     def test_contraste(self):
         self.assertAlmostEqual(21, facultatives.contraste("#000000", "#FFFFFF"))

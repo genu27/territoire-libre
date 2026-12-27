@@ -1,0 +1,45 @@
+# Recette de la couche « Type de forêt ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md.
+nom = "Type de forêt"
+description = "Feuillus, forêt mélangée ou résineux"
+geometrie = "surface"
+zooms = [10, 11] # De plus loin, les contours cachent les couleurs. De plus près, la trame de 30 m n'a rien à ajouter.
+avertissement = "Sans couleur : eau, milieu humide ou coupe récente."
+
+source = "MRNF"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+
+# Réduit la source à trois types (outils/paquets/foret.py). La requête lit le résultat.
+preparation = "foret"
+detail = 10
+requete = "SELECT geom, c AS classe FROM foret"
+minimum = 1_000_000 # 1 256 534 taches en juin 2026. Bien moins voudrait dire que le format a changé.
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Feuillus"
+couleur = "#B35900"
+couleur_sombre = "#FFB35C"
+motif = "plein"
+
+[[classes]]
+valeur = 2
+codes = ["2"]
+nom = "Forêt mélangée"
+couleur = "#7A7A00"
+couleur_sombre = "#DCD65A"
+motif = "plein"
+
+[[classes]]
+valeur = 3
+codes = ["3"]
+nom = "Résineux"
+couleur = "#1F5C3A"
+couleur_sombre = "#8FCBA5"
+motif = "plein"

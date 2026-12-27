@@ -1,0 +1,50 @@
+# Recette de la couche « Tourbières ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md.
+nom = "Tourbières"
+description = "Milieux humides au sol de tourbe, à contourner à pied"
+geometrie = "surface"
+zooms = [7, 13]
+avertissement = "Sol instable, et bien des tourbières manquent, surtout au nord du 51e parallèle."
+
+source = "MRNF"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "tourbieres"
+adresse = "https://gq.mines.gouv.qc.ca/documents/SIGEOM/TOUTQC/FRA/GPKG/SIGEOM_QC_Milieux_tourbeux_GPKG.zip"
+fichier = "sigeom.gpkg"
+
+# « P » : ressource potentielle, jamais visitée. La superficie de la source est absente pour elles : elle est donc calculée.
+requete = """
+SELECT geom, substr(CODE_TYPE_REGIM_TROPH_TOURB, 1, 3) AS classe, NULLIF(NOM_TOURB, '') AS nom,
+       CASE CODE_TYPE_REGIM_TROPH_TOURB WHEN 'OMB' THEN 'Inventoriée' WHEN 'MIN' THEN 'Inventoriée' ELSE 'Potentielle' END AS releve,
+       round(ST_Area(ST_Transform(geom, 32198)) / 10000, 1) AS ha
+FROM F16E01_TOURB"""
+minimum = 12_000 # 13 605 polygones en décembre 2026. Bien moins voudrait dire que le format a changé.
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["OMB"]
+nom = "Tourbière ombrotrophe (nourrie par la pluie)"
+couleur = "#7A5200"
+couleur_sombre = "#EBC67E"
+motif = "plein"
+
+[[classes]]
+valeur = 2
+codes = ["MIN"]
+nom = "Tourbière minérotrophe (nourrie aussi par le sol)"
+couleur = "#4E6B00"
+couleur_sombre = "#C6DE7A"
+motif = "plein"
+
+[[fiche]]
+champ = "nom"
+nom = "Nom"
+
+[[fiche]]
+champ = "releve"
+nom = "Relevé"
+
+[[fiche]]
+champ = "ha"
+nom = "Superficie (ha)"

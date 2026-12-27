@@ -1,5 +1,25 @@
 # Journal des modifications
 
+## 0.1.35 (27 décembre 2026)
+
+### Ajouté
+
+- Les montagnes ont une nouvelle icône, leur altitude, et se voient de plus loin. Environ 1 000 montagnes et collines officielles s'ajoutent. Touchez-en une pour voir son nom, son altitude et le statut du terrain.
+- « Courbes de niveau », nouvelle couche facultative : une ligne tous les 20 m d'altitude, avec l'altitude écrite tous les 100 m. À choisir dans « Cartes hors ligne ».
+- « Forêts et tourbières », dans « Cartes hors ligne », réunit quatre nouvelles couches : type de forêt, vieilles forêts et forêts rares, chablis récents et tourbières. Elles se téléchargent ensemble.
+- « Couches et légende » est plus court : une ligne par couche, avec ses couleurs et son interrupteur. Touchez son nom pour voir la légende et choisir les types affichés.
+
+### Modifié
+
+- Le statut des terres et l'affectation du territoire public se choisissent maintenant au même endroit, sous « Couleurs du territoire ».
+- À la première ouverture, la carte montre le statut des terres plutôt que l'affectation. Votre choix actuel ne change pas.
+
+### À savoir
+
+- Les montagnes demandent la mise à jour de la carte de base de vos régions. Une altitude précédée de « ~ » est approximative.
+- Le type de forêt paraît seulement de près. Il est simplifié : une tache de moins d'un hectare n'y est pas.
+- La source des tourbières couvre peu le nord du 51e parallèle.
+
 ## 0.1.34 (27 décembre 2026)
 
 ### Corrigé

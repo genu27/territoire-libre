@@ -1,12 +1,19 @@
 package ca.territoirelibre.app.carte
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -17,57 +24,53 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageShader
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.donnees.CoucheInstallee
-import ca.territoirelibre.app.donnees.Geometrie
-import ca.territoirelibre.app.donnees.Motif
 import ca.territoirelibre.app.parametres.Affichage
-import ca.territoirelibre.app.territoire.COULEUR_MUNICIPALE
-import ca.territoirelibre.app.territoire.COULEUR_MUNICIPALE_PALE
-import ca.territoirelibre.app.territoire.GroupeStatuts
-import ca.territoirelibre.app.territoire.GroupeTerritoires
-import ca.territoirelibre.app.territoire.TypeMunicipal
-import ca.territoirelibre.app.territoire.Vocation
-import ca.territoirelibre.app.ui.Bascule
 import ca.territoirelibre.app.ui.Choix
 import ca.territoirelibre.app.ui.Detail
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
-import java.util.Locale
 
-/** Teinte moyenne de la forêt sur l'imagerie. */
-private val FOND_IMAGERIE = Color(0xFF3B4A3A)
+/** Au-delà, les choix côte à côte n'ont plus la place d'écrire leur nom. */
+private const val POLICE_LARGE = 1.3f
 
-/** Choix des couches et légende. La carte reste visible derrière, pour voir l'effet de chaque choix. */
+/**
+ * Menu des couches : une ligne par couche, rangée par famille. Toucher une ligne ouvre la page de la couche, avec sa légende.
+ * La carte reste visible derrière, pour voir l'effet de chaque choix.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PanneauCouches(
@@ -83,264 +86,203 @@ fun PanneauCouches(
     fermer: () -> Unit,
 ) {
     val satellite = affichage.satellite && satelliteInstalle
+    val legende = LegendeCouches(affichage, sombre, satellite, changer)
+    val couleurs = listOf(legende.statut(apercuManquant), legende.affectation())
+    // Les couches incluses suivent celles du territoire. Les autres se rangent sous le titre donné par le catalogue.
+    val (incluses, choisies) = facultatives.partition { it.definition.incluse }
+    val familles = buildMap {
+        put(
+            stringResource(R.string.couches_famille_territoire),
+            listOf(legende.territoires(), legende.municipal(municipalManquant)) + incluses.map { legende.facultative(it) },
+        )
+        val autres = stringResource(R.string.couches_famille_autres)
+        // Celles sans famille viennent en dernier.
+        for ((famille, couches) in choisies.sortedBy { it.definition.famille == null }.groupBy { it.definition.famille ?: autres }) {
+            put(famille, couches.map { legende.facultative(it) })
+        }
+    }
+    var ouverte by rememberSaveable { mutableStateOf<String?>(null) }
+    // Hors de la page du menu, pour y revenir au même endroit.
+    val defilement = rememberScrollState()
     ModalBottomSheet(
         onDismissRequest = fermer,
         containerColor = MaterialTheme.colorScheme.surface,
         scrimColor = Color.Transparent,
         tonalElevation = 0.dp,
     ) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
-            Text(
-                stringResource(R.string.couches_type),
-                Modifier.padding(horizontal = 16.dp).semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Column(Modifier.selectableGroup()) {
-                Choix(R.string.couches_standard, !satellite) { changer { it.copy(satellite = false) } }
-                Choix(R.string.couches_satellite, satellite, satelliteInstalle) { changer { it.copy(satellite = true) } }
-            }
-            if (!satelliteInstalle) {
-                Column(Modifier.padding(horizontal = 16.dp)) {
+        val page = (couleurs + familles.values.flatten()).find { it.id == ouverte }
+        if (page != null) {
+            BackHandler { ouverte = null }
+            PageCouche(page, avecInterrupteur = page !in couleurs) { ouverte = null }
+        } else {
+            Column(Modifier.verticalScroll(defilement).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                TitreFamille(stringResource(R.string.couches_type))
+                ChoixCompact(
+                    listOf(
+                        Option(R.string.couches_standard, !satellite) { changer { it.copy(satellite = false) } },
+                        Option(R.string.couches_satellite, satellite, satelliteInstalle) { changer { it.copy(satellite = true) } },
+                    ),
+                )
+                if (!satelliteInstalle) {
                     Detail(stringResource(R.string.couches_satellite_absent))
                     TextButton(onClick = ouvrirInstallation) { Text(stringResource(R.string.carte_choisir)) }
                 }
-            }
-            HorizontalDivider()
-            val fond = if (satellite) FOND_IMAGERIE else couleurTerre(sombre)
-            SectionCouche(
-                R.string.terres_titre, R.string.terres_detail, affichage.statut,
-                basculer = { choix -> changer { it.avecStatut(choix) } },
-                masques = affichage.statutsMasques.size,
-                toutAfficher = { changer { it.copy(statutsMasques = emptySet()) } },
-                avertissements = listOfNotNull(
-                    if (apercuManquant) stringResource(R.string.terres_apercu_manquant) else null,
-                    stringResource(R.string.terres_avertissement),
-                ),
-            ) {
-                for (groupe in GroupeStatuts.entries) {
-                    TypeLegende(
-                        stringResource(groupe.libelle),
-                        visible = groupe !in affichage.statutsMasques,
-                        changer = { visible -> changer { it.copy(statutsMasques = it.statutsMasques.avec(groupe, !visible)) } },
-                        dessin = surface(fond, Color(groupe.couleur), affichage.opacite, satellite),
-                    )
-                }
-            }
-            HorizontalDivider()
-            SectionCouche(
-                R.string.affectation_titre, R.string.affectation_detail, affichage.affectation,
-                basculer = { choix -> changer { it.avecAffectation(choix) } },
-                masques = affichage.vocationsMasquees.size,
-                toutAfficher = { changer { it.copy(vocationsMasquees = emptySet()) } },
-                avertissements = listOf(stringResource(R.string.affectation_avertissement)),
-            ) {
-                for (vocation in Vocation.entries) {
-                    TypeLegende(
-                        stringResource(vocation.libelle),
-                        visible = vocation !in affichage.vocationsMasquees,
-                        changer = { visible ->
-                            changer { it.copy(vocationsMasquees = it.vocationsMasquees.avec(vocation, !visible)) }
+                TitreFamille(stringResource(R.string.couches_couleurs))
+                ChoixCompact(
+                    listOf(
+                        Option(R.string.couches_couleurs_statut, affichage.statut) { changer { it.avecStatut(true) } },
+                        Option(R.string.couches_couleurs_affectation, affichage.affectation) { changer { it.avecAffectation(true) } },
+                        Option(R.string.couches_couleurs_aucune, !affichage.statut && !affichage.affectation) {
+                            changer { it.avecStatut(false).avecAffectation(false) }
                         },
-                        dessin = surface(fond, Color(vocation.couleur), affichage.opacite, satellite),
-                    )
-                }
-                val trait = MaterialTheme.colorScheme.onSurface
-                LigneLegende(R.string.affectation_projetee) {
-                    val tirets = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 3.dp.toPx()))
-                    drawRect(trait, style = Stroke(1.5.dp.toPx(), pathEffect = tirets))
-                }
-                LigneLegende(R.string.affectation_point) {
-                    drawCircle(trait, radius = 5.dp.toPx(), style = Stroke(1.5.dp.toPx()))
-                }
-            }
-            HorizontalDivider()
-            SectionCouche(
-                R.string.territoires_titre, R.string.territoires_detail, affichage.territoires,
-                basculer = { choix -> changer { it.copy(territoires = choix) } },
-                masques = affichage.territoiresMasques.size,
-                toutAfficher = { changer { it.copy(territoiresMasques = emptySet()) } },
-            ) {
-                val ecran = LocalResources.current.displayMetrics
-                for (groupe in GroupeTerritoires.entries) {
-                    val couleur = groupe.couleur(fondFonce = sombre || satellite)
-                    val motif = remember(couleur, ecran.density) {
-                        val image = dessinerHachures(groupe.hachures, couleur, ecran).asImageBitmap()
-                        ShaderBrush(ImageShader(image, TileMode.Repeated, TileMode.Repeated))
-                    }
-                    TypeLegende(
-                        stringResource(groupe.libelle),
-                        visible = groupe !in affichage.territoiresMasques,
-                        changer = { visible ->
-                            changer { it.copy(territoiresMasques = it.territoiresMasques.avec(groupe, !visible)) }
-                        },
-                    ) {
-                        drawRect(fond)
-                        drawRect(motif)
-                        drawRect(Color(couleur), style = Stroke(2.dp.toPx()))
-                    }
-                }
-            }
-            HorizontalDivider()
-            // Sans rappel des types masqués : les terrains non aménagés le sont d'office.
-            SectionCouche(
-                R.string.municipal_titre, R.string.municipal_detail, affichage.municipal,
-                basculer = { choix -> changer { it.copy(municipal = choix) } },
-                avertissements = listOfNotNull(
-                    if (municipalManquant) stringResource(R.string.municipal_manquant) else null,
-                    stringResource(R.string.facultative_zoom),
-                    stringResource(R.string.municipal_avertissement),
-                ),
-            ) {
-                for (type in TypeMunicipal.entries) {
-                    TypeLegende(
-                        stringResource(type.libelle),
-                        visible = type !in affichage.municipalMasques,
-                        changer = { visible -> changer { it.copy(municipalMasques = it.municipalMasques.avec(type, !visible)) } },
-                    ) {
-                        if (type == TypeMunicipal.PARC) {
-                            drawCircle(Color(COULEUR_MUNICIPALE), radius = 6.dp.toPx())
-                        } else {
-                            drawCircle(Color(COULEUR_MUNICIPALE), radius = 5.5.dp.toPx())
-                            drawCircle(Color(COULEUR_MUNICIPALE_PALE), radius = 4.dp.toPx())
-                        }
-                    }
-                }
-            }
-            // Les couches incluses suivent celles du territoire.
-            for (couche in facultatives.sortedByDescending { it.definition.incluse }) {
-                HorizontalDivider()
-                Facultative(couche, affichage, fond, fondFonce = sombre || satellite, changer)
-            }
-            HorizontalDivider()
-            TextButton(onClick = ouvrirFacultatives, Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
-                Text(stringResource(R.string.couches_ajouter))
-            }
-        }
-    }
-}
-
-/** Tout vient du catalogue, y compris les textes. */
-@Composable
-private fun Facultative(
-    couche: CoucheInstallee,
-    affichage: Affichage,
-    fond: Color,
-    fondFonce: Boolean,
-    changer: ((Affichage) -> Affichage) -> Unit,
-) {
-    val definition = couche.definition
-    SectionCouche(
-        definition.nom, definition.description, affichage.montre(definition),
-        basculer = { choix -> changer { it.avecFacultative(definition, choix) } },
-        masques = definition.classes.count { !affichage.montre(definition, it) },
-        toutAfficher = { changer { it.avecClasses(definition, definition.classes, visible = true) } },
-        avertissements = listOf(
-            stringResource(R.string.facultative_zoom),
-            definition.avertissement,
-            if (couche.aJour) {
-                stringResource(R.string.facultative_source_date, definition.source, definition.licence, dateLisible(definition.date))
-            } else {
-                // La date du catalogue n'est pas celle des données installées.
-                stringResource(R.string.facultative_source, definition.source, definition.licence)
-            },
-        ),
-    ) {
-        for (classe in definition.classes) {
-            val couleur = Color(classe.couleur(fondFonce))
-            val ecran = LocalResources.current.displayMetrics
-            val forme = remember(classe, fondFonce, ecran.density) {
-                if (definition.geometrie == Geometrie.POINT && classe.motif != Motif.PLEIN) {
-                    dessinerForme(classe, fondFonce, ecran).asImageBitmap()
-                } else {
-                    null
-                }
-            }
-            val dessin: DrawScope.() -> Unit = {
-                drawRect(fond)
-                when (definition.geometrie) {
-                    Geometrie.LIGNE -> {
-                        val largeur = 3.dp.toPx()
-                        val tirets = classe.motif.tirets?.let { t -> PathEffect.dashPathEffect(FloatArray(t.size) { t[it] * largeur }) }
-                        drawLine(couleur, Offset(0f, center.y), Offset(size.width, center.y), largeur, pathEffect = tirets)
-                    }
-                    Geometrie.SURFACE -> {
-                        drawRect(couleur, alpha = 0.45f)
-                        drawRect(couleur, style = Stroke(2.dp.toPx()))
-                    }
-                    Geometrie.POINT -> if (forme == null) {
-                        drawCircle(couleur, radius = 6.dp.toPx())
-                    } else {
-                        drawImage(forme, Offset(center.x - forme.width / 2, center.y - forme.height / 2))
-                    }
-                }
-            }
-            if (definition.classesCommutables) {
-                TypeLegende(
-                    classe.nom,
-                    visible = affichage.montre(definition, classe),
-                    changer = { choix -> changer { it.avecClasses(definition, listOf(classe), choix) } },
-                    dessin,
+                    ),
                 )
-            } else {
-                LigneLegende(classe.nom, dessin)
+                couleurs.find { it.active }?.let { couche ->
+                    Spacer(Modifier.height(8.dp))
+                    Carte(listOf(couche), avecInterrupteur = false) { ouverte = it }
+                }
+                for ((famille, couches) in familles) {
+                    TitreFamille(famille)
+                    Carte(couches, avecInterrupteur = true) { ouverte = it }
+                }
+                TextButton(onClick = ouvrirFacultatives, Modifier.padding(top = 8.dp)) {
+                    Text(stringResource(R.string.couches_ajouter))
+                }
             }
         }
     }
 }
 
-/** « 2026-07-03 » devient « 3 juillet 2026 ». Une date illisible est montrée telle quelle. */
-private fun dateLisible(date: String): String = try {
-    LocalDate.parse(date).format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.CANADA_FRENCH))
-} catch (_: DateTimeParseException) {
-    date
-}
-
 @Composable
-private fun SectionCouche(
-    @StringRes titre: Int,
-    @StringRes detail: Int,
-    active: Boolean,
-    basculer: (Boolean) -> Unit,
-    masques: Int = 0,
-    toutAfficher: () -> Unit = {},
-    avertissements: List<String> = emptyList(),
-    types: @Composable () -> Unit,
-) = SectionCouche(stringResource(titre), stringResource(detail), active, basculer, masques, toutAfficher, avertissements, types)
+private fun TitreFamille(texte: String) = Text(
+    texte,
+    Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() },
+    style = MaterialTheme.typography.titleSmall,
+    color = MaterialTheme.colorScheme.primary,
+)
 
-/** Couche intégrée ou facultative : son interrupteur puis, si elle est active, sa légende et ses avertissements. */
+private class Option(@param:StringRes val libelle: Int, val choisie: Boolean, val permise: Boolean = true, val choisir: () -> Unit)
+
+/** Choix côte à côte, ou l'un sous l'autre avec de gros caractères. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SectionCouche(
-    titre: String,
-    detail: String,
-    active: Boolean,
-    basculer: (Boolean) -> Unit,
-    masques: Int,
-    toutAfficher: () -> Unit,
-    avertissements: List<String>,
-    types: @Composable () -> Unit,
-) {
-    Bascule(titre, detail, active, changer = basculer)
-    if (!active) return
-    TypesMasques(masques, toutAfficher)
-    Column(Modifier.padding(bottom = 16.dp)) {
-        types()
-        if (avertissements.isNotEmpty()) {
-            Column(
-                Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) { for (texte in avertissements) Detail(texte) }
+private fun ChoixCompact(options: List<Option>) {
+    if (LocalDensity.current.fontScale > POLICE_LARGE) {
+        Column(Modifier.selectableGroup()) {
+            for (option in options) {
+                Choix(stringResource(option.libelle), option.choisie, option.permise, marge = 0.dp, choisir = option.choisir)
+            }
+        }
+        return
+    }
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        options.forEachIndexed { rang, option ->
+            SegmentedButton(
+                selected = option.choisie,
+                onClick = option.choisir,
+                shape = SegmentedButtonDefaults.itemShape(rang, options.size),
+                enabled = option.permise,
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                    activeContentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+                // Sans crochet : il ferait bouger le texte à chaque choix.
+                icon = {},
+            ) { Text(stringResource(option.libelle), maxLines = 1) }
         }
     }
 }
 
-/** Surface telle que la carte la montre, sur la couleur de la terre ou de l'imagerie. */
-private fun surface(fond: Color, couleur: Color, opacite: Int, satellite: Boolean): DrawScope.() -> Unit = {
-    drawRect(fond)
-    drawRect(couleur, alpha = opaciteAffectation(opacite, satellite))
-    drawRect(couleur, style = Stroke(2.dp.toPx()))
+@Composable
+private fun Carte(couches: List<CoucheMenu>, avecInterrupteur: Boolean, ouvrir: (String) -> Unit) {
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)) {
+        Column {
+            couches.forEachIndexed { rang, couche ->
+                if (rang > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
+                key(couche.id) { LigneCouche(couche, avecInterrupteur) { ouvrir(couche.id) } }
+            }
+        }
+    }
 }
 
-private fun <T> Set<T>.avec(element: T, present: Boolean) = if (present) this + element else this - element
+/** Deux zones à toucher : le nom ouvre la page, l'interrupteur affiche ou cache la couche. */
+@Composable
+private fun LigneCouche(couche: CoucheMenu, avecInterrupteur: Boolean, ouvrir: () -> Unit) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier
+                .weight(1f)
+                .clickable(onClickLabel = stringResource(R.string.couches_ouvrir), role = Role.Button, onClick = ouvrir)
+                .heightIn(min = 60.dp)
+                .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(couche.titre, style = MaterialTheme.typography.bodyLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for (type in couche.types) Vignette(type, couche.active)
+                }
+                // Dès le menu : des types masqués ne doivent pas passer pour une absence de données.
+                if (couche.active && couche.masques > 0) {
+                    Detail(pluralStringResource(R.plurals.couches_masquees, couche.masques, couche.masques))
+                }
+                if (couche.alerte != null) Detail(couche.alerte)
+            }
+            Icon(
+                painterResource(R.drawable.ic_deplier),
+                contentDescription = null,
+                Modifier.size(24.dp).rotate(-90f),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (avecInterrupteur) {
+            VerticalDivider(Modifier.padding(vertical = 14.dp))
+            Interrupteur(couche, Modifier.fillMaxHeight().padding(horizontal = 12.dp))
+        }
+    }
+}
+
+@Composable
+private fun Interrupteur(couche: CoucheMenu, modifier: Modifier) {
+    Box(
+        Modifier
+            .toggleable(couche.active, role = Role.Switch, onValueChange = couche.basculer)
+            .semantics { contentDescription = couche.titre }
+            .heightIn(min = 48.dp)
+            .then(modifier),
+        contentAlignment = Alignment.Center,
+    ) { PetitInterrupteur(couche.active) }
+}
+
+/** Le dessin de la légende, réduit. TalkBack l'ignore : la page de la couche nomme chaque type. */
+@Composable
+private fun Vignette(type: TypeCouche, active: Boolean) {
+    Box(Modifier.size(24.dp, 15.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.requiredSize(36.dp, 22.dp).scale(0.66f).alpha(if (active && type.visible) 1f else 0.35f), type.dessin)
+    }
+}
+
+@Composable
+private fun PageCouche(couche: CoucheMenu, avecInterrupteur: Boolean, retour: () -> Unit) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+        Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = retour) { Icon(painterResource(R.drawable.ic_retour), stringResource(R.string.retour)) }
+            Text(
+                couche.titre,
+                Modifier.weight(1f).semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (avecInterrupteur) Interrupteur(couche, Modifier.padding(horizontal = 12.dp))
+        }
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { Detail(couche.detail) }
+        if (couche.active) TypesMasques(couche.masques, couche.toutAfficher)
+        for (type in couche.types) LigneType(type, couche.active)
+        Column(
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) { for (texte in listOfNotNull(couche.alerte) + couche.notes) Detail(texte) }
+    }
+}
 
 /** Rappelle que des types sont masqués, pour que leur absence ne passe pas pour une absence de données. */
 @Composable
@@ -360,48 +302,39 @@ private fun TypesMasques(nombre: Int, toutAfficher: () -> Unit) {
     }
 }
 
-/** Ligne de légende avec un petit interrupteur, qui montre ou cache ce type sur la carte. */
+/** Ligne de légende. Son petit interrupteur montre ou cache ce type sur la carte. Il ne sert à rien si la couche est cachée. */
 @Composable
-private fun TypeLegende(
-    libelle: String,
-    visible: Boolean,
-    changer: (Boolean) -> Unit,
-    dessin: DrawScope.() -> Unit,
-) {
+private fun LigneType(type: TypeCouche, active: Boolean) {
+    val claire = active && type.visible
     Row(
         Modifier
             .fillMaxWidth()
-            .toggleable(visible, role = Role.Switch, onValueChange = changer)
-            .heightIn(min = 48.dp)
-            .padding(start = 16.dp, end = 16.dp),
+            .then(
+                if (type.changer == null) {
+                    Modifier
+                } else {
+                    Modifier.toggleable(type.visible, enabled = active, role = Role.Switch, onValueChange = type.changer)
+                },
+            )
+            .heightIn(min = if (type.changer == null) 36.dp else 48.dp)
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Canvas(Modifier.size(36.dp, 22.dp).alpha(if (visible) 1f else 0.35f), dessin)
+        Canvas(Modifier.size(36.dp, 22.dp).alpha(if (claire) 1f else 0.35f), type.dessin)
         Text(
-            libelle,
+            type.libelle,
             Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
-            color = with(MaterialTheme.colorScheme) { if (visible) onSurface else onSurfaceVariant },
+            color = with(MaterialTheme.colorScheme) { if (claire) onSurface else onSurfaceVariant },
         )
-        // Plus petit que l'interrupteur de la couche, dont il dépend. Toute la ligne se touche.
-        Box(Modifier.size(38.dp, 24.dp), contentAlignment = Alignment.Center) {
-            Switch(visible, onCheckedChange = null, Modifier.requiredSize(52.dp, 32.dp).scale(0.7f))
-        }
+        if (type.changer != null) PetitInterrupteur(type.visible, active)
     }
 }
 
 @Composable
-private fun LigneLegende(@StringRes libelle: Int, dessin: DrawScope.() -> Unit) = LigneLegende(stringResource(libelle), dessin)
-
-@Composable
-private fun LigneLegende(libelle: String, dessin: DrawScope.() -> Unit) {
-    Row(
-        Modifier.heightIn(min = 36.dp).padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Canvas(Modifier.size(36.dp, 22.dp), dessin)
-        Text(libelle, style = MaterialTheme.typography.bodyMedium)
+private fun PetitInterrupteur(active: Boolean, permis: Boolean = true) {
+    Box(Modifier.size(38.dp, 24.dp), contentAlignment = Alignment.Center) {
+        Switch(active, onCheckedChange = null, Modifier.requiredSize(52.dp, 32.dp).scale(0.7f), enabled = permis)
     }
 }
