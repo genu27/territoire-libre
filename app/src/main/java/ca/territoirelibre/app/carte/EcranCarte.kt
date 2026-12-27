@@ -70,6 +70,7 @@ import ca.territoirelibre.app.points.zonesTracees
 import ca.territoirelibre.app.position.AvisPosition
 import ca.territoirelibre.app.recherche.IndexNoms
 import ca.territoirelibre.app.recherche.Resultat
+import ca.territoirelibre.app.recherche.retenirRecherche
 import ca.territoirelibre.app.statut.RechercheStatut
 import ca.territoirelibre.app.statut.SuiviEau
 import ca.territoirelibre.app.statut.contours
@@ -93,11 +94,21 @@ private val LARGEUR_PANNEAUX = 480.dp
 private const val PART_AJOUT = 0.65f
 private val HAUTEUR_AJOUT = 300.dp
 
+private fun camera(resultat: Resultat): DemandeCamera = when (resultat) {
+    is Resultat.Coordonnees -> DemandeCamera.Lieu(Endroit(resultat.latitude, resultat.longitude))
+    is Resultat.Point -> DemandeCamera.Lieu(Endroit(resultat.point.latitude, resultat.point.longitude))
+    is Resultat.ZoneTrouvee -> DemandeCamera.Cadre(etendue(resultat.zone.forme))
+    is Resultat.Lieu -> resultat.etendue?.let { DemandeCamera.Cadre(it) } ?: DemandeCamera.Lieu(
+        Endroit(resultat.latitude, resultat.longitude), if (resultat.grand) ZOOM_GRAND_LIEU else ZOOM_LIEU,
+    )
+}
+
 /**
  * [etat] : mode et fiche ouverte, gardés par `Navigation` pendant qu'un autre écran ou un formulaire remplace la carte.
  * [changer] reçoit une transition, et non un résultat, pour qu'aucune ne parte d'un état dépassé.
  * [couverte] : vrai si un formulaire cache toute la carte.
  * [centrerPoint] : vrai pour amener la carte jusqu'au point ou à la zone choisis, puis appeler [apresCentragePoint].
+ * [aMontrer] : recherche passée, déjà choisie dans [etat], où amener la carte avant d'appeler [apresMontrer].
  */
 @Composable
 fun EcranCarte(
@@ -107,6 +118,8 @@ fun EcranCarte(
     couverte: Boolean,
     centrerPoint: Boolean,
     apresCentragePoint: () -> Unit,
+    aMontrer: Resultat?,
+    apresMontrer: () -> Unit,
 ) {
     val contexte = LocalContext.current
     val base = remember { MagasinTuiles.carteDeBase(contexte) }
@@ -228,13 +241,14 @@ fun EcranCarte(
     }
     val allerA = { resultat: Resultat ->
         changer { it.choisir(resultat) }
-        demande = when (resultat) {
-            is Resultat.Coordonnees -> DemandeCamera.Lieu(Endroit(resultat.latitude, resultat.longitude))
-            is Resultat.Point -> DemandeCamera.Lieu(Endroit(resultat.point.latitude, resultat.point.longitude))
-            is Resultat.ZoneTrouvee -> DemandeCamera.Cadre(etendue(resultat.zone.forme))
-            is Resultat.Lieu -> resultat.etendue?.let { DemandeCamera.Cadre(it) } ?: DemandeCamera.Lieu(
-                Endroit(resultat.latitude, resultat.longitude), if (resultat.grand) ZOOM_GRAND_LIEU else ZOOM_LIEU,
-            )
+        demande = camera(resultat)
+        portee.launch { contexte.retenirRecherche(resultat) }
+        Unit
+    }
+    LaunchedEffect(aMontrer) {
+        if (aMontrer != null) {
+            demande = camera(aMontrer)
+            apresMontrer()
         }
     }
     val ajouterPoint = { touche: Endroit -> travail.ajouterPoint(touche) { demande = DemandeCamera.Degagement(touche) } }

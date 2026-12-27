@@ -1,0 +1,63 @@
+# Recette de la couche « Sentiers de quad ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md.
+nom = "Sentiers de quad"
+description = "Réseau de la Fédération québécoise des clubs quads"
+geometrie = "ligne"
+zooms = [8, 13]
+avertissement = "Un sentier peut être fermé ou passer sur un terrain privé."
+
+source = "MRNF"
+licence = "CC BY 4.0"
+
+# Mêmes données que la couche « chemins », téléchargées une seule fois.
+dossier = "chemins"
+jeu = "referentiel-quebecois-du-transport-terrestre"
+adresse = "https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Local/RQTT/OGC(GPKG)/RQTT_GPKG.zip"
+fichier = "OGC(GPKG)/RQTT.gpkg"
+
+# FQMHR : droit de passage des motos hors route, accordé ou non par la fédération.
+requete = """
+SELECT geom, SAISON AS classe, NULLIF(NO_SENTIER, '') AS no, CLASSE AS reseau, NULLIF(trim(NOM_CLUB), '') AS club,
+       CASE FQMHR WHEN 'Oui' THEN 'Autorisées' WHEN 'Non' THEN 'Non autorisées' END AS motos
+FROM Sentiers_quad_FQCQ"""
+minimum = 7_000 # 7 992 tronçons en juillet 2026. Bien moins voudrait dire que le format a changé.
+
+# Une seule couleur : le motif distingue les classes. Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["4 saisons"]
+nom = "Quatre saisons"
+couleur = "#5E6B00"
+couleur_sombre = "#D4E157"
+motif = "plein"
+
+[[classes]]
+valeur = 2
+codes = ["Été"]
+nom = "Été"
+couleur = "#5E6B00"
+couleur_sombre = "#D4E157"
+motif = "tirets"
+
+[[classes]]
+valeur = 3
+codes = ["Hiver"]
+nom = "Hiver"
+couleur = "#5E6B00"
+couleur_sombre = "#D4E157"
+motif = "pointilles"
+
+[[fiche]]
+champ = "no"
+nom = "Numéro"
+
+[[fiche]]
+champ = "reseau"
+nom = "Réseau"
+
+[[fiche]]
+champ = "club"
+nom = "Club"
+
+[[fiche]]
+champ = "motos"
+nom = "Motos hors route"

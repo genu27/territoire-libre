@@ -12,7 +12,7 @@ Sources, structure et pièges connus. Renseignements vérifiés le 24 décembre 
 | [SDA 1/100 000](https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Regional/SDA_100k/FGDB/BDAT(adm).gdb.zip) | Limites des 17 régions et des municipalités | FGDB, 29 Mo | CC BY 4.0 |
 | [Rôle d'évaluation foncière](https://donneesouvertes.affmunqc.net/role/ROLE2026_FGDB.zip) 2026 | Propriétés municipales | FGDB, 575 Mo (3,4 Go décompressé) | CC BY 4.0 |
 | [Toponymes officiels](https://www.donneesquebec.ca/recherche/dataset/toponymes-officiels) | Recherche par nom, noms de parcs municipaux | CSV, 26,5 Mo, UTF-8 avec marque d'ordre | CC BY 4.0 |
-| [Référentiel québécois du transport terrestre](https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-du-transport-terrestre) (RQTT) | Chemins multiusages et portes d'entrée (couches facultatives) | 409 Mo, chaque trimestre | CC BY 4.0 |
+| [Référentiel québécois du transport terrestre](https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-du-transport-terrestre) (RQTT) | Chemins multiusages, sentiers de motoneige et de quad, portes d'entrée (couches facultatives) | 409 Mo, chaque trimestre | CC BY 4.0 |
 | [Droits fonciers (baux)](https://www.donneesquebec.ca/recherche/dataset/couche-des-droits-fonciers-baux) | Baux de villégiature et d'abri sommaire | SHP, 4,3 Mo, chaque mois | CC BY 4.0 |
 | [Protomaps](https://build.protomaps.com) | Carte de base OpenStreetMap | PMTiles, extraction par région | ODbL 1.0 |
 | [ESA WorldCover](https://esa-worldcover.org) 2021 | Imagerie satellite | GeoTIFF, carreaux d'un degré | CC BY 4.0 |
@@ -73,6 +73,8 @@ Vérifié le 25 décembre 2026. Un point par unité d'évaluation (3 747 008), s
 - **Contours essayés, puis écartés :** ceux des parcs d'OpenStreetMap contiennent de 4 % (Bromont) à 83 % (Laval) des points, selon la ville. Le [cadastre](https://appli.foncier.gouv.qc.ca/Infolot/Info/Licence/D47F) les donnerait, mais sa licence interdit de le redistribuer.
 - **Noms :** le rôle n'en a aucun. Un parc reçoit le nom officiel situé à 100 m ou moins, s'il est le seul et dans la même municipalité : 2 648 parcs sur 8 091. Les noms d'OpenStreetMap porteraient le total à environ la moitié, mais en contredisent quelques-uns. Presque aucune forêt n'a de nom (14 sur 6 460).
 - **Lots :** `rl0103a` de `B05EX1_B05V_LOT_CADST`, pour 14 444 propriétés sur 14 551. Un suffixe (`rl0103b`) veut dire que le lot ne correspond pas à la propriété, qui n'en occupe qu'une partie. Le numéro permet de voir les limites dans Infolot.
+- **Numéros civiques :** `rl0101a` (numéro), `rl0101b` (lettre, demie ou parfois appartement) et `rl0101c` (dernier numéro d'un immeuble) de `B05EX1_B05V_ADR_UNITE_EVALN`. 2 826 543 adresses, contre 1 409 457 points dans OpenStreetMap, dont plus du tiers à Montréal. `adresses.py` réunit les deux dans la carte de base : 1 723 615 numéros viennent du rôle. Un même numéro est vu comme la même adresse à moins de 1,5 fois le côté d'un terrain carré de même superficie, entre 100 m et 1 km. En Lanaudière et en Abitibi, environ 3 % des numéros ajoutés ont encore le même numéro à moins de 100 m, souvent sur une autre rue.
+- **Nord-du-Québec :** sa carte s'arrête au zoom 13, où OpenStreetMap n'a pas de numéros. Ils y viennent presque tous du rôle.
 - **Jointures :** les faire en Python. La même requête dans GDAL dépasse cinq minutes, au lieu de quelques secondes.
 - **Chaque année :** l'adresse et le nom du fichier changent. Mettre à jour `SOURCES` et `ROLE` dans `outils/paquets/sources.py`.
 
@@ -88,7 +90,20 @@ Vérifié le 25 décembre 2026, données du 3 juillet 2026. Ce sont les chemins 
 | `INC` | État inconnu | 85 883 km |
 
 - **État réel inconnu :** la source le dit elle-même. `An_Classi`, l'année du classement, est connue pour environ 84 % des segments et remonte parfois aux années 1960.
-- Les sentiers de motoneige et de quad sont dans le même fichier, mais ne sont pas repris.
+
+## Sentiers de motoneige et de quad (RQTT)
+
+Vérifié le 26 décembre 2026, dans le même fichier que les chemins multiusages. Une couche facultative pour chacun : `motoneige.toml` et `quad.toml`.
+
+| Table | Classes | Longueur |
+|---|---|---|
+| `Sentiers_motoneige_FCMQ` | Trans-Québec, régional, local | 14 014, 9 080 et 9 070 km |
+| `Sentiers_quad_FQCQ` | Quatre saisons, été, hiver | 7 332, 11 892 et 5 168 km |
+
+- **Motoneige :** les sentiers locaux non subventionnés sont réunis aux locaux. Les 6 « voies navigables » (121 km), surtout des traversiers, sont laissées de côté. Un tronçon commun à deux sentiers a deux numéros (`TQ1` et `TQ2`, `REGIONAL1` et `REGIONAL2`). Un sentier local n'a pas de numéro.
+- **Quad :** le numéro manque pour 3 227 tronçons sur 7 992. `FQMHR` dit si les motos hors route ont le droit de passage.
+- **Non connus :** l'ouverture, l'état et les droits d'accès. Un sentier peut passer sur un terrain privé.
+- Les régions de `NO_REG_ADM` sont celles de la fédération pour la motoneige : ne pas les lire comme des régions administratives.
 
 ## Droits fonciers (baux)
 
@@ -271,30 +286,32 @@ Mesures du 26 décembre 2026, en Mo (millions d'octets) : téléchargement, puis
 
 | Région | Base | Territoire | Satellite | Total |
 |---|---|---|---|---|
-| 01 Bas-Saint-Laurent | 24,0 / 46,0 | 5,6 / 8,3 | 82,4 / 82,4 | 112,0 / 136,6 |
-| 02 Saguenay–Lac-Saint-Jean | 87,9 / 165,4 | 20,9 / 31,4 | 373,1 / 373,1 | 481,8 / 569,9 |
-| 03 Capitale-Nationale | 29,5 / 50,7 | 4,9 / 7,1 | 71,8 / 71,8 | 106,1 / 129,6 |
-| 04 Mauricie | 48,9 / 86,6 | 13,4 / 18,6 | 131,5 / 131,5 | 193,9 / 236,7 |
-| 05 Estrie | 27,5 / 44,9 | 2,5 / 3,6 | 42,8 / 42,8 | 72,9 / 91,3 |
-| 06 Montréal | 18,7 / 22,6 | 1,7 / 2,1 | 3,7 / 3,7 | 24,1 / 28,4 |
-| 07 Outaouais | 52,1 / 87,2 | 12,2 / 17,0 | 104,9 / 104,9 | 169,2 / 209,1 |
-| 08 Abitibi-Témiscamingue | 72,2 / 128,1 | 16,9 / 24,0 | 187,8 / 187,8 | 276,8 / 339,9 |
-| 09 Côte-Nord | 214,7 / 397,9 | 22,3 / 39,2 | 1 203,3 / 1 203,3 | 1 440,3 / 1 640,3 |
-| 10 Nord-du-Québec | 352,3 / 509,5 | 22,1 / 51,0 | 1 675,3 / 1 675,3 | 2 049,7 / 2 235,7 |
-| 11 Gaspésie–Îles-de-la-Madeleine | 18,1 / 35,7 | 7,7 / 11,1 | 68,9 / 68,9 | 94,7 / 115,8 |
-| 12 Chaudière-Appalaches | 23,3 / 41,2 | 3,5 / 5,0 | 53,2 / 53,2 | 80,0 / 99,3 |
-| 13 Laval | 7,8 / 9,6 | 1,5 / 1,8 | 1,8 / 1,8 | 11,1 / 13,2 |
-| 14 Lanaudière | 24,8 / 41,3 | 5,2 / 7,1 | 46,2 / 46,2 | 76,1 / 94,6 |
-| 15 Laurentides | 42,0 / 68,9 | 8,6 / 12,0 | 73,7 / 73,7 | 124,3 / 154,7 |
-| 16 Montérégie | 29,6 / 44,5 | 3,0 / 4,1 | 30,3 / 30,3 | 62,9 / 79,0 |
-| 17 Centre-du-Québec | 13,7 / 23,0 | 1,9 / 2,6 | 22,2 / 22,2 | 37,7 / 47,8 |
-| **Tout le Québec** | 1 087,0 / 1 803,0 | 153,8 / 246,1 | 4 172,8 / 4 172,8 | **5 413,6 / 6 221,9** |
+| 01 Bas-Saint-Laurent | 24,8 / 47,4 | 5,6 / 8,3 | 82,4 / 82,4 | 112,7 / 138,0 |
+| 02 Saguenay–Lac-Saint-Jean | 88,8 / 167,0 | 20,9 / 31,4 | 373,1 / 373,1 | 482,8 / 571,5 |
+| 03 Capitale-Nationale | 31,2 / 53,5 | 4,9 / 7,1 | 71,8 / 71,8 | 107,9 / 132,4 |
+| 04 Mauricie | 49,7 / 88,1 | 13,4 / 18,6 | 131,5 / 131,5 | 194,7 / 238,3 |
+| 05 Estrie | 29,1 / 47,8 | 2,5 / 3,6 | 42,8 / 42,8 | 74,5 / 94,3 |
+| 06 Montréal | 21,6 / 26,7 | 1,7 / 2,1 | 3,7 / 3,7 | 27,0 / 32,5 |
+| 07 Outaouais | 53,5 / 89,7 | 12,2 / 17,0 | 104,9 / 104,9 | 170,6 / 211,6 |
+| 08 Abitibi-Témiscamingue | 72,7 / 129,1 | 16,9 / 24,0 | 187,8 / 187,8 | 277,3 / 340,9 |
+| 09 Côte-Nord | 215,0 / 398,4 | 22,3 / 39,2 | 1 203,3 / 1 203,3 | 1 440,6 / 1 640,9 |
+| 10 Nord-du-Québec | 352,3 / 509,5 | 22,1 / 51,0 | 1 675,3 / 1 675,3 | 2 049,7 / 2 235,8 |
+| 11 Gaspésie–Îles-de-la-Madeleine | 18,5 / 36,5 | 7,7 / 11,1 | 68,9 / 68,9 | 95,2 / 116,6 |
+| 12 Chaudière-Appalaches | 25,0 / 44,2 | 3,5 / 5,0 | 53,2 / 53,2 | 81,7 / 102,4 |
+| 13 Laval | 8,8 / 11,1 | 1,5 / 1,8 | 1,8 / 1,8 | 12,1 / 14,7 |
+| 14 Lanaudière | 26,3 / 43,9 | 5,2 / 7,1 | 46,2 / 46,2 | 77,7 / 97,2 |
+| 15 Laurentides | 44,1 / 72,6 | 8,6 / 12,0 | 73,7 / 73,7 | 126,4 / 158,3 |
+| 16 Montérégie | 32,9 / 49,9 | 3,0 / 4,1 | 30,3 / 30,3 | 66,3 / 84,3 |
+| 17 Centre-du-Québec | 14,5 / 24,5 | 1,9 / 2,6 | 22,2 / 22,2 | 38,6 / 49,2 |
+| **Tout le Québec** | 1 109,0 / 1 839,9 | 153,8 / 246,1 | 4 172,8 / 4 172,8 | **5 435,6 / 6 258,8** |
 
 **Chemins multiusages**, en plus, si l'utilisateur les choisit (téléchargement / installé) : 01 5,1 / 7,3; 02 19,0 / 26,9; 03 4,1 / 5,7; 04 8,1 / 11,5; 05 0,2 / 0,3; 06 moins de 0,1; 07 8,2 / 11,7; 08 11,3 / 16,1; 09 8,3 / 11,9; 10 9,0 / 13,0; 11 6,3 / 8,7; 12 0,9 / 1,4; 13 aucun; 14 3,3 / 4,6; 15 5,9 / 8,3; 16 0,1 / 0,1; 17 0,1 / 0,2. Tout le Québec : 90,0 / 127,7.
 
 **Baux de villégiature et d'abri sommaire**, inclus dans chaque région : au plus 0,6 / 2,1 (région 02). Tout le Québec : 2,7 / 10,6. Aucun à Montréal ni à Laval.
 
 **Portes d'entrée**, en plus, si l'utilisateur les choisit. Tout le Québec : 0,5 / 2,2. Aucune à Montréal ni à Laval.
+
+**Sentiers de motoneige** et **sentiers de quad**, en plus, si l'utilisateur les choisit. Au plus 0,4 / 0,8 par région pour chaque couche. Tout le Québec : 4,4 / 8,4 pour la motoneige, 3,3 / 6,9 pour le quad. Aucun sentier de quad à Montréal ni à Laval.
 
 Les tuiles communes à deux régions voisines sont comptées deux fois : l'espace réel est un peu plus petit. Les régions 09 et 10 forment près de 70 % de l'imagerie.
 

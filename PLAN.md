@@ -47,6 +47,9 @@ Step 0 (project documents and git setup) is done. Tick each step here in the sam
 - [x] Step 32
 - [x] Step 33
 - [x] Step 34
+- [x] Step 35
+- [x] Step 36
+- [x] Step 37
 
 Each completed step is pushed to GitHub automatically after the checks in `AGENTS.md`, section "Automatic push". Releases and map packs still need the user's approval.
 
@@ -286,6 +289,9 @@ First public release: 0.1.11, on 2026-12-25. Newer versions are developed on the
 32. **Requested 2026-12-26.** "Portes d'entrée" (idea J1 of `docs/REMUE-MENINGES-2.md`): an optional layer that marks where a road or track enters free public land without crossing private land, from the RQTT, the STF and the TRQ. Icon chosen by the user: a tree in a round marker whose point shows the side of the public land. The texts say that the road leads there, never that access is allowed.
 33. **Requested 2026-12-26.** Icons for waypoints: 143 icons in eleven categories, each with its own marker shape, drawn for this app and reviewed by the user. Chosen in the waypoint form from a grid by category, with a search field that also knows common words. Shown on the map, in the list and in the sheet, in the group's colour. Kept in the backup copy and in GPX (`<sym>`). Not included: fields of their own per type of waypoint, icons for zones, and icons on the optional layers.
 34. **Requested 2026-12-26.** Adding a waypoint without leaving the map: it is saved at once, then a panel at the bottom asks for the name, the icon and the group, one small step at a time. Also: a waypoint is moved by holding and dragging it, with an undo; overlapping waypoints open a list at the bottom; and each icon category gets its own colour, the group's colour being kept for the plain pin.
+35. **Requested 2026-12-26.** "Sentiers de motoneige" and "Sentiers de quad" (idea 2 of `docs/IDEES-COUCHES.md`): two optional layers from the RQTT, as recipes, without app development. Snowmobile trails by network (Trans-Québec, regional, local), quad trails by season.
+36. **Requested 2026-12-26.** Civic numbers on the base map, from zoom 16: OpenStreetMap's, completed by the property assessment roll where it has none. Not included: address search, and other data from the roll.
+37. **Requested 2026-12-26.** Search history: the last five choices when the search opens, matching ones before the other results, and a full page by date, opened by the clock button of the search bar, where one or all can be removed. Kept on the phone only.
 
 Commit messages are in French, describe the change, and contain no attribution line.
 

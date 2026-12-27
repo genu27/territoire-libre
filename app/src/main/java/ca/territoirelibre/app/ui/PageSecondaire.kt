@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -51,8 +52,13 @@ fun PageSecondaire(
 
 /** Même gabarit pour une longue liste, dont seules les lignes visibles sont dessinées. */
 @Composable
-fun PageListe(titre: String, retour: () -> Unit, contenu: LazyListScope.() -> Unit) {
-    Page(titre, retour) { marges ->
+fun PageListe(
+    titre: String,
+    retour: () -> Unit,
+    actions: @Composable RowScope.() -> Unit = {},
+    contenu: LazyListScope.() -> Unit,
+) {
+    Page(titre, retour, actions = actions) { marges ->
         LazyColumn(Modifier.fillMaxSize(), contentPadding = marges, content = contenu)
     }
 }
@@ -79,6 +85,7 @@ private fun Page(
     retour: () -> Unit,
     bas: @Composable () -> Unit = {},
     haut: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
     contenu: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
@@ -94,6 +101,7 @@ private fun Page(
                                 Icon(painterResource(R.drawable.ic_retour), stringResource(R.string.retour))
                             }
                         },
+                        actions = actions,
                     )
                     haut()
                     HorizontalDivider()

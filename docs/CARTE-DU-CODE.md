@@ -34,7 +34,7 @@ ActivitePrincipale              lit les réglages, reçoit un fichier « Ouvrir 
              │  ├ VueCarte      MapLibre
              │  ├ PanneauHaut   recherche, bandeau, fiche ou mode en cours, selon EtatCarte
              │  └ PanneauCouches, BarrePoints, boutons
-             ├ EcranInstallation, EcranPoints, EcranParametres, EcranAPropos
+             ├ EcranInstallation, EcranPoints, EcranHistorique, EcranParametres, EcranAPropos
              └ ModifierPoint, NouvelleZone, ModifierZone, DialogueImportation
 ```
 
@@ -151,6 +151,7 @@ Chaque fichier de couche suit la même convention, et chaque couche est inscrite
 |---|---|
 | `recherche/IndexNoms` | Lit `noms.xz` (environ 130 000 noms) et y cherche |
 | `recherche/Recherche` | `Resultat`, recherche dans les points et zones, lecture de coordonnées |
+| `recherche/Historique`, `recherche/EcranHistorique` | Recherches passées : enregistrement, propositions (pur et testé), et leur page |
 | `recherche/PanneauRecherche` | Interface, `FicheTerritoire`, `TitreLieu` |
 | `position/Position` | GPS : `suivrePosition()`, `EtatPosition`, `dernierePosition()` |
 | `position/Orientation`, `position/Distance`, `position/AvisPosition` | Boussole, affichage de la distance, messages |
@@ -226,6 +227,7 @@ Sur le téléphone : `cartes/*.mbtiles` (`base`, `territoire`, `facultative-<id>
 |---|---|
 | `commun` | Chemins, régions, fichiers temporaires, MBTiles, `valeurs`, `publier` |
 | `sources` → `zones` → `territoire` → `base` → `noms` → `satellite` → `manifeste` → `verifier` | Étapes, dans cet ordre |
+| `adresses` | Numéros civiques d'OpenStreetMap et du rôle, ajoutés aux tuiles par `base` |
 | `facultatives` | Moteur des recettes de `outils/couches/*.toml` |
 | `portes` | Calcul des portes d'entrée, appelé par la recette `portes` (`preparation`) |
 | `mvt` | Lecture et écriture de tuiles, projection (`monde`, `degres`) |
@@ -294,7 +296,7 @@ Les raisons sont dans `AGENTS.md`, « Decisions recorded during development ».
 |---|---|
 | `./gradlew testDebugUnitTest` | 211 tests JVM : architecture, codes partagés, état de la carte, réglages, plan de téléchargement, règles du statut, décodeur, eau, étendue, GPX, KML, GeoJSON, géométrie, dessin, copie de secours, manifeste, catalogue, téléchargement, recherche |
 | `./gradlew lintDebug` | Analyse statique |
-| `outils/paquets/test_paquets.py` | 54 tests du code Python |
+| `outils/paquets/test_paquets.py` | 62 tests du code Python |
 
 `.github/workflows/verifications.yml` lance le tout à chaque demande de fusion. Les tests suivent les mêmes paquets que le code. `statut/TuileEssai.kt` fabrique des tuiles d'essai.
 

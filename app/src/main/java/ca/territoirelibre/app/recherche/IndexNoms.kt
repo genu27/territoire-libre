@@ -192,10 +192,13 @@ internal fun motsCherches(texte: String): List<String> {
     return mots.filter { it !in MOTS_VIDES }.ifEmpty { mots }.map { ABREGES[it] ?: it }.distinct()
 }
 
-/** Même classement que pour les noms officiels, ou nul si [nom] ne contient pas tous les [mots]. */
-internal fun niveauNom(nom: String, mots: List<String>): Int? {
+/**
+ * Même classement que pour les noms officiels, ou nul si [nom] ne contient pas tous les [mots]. Une partie des mots peut
+ * être dans les [details], comme le type ou la municipalité.
+ */
+internal fun niveauNom(nom: String, mots: List<String>, details: List<String> = emptyList()): Int? {
     val plie = " ${plier(nom)} "
-    return niveau(plie, 0, plie.length - 1, mots) { false }
+    return niveau(plie, 0, plie.length - 1, mots) { m -> details.any { contientMot(it, mots[m]) } }
 }
 
 /**

@@ -24,6 +24,7 @@ private val PALETTE_CLAIRE = mapOf(
     "texte" to "#2B2E31",
     "texte_eau" to "#1F5278",
     "numero" to "#6B4A12",
+    "adresse" to "#5F6368",
     "halo" to "#FFFFFF",
 )
 
@@ -47,6 +48,7 @@ private val PALETTE_SOMBRE = mapOf(
     "texte" to "#E3E5E7",
     "texte_eau" to "#8FBBDD",
     "numero" to "#E8C98F",
+    "adresse" to "#B4BAC0",
     "halo" to "#101214",
 )
 
