@@ -19,7 +19,7 @@ fichier = "OGC(GPKG)/RQTT.gpkg"
 # Croise les voies avec le STF et le TRQ (outils/paquets/portes.py). La requête lit le résultat.
 preparation = "portes"
 requete = 'SELECT geometry AS geom, classe, voie, nom, no, origine, cap FROM "portes-points"'
-minimum = 8_000 # 14 509 portes en décembre 2026.
+minimum = 3_000
 
 # Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
 [[classes]]
@@ -36,14 +36,6 @@ codes = ["NON"]
 nom = "Praticable à quatre roues motrices seulement"
 couleur = "#1F4D36"
 couleur_sombre = "#A9D8B8"
-motif = "balise_creuse"
-
-[[classes]]
-valeur = 3
-codes = ["INC"]
-nom = "État inconnu"
-couleur = "#5F6368"
-couleur_sombre = "#B9BEC4"
 motif = "balise_creuse"
 
 [[fiche]]

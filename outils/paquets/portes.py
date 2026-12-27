@@ -1,9 +1,10 @@
 """Préparation de la couche « portes » : où l'on entre dans le territoire public libre sans traverser de terrain privé.
 
 Demande l'étape « sources » (STF et TRQ). « Libre » a le même sens que dans l'application : statutTenure, hors de tout
-territoire du TRQ. Deux sortes de portes : un chemin qui part du réseau atteignable et entre dans ce territoire, même quand
-la route publique d'où il part y est déjà, et une route publique qui franchit la limite. Le réseau atteignable comprend les
-routes publiques, peu importe à qui sont les terrains voisins, et les chemins hors des terrains privés.
+territoire du TRQ. Deux sortes de portes : un chemin qui part du réseau atteignable et entre dans ce territoire, et une
+route publique qui franchit la limite. Un chemin qui part d'une route publique déjà dans le territoire libre n'en est pas
+une : on y est entré. Le réseau atteignable comprend les routes publiques, peu importe à qui sont les terrains voisins, et
+les chemins hors des terrains privés.
 """
 import collections
 import itertools
@@ -40,7 +41,7 @@ SORTIE = TRAVAIL / "portes-points.geojsonl"
 
 Voie = collections.namedtuple("Voie", "classe etat prive nom numero")
 # « vers » : point de la voie, un peu plus loin du côté libre.
-ETATS = ["OUI", "NON", "INC"]  # Du meilleur au moins sûr.
+ETATS = ["OUI", "NON"]  # Du meilleur au moins bon.
 
 Porte = collections.namedtuple("Porte", "x y vers voie origine")
 
@@ -143,14 +144,14 @@ def _mailles_de(points):
 
 
 def _bloc(tache):
-    """Toutes les voies, sauf les impraticables, dont le coin sud-ouest est dans ce bloc : [(voie, points, sections)]."""
+    """Toutes les voies praticables dont le coin sud-ouest est dans ce bloc : [(voie, points, sections)]."""
     from osgeo import ogr
     ogr.UseExceptions()
     source, colonne, rangee = tache
     x, y = colonne * BLOC, rangee * BLOC
     with ogr.Open(source) as fichier:
         voies = fichier.GetLayerByName("Reseau_routier")
-        voies.SetAttributeFilter("CarRte IN ('OUI', 'NON', 'INC') AND CaractRte IS NOT 'Fermée'")
+        voies.SetAttributeFilter("CarRte IN ('OUI', 'NON') AND CaractRte IS NOT 'Fermée'")
         voies.SetSpatialFilterRect(x, y, x + BLOC, y + BLOC)
         lues = []
         for v in voies:
@@ -210,14 +211,14 @@ RESEAUX = {ATTEIGNABLE: (ROUTE_LIBRE, ROUTE_HORS, CHEMIN_HORS), EXTERIEUR: (ROUT
 
 
 def genre(voie, terrain):
-    """Nul pour une section par où l'on ne doit pas passer, ou dont on ne sait pas si elle mène plus loin."""
+    """Nul pour une section par où l'on ne doit pas passer."""
     if voie.prive:
         return None
     if route_publique(voie):
         return ROUTE_LIBRE if terrain == LIBRE else ROUTE_HORS
     if terrain == LIBRE:
         return CHEMIN_LIBRE
-    return None if terrain in (PRIVE, None) or voie.etat == "INC" else CHEMIN_HORS
+    return None if terrain in (PRIVE, None) else CHEMIN_HORS
 
 
 class Reseau:
@@ -263,12 +264,11 @@ class Reseau:
 
     def _porte(self, noeud, sortes):
         """(réseaux reliés, écart, porte), ou None si l'on n'entre pas ici dans le territoire libre."""
-        origines = [sortes[s] for s in (ROUTE_LIBRE, ROUTE_HORS, CHEMIN_HORS) if s in sortes]
-        if CHEMIN_LIBRE in sortes and origines:
+        origines = [sortes[s] for s in (ROUTE_HORS, CHEMIN_HORS) if s in sortes]
+        if CHEMIN_LIBRE in sortes and origines and ROUTE_LIBRE not in sortes:
             entree, dehors, dedans, ecart = sortes[CHEMIN_LIBRE], ATTEIGNABLE, CHEMINS, ECART_CHEMINS
-        elif ROUTE_LIBRE in sortes and len(origines) > 1:
+        elif ROUTE_LIBRE in sortes and origines:
             entree, dehors, dedans, ecart = sortes[ROUTE_LIBRE], EXTERIEUR, INTERIEUR, ECART_ROUTES
-            origines = origines[1:]
         else:
             return None
         # Une enclave privée compte aussi : on en sort pour entrer dans le territoire libre. Seul le réseau entier doit être assez long.
@@ -326,7 +326,7 @@ def preparer(source):
         voies = [voie for bloc in taches.imap(_bloc, blocs, chunksize=1) for voie in bloc]
     reseau = Reseau(voies)
     portes = list(reseau.portes())
-    print(f"{len(voies)} voies, {len(portes)} portes", flush=True)
+    print(f"{len(voies)} voies praticables, {len(portes)} portes", flush=True)
     degres = osr.SpatialReference()
     degres.ImportFromEPSG(4326)
     metres = osr.SpatialReference()

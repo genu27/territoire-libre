@@ -283,22 +283,20 @@ class Portes(unittest.TestCase):
         # Un chemin privé, même hors d'un terrain privé.
         self.assertEqual([], self.portes(route, self.voie((5000, 0), (5000, 900), (self.ZEC, 100), (self.LIBRE, 800), prive=True)))
 
-    def test_un_chemin_part_d_une_route_deja_dans_le_territoire_libre(self):
-        porte, = self.portes(self.route((0, 0), (5000, 0), (self.LIBRE, 5000), nom="Route 155"),
+    def test_un_chemin_part_d_une_route_entre_des_terrains_prives(self):
+        porte, = self.portes(self.route((0, 0), (5000, 0), (self.PRIVE, 5000), nom="Route 155"),
                              self.voie((5000, 0), (5000, 1000), (self.LIBRE, 1000), etat="NON"))
         self.assertEqual((5000, 0, (5000, 60), "NON", "Route 155"), (porte.x, porte.y, porte.vers, porte.voie.etat, porte.origine))
+
+    def test_aucune_porte_si_la_route_est_deja_dans_le_territoire_libre(self):
+        porte, = self.portes(self.route((0, 0), (8000, 0), (self.PRIVE, 5000), (self.LIBRE, 3000)),
+                             self.voie((8000, 0), (8000, 1000), (self.LIBRE, 1000)))
+        self.assertEqual((5000, 0), (porte.x, porte.y))
 
     def test_un_chemin_arrive_par_une_zec(self):
         porte, = self.portes(self.route((0, 0), (5000, 0), (self.PRIVE, 5000)),
                              self.voie((5000, 0), (5000, 900), (self.ZEC, 100), (self.LIBRE, 800)))
         self.assertEqual((5000, 100, self.ZEC), (porte.x, porte.y, porte.origine))
-
-    def test_etat_inconnu(self):
-        route = self.route((0, 0), (5000, 0), (self.LIBRE, 5000))
-        porte, = self.portes(route, self.voie((5000, 0), (5000, 900), (self.LIBRE, 900), etat="INC"))
-        self.assertEqual(("INC", "Route publique"), (porte.voie.etat, porte.origine))
-        # On ne sait pas si un tel chemin mène jusqu'à une porte plus loin.
-        self.assertEqual([], self.portes(route, self.voie((5000, 0), (5000, 900), (self.ZEC, 100), (self.LIBRE, 800), etat="INC")))
 
     def test_une_enclave_privee_a_une_porte_de_chaque_cote(self):
         # Un village de 1,5 km de routes, entouré de territoire libre.
@@ -311,20 +309,20 @@ class Portes(unittest.TestCase):
             route = self.route((0, 0), (longueur, 0), (self.PRIVE, 5000), (self.LIBRE, 1000), milieu, (self.LIBRE, 1000))
             self.assertEqual([5000], [p.x for p in self.portes(route)])
         chemin = self.voie((5000, 0), (5000, 2100), (self.LIBRE, 1000), (self.EAU, 100), (self.LIBRE, 1000))
-        self.assertEqual([(5000, 0)], [(p.x, p.y) for p in self.portes(self.route((0, 0), (5000, 0), (self.LIBRE, 5000)), chemin)])
+        self.assertEqual([(5000, 0)], [(p.x, p.y) for p in self.portes(self.route((0, 0), (5000, 0), (self.PRIVE, 5000)), chemin)])
 
     def test_reseau_isole(self):
-        self.assertEqual([], self.portes(self.route((0, 0), (500, 0), (self.LIBRE, 500)),
+        self.assertEqual([], self.portes(self.route((0, 0), (500, 0), (self.PRIVE, 500)),
                                          self.voie((500, 0), (500, 900), (self.LIBRE, 900))))
 
     def test_trop_court(self):
         route = self.route((0, 0), (10040, 0), (self.PRIVE, 5000), (self.LIBRE, 40), (self.PRIVE, 5000))
         self.assertEqual([], self.portes(route))
-        self.assertEqual([], self.portes(self.route((0, 0), (5000, 0), (self.LIBRE, 5000)),
+        self.assertEqual([], self.portes(self.route((0, 0), (5000, 0), (self.PRIVE, 5000)),
                                          self.voie((5000, 0), (5000, 100), (self.LIBRE, 100))))
 
     def test_portes_rapprochees(self):
-        routes = [self.route((0, 0), (5000, 0), (self.LIBRE, 5000)), self.route((5000, 0), (5050, 0), (self.LIBRE, 50))]
+        routes = [self.route((0, 0), (5000, 0), (self.PRIVE, 5000)), self.route((5000, 0), (5050, 0), (self.PRIVE, 50))]
         chemins = [self.voie((x, 0), (x, 500), (self.LIBRE, 500)) for x in (5000, 5050)]
         # Deux chemins distincts, puis deux bouts du même chemin.
         self.assertEqual(2, len(self.portes(*routes, *chemins)))
