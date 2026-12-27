@@ -8,7 +8,8 @@ Mesures du 25 décembre 2026, version 0.1.24. **Les pistes retenues sont faites 
 |---|---|
 | P1, P2, P3 | Faites |
 | P4 | **Essayée, écartée.** Sur un écran émulé à 120 Hz, une limite de 70 fait passer le déplacement d'environ 40 à 33 images par seconde : l'attente de MapLibre s'ajoute à celle de l'écran |
-| P5, P6 | À faire seulement après l'essai de la section 7 |
+| P5 | Remplacée par P6 |
+| P6 | Faite dans la version 0.1.33 : mode « Économie d'énergie ». Émulateur, APK de débogage, déplacement au doigt : 30 images par seconde, contre 44 en mode normal. Pile non mesurée |
 | M1, M2 | Faites |
 | M3, T2 | Faites, aux zooms 4 à 7 au lieu de 4 à 9 : `Etendue.kt` lit le nom des zones au zoom 8 |
 | M4 | Pas prioritaire |

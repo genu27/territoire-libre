@@ -21,6 +21,7 @@ import androidx.core.net.toUri
 import ca.territoirelibre.app.conditions.AvecConditions
 import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.parametres.lireReglages
+import ca.territoirelibre.app.parametres.reconnaitreInstallationNeuve
 import ca.territoirelibre.app.ui.ThemeTerritoireLibre
 
 /** Voiles par défaut d'`enableEdgeToEdge`, derrière les trois boutons de navigation. */
@@ -39,6 +40,7 @@ class ActivitePrincipale : ComponentActivity() {
         // Après une rotation, l'écran se souvient lui-même du fichier, sauf s'il attend encore l'accord aux conditions.
         if (savedInstanceState == null) recevoir(intent) else fichierRecu = savedInstanceState.getString(FICHIER)?.toUri()
         setContent {
+            LaunchedEffect(Unit) { reconnaitreInstallationNeuve() }
             // Le fond de la fenêtre reste seul à l'écran le temps de lire les réglages.
             val reglages = remember { lireReglages() }.collectAsState(null).value ?: return@setContent
             ThemeTerritoireLibre(reglages.theme) {

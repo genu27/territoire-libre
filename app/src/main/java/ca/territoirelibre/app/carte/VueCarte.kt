@@ -40,6 +40,7 @@ import ca.territoirelibre.app.donnees.MagasinTuiles
 import ca.territoirelibre.app.geo.Contour
 import ca.territoirelibre.app.geo.Endroit
 import ca.territoirelibre.app.parametres.Affichage
+import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.points.Dessin
 import ca.territoirelibre.app.points.Repere
 import ca.territoirelibre.app.points.ZoneTracee
@@ -118,6 +119,7 @@ fun VueCarte(
 ) {
     val contexte = LocalContext.current
     val densite = LocalResources.current.displayMetrics.density
+    val performance = LocalReglages.current.performance
     val regions by base.regions.collectAsState()
     val sansRegion = apercuSeulement || regions.isNullOrEmpty()
     val zoomPrecis = zoomPrecis(sansRegion, images.isNotEmpty())
@@ -193,6 +195,7 @@ fun VueCarte(
     }
     LaunchedEffect(vue) {
         vue.getMapAsync { prete ->
+            performance.imagesParSeconde?.let(vue::setMaximumFps)
             prete.setMinZoomPreference(ZOOM_MINIMAL)
             if (apercuSeulement) prete.setMaxZoomPreference(ZOOM_MAX_APERCU_SEUL)
             prete.uiSettings.isRotateGesturesEnabled = false
@@ -277,11 +280,12 @@ fun VueCarte(
         }
     }
     // Pas de faisceau sur une position ancienne ou approximative.
-    val orientable = orienter && contenu.position?.actuelle == true
+    val faisceau = performance.faisceau
+    val orientable = faisceau != null && orienter && contenu.position?.actuelle == true
     val cycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(carte, orientable, cycle) {
+    LaunchedEffect(carte, orientable, faisceau, cycle) {
         val prete = carte ?: return@LaunchedEffect
-        if (!orientable) {
+        if (!orientable || faisceau == null) {
             orientation.value = null
             prete.style?.montrerOrientation(null, null)
             return@LaunchedEffect
@@ -303,7 +307,7 @@ fun VueCarte(
                 orientations.collect {
                     orientation.value = it
                     prete.style?.montrerOrientation(it, contenuActuel.position?.position)
-                    delay(INTERVALLE_FAISCEAU)
+                    delay(faisceau)
                 }
             }
         }
@@ -318,9 +322,6 @@ fun VueCarte(
 }
 
 private const val DELAI_DESSIN = 1_500L
-
-/** Chaque nouvelle direction redessine toute la carte : pas plus de cinq fois par seconde. */
-private const val INTERVALLE_FAISCEAU = 200L
 
 /** Attend une image où toutes les tuiles visibles sont dessinées. */
 private suspend fun MapView.attendreDessin() = suspendCancellableCoroutine { suite ->

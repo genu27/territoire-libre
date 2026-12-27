@@ -20,8 +20,8 @@ android {
         applicationId = "ca.territoirelibre.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 33
-        versionName = "0.1.32"
+        versionCode = 34
+        versionName = "0.1.33"
     }
 
     signingConfigs {
@@ -88,9 +88,61 @@ android {
     }
 }
 
-// Fichiers lus par CodesPartagesTest et ArchitectureTest : sans eux, Gradle reprendrait un ancien résultat.
+/**
+ * Copie dans l'application les entrées récentes de CHANGELOG.md, que « Nouveautés » lit avec `lireJournal`.
+ * Arrête la construction si une ligne n'est ni un titre ni un élément de liste, ou si une version à publier n'a pas d'entrée.
+ */
+abstract class CopierNouveautes : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val journal: RegularFileProperty
+
+    @get:Input
+    abstract val version: Property<String>
+
+    @get:Input
+    abstract val publication: Property<Boolean>
+
+    @get:OutputDirectory
+    abstract val dossier: DirectoryProperty
+
+    @TaskAction
+    fun copier() {
+        val entrees = journal.get().asFile.readText().split(Regex("(?m)^(?=## )")).drop(1).take(ENTREES)
+        for (ligne in entrees.flatMap { it.lines() }) {
+            if (ligne.isNotBlank() && FORMAT.none { it.matches(ligne) } || INTERDITS.any { it in ligne }) {
+                throw GradleException("CHANGELOG.md : seuls les titres et les listes sans mise en forme sont lus : $ligne")
+            }
+        }
+        if (publication.get() && entrees.firstOrNull()?.startsWith("## ${version.get()} (") != true) {
+            throw GradleException("CHANGELOG.md : la première entrée doit être celle de la version ${version.get()}.")
+        }
+        dossier.get().file("nouveautes.md").asFile.writeText(entrees.joinToString(""))
+    }
+
+    private companion object {
+        const val ENTREES = 10
+        val FORMAT = listOf(Regex("""## \d+\.\d+\.\d+ \(.+\)"""), Regex("### .+"), Regex("- .+"))
+        val INTERDITS = listOf("**", "`", "](")
+    }
+}
+
+androidComponents {
+    onVariants { variante ->
+        val nom = variante.name.replaceFirstChar { it.uppercase() }
+        val tache = tasks.register<CopierNouveautes>("copierNouveautes$nom") {
+            journal = rootProject.layout.projectDirectory.file("CHANGELOG.md")
+            version = android.defaultConfig.versionName
+            publication = variante.buildType == "release"
+        }
+        variante.sources.assets?.addGeneratedSourceDirectory(tache, CopierNouveautes::dossier)
+    }
+}
+
+// Fichiers lus par CodesPartagesTest, NouveautesTest et ArchitectureTest : sans eux, Gradle reprendrait un ancien résultat.
 tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("outils/paquets/codes.json")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(rootProject.file("CHANGELOG.md")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir("src/main/java").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file("src/main/res/values/strings.xml").withPathSensitivity(PathSensitivity.RELATIVE)
 }

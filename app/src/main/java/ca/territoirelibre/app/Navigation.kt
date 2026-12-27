@@ -29,9 +29,14 @@ import ca.territoirelibre.app.donnees.EcranInstallation
 import ca.territoirelibre.app.donnees.EtatInstallation
 import ca.territoirelibre.app.donnees.Installation
 import ca.territoirelibre.app.geo.Endroit
+import ca.territoirelibre.app.parametres.DialogueNouveautes
 import ca.territoirelibre.app.parametres.EcranAPropos
+import ca.territoirelibre.app.parametres.EcranNouveautes
 import ca.territoirelibre.app.parametres.EcranParametres
+import ca.territoirelibre.app.parametres.LocalReglages
+import ca.territoirelibre.app.parametres.retenirVersionVue
 import ca.territoirelibre.app.points.AvisRetablissement
+import ca.territoirelibre.app.points.BasePoints
 import ca.territoirelibre.app.points.Dessin
 import ca.territoirelibre.app.points.DialogueImportation
 import ca.territoirelibre.app.points.EcranPoints
@@ -52,6 +57,7 @@ private enum class Ecran(val parent: Ecran?) {
     HISTORIQUE(CARTE),
     PARAMETRES(CARTE),
     A_PROPOS(PARAMETRES),
+    NOUVEAUTES(A_PROPOS),
 }
 
 /** [fichierRecu] : fichier GPX, KML ou GeoJSON ouvert depuis une autre application, à oublier après [apresReception]. */
@@ -64,8 +70,18 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
     var ecran by rememberSaveable { mutableStateOf<Ecran?>(null) }
     // Les cartes s'ouvrent à partir de la carte ou des paramètres : y revenir.
     var avantInstallation by rememberSaveable { mutableStateOf(Ecran.CARTE) }
+    // Les nouveautés s'ouvrent à partir de leur annonce, sur la carte, ou d'« À propos ».
+    var avantNouveautes by rememberSaveable { mutableStateOf(Ecran.A_PROPOS) }
     val retour: () -> Unit = {
-        (if (ecran == Ecran.INSTALLATION) avantInstallation else ecran?.parent)?.let { ecran = it }
+        when (ecran) {
+            Ecran.INSTALLATION -> avantInstallation
+            Ecran.NOUVEAUTES -> avantNouveautes
+            else -> ecran?.parent
+        }?.let { ecran = it }
+    }
+    fun ouvrirNouveautes(origine: Ecran) {
+        avantNouveautes = origine
+        ecran = Ecran.NOUVEAUTES
     }
     var versFacultatives by rememberSaveable { mutableStateOf(false) }
     fun ouvrirInstallation(origine: Ecran, facultatives: Boolean = false) {
@@ -193,7 +209,8 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
             ouvrirInstallation = { ouvrirInstallation(Ecran.PARAMETRES) },
             ouvrirAPropos = { ecran = Ecran.A_PROPOS },
         )
-        Ecran.A_PROPOS -> EcranAPropos(retour)
+        Ecran.A_PROPOS -> EcranAPropos(retour, ouvrirNouveautes = { ouvrirNouveautes(Ecran.A_PROPOS) })
+        Ecran.NOUVEAUTES -> EcranNouveautes(retour)
     }
     val aModifier = pointAModifier
     if (nommerZone) {
@@ -234,10 +251,20 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
     val nouvelleVersion by installation.nouvelleVersion.collectAsState()
     val occupe = aModifier != null || fichierAImporter != null || zoneAModifier != null ||
         etatCarte.mode != Mode.Consultation
+    val copie = remember { BasePoints.copieSecours(contexte) }
+    val avisRetablissement by copie.avis.collectAsState()
+    val annoncer = LocalReglages.current.versionVue < BuildConfig.VERSION_CODE &&
+        ecran == Ecran.CARTE && etatCarte.libre && avisRetablissement == null
     if (!occupe && (ecran == Ecran.CARTE || ecran == Ecran.PARAMETRES)) {
         val cartes = offre
         val version = nouvelleVersion
-        if (cartes != null) {
+        if (annoncer) {
+            // Les offres attendent leur tour.
+            DialogueNouveautes(
+                fermer = { portee.launch { contexte.retenirVersionVue() } },
+                voirTout = { ouvrirNouveautes(Ecran.CARTE) },
+            )
+        } else if (cartes != null) {
             DialogueMiseAJour(installation, cartes, apresLancement = { ouvrirInstallation(Ecran.CARTE) })
         } else if (version != null) {
             DialogueNouvelleVersion(installation, version)

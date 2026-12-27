@@ -50,7 +50,7 @@ import ca.territoirelibre.app.ui.taille
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private enum class Dialogue { THEME, COORDONNEES }
+private enum class Dialogue { THEME, COORDONNEES, PERFORMANCE }
 
 @Composable
 fun EcranParametres(
@@ -144,6 +144,9 @@ fun EcranParametres(
         Bascule(R.string.ecran_titre, R.string.ecran_detail, reglages.ecranAllume) { choix ->
             regler { it.copy(ecranAllume = choix) }
         }
+        Ligne(R.string.performance_titre, stringResource(reglages.performance.libelle)) {
+            dialogue = Dialogue.PERFORMANCE
+        }
         HorizontalDivider()
         Ligne(R.string.apropos_titre, null, action = ouvrirAPropos)
     }
@@ -159,6 +162,14 @@ fun EcranParametres(
             FormatCoordonnees::libelle,
             fermer = { dialogue = null },
         ) { choix -> regler { it.copy(coordonnees = choix) } }
+        Dialogue.PERFORMANCE -> DialogueChoix(
+            R.string.performance_titre,
+            ModePerformance.entries,
+            reglages.performance,
+            ModePerformance::libelle,
+            fermer = { dialogue = null },
+            detail = ModePerformance::detail,
+        ) { choix -> regler { it.copy(performance = choix) } }
         null -> Unit
     }
 }
@@ -222,6 +233,7 @@ private fun <T> DialogueChoix(
     actuel: T,
     libelle: (T) -> Int,
     fermer: () -> Unit,
+    detail: ((T) -> Int)? = null,
     choisir: (T) -> Unit,
 ) {
     AlertDialog(
@@ -230,7 +242,7 @@ private fun <T> DialogueChoix(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
                 for (valeur in choix) {
-                    Choix(libelle(valeur), valeur == actuel) {
+                    Choix(stringResource(libelle(valeur)), valeur == actuel, detail = detail?.let { stringResource(it(valeur)) }) {
                         choisir(valeur)
                         fermer()
                     }

@@ -154,8 +154,11 @@ Chaque fichier de couche suit la même convention, et chaque couche est inscrite
 | `recherche/Historique`, `recherche/EcranHistorique` | Recherches passées : enregistrement, propositions (pur et testé), et leur page |
 | `recherche/PanneauRecherche` | Interface, `FicheTerritoire`, `TitreLieu` |
 | `position/Position` | GPS : `suivrePosition()`, `EtatPosition`, `dernierePosition()` |
+| `position/Cadence` | Fréquence du GPS selon le mode et la vitesse, déplacement possible entre deux positions (pur et testé) |
 | `position/Orientation`, `position/Distance`, `position/AvisPosition` | Boussole, affichage de la distance, messages |
 | `parametres/Reglages` | DataStore : `Affichage` (ce que montre la carte) et `Reglages` (le reste) |
+| `parametres/ModePerformance` | Les trois modes : cadence du GPS, faisceau, images par seconde |
+| `parametres/Nouveautes`, `parametres/EcranNouveautes` | Lecture du journal inclus (pur et testé), annonce après une mise à jour et page « Nouveautés » |
 | `conditions/EcranConditions` | Avis initial et écran limité après un refus |
 
 ## 4. Les grands trajets
