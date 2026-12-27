@@ -27,10 +27,16 @@ NOTES = """Cartes téléchargées par l'application Territoire Libre. Il n'est p
 
 Données modifiées, chacune sous sa propre licence :
 
-- Territoire public, limites, baux, chemins multiusages, sentiers de motoneige et de quad, et portes d'entrée : © Gouvernement du Québec, ministère des Ressources naturelles et des Forêts (CC BY 4.0)
+- Territoire public, limites, baux, chemins multiusages, sentiers de motoneige et de quad, portes d'entrée, forêts, chablis et tourbières : © Gouvernement du Québec, ministère des Ressources naturelles et des Forêts (CC BY 4.0)
 - Carte de base : © les contributeurs d'OpenStreetMap (ODbL 1.0), tuiles Protomaps
 - Propriétés municipales et numéros civiques absents d'OpenStreetMap : rôles d'évaluation foncière, ministère des \
 Affaires municipales et de l'Habitation du Québec (CC BY 4.0)
+- Courbes de niveau et altitudes approximatives des montagnes : modèle numérique d'élévation de moyenne résolution \
+(MRDEM-30), Ressources naturelles Canada. Contient de l'information visée par la \
+[Licence du gouvernement ouvert – Canada](https://ouvert.canada.ca/fr/licence-du-gouvernement-ouvert-canada). \
+This product was in part produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH \
+2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of \
+the Copernicus program by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
 - Imagerie : © ESA WorldCover project 2021 (CC BY 4.0), contient des données Copernicus Sentinel modifiées (2021) \
 traitées par le consortium ESA WorldCover
 
