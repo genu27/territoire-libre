@@ -1,0 +1,183 @@
+#!/opt/homebrew/bin/python3 -I
+"""Tests des modèles d'habitat, sur de petits milieux inventés."""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import faune  # noqa: E402  (rend numpy accessible)
+import faune_modeles as modeles  # noqa: E402
+
+np = faune.np
+np.seterr(all="raise", under="ignore")
+CHAMPS = ("type_couv", "gr_ess", "cl_dens", "cl_haut", "cl_age", "co_ter", "cl_drai", "dep_sur", "perturb", "type_eco")
+VIDE, FEUILLUS, JEUNE, RESINEUX, CHAMP, EAU, COUPE = range(7)
+# type_couv, gr_ess, cl_dens, cl_haut, cl_age, co_ter, cl_drai, dep_sur, perturb, an_origine
+PEUPLEMENTS = [
+    ("", "", "", "", "", "", "", "", "", "", 0),
+    ("F", "ESBJ", "B", "2", "VIN", "", "20", "1A", "", "FE32", 0),
+    ("M", "BPBPSB", "B", "5", "10", "", "20", "1A", "", "MS22", 2014),
+    ("R", "SBSB", "A", "3", "70", "", "30", "1A", "", "RS22", 0),
+    ("", "", "", "", "", "A", "", "", "", "", 0),
+    ("", "", "", "", "", "EAU", "", "", "", "", 0),
+    ("", "", "", "", "", "", "20", "1A", "", "MS22", 2024),
+]
+
+
+def table():
+    resultat = {"an_origine": np.array([p[-1] for p in PEUPLEMENTS], "u2"), "an_perturb": np.zeros(len(PEUPLEMENTS), "u2")}
+    for i, champ in enumerate(CHAMPS):
+        codes = [""] + sorted({p[i] for p in PEUPLEMENTS} - {""})
+        resultat[champ] = np.array([codes.index(p[i]) for p in PEUPLEMENTS], "u2")
+        resultat[f"codes_{champ}"] = np.array(codes)
+    return resultat
+
+
+def milieu(numeros, pente=0, sud=0, maisons=0.0, **reste):
+    trame = np.zeros(numeros.shape)
+    return modeles.Milieu(modeles.Peuplements(table()), numeros, trame + pente, trame + sud, (trame + maisons).astype("f4"), **reste)
+
+
+def damier(a, b, cote=300, case=12):
+    """Deux milieux en alternance, par carrés de 360 m."""
+    y, x = np.indices((cote, cote)) // case
+    return np.where((x + y) % 2, a, b)
+
+
+def centre(note):
+    milieu_ = note.shape[0] // 2
+    return float(note[milieu_ - 24:milieu_ + 24, milieu_ - 24:milieu_ + 24].mean())
+
+
+class Codes(unittest.TestCase):
+    def test_age(self):
+        for code, age in {"10": 10, "3010": 30, "120": 120, "12030": 120, "JIN": 50, "VIR": 120, "VIN30": 120, "": 0}.items():
+            self.assertEqual(age, modeles.age_principal(code), code)
+
+    def test_es_change_de_sens_avec_le_couvert(self):
+        self.assertEqual((True, False, False, False), modeles.essences("ESFT", "F"))
+        self.assertEqual((False, False, False, True), modeles.essences("ES", "R"))
+
+    def test_melange(self):
+        self.assertEqual((False, True, False, True), modeles.essences("SBSBBP", "M"))
+        self.assertEqual((False, True, False, False), modeles.essences("BPBPSB", "M"))
+
+
+class Outils(unittest.TestCase):
+    def test_moyenne_comme_un_calcul_direct(self):
+        valeurs = np.random.default_rng(1).random((20, 31))
+        resultat = modeles.moyenne(valeurs, 90)
+        for y, x in ((0, 0), (10, 15), (19, 30), (3, 29)):
+            attendu = valeurs[max(0, y - 3):y + 4, max(0, x - 3):x + 4].mean()
+            self.assertAlmostEqual(attendu, float(resultat[y, x]), 5)
+
+    def test_bordure(self):
+        a = np.array([[True, False, False], [True, False, False]])
+        self.assertEqual([[True, False, False]] * 2, modeles.bordure(a, ~a).tolist())
+
+    def test_terrain_au_soleil_et_a_l_ombre(self):
+        rangees = np.arange(20)[:, None] * 30 * np.tan(np.radians(10)) * np.ones((1, 20))
+        for altitude, attendu in ((-rangees, (10, 10)), (rangees, (10, -10)), (-rangees.T, (10, 0))):
+            self.assertEqual(attendu, tuple(int(t[5, 5]) for t in faune._terrain(altitude)))
+
+
+class Animaux(unittest.TestCase):
+    def note(self, nom, numeros, **reste):
+        return centre(modeles.noter(milieu(numeros, **reste))[nom])
+
+    def test_notes_entre_0_et_1_et_rien_sur_l_eau(self):
+        numeros = damier(EAU, JEUNE)
+        for nom, note in modeles.noter(milieu(numeros, pente=5, maisons=.01)).items():
+            self.assertTrue(np.isfinite(note).all() and note.min() >= 0 and note.max() <= 1, nom)
+            self.assertEqual(0, note[numeros == EAU].max(), nom)
+
+    def test_les_dix_ont_une_aire(self):
+        self.assertEqual(set(modeles.ESPECES), set(modeles.noter(milieu(damier(JEUNE, RESINEUX)))))
+
+    def test_milieu_prefere(self):
+        foret, campagne = damier(JEUNE, RESINEUX), damier(CHAMP, FEUILLUS)
+        uniforme = np.full((300, 300), RESINEUX)
+        for nom in ("orignal", "lievre", "loup"):
+            self.assertGreater(self.note(nom, foret), self.note(nom, campagne), nom)
+        for nom in ("renard", "raton", "marmotte", "lapin"):
+            self.assertGreater(self.note(nom, campagne), self.note(nom, foret), nom)
+        for nom in modeles.ESPECES:
+            self.assertGreater(max(self.note(nom, foret), self.note(nom, campagne)), self.note(nom, uniforme), nom)
+
+    def test_maisons(self):
+        """Dix maisons au km² : l'orignal, l'ours et le loup baissent; le cerf, le renard et le raton non."""
+        numeros = damier(JEUNE, FEUILLUS)
+        for nom in ("orignal", "ours", "loup"):
+            self.assertLess(self.note(nom, numeros, maisons=.009), .9 * self.note(nom, numeros), nom)
+        for nom in ("cerf", "renard", "raton"):
+            self.assertGreaterEqual(self.note(nom, numeros, maisons=.009), .99 * self.note(nom, numeros), nom)
+
+    def test_pente_et_soleil(self):
+        numeros = damier(JEUNE, RESINEUX)
+        self.assertLess(self.note("orignal", numeros, pente=20), self.note("orignal", numeros))
+        self.assertGreater(self.note("cerf", damier(FEUILLUS, RESINEUX), sud=10), self.note("cerf", damier(FEUILLUS, RESINEUX), sud=-10))
+
+    def test_coupe_recente_moins_bonne(self):
+        for nom in ("coyote", "loup"):
+            self.assertGreater(self.note(nom, damier(JEUNE, RESINEUX)), self.note(nom, damier(COUPE, RESINEUX)), nom)
+
+    def test_cerf_selon_la_recolte_ou_un_ravage(self):
+        numeros = damier(FEUILLUS, RESINEUX)
+        absent, nombreux = ({"presence": {"cerf": v}} for v in (0, 1))
+        self.assertLess(self.note("cerf", numeros, **absent), .15)
+        self.assertGreater(self.note("cerf", numeros, **nombreux), .4)
+        self.assertGreater(self.note("cerf", numeros, ravage=np.ones(numeros.shape, bool), **absent), 3 * self.note("cerf", numeros, **absent))
+
+    def test_seuils(self):
+        comptes = np.zeros(256, int)
+        comptes[101:201] = 10
+        self.assertEqual((166, 189), faune._seuils(comptes))
+        comptes[1] = 100_000
+        self.assertEqual(faune.MINIMUMS, faune._seuils(comptes))
+
+    def test_captures(self):
+        for nom in ("cerf", "orignal", "ours", "renard", "raton", "coyote", "loup"):
+            numeros = damier(CHAMP, FEUILLUS) if nom in ("renard", "raton") else damier(JEUNE, FEUILLUS)
+            peu, beaucoup = (self.note(nom, numeros, presence={nom: v}) for v in (0, 1))
+            self.assertLess(peu, beaucoup, nom)
+
+    def test_indice_selon_les_zones(self):
+        """Deux zones égales, quatre fois plus de bêtes prises dans la seconde. Loin de leur limite, l'indice suit la racine."""
+        pixels = np.repeat([[1] * 40 + [2] * 40], 40, 0)
+        indice = faune._indice({**{n: 0 for n in range(200)}, 1: 100, 2: 400}, pixels, np.sqrt)
+        self.assertAlmostEqual(2, float(indice[20, 75] / indice[20, 5]), delta=.1)
+        self.assertTrue(indice[20, 5] < indice[20, 40] < indice[20, 75])  # sans marche à la limite
+
+    def test_cours_d_eau(self):
+        numeros = damier(JEUNE, RESINEUX)
+        ruisseaux = np.zeros(numeros.shape, "u1")
+        ruisseaux[::12] = 2  # une ligne aux 360 m, soit 2,8 km au km²
+        self.assertAlmostEqual(2.8, centre(modeles.densite_ruisseaux(milieu(numeros, ruisseaux=ruisseaux), 500)), delta=.4)
+        self.assertGreater(self.note("loup", numeros, ruisseaux=ruisseaux), 1.2 * self.note("loup", numeros))
+        campagne = damier(CHAMP, FEUILLUS)
+        self.assertGreater(self.note("raton", campagne, ruisseaux=ruisseaux), self.note("raton", campagne))
+        # Pour le cerf, seul un cours d'eau d'importance compte.
+        self.assertEqual(self.note("cerf", numeros), self.note("cerf", numeros, ruisseaux=ruisseaux))
+        self.assertGreater(self.note("cerf", numeros, ruisseaux=ruisseaux * 2), self.note("cerf", numeros))
+
+    def test_la_marge_suffit(self):
+        """Un carré calculé seul, avec sa marge, a les mêmes notes que dans une plus grande trame."""
+        marge, cote = faune.MARGE, 760
+        hasard = np.random.default_rng(2)
+        numeros = np.kron(hasard.integers(1, 7, (76, 76)), np.ones((10, 10), int))
+        # À l'ouest, rien que de l'érablière et des champs, avec un ravage : le cerf, puis le loup, le sentent de loin.
+        numeros[:, :cote // 2 - 20 - 180] = damier(CHAMP, FEUILLUS, cote)[:, :cote // 2 - 20 - 180]
+        ravage = np.zeros((cote, cote), bool)
+        ravage[:, :cote // 2 - 20 - 180] = True
+        centre_ = slice(cote // 2 - 20, cote // 2 + 20)
+        large = slice(centre_.start - marge, centre_.stop + marge)
+        entier = modeles.noter(milieu(numeros, pente=4, maisons=.001, ravage=ravage))
+        seul = modeles.noter(milieu(numeros[large, large], pente=4, maisons=.001, ravage=ravage[large, large]))
+        for nom in entier:
+            ecart = np.abs(entier[nom][centre_, centre_] - seul[nom][marge:-marge, marge:-marge]).max()
+            self.assertLess(ecart, 1e-4, nom)
+
+
+if __name__ == "__main__":
+    unittest.main()

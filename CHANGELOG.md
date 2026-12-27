@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 0.1.37 (27 décembre 2026)
+
+### Ajouté
+
+- « Faune (expérimental) », dans « Cartes hors ligne » : dix couches qui montrent où un mammifère a le plus de chances de trouver un bon habitat, dans le sud du Québec. Orignal, cerf de Virginie, lièvre, ours noir, renard roux, raton laveur, marmotte, lapin à queue blanche, coyote et loup. Affichez-en une ou plusieurs dans « Couches et légende ».
+- Un bouton « ? » explique en détail comment chaque couche que nous calculons est faite : les données, la méthode, les études et les limites.
+
 ## 0.1.36 (27 décembre 2026)
 
 ### Ajouté

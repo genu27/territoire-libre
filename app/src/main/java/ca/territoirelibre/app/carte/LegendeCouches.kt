@@ -60,6 +60,8 @@ class CoucheMenu(
     /** Visible dès le menu, sans ouvrir la page. */
     val alerte: String? = null,
     val notes: List<String> = emptyList(),
+    /** Texte du bouton « ? », pour une couche que nous calculons. */
+    val methode: String? = null,
 )
 
 /** Construit les couches du menu avec les couleurs et les motifs que la carte dessine en ce moment. */
@@ -86,6 +88,7 @@ class LegendeCouches(
         toutAfficher = { changer { it.copy(statutsMasques = emptySet()) } },
         alerte = stringResource(R.string.terres_avertissement),
         notes = listOfNotNull(if (apercuManquant) stringResource(R.string.terres_apercu_manquant) else null),
+        methode = stringResource(R.string.terres_methode),
     )
 
     @Composable
@@ -164,6 +167,7 @@ class LegendeCouches(
             stringResource(R.string.facultative_zoom),
             stringResource(R.string.municipal_avertissement),
         ),
+        methode = stringResource(R.string.municipal_methode),
     )
 
     /** Tout vient du catalogue, y compris les textes. */
@@ -196,6 +200,7 @@ class LegendeCouches(
                     stringResource(R.string.facultative_source, definition.source, definition.licence)
                 },
             ),
+            methode = definition.methode.ifEmpty { null },
         )
     }
 
@@ -219,8 +224,8 @@ class LegendeCouches(
                     drawLine(couleur, Offset(0f, center.y), Offset(size.width, center.y), largeur, pathEffect = tirets)
                 }
                 Geometrie.SURFACE -> {
-                    drawRect(couleur, alpha = 0.45f)
-                    drawRect(couleur, style = Stroke(2.dp.toPx()))
+                    drawRect(couleur, alpha = classe.opaciteSurface)
+                    if (classe.opacite == null) drawRect(couleur, style = Stroke(2.dp.toPx()))
                 }
                 Geometrie.POINT -> if (forme == null) {
                     drawCircle(couleur, radius = 6.dp.toPx())

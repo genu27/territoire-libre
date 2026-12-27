@@ -1,0 +1,55 @@
+# Recette de la couche « Coyote ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/faune_modeles.py.
+nom = "Coyote"
+description = "Campagne et coupes de 6 à 20 ans, loin des vieux résineux"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Habitat favorable selon un calcul : l'animal peut être absent."
+
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+methode = """
+## Ce qui compte
+- Préférences mesurées au collier GPS en Gaspésie, en cinq saisons pondérées selon leur durée : milieux ouverts et coupes de 6 à 20 ans recherchés, vieux résineux évités. Rayon de 500 m.
+- Part de coupes de 6 à 20 ans et de champs dans un rayon de 1,5 km : jusqu'à 45 points sur 100.
+- Proies : notes du cerf ou du lièvre dans le même rayon, 20 points sur 100. Le reste, 35 points, est acquis partout.
+## Ce qui corrige la note
+- Captures de trappeurs, de 2014 à 2024, par zone de piégeage et par km² : de 55 % de la note, là où elles sont nulles, à 100 %.
+- Maisons dans un rayon de 800 m : baisse à partir de 200 maisons au km², jusqu'à 70 % de moins à 1 500.
+## Études
+Gaudry (2013), 14 coyotes suivis; Boisjoly et autres (2010); Tremblay et autres (1998) pour la campagne. Les poids entre ces éléments sont nos choix.
+"""
+
+source = "MRNF, MELCCFP et RNCan"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Habitat calculé pour les dix animaux à la fois (outils/paquets/faune.py). La requête lit les zones de celui-ci.
+preparation = "faune-coyote"
+detail = 10
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 500
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 2
+codes = ["2"]
+nom = "Habitat excellent"
+couleur = "#725200"
+couleur_sombre = "#FFFF00"
+motif = "plein"
+opacite = 62
+
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Bon habitat"
+couleur = "#725200"
+couleur_sombre = "#FFFF00"
+motif = "plein"
+opacite = 32

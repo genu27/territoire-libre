@@ -364,6 +364,28 @@ class Recettes(unittest.TestCase):
         self.assertEqual("Chemins et sentiers", chemins["famille"])
         self.assertNotIn("groupe", facultatives.entree_catalogue("baux", facultatives.lire_recette("baux"), "2026-12-18", []))
 
+    def test_faune(self):
+        """Dix animaux, chacun avec une couleur à lui en deux forces, et un seul interrupteur."""
+        animaux = facultatives.GROUPES["faune"]["couches"]
+        self.assertEqual(sorted(facultatives.FAUNE), sorted(animaux))
+        recettes = [facultatives.lire_recette(nom) for nom in animaux]
+        for champ in ("couleur", "couleur_sombre"):
+            self.assertEqual(10, len({classe[champ] for recette in recettes for classe in recette["classes"]}))
+        for nom, recette in zip(animaux, recettes):
+            self.assertEqual(f"faune-{nom}", recette["preparation"])
+            entree = facultatives.entree_catalogue(nom, recette, "2026-06-12", [])
+            self.assertEqual([62, 32], [classe["opacite"] for classe in entree["classes"]])
+            self.assertFalse(entree["classesCommutables"])
+            self.assertIn("## Études", entree["methode"])
+            self.assertIn("## Du calcul à la carte", entree["methode"])
+            self.assertTrue(entree["masquee"])  # dix couleurs à la fois ne se lisent pas
+
+    def test_opacite(self):
+        classe = facultatives.lire_recette("orignal")["classes"][0]
+        with self.assertRaisesRegex(ValueError, "opacité"):
+            facultatives.verifier_recette("orignal", facultatives.lire_recette("orignal") | {"classes": [classe | {"opacite": 5}]})
+        self.refuse("opacité", classes=[facultatives.lire_recette("chemins")["classes"][0] | {"opacite": 50}])
+
     def test_detail(self):
         self.refuse("détail", detail=13)
         self.assertEqual(10, facultatives.lire_recette("foret")["detail"])

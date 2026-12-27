@@ -62,6 +62,7 @@ import ca.territoirelibre.app.donnees.CoucheInstallee
 import ca.territoirelibre.app.parametres.Affichage
 import ca.territoirelibre.app.ui.Choix
 import ca.territoirelibre.app.ui.Detail
+import ca.territoirelibre.app.ui.DialogueMethode
 
 /** Au-delà, les choix côte à côte n'ont plus la place d'écrire leur nom. */
 private const val POLICE_LARGE = 1.3f
@@ -108,6 +109,7 @@ fun PanneauCouches(
     // Une seule ligne par couche : un favori quitte sa famille.
     val familles = toutes.mapValues { (_, couches) -> couches - epinglees.toSet() }.filterValues { it.isNotEmpty() }
     var ouverte by rememberSaveable { mutableStateOf<String?>(null) }
+    var expliquee by rememberSaveable { mutableStateOf<String?>(null) }
     var modification by rememberSaveable { mutableStateOf(false) }
     // Hors de la page du menu, pour y revenir au même endroit.
     val defilement = rememberScrollState()
@@ -123,6 +125,7 @@ fun PanneauCouches(
             PageCouche(
                 page,
                 actions = {
+                    Aide(page) { expliquee = page.id }
                     if (page !in couleurs) {
                         Etoile(page, page in epinglees, changerFavoris)
                         Interrupteur(page, Modifier.padding(horizontal = 12.dp))
@@ -161,21 +164,37 @@ fun PanneauCouches(
                 )
                 couleurs.find { it.active }?.let { couche ->
                     Spacer(Modifier.height(8.dp))
-                    Carte(listOf(couche), avecInterrupteur = false) { ouverte = it }
+                    Carte(listOf(couche), avecInterrupteur = false, expliquer = { expliquee = it }) { ouverte = it }
                 }
                 if (epinglees.isNotEmpty()) {
                     TitreFamille(stringResource(R.string.favoris_titre))
-                    Carte(epinglees, avecInterrupteur = true) { ouverte = it }
+                    Carte(epinglees, avecInterrupteur = true, expliquer = { expliquee = it }) { ouverte = it }
                 }
                 for ((famille, couches) in familles) {
                     TitreFamille(famille)
-                    Carte(couches, avecInterrupteur = true) { ouverte = it }
+                    Carte(couches, avecInterrupteur = true, expliquer = { expliquee = it }) { ouverte = it }
                 }
                 TextButton(onClick = ouvrirFacultatives, Modifier.padding(top = 8.dp)) {
                     Text(stringResource(R.string.couches_ajouter))
                 }
             }
         }
+    }
+    (couleurs + parId.values).find { it.id == expliquee }?.let { couche ->
+        couche.methode?.let { DialogueMethode(couche.titre, it) { expliquee = null } }
+    }
+}
+
+/** Ouvre l'explication du calcul. Absent d'une couche dont les données sont reprises telles quelles. */
+@Composable
+private fun Aide(couche: CoucheMenu, expliquer: () -> Unit) {
+    if (couche.methode == null) return
+    IconButton(onClick = expliquer) {
+        Icon(
+            painterResource(R.drawable.ic_aide),
+            stringResource(R.string.couches_methode, couche.titre),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -233,18 +252,18 @@ private fun ChoixCompact(options: List<Option>) {
 }
 
 @Composable
-private fun Carte(couches: List<CoucheMenu>, avecInterrupteur: Boolean, ouvrir: (String) -> Unit) {
+private fun Carte(couches: List<CoucheMenu>, avecInterrupteur: Boolean, expliquer: (String) -> Unit, ouvrir: (String) -> Unit) {
     CadreCouches {
         couches.forEachIndexed { rang, couche ->
             if (rang > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
-            key(couche.id) { LigneCouche(couche, avecInterrupteur) { ouvrir(couche.id) } }
+            key(couche.id) { LigneCouche(couche, avecInterrupteur, { expliquer(couche.id) }) { ouvrir(couche.id) } }
         }
     }
 }
 
-/** Deux zones à toucher : le nom ouvre la page, l'interrupteur affiche ou cache la couche. */
+/** Trois zones à toucher : le nom ouvre la page, « ? » explique le calcul, l'interrupteur affiche ou cache la couche. */
 @Composable
-private fun LigneCouche(couche: CoucheMenu, avecInterrupteur: Boolean, ouvrir: () -> Unit) {
+private fun LigneCouche(couche: CoucheMenu, avecInterrupteur: Boolean, expliquer: () -> Unit, ouvrir: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier
@@ -268,6 +287,7 @@ private fun LigneCouche(couche: CoucheMenu, avecInterrupteur: Boolean, ouvrir: (
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        Aide(couche, expliquer)
         if (avecInterrupteur) {
             VerticalDivider(Modifier.padding(vertical = 14.dp))
             Interrupteur(couche, Modifier.fillMaxHeight().padding(horizontal = 12.dp))

@@ -58,6 +58,7 @@ Step 0 (project documents and git setup) is done. Tick each step here in the sam
 - [x] Step 43
 - [x] Step 44
 - [x] Step 45
+- [x] Step 46
 
 Each completed step is pushed to GitHub automatically after the checks in `AGENTS.md`, section "Automatic push". Releases and map packs still need the user's approval.
 
@@ -308,6 +309,7 @@ First public release: 0.1.11, on 2026-12-25. Newer versions are developed on the
 43. **Requested 2026-12-27.** Mountains on the base map, with an icon, a name and a height, visible from farther away when they stand alone. OpenStreetMap's peaks, completed by the official place names; a missing height comes from the Canadian terrain model and is marked approximate. Tapping one opens a sheet headed by its name and a mountain icon, with the land status right under it.
 44. **Requested 2026-12-27.** "Courbes de niveau": an optional layer with a line every 20 m and a thicker one, with its height, every 100 m. Computed from the Canadian terrain model (MRDEM), under the Open Government Licence – Canada, approved by the user. The base map keeps no contour lines.
 45. **Requested 2026-12-27.** Favourites in the layers menu: a star pins a layer to a "Favoris" section at the top, whatever its family, and handles set their order. A line in the settings opens the layers menu on the map.
+46. **Requested 2026-12-27.** "Faune (expérimental)": ten optional layers showing where a mammal is likely to live, year-round, so that people can see, photograph or hunt it: orignal, cerf de Virginie, lièvre d'Amérique, ours noir, renard roux, raton laveur, marmotte, lapin à queue blanche, coyote and loup. All ship together in 0.1.37. Computed on the Mac from the ecoforest map, the terrain model, the official range maps, the deer winter yards and the number of houses nearby, with one documented model per animal, based on published studies. Two shades per animal, "bon" and "excellent", one colour and one switch each, all off at first, several at once. A "?" on every computed layer explains its data and method. Southern Québec only. No legal advice about hunting. No birds yet.
 
 Commit messages are in French, describe the change, and contain no attribution line.
 

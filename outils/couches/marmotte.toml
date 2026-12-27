@@ -1,0 +1,56 @@
+# Recette de la couche « Marmotte ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/faune_modeles.py.
+nom = "Marmotte"
+description = "Bord des champs, sol sec, pente légère"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Estimation peu précise, faute d'études au Québec. L'animal peut être absent."
+
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+methode = """
+## Ce qui compte
+Quatre conditions multipliées : si une seule manque, la note est basse.
+- Herbe à moins de 150 m : champs et dessous de lignes électriques.
+- Bois à moins de 150 m, pour la lisière.
+- Sol bien drainé : un terrier doit rester sec. La carte ne donne pas le drainage des champs, qui reçoivent une valeur moyenne.
+- Pente légère, de 3 à 15 degrés : jusqu'à 40 % de moins sur un terrain plat ou très raide.
+## Ce qui corrige la note
+Quartiers de plus de 400 maisons au km², dans un rayon de 300 m : jusqu'à 80 % de moins.
+## Études
+Aucune étude d'habitat trouvée au Québec. Les règles viennent de descriptions générales de l'espèce, et les chiffres sont nos choix. Aucune donnée de capture ne sert à vérifier cette couche.
+"""
+
+source = "MRNF, MELCCFP et RNCan"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Habitat calculé pour les dix animaux à la fois (outils/paquets/faune.py). La requête lit les zones de celui-ci.
+preparation = "faune-marmotte"
+detail = 10
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 500
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 2
+codes = ["2"]
+nom = "Habitat excellent"
+couleur = "#2738AB"
+couleur_sombre = "#919BFE"
+motif = "plein"
+opacite = 62
+
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Bon habitat"
+couleur = "#2738AB"
+couleur_sombre = "#919BFE"
+motif = "plein"
+opacite = 32

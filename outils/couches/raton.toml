@@ -1,0 +1,58 @@
+# Recette de la couche « Raton laveur ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/faune_modeles.py.
+nom = "Raton laveur"
+description = "Bois et eau près des cultures et des maisons"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Estimation peu précise, faute d'études au Québec. L'animal peut être absent."
+
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+methode = """
+## Ce qui compte
+- Eau, 30 % : lacs, milieux humides, ruisseaux permanents et sols mal drainés, dans un rayon de 500 m.
+- Lisières entre champs et bois, 30 %, dans un rayon de 600 m.
+- Tanières, 25 % : feuillus et mélangés de plus de 12 m, qui ont des arbres creux.
+- Maisons, 15 % : idéal de 10 à 1 500 au km².
+## Ce qui corrige la note
+- Résineux autour : jusqu'à 60 % de moins.
+- Ni champs ni maisons dans le secteur : jusqu'à 65 % de moins.
+- Milieu d'un grand champ, loin de tout bois : 70 % de moins.
+- Captures de trappeurs, de 2014 à 2024, par zone de piégeage et par km² : de 50 % de la note, là où elles sont nulles, à 100 %.
+## Études
+Pedlar et autres (1997) et Tardy et autres (2014). Les poids sont nos choix.
+"""
+
+source = "MRNF, MELCCFP et RNCan"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Habitat calculé pour les dix animaux à la fois (outils/paquets/faune.py). La requête lit les zones de celui-ci.
+preparation = "faune-raton"
+detail = 10
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 500
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 2
+codes = ["2"]
+nom = "Habitat excellent"
+couleur = "#7D2A54"
+couleur_sombre = "#8BA896"
+motif = "plein"
+opacite = 62
+
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Bon habitat"
+couleur = "#7D2A54"
+couleur_sombre = "#8BA896"
+motif = "plein"
+opacite = 32

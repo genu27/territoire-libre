@@ -4,6 +4,7 @@ Les tuiles ont une seule couche, « objets ». L'attribut « c » donne la class
 """
 import datetime
 import email.utils
+import functools
 import json
 import re
 import subprocess
@@ -29,6 +30,8 @@ ZOOM_MAX = 13
 GROUPES = {
     "forets": {"nom": "Forêts et tourbières", "description": "Type de forêt, vieilles forêts, chablis et tourbières",
                "couches": ["foret", "vieillesforets", "chablis", "tourbieres"]},
+    "faune": {"nom": "Faune (expérimental)", "description": "Habitat favorable à dix mammifères, dans le sud du Québec",
+              "couches": ["orignal", "cerf", "lievre", "ours", "renard", "raton", "marmotte", "lapin", "coyote", "loup"]},
 }
 
 # Seules licences permises : {licence: (portail où la vérifier, son code)}. En ajouter une demande l'accord de l'utilisateur.
@@ -50,13 +53,26 @@ CHAMPS = {"nom", "description", "geometrie", "zooms", "avertissement", "source",
 # seconde : autre jeu, dont les tables s'ajoutent à celles de la source pour la même requête.
 # detail : finesse de la grille des tuiles, en puissance de 2 (12 par défaut). 10 suffit à une source généralisée.
 # classes_commutables : faux pour un seul interrupteur, la légende montrant les classes sans le leur.
+# masquee : vrai si la couche reste cachée après son téléchargement, jusqu'au choix de l'utilisateur.
+# methode : texte du bouton « ? » de la couche. « ## » commence un titre, « - » une puce.
 # famille : titre du menu des couches sous lequel la couche est rangée, avec les autres du même titre.
-CHAMPS_LIBRES = {"incluse", "dossier", "preparation", "seconde", "detail", "classes_commutables", "famille", "distance"}
-PREPARATIONS = {"courbes": courbes.preparer, "foret": foret.preparer, "portes": portes.preparer}
+CHAMPS_LIBRES = {"incluse", "dossier", "preparation", "seconde", "detail", "classes_commutables", "famille", "distance", "masquee", "methode"}
+FAUNE = ("orignal", "cerf", "lievre", "ours", "renard", "raton", "marmotte", "lapin", "coyote", "loup")
+
+
+def _faune(animal, _source):
+    """Chargé au besoin : ce module demande numpy et les liaisons Python de GDAL, inutiles aux autres couches."""
+    import faune
+    return faune.preparer(animal)
+
+
+PREPARATIONS = {"courbes": courbes.preparer, "foret": foret.preparer, "portes": portes.preparer,
+                **{f"faune-{animal}": functools.partial(_faune, animal) for animal in FAUNE}}
 CHAMPS_CLASSE = {"valeur", "codes", "nom", "couleur", "couleur_sombre", "motif", "masquee"}
 # zoom : premier zoom de la classe, si elle paraît plus tard que la couche.
 # etiquette : champ de la fiche écrit le long des lignes, en mètres.
-CHAMPS_CLASSE_LIBRES = {"zoom", "etiquette"}
+# opacite : pourcentage de couleur d'une surface, alors dessinée sans contour. Deux classes peuvent avoir la même couleur.
+CHAMPS_CLASSE_LIBRES = {"zoom", "etiquette", "opacite"}
 
 # Fonds de la carte : terre du thème clair, puis terre du thème sombre et forêt de l'imagerie.
 FONDS = {"couleur": ["#F4F2EC"], "couleur_sombre": ["#1C1F21", "#3B4A3A"]}
@@ -70,6 +86,22 @@ OPTIONS = {
     "surface": ("--simplify-only-low-zooms", "--coalesce", "--reorder", "-S4", "--no-simplification-of-shared-nodes"),
     "point": (),
 }
+
+
+# Suite du texte « ? » des dix animaux, calculés ensemble par faune.py.
+METHODE_FAUNE = """## Données utilisées
+- Carte écoforestière du Québec : type, âge, hauteur et densité de chaque peuplement, coupes, champs, milieux humides.
+- Modèle de terrain du Canada : pente et orientation.
+- Rôles d'évaluation foncière : maisons et chalets.
+- Réseau hydrographique du Québec : ruisseaux et rivières.
+- Aire de répartition officielle de chaque animal, ravages de cerfs, statistiques de chasse et de piégeage.
+Chaque animal n'utilise que les données nommées plus haut, en plus de son aire de répartition.
+## Du calcul à la carte
+- Le sud du Québec est découpé en carrés de 30 m. Chacun reçoit une note de 0 à 100, valable pour toute l'année. L'eau et les endroits hors de l'aire de l'animal ne sont pas colorés.
+- « Habitat excellent » : les 12 % les mieux notés de son aire, avec au moins 45 sur 100. « Bon habitat » : jusqu'à 35 %, avec au moins 25.
+- Une tache de moins de 14 ha prend la couleur de ses voisines, et les contours sont simplifiés à 120 m près.
+## Limites
+La note compare des endroits entre eux. Ce n'est ni une probabilité de voir l'animal, ni un nombre d'animaux. Rien n'a été vérifié sur le terrain. Les statistiques de chasse et de piégeage dépendent aussi du nombre de chasseurs et de trappeurs."""
 
 
 def _luminance(couleur):
@@ -92,8 +124,9 @@ def verifier_recette(nom, recette):
     exiger(re.fullmatch("[a-z]{3,20}", nom) and nom not in ("base", "territoire", "satellite"), "nom de fichier invalide")
     ecart = (set(recette) - CHAMPS_LIBRES) ^ CHAMPS
     exiger(not ecart, f"champs manquants ou inconnus {sorted(ecart)}")
-    for champ in ("incluse", "classes_commutables", "distance"):
+    for champ in ("incluse", "classes_commutables", "distance", "masquee"):
         exiger(isinstance(recette.get(champ, False), bool), f"« {champ} » doit être vrai ou faux")
+    exiger(isinstance(recette.get("methode", ""), str), "« methode » doit être un texte")
     exiger(recette.get("preparation", "portes") in PREPARATIONS, "préparation inconnue")
     exiger(not recette.get("distance") or "preparation" in recette, "une source lue à distance demande une préparation")
     exiger(recette["geometrie"] in MOTIFS, "géométrie inconnue")
@@ -115,6 +148,7 @@ def verifier_recette(nom, recette):
         exiger(classe.get("zoom", minimum) in range(minimum, maximum + 1), "zoom de classe hors de la couche")
         exiger("etiquette" not in classe or recette["geometrie"] == "ligne"
                and classe["etiquette"] in {c["champ"] for c in recette["fiche"]}, "étiquette impossible")
+        exiger("opacite" not in classe or recette["geometrie"] == "surface" and classe["opacite"] in range(10, 101), "opacité impossible")
         exiger(classe["motif"] in MOTIFS[recette["geometrie"]], f"motif « {classe['motif']} » impossible")
         for champ, fonds in FONDS.items():
             exiger(re.fullmatch("#[0-9A-F]{6}", classe[champ]), f"couleur {classe[champ]} invalide")
@@ -256,13 +290,15 @@ def entree_catalogue(nom, recette, date, paquets):
     repris = ("nom", "description", "geometrie", "zooms", "avertissement", "source", "licence", "fiche")
     classes = [{"valeur": c["valeur"], "nom": c["nom"], "couleur": c["couleur"], "couleurSombre": c["couleur_sombre"],
                 "motif": c["motif"], "masquee": c.get("masquee", False),
-                **({"etiquette": c["etiquette"]} if "etiquette" in c else {})} for c in recette["classes"]]
+                **{champ: c[champ] for champ in ("etiquette", "opacite") if champ in c}} for c in recette["classes"]]
     groupe = {"groupe": {"id": cle, "nom": g["nom"], "description": g["description"]}
               for cle, g in GROUPES.items() if nom in g["couches"]}
     if famille := recette.get("famille"):
         groupe["famille"] = famille
+    if methode := recette.get("methode", "").strip():
+        groupe["methode"] = f"{methode}\n{METHODE_FAUNE}" if nom in FAUNE else methode
     return {"id": nom, **groupe, **{cle: recette[cle] for cle in repris}, "incluse": recette.get("incluse", False),
-            "classesCommutables": recette.get("classes_commutables", True),
+            "classesCommutables": recette.get("classes_commutables", True), "masquee": recette.get("masquee", False),
             "date": date, "classes": classes, "paquets": paquets}
 
 

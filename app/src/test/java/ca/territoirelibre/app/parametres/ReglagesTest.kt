@@ -22,7 +22,7 @@ class ReglagesTest {
         vocationsMasquees = setOf(Vocation.entries.last()),
         territoiresMasques = setOf(GroupeTerritoires.entries.last()),
         municipalMasques = setOf(TypeMunicipal.PARC),
-        facultativesMasquees = setOf("chemins"),
+        facultativesInversees = setOf("chemins"),
         classesInversees = setOf("chemins/1"),
         opacite = 80,
     )
