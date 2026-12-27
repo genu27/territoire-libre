@@ -5,9 +5,13 @@
 ### Ajouté
 
 - Les numéros civiques paraissent sur la carte de base, de très près. Ils viennent d'OpenStreetMap, et des rôles d'évaluation foncière là où OpenStreetMap n'en a pas.
+- La recherche retient les lieux que vous choisissez. Les cinq derniers paraissent à l'ouverture, et ceux qui répondent à ce que vous écrivez passent avant les autres résultats.
+- Le bouton en forme d'horloge, dans la barre de recherche, ouvre tout l'historique. Vous pouvez y retirer une recherche ou tout effacer.
+- Deux couches facultatives sont offertes dans « Cartes hors ligne » : les sentiers de motoneige et les sentiers de quad.
 
 ### À savoir
 
+- L'historique garde les 200 dernières recherches, sur votre téléphone seulement.
 - Il faut mettre vos cartes à jour pour les voir : l'application le propose.
 - Un numéro tiré du rôle est au centre de la propriété, pas toujours sur la maison. Quelques-uns manquent ou sont mal placés.
 

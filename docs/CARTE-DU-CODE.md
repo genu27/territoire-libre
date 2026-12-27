@@ -34,7 +34,7 @@ ActivitePrincipale              lit les réglages, reçoit un fichier « Ouvrir 
              │  ├ VueCarte      MapLibre
              │  ├ PanneauHaut   recherche, bandeau, fiche ou mode en cours, selon EtatCarte
              │  └ PanneauCouches, BarrePoints, boutons
-             ├ EcranInstallation, EcranPoints, EcranParametres, EcranAPropos
+             ├ EcranInstallation, EcranPoints, EcranHistorique, EcranParametres, EcranAPropos
              └ ModifierPoint, NouvelleZone, ModifierZone, DialogueImportation
 ```
 
@@ -151,6 +151,7 @@ Chaque fichier de couche suit la même convention, et chaque couche est inscrite
 |---|---|
 | `recherche/IndexNoms` | Lit `noms.xz` (environ 130 000 noms) et y cherche |
 | `recherche/Recherche` | `Resultat`, recherche dans les points et zones, lecture de coordonnées |
+| `recherche/Historique`, `recherche/EcranHistorique` | Recherches passées : enregistrement, propositions (pur et testé), et leur page |
 | `recherche/PanneauRecherche` | Interface, `FicheTerritoire`, `TitreLieu` |
 | `position/Position` | GPS : `suivrePosition()`, `EtatPosition`, `dernierePosition()` |
 | `position/Orientation`, `position/Distance`, `position/AvisPosition` | Boussole, affichage de la distance, messages |

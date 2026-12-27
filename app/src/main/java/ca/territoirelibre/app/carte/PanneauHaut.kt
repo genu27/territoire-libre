@@ -100,6 +100,7 @@ fun PanneauHaut(
             position = position.connue?.position?.endroit,
             centre = centre,
             choisir = allerA,
+            ouvrirHistorique = actions.ouvrirHistorique,
             fermer = { changer(EtatCarte::terminer) },
             modifier = Modifier.heightIn(max = hauteur),
         )

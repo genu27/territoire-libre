@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -27,6 +28,7 @@ import ca.territoirelibre.app.donnees.DialogueNouvelleVersion
 import ca.territoirelibre.app.donnees.EcranInstallation
 import ca.territoirelibre.app.donnees.EtatInstallation
 import ca.territoirelibre.app.donnees.Installation
+import ca.territoirelibre.app.geo.Endroit
 import ca.territoirelibre.app.parametres.EcranAPropos
 import ca.territoirelibre.app.parametres.EcranParametres
 import ca.territoirelibre.app.points.AvisRetablissement
@@ -36,13 +38,18 @@ import ca.territoirelibre.app.points.EcranPoints
 import ca.territoirelibre.app.points.ModifierPoint
 import ca.territoirelibre.app.points.ModifierZone
 import ca.territoirelibre.app.points.NouvelleZone
+import ca.territoirelibre.app.recherche.EcranHistorique
+import ca.territoirelibre.app.recherche.Resultat
+import ca.territoirelibre.app.recherche.retenirRecherche
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /** Chaque écran connaît celui où mène le bouton de retour. La carte est la racine. */
 private enum class Ecran(val parent: Ecran?) {
     CARTE(null),
     INSTALLATION(CARTE),
     POINTS(CARTE),
+    HISTORIQUE(CARTE),
     PARAMETRES(CARTE),
     A_PROPOS(PARAMETRES),
 }
@@ -76,6 +83,10 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
     var nommerZone by rememberSaveable { mutableStateOf(false) }
     // Vrai tant que la carte doit se centrer sur le point ou la zone choisis.
     var centrerPoint by rememberSaveable { mutableStateOf(false) }
+    // Recherche passée où amener la carte, une fois.
+    var aMontrer by remember { mutableStateOf<Resultat?>(null) }
+    var positionHistorique by rememberSaveable { mutableStateOf<Endroit?>(null) }
+    val portee = rememberCoroutineScope()
     // Le formulaire s'ouvre par-dessus l'écran actuel.
     var pointAModifier by rememberSaveable { mutableStateOf<Long?>(null) }
     // La nouvelle place d'un point se choisit sur la carte. Son formulaire, s'il était ouvert, est caché en attendant et
@@ -133,10 +144,16 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
                     ouvrirAPropos = { ecran = Ecran.A_PROPOS },
                     ouvrirInstallation = { ouvrirInstallation(Ecran.CARTE) },
                     ouvrirFacultatives = { ouvrirInstallation(Ecran.CARTE, facultatives = true) },
+                    ouvrirHistorique = {
+                        positionHistorique = it
+                        ecran = Ecran.HISTORIQUE
+                    },
                 ),
                 couverte = formulaireOuvert,
                 centrerPoint = centrerPoint,
                 apresCentragePoint = { centrerPoint = false },
+                aMontrer = aMontrer,
+                apresMontrer = { aMontrer = null },
             )
         }
         Ecran.INSTALLATION -> EcranInstallation(installation, versFacultatives, retour, ouvrirCarte = { ecran = Ecran.CARTE })
@@ -159,6 +176,16 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
                 ecran = Ecran.CARTE
             },
             importer = { fichierAImporter = it },
+        )
+        Ecran.HISTORIQUE -> EcranHistorique(
+            positionHistorique,
+            retour,
+            choisir = {
+                etatCarte = etatCarte.choisir(it)
+                aMontrer = it
+                ecran = Ecran.CARTE
+                portee.launch { contexte.retenirRecherche(it) }
+            },
         )
         Ecran.PARAMETRES -> EcranParametres(
             installation,

@@ -238,6 +238,8 @@ Add dated entries here when a choice is settled, under the package they concern.
 - **2026-12-25, search by name:** `IndexNoms` reads `assets/noms.xz`, written by `outils/paquets/noms.py`: change both together (the same bytes are tested on each side). Names stay in two long strings, because 130,000 objects would use too much memory. Order: match quality, then towns, territories and large lakes, then distance from the position, or from the map centre. Bundled in the app at the user's choice, so all of Québec is searchable without a region. Not included: streets. Before an app release, delete the file and run the `noms` step if fresh names are wanted.
 - **2026-12-25, territory found by name:** outlined and shown whole, with its own sheet and no status, because the status varies inside it. A named place other than a lake says that the status is only that of the marker.
 
+- **2026-12-26, search history:** `recherche/Historique.kt` keeps the chosen place, never the typed text, at most 200, in its own DataStore file, on the phone only: never export it. Waypoints and zones are kept by number, so their names follow and deleted ones disappear. The line format is stored on the device: keep reading the old one after a change. At most three matching past searches come before the other results. In the open search bar, the magnifying glass becomes the history button, and the "Tout l'historique" link stays under the recent ones (user's choices, from sketches).
+
 ### Waypoints and zones (`points/`)
 
 - **2026-12-24, waypoint storage:** Room, in `points/BasePoints.kt`. Every structure change needs a new version and a tested migration, never `fallbackToDestructiveMigration`. KSP writes each version's structure to `app/schemas/`: commit those files.

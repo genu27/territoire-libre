@@ -94,6 +94,18 @@
     <string name="recherche_refus">Écrivez un nom d\'au moins deux lettres, ou une latitude et une longitude.</string>
     <string name="recherche_exemples">Exemples\u00A0:\nLac Long, La Tuque\nZec Wessonneau\n46,81228 -71,21454\n46° 48′ 44″ N 71° 12′ 52″ O</string>
     <string name="recherche_plus">Seuls les premiers résultats sont affichés. Ajoutez la municipalité pour préciser.</string>
+    <string name="historique_titre">Historique</string>
+    <string name="historique_ouvrir">Historique des recherches</string>
+    <string name="historique_recentes">Recherches récentes</string>
+    <string name="historique_tout">Tout l\'historique</string>
+    <string name="historique_vide">Aucune recherche passée. Les lieux que vous choisissez dans la recherche seront gardés ici.</string>
+    <string name="historique_aujourdhui">Aujourd\'hui</string>
+    <string name="historique_hier">Hier</string>
+    <string name="historique_retirer">Retirer «\u00A0%1$s\u00A0» de l\'historique</string>
+    <string name="historique_effacer">Tout effacer</string>
+    <string name="historique_effacer_titre">Effacer l\'historique?</string>
+    <string name="historique_effacer_texte">Toutes vos recherches passées seront retirées de ce téléphone. Vos points et vos zones restent.</string>
+    <string name="historique_effacer_action">Effacer</string>
     <string name="recherche_votre_point">Votre point</string>
     <string name="recherche_votre_zone">Votre zone</string>
     <!-- Type, municipalité ou groupe, distance. -->
