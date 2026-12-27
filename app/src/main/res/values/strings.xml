@@ -301,12 +301,9 @@
     <string name="points_liste">Voir la liste</string>
     <string name="point_placer_aide">Touchez l\'endroit sur la carte ou utilisez votre position.</string>
     <string name="point_nouveau">Nouveau point</string>
-    <string name="points_superposes">Quel point?</string>
-    <string name="ajout_nom">Quel nom?</string>
-    <string name="ajout_icone">Quelle icône?</string>
-    <string name="ajout_groupe">Dans quel groupe?</string>
-    <string name="ajout_note">Quelle note?</string>
-    <string name="ajout_facultatif">Facultatif</string>
+    <string name="points_superposes">Points qui se chevauchent</string>
+    <string name="ajout_nom_exemple">Ex.\u00A0: Camp du ruisseau</string>
+    <string name="ajout_note_exemple">Ex.\u00A0: Accès par le chemin de gauche</string>
     <string name="ajout_chercher">Rechercher</string>
     <string name="ajout_suivant">Suivant</string>
     <string name="ajout_passer">Passer</string>

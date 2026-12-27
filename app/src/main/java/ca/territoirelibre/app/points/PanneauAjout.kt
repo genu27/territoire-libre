@@ -46,7 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -63,7 +63,7 @@ private val ETAPES = listOf(EtapeAjout.NOM, EtapeAjout.ICONE, EtapeAjout.GROUPE)
 private const val LIGNES_NOTE = 4
 
 /**
- * Une question à la fois, en bas de la carte, qui reste visible. Le point est déjà enregistré, et chaque réponse l'est
+ * Une étape à la fois, en bas de la carte, qui reste visible. Le point est déjà enregistré, et chaque réponse l'est
  * aussitôt par [changer]. [annuler] supprime le point. [hauteur] : la plus grande permise.
  */
 @Composable
@@ -90,19 +90,22 @@ fun PanneauAjout(
             val ici = ajout.copy(etape = etape)
             val avancer = { suite: Ajout -> suite.suivante()?.let(changer) ?: fermer() }
             val reculer = { ici.precedente()?.let(changer) ?: fermer() }
+            val titre = stringResource(etape.nom)
             if (etape == EtapeAjout.CHERCHER) {
-                Column(Modifier.height(hauteur)) {
+                Column(Modifier.height(hauteur).semantics { paneTitle = titre }) {
                     GrilleIcones(ajout.icone, argb, reculer) { avancer(ici.copy(icone = it)) }
                 }
             } else {
                 Column(
-                    Modifier.fillMaxWidth().heightIn(max = hauteur).verticalScroll(rememberScrollState()).padding(top = 12.dp),
+                    Modifier.fillMaxWidth().heightIn(max = hauteur).semantics { paneTitle = titre }
+                        .verticalScroll(rememberScrollState()).padding(top = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     when (etape) {
                         EtapeAjout.NOM -> {
-                            Question(R.string.ajout_nom)
-                            Champ(ajout.nom, R.string.point_nom, LONGUEUR_NOM, { avancer(ici) }) { changer(ici.copy(nom = it)) }
+                            Champ(ajout.nom, R.string.point_nom, R.string.ajout_nom_exemple, LONGUEUR_NOM, { avancer(ici) }) {
+                                changer(ici.copy(nom = it))
+                            }
                             Etapes(
                                 etape,
                                 gauche = if (ajout.revu) R.string.retour else R.string.annuler,
@@ -111,18 +114,17 @@ fun PanneauAjout(
                             ) { avancer(ici) }
                         }
                         EtapeAjout.ICONE -> {
-                            Question(R.string.ajout_icone)
                             Icones(ajout, points, argb, { changer(ici.a(EtapeAjout.CHERCHER)) }) { avancer(ici.copy(icone = it)) }
                             Etapes(etape, R.string.retour, reculer, R.string.ajout_passer) { avancer(ici) }
                         }
                         EtapeAjout.GROUPE -> {
-                            Question(R.string.ajout_groupe)
                             ChoixGroupe(groupes, ajout.groupeId) { avancer(ici.copy(groupeId = it)) }
                             Etapes(etape, R.string.retour, reculer, R.string.ajout_terminer) { avancer(ici) }
                         }
                         EtapeAjout.NOTE -> {
-                            Question(R.string.ajout_note)
-                            Champ(ajout.note, R.string.point_note, LONGUEUR_NOTE, null) { changer(ici.copy(note = it)) }
+                            Champ(ajout.note, R.string.point_note, R.string.ajout_note_exemple, LONGUEUR_NOTE, null) {
+                                changer(ici.copy(note = it))
+                            }
                             Boutons { TextButton(onClick = { avancer(ici) }) { Text(stringResource(R.string.ajout_terminer)) } }
                         }
                         EtapeAjout.FIN, EtapeAjout.CHERCHER -> {
@@ -142,22 +144,25 @@ fun PanneauAjout(
     }
 }
 
-@Composable
-private fun Question(texte: Int) = Text(
-    stringResource(texte),
-    Modifier.padding(horizontal = 16.dp).semantics { heading() }.annonce(),
-    style = MaterialTheme.typography.titleMedium,
-)
+/** Nom lu par TalkBack. À l'écran, le contenu de l'étape suffit : pas de titre ni de question (choix de l'utilisateur). */
+private val EtapeAjout.nom
+    get() = when (this) {
+        EtapeAjout.NOM -> R.string.point_nom
+        EtapeAjout.ICONE, EtapeAjout.CHERCHER -> R.string.icone_titre
+        EtapeAjout.GROUPE -> R.string.point_groupe
+        EtapeAjout.NOTE -> R.string.point_note
+        EtapeAjout.FIN -> R.string.ajout_enregistre
+    }
 
-/** [suite] : action de la touche du clavier, ou nulle pour un texte de plusieurs lignes. */
+/** [exemple] : montré en gris tant que rien n'est tapé. [suite] : action de la touche du clavier, ou nulle pour un texte de plusieurs lignes. */
 @Composable
-private fun Champ(texte: String, nom: Int, longueur: Int, suite: (() -> Unit)?, changer: (String) -> Unit) {
+private fun Champ(texte: String, nom: Int, exemple: Int, longueur: Int, suite: (() -> Unit)?, changer: (String) -> Unit) {
     val description = stringResource(nom)
     OutlinedTextField(
         value = texte,
         onValueChange = { changer(it.take(longueur)) },
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).semantics { contentDescription = description },
-        placeholder = { Text(stringResource(R.string.ajout_facultatif)) },
+        placeholder = { Text(stringResource(exemple)) },
         singleLine = suite != null,
         maxLines = if (suite != null) 1 else LIGNES_NOTE,
         keyboardOptions = KeyboardOptions(
