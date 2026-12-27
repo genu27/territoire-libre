@@ -40,8 +40,8 @@ private val Context.reglages by preferencesDataStore(
 data class Affichage(
     val satellite: Boolean = false,
     /** Statut des terres, public ou privé. Jamais en même temps que [affectation] : les couleurs se mêleraient. */
-    val statut: Boolean = false,
-    val affectation: Boolean = true,
+    val statut: Boolean = true,
+    val affectation: Boolean = false,
     val territoires: Boolean = true,
     /** Propriétés municipales, qui ne font pas partie du territoire public. */
     val municipal: Boolean = false,
@@ -51,7 +51,7 @@ data class Affichage(
     val territoiresMasques: Set<GroupeTerritoires> = emptySet(),
     /** Les terrains non aménagés sont à activer à part : sans leurs limites, il est facile d'en sortir. */
     val municipalMasques: Set<TypeMunicipal> = setOf(TypeMunicipal.NON_AMENAGE),
-    /** Couches facultatives cachées, et leurs groupes. Une couche tout juste installée est donc visible. */
+    /** Couches facultatives cachées. Une couche tout juste installée est donc visible. */
     val facultativesMasquees: Set<String> = emptySet(),
     /** Classes de ces couches dont la visibilité est le contraire de celle prévue par le catalogue. */
     val classesInversees: Set<String> = emptySet(),

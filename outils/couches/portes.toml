@@ -1,6 +1,7 @@
 # Recette de la couche « Portes d'entrée ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md.
 nom = "Portes d'entrée (expérimental)"
 description = "Où une route ou un chemin mène au territoire public"
+famille = "Chemins et sentiers"
 geometrie = "point"
 zooms = [8, 13]
 avertissement = "Le chemin y mène, selon les cartes. Un vieux chemin forestier peut être inaccessible."

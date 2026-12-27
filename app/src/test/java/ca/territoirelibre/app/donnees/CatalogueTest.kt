@@ -2,8 +2,6 @@ package ca.territoirelibre.app.donnees
 
 import ca.territoirelibre.app.carte.avecClasses
 import ca.territoirelibre.app.carte.avecFacultative
-import ca.territoirelibre.app.carte.avecGroupe
-import ca.territoirelibre.app.carte.choisie
 import ca.territoirelibre.app.carte.montre
 import ca.territoirelibre.app.carte.texteNombre
 import ca.territoirelibre.app.parametres.Affichage
@@ -110,22 +108,6 @@ class CatalogueTest {
         assertEquals(defaut, change.avecClasses(COUCHE, listOf(hiver), false).avecClasses(COUCHE, listOf(sentier), true))
         assertFalse(defaut.avecFacultative(COUCHE, false).montre(COUCHE))
         assertEquals(defaut, defaut.avecFacultative(COUCHE, false).avecFacultative(COUCHE, true))
-    }
-
-    @Test
-    fun `cacher un groupe garde le choix de chaque couche`() {
-        val groupe = GroupeCouches("forets", "Forêts", "")
-        val chemins = COUCHE.copy(groupe = groupe)
-        val sentiers = chemins.copy(couche = Couche("sentiers"), paquets = emptyList())
-        val choix = Affichage().avecFacultative(sentiers, false)
-        val cache = choix.avecGroupe(groupe, false)
-        assertFalse(cache.montre(chemins))
-        assertFalse(cache.montre(sentiers))
-        assertTrue(cache.choisie(chemins))
-        assertTrue(cache.montre(COUCHE))
-        assertEquals(choix, cache.avecGroupe(groupe, true))
-        assertTrue(choix.montre(chemins))
-        assertFalse(choix.montre(sentiers))
     }
 
     @Test

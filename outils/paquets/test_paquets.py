@@ -287,6 +287,8 @@ class Recettes(unittest.TestCase):
             self.assertLessEqual(set(groupe["couches"]), set(facultatives.recettes()))
         entree = facultatives.entree_catalogue("foret", facultatives.lire_recette("foret"), "2026-06-12", [])
         self.assertEqual({"id", "nom", "description"}, set(entree["groupe"]))
+        chemins = facultatives.entree_catalogue("chemins", facultatives.lire_recette("chemins"), "2026-07-03", [])
+        self.assertEqual("Chemins et sentiers", chemins["famille"])
         self.assertNotIn("groupe", facultatives.entree_catalogue("baux", facultatives.lire_recette("baux"), "2026-12-18", []))
 
     def test_detail(self):

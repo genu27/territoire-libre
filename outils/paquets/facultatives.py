@@ -22,8 +22,8 @@ CATALOGUE = PAQUETS / "catalogue.json"
 SCHEMA = 1
 ZOOM_MAX = 13
 
-# Couches réunies sous un seul interrupteur et un seul téléchargement, dans l'ordre de la légende. Elles gardent chacune leurs
-# paquets. Ne jamais renommer un identifiant de groupe : il est enregistré sur les appareils.
+# Couches réunies en un seul téléchargement, et sous un même titre dans le menu, dans l'ordre de la légende. Elles gardent chacune leurs
+# paquets.
 GROUPES = {
     "forets": {"nom": "Forêts et tourbières", "description": "Type de forêt, vieilles forêts, chablis et tourbières",
                "couches": ["foret", "vieillesforets", "chablis", "tourbieres"]},
@@ -45,7 +45,8 @@ CHAMPS = {"nom", "description", "geometrie", "zooms", "avertissement", "source",
 # seconde : autre jeu, dont les tables s'ajoutent à celles de la source pour la même requête.
 # detail : finesse de la grille des tuiles, en puissance de 2 (12 par défaut). 10 suffit à une source généralisée.
 # classes_commutables : faux pour un seul interrupteur, la légende montrant les classes sans le leur.
-CHAMPS_LIBRES = {"incluse", "dossier", "preparation", "seconde", "detail", "classes_commutables"}
+# famille : titre du menu des couches sous lequel la couche est rangée, avec les autres du même titre.
+CHAMPS_LIBRES = {"incluse", "dossier", "preparation", "seconde", "detail", "classes_commutables", "famille"}
 PREPARATIONS = {"foret": foret.preparer, "portes": portes.preparer}
 CHAMPS_CLASSE = {"valeur", "codes", "nom", "couleur", "couleur_sombre", "motif", "masquee"}
 
@@ -235,6 +236,8 @@ def entree_catalogue(nom, recette, date, paquets):
                 "motif": c["motif"], "masquee": c.get("masquee", False)} for c in recette["classes"]]
     groupe = {"groupe": {"id": cle, "nom": g["nom"], "description": g["description"]}
               for cle, g in GROUPES.items() if nom in g["couches"]}
+    if famille := recette.get("famille"):
+        groupe["famille"] = famille
     return {"id": nom, **groupe, **{cle: recette[cle] for cle in repris}, "incluse": recette.get("incluse", False),
             "classesCommutables": recette.get("classes_commutables", True),
             "date": date, "classes": classes, "paquets": paquets}

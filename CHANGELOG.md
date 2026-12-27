@@ -5,7 +5,12 @@
 ### Ajouté
 
 - « Forêts et tourbières », dans « Cartes hors ligne », réunit quatre nouvelles couches : type de forêt, vieilles forêts et forêts rares, chablis récents et tourbières. Elles se téléchargent ensemble.
-- Dans « Couches et légende », un seul interrupteur les affiche ou les cache toutes. Chacune garde aussi le sien, et sa légende s'ouvre au toucher.
+- « Couches et légende » est plus court : une ligne par couche, avec ses couleurs et son interrupteur. Touchez son nom pour voir la légende et choisir les types affichés.
+
+### Modifié
+
+- Le statut des terres et l'affectation du territoire public se choisissent maintenant au même endroit, sous « Couleurs du territoire ».
+- À la première ouverture, la carte montre le statut des terres plutôt que l'affectation. Votre choix actuel ne change pas.
 
 ### À savoir
 

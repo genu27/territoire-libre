@@ -31,7 +31,7 @@ data class Classe(
 /** Attribut des tuiles à montrer quand un objet est touché. */
 data class ChampFiche(val champ: String, val nom: String)
 
-/** Couches réunies sous un seul interrupteur et un seul téléchargement. [id] est enregistré sur l'appareil. */
+/** Couches réunies en un seul téléchargement, et sous un même titre dans le menu des couches. */
 data class GroupeCouches(val id: String, val nom: String, val description: String)
 
 /**
@@ -60,6 +60,8 @@ data class CoucheFacultative(
     /** Faux si la légende montre les classes sans interrupteur : toute la couche s'affiche ou se cache d'un coup. */
     val classesCommutables: Boolean = true,
     val groupe: GroupeCouches? = null,
+    /** Titre du menu des couches sous lequel elle est rangée. */
+    val famille: String? = groupe?.nom,
 ) {
     init {
         require(couche !in Couche.ESSENTIELLES) { "Nom réservé" }
@@ -147,6 +149,9 @@ data class Catalogue(val couches: List<CoucheFacultative>) {
         private fun lireCouche(fiche: JSONObject): CoucheFacultative? = try {
             val couche = Couche(fiche.getString("id"))
             val zooms = fiche.getJSONArray("zooms")
+            val groupe = fiche.optJSONObject("groupe")?.let {
+                GroupeCouches(it.getString("id"), it.getString("nom"), it.getString("description"))
+            }
             CoucheFacultative(
                 couche = couche,
                 nom = fiche.getString("nom"),
@@ -173,9 +178,8 @@ data class Catalogue(val couches: List<CoucheFacultative>) {
                 offerte = fiche.optBoolean("offerte", true),
                 incluse = fiche.optBoolean("incluse"),
                 classesCommutables = fiche.optBoolean("classesCommutables", true),
-                groupe = fiche.optJSONObject("groupe")?.let {
-                    GroupeCouches(it.getString("id"), it.getString("nom"), it.getString("description"))
-                },
+                groupe = groupe,
+                famille = fiche.optString("famille").ifEmpty { groupe?.nom },
             )
         } catch (_: JSONException) {
             null

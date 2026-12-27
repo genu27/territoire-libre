@@ -1,6 +1,7 @@
 # Recette de la couche « Sentiers de motoneige ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md.
 nom = "Sentiers de motoneige"
 description = "Réseau de la Fédération des clubs de motoneigistes du Québec"
+famille = "Chemins et sentiers"
 geometrie = "ligne"
 zooms = [8, 13]
 avertissement = "Un sentier peut être fermé ou passer sur un terrain privé."

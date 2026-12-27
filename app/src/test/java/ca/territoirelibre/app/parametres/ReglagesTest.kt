@@ -14,8 +14,8 @@ import org.junit.Test
 class ReglagesTest {
     private val affichage = Affichage(
         satellite = true,
-        statut = true,
-        affectation = false,
+        statut = false,
+        affectation = true,
         territoires = false,
         municipal = true,
         statutsMasques = setOf(GroupeStatuts.entries.last()),
