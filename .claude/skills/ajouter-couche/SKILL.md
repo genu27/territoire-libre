@@ -5,7 +5,7 @@ description: Add, change or refresh an optional map layer (chemins, feux, habita
 
 # Add an optional layer
 
-A layer is one recipe, `outils/couches/<id>.toml`. The single engine, `outils/ajouter-couche.py`, builds every recipe: never write a script or app code for one layer. The only exception is a layer that must cross several sources: a `preparation` module called by the recipe (`portes.py` is the model), approved by the user. Use `outils/couches/chemins.toml` as the model. The catalogue format and size figures are in `docs/DONNEES.md`, "Couches facultatives".
+A layer is one recipe, `outils/couches/<id>.toml`. The single engine, `outils/ajouter-couche.py`, builds every recipe: never write a script or app code for one layer. The only exception is a layer that must cross several sources: a `preparation` module called by the recipe (`portes.py` is the model, or `courbes.py` for a source read remotely), approved by the user. Use `outils/couches/chemins.toml` as the model. The catalogue format and size figures are in `docs/DONNEES.md`, "Couches facultatives".
 
 ## Steps
 

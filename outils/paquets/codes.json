@@ -35,7 +35,7 @@
  ],
  "modes_libres": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 28, 48, 55, 58, 64, 65, 66, 68, 69, 70, 79, 80, 81],
  "municipal": {"PARC": [7421, 7422, 7423, 7610, 7611, 7612, 7613, 7620, 7631, 7639], "NON_AMENAGE": [9100, 9220]},
- "motifs": {"surface": ["plein"], "ligne": ["plein", "tirets", "pointilles"], "point": ["plein", "triangle", "triangle_creux", "balise", "balise_creuse"]},
+ "motifs": {"surface": ["plein"], "ligne": ["plein", "tirets", "pointilles", "fin", "filet"], "point": ["plein", "triangle", "triangle_creux", "balise", "balise_creuse"]},
  "regions": [
   {"code": 1, "nom": "Bas-Saint-Laurent"},
   {"code": 2, "nom": "Saguenay–Lac-Saint-Jean"},

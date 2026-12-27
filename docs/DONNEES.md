@@ -254,7 +254,7 @@ Les tuiles de territoire sont agrandies jusqu'au zoom 9 seulement : leurs limite
 
 ### Couches facultatives
 
-Une recette par couche dans `outils/couches/`, un seul moteur : `outils/ajouter-couche.py`. Il vérifie la licence auprès de Données Québec, puis s'arrête si une classe est inconnue, si des objets manquent, si des accents sont brisés, si une couleur se voit mal ou si un paquet dépasse 100 Mo.
+Une recette par couche dans `outils/couches/`, un seul moteur : `outils/ajouter-couche.py`. Il vérifie la licence auprès de Données Québec ou du portail du gouvernement du Canada, puis s'arrête si une classe est inconnue, si des objets manquent, si des accents sont brisés, si une couleur se voit mal ou si un paquet dépasse 100 Mo.
 
 `catalogue.json`, à côté du manifeste, décrit chaque couche : textes, source, licence, date, `geometrie` (`ligne`, `surface` ou `point`), `zooms`, `classes`, `fiche` (champs montrés au toucher) et `paquets`, dans le même format que ceux du manifeste. Une région sans donnée n'a pas de paquet. L'application ignore une couche dont elle ne connaît pas un motif ou une géométrie, et garde les autres.
 
@@ -269,6 +269,8 @@ Dans les tuiles, tout est dans la couche `objets`. L'attribut `c` est la `valeur
 `classes_commutables`, facultatif : faux pour un seul interrupteur, sans en donner un à chaque classe.
 
 `preparation`, facultatif : calcul à faire avant la requête, qui en lit le résultat. `dossier`, facultatif : recette dont la source est la même, pour ne la télécharger qu'une fois. Les motifs `balise` et `balise_creuse` demandent un attribut `cap`, de 0 à 15 : direction de la pointe, en seizièmes de tour depuis le nord.
+
+`distance`, facultatif : vrai si la source, trop grosse, est lue à son adresse par la préparation. Dans une classe, `zoom` retarde son apparition, et `etiquette` nomme le champ, en mètres, écrit le long des lignes.
 
 `seconde`, facultatif : autre jeu, dont les tables s'ajoutent à celles de la source pour la même requête. `detail`, facultatif : grille des tuiles en puissance de 2, 12 par défaut.
 
@@ -289,6 +291,8 @@ Dans les tuiles, tout est dans la couche `objets`. L'attribut `c` est la `valeur
 | De même, coordonnées sur 1 024 par tuile plutôt que 4 096 | 5,0 Mo | 90,2 % |
 
 Seuil des petites taches, avec ces derniers réglages et les zooms 9 à 11 : aucun, 6,2 Mo et 92,7 %; 1 ha, 5,3 Mo et 92,3 %; 2 ha, 5,0 Mo et 91,7 %; 4 ha, 4,6 Mo et 90,2 %. Retenu : 1 ha, car 4 ha n'épargne que 14 % de plus. Le gros du gain vient de la grille et du zoom maximal. Au zoom 9, les contours cachent les couleurs : la couche commence au zoom 10. Pour tout le Québec : 1 256 534 taches, 115,9 Mo. La première construction prend environ 40 minutes, surtout pour réunir les cellules et simplifier les limites. Une nouvelle mise en tuiles prend trois minutes. Un secteur vide est de l'eau, un milieu humide ou une coupe dont la repousse n'a pas encore de type.
+
+**Courbes de niveau** (`courbes.py`). Tirées du [modèle de terrain canadien](#montagnes-et-modèle-de-terrain-mrdem), une tous les 20 m, sauf au niveau de la mer. Le modèle est adouci (`cubicspline`), les lignes simplifiées à 8 m et les boucles de moins de 250 m retirées. Les zooms 10 et 11 n'ont que les lignes de 100 m. Le zoom 12 a tout, sur 2 048 par tuile, et il est agrandi de plus près : le zoom 13 doublerait la taille sans rien ajouter, car un pixel du modèle couvre 30 m. 1 449 013 lignes, 163,4 Mo à télécharger pour tout le Québec, 229,1 Mo installés. La source du Québec au 1/20 000 a été écartée : 2 761 fichiers, équidistance de 8 à 20 m, et presque rien au nord. Après avoir changé une constante, effacer `donnees/travail/courbes.gpkg`.
 
 **Portes d'entrée** (`portes.py`). Les voies praticables du RQTT sont coupées aux limites du STF et du TRQ. Le territoire libre : modes `modes_libres` de `codes.json`, hors de tout territoire du TRQ. Le réseau atteignable : les routes publiques, peu importe à qui sont les terrains voisins, et les chemins hors des terrains privés, des réserves indiennes, des terres de catégorie I et des terrains fédéraux. Une voie privée n'en fait jamais partie. Deux sortes de portes : un chemin qui part de ce réseau et entre dans le territoire libre, et une route publique qui franchit la limite. Un chemin qui part d'une route publique déjà dans le territoire libre n'en est pas une. Il faut au moins 2 km de routes publiques reliées en tout, 250 m de routes avant la limite, pour une porte de route, et 250 m de voies après. Une enclave privée dans le territoire libre a donc une porte de chaque côté. Vers le même réseau, deux portes à moins de 150 m (chemins) ou 300 m (routes) n'en font qu'une. Une autoroute n'en a pas. Résultat : 4 996 portes. Sur 600 portes comparées aux données d'origine, toutes mènent au territoire libre à 6 m près et aucune ne demande de traverser un terrain privé par un chemin. Pour refaire cette comparaison, suivre aussi les voies voisines : la porte est souvent à quelques mètres du bout d'une voie. La date affichée est celle du RQTT. À refaire à la main après une nouvelle version du STF ou du TRQ, avec l'étape `sources` : environ une minute.
 

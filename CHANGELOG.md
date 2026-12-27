@@ -5,6 +5,7 @@
 ### Ajouté
 
 - Les montagnes ont une nouvelle icône, leur altitude, et se voient de plus loin. Environ 1 000 montagnes et collines officielles s'ajoutent. Touchez-en une pour voir son nom, son altitude et le statut du terrain.
+- « Courbes de niveau », nouvelle couche facultative : une ligne tous les 20 m d'altitude, avec l'altitude écrite tous les 100 m. À choisir dans « Cartes hors ligne ».
 - « Forêts et tourbières », dans « Cartes hors ligne », réunit quatre nouvelles couches : type de forêt, vieilles forêts et forêts rares, chablis récents et tourbières. Elles se téléchargent ensemble.
 - « Couches et légende » est plus court : une ligne par couche, avec ses couleurs et son interrupteur. Touchez son nom pour voir la légende et choisir les types affichés.
 

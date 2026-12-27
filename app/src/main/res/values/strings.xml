@@ -265,8 +265,8 @@
     <string name="facultative_sans_region">Choisissez d\'abord une région.</string>
     <string name="facultative_vide">Aucune donnée dans vos régions</string>
     <string name="facultative_zoom">Agrandissez la carte pour voir cette couche.</string>
-    <string name="facultative_source">Source\u00A0: %1$s, licence %2$s.</string>
-    <string name="facultative_source_date">Source\u00A0: %1$s, licence %2$s, données du %3$s.</string>
+    <string name="facultative_source">Source\u00A0: %1$s (%2$s).</string>
+    <string name="facultative_source_date">Source\u00A0: %1$s (%2$s), données du %3$s.</string>
     <string name="installation_toutes">Toutes les régions</string>
     <string name="installation_total">Téléchargement\u00A0: %1$s</string>
     <string name="installation_aucune">Aucun choix</string>

@@ -214,7 +214,7 @@ class LegendeCouches(
             drawRect(fond)
             when (definition.geometrie) {
                 Geometrie.LIGNE -> {
-                    val largeur = 3.dp.toPx()
+                    val largeur = 3.dp.toPx() * classe.motif.largeur
                     val tirets = classe.motif.tirets?.let { t -> PathEffect.dashPathEffect(FloatArray(t.size) { t[it] * largeur }) }
                     drawLine(couleur, Offset(0f, center.y), Offset(size.width, center.y), largeur, pathEffect = tirets)
                 }

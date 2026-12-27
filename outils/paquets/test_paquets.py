@@ -13,12 +13,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import adresses  # noqa: E402
 import base  # noqa: E402
+import courbes  # noqa: E402
 import facultatives  # noqa: E402
 import mvt  # noqa: E402
 import noms  # noqa: E402
 import portes  # noqa: E402
 import satellite  # noqa: E402
 import sommets  # noqa: E402
+import sources  # noqa: E402
 import territoire  # noqa: E402
 from commun import RACINE, REGIONS, lire_json  # noqa: E402
 
@@ -325,6 +327,24 @@ class Recettes(unittest.TestCase):
         self.assertEqual("chemins", facultatives.dossier_source("portes", recette).name)
         self.assertEqual(recette["adresse"], facultatives.lire_recette("chemins")["adresse"])
         self.assertTrue({"preparation", "dossier"}.isdisjoint(facultatives.entree_catalogue("portes", recette, "2026-07-03", [])))
+
+    def test_source_lue_a_distance(self):
+        self.refuse("préparation", distance=True)
+        recette = facultatives.lire_recette("courbes")
+        self.assertEqual(sources.MODELE_TERRAIN, recette["adresse"])
+        classes = facultatives.entree_catalogue("courbes", recette, "2026-06-24", [])["classes"]
+        self.assertEqual(["h", None], [c.get("etiquette") for c in classes])
+        maitresse, intermediaire = recette["classes"]
+        self.refuse("étiquette", classes=[maitresse])
+        self.refuse("zoom de classe", classes=[{c: v for c, v in maitresse.items() if c != "etiquette"} | {"zoom": 14}])
+
+    def test_carres_des_courbes(self):
+        carres = courbes.carres(1_000_000, -50_000, 1_250_000, 90_000)
+        self.assertEqual({0}, {bord % courbes.PIXEL for carre in carres for bord in carre})
+        self.assertLessEqual(min(c[0] for c in carres), 1_000_000)
+        self.assertGreaterEqual(max(c[2] for c in carres), 1_250_000)
+        self.assertLessEqual(min(c[1] for c in carres), -50_000)
+        self.assertGreaterEqual(max(c[3] for c in carres), 90_000)
 
     def test_seconde_source(self):
         seconde = {"jeu": "a", "adresse": "https://exemple.ca/a.zip", "fichier": "a.gpkg"}

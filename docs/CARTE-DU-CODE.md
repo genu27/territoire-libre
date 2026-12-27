@@ -235,6 +235,7 @@ Sur le téléphone : `cartes/*.mbtiles` (`base`, `territoire`, `facultative-<id>
 | `adresses` | Numéros civiques d'OpenStreetMap et du rôle, ajoutés aux tuiles par `base` |
 | `facultatives` | Moteur des recettes de `outils/couches/*.toml` |
 | `sommets` | Montagnes de la carte de base : OpenStreetMap et toponymes officiels réunis, altitude, premier zoom |
+| `courbes` | Courbes de niveau, calculées par carrés de 100 km, pour la recette `courbes` |
 | `foret` | Type de forêt : réduit la carte écoforestière à trois classes, pour la recette `foret` |
 | `portes` | Calcul des portes d'entrée, appelé par la recette `portes` (`preparation`) |
 | `mvt` | Lecture et écriture de tuiles, projection (`monde`, `degres`) |
@@ -303,7 +304,7 @@ Les raisons sont dans `AGENTS.md`, « Decisions recorded during development ».
 |---|---|
 | `./gradlew testDebugUnitTest` | 263 tests JVM : architecture, codes partagés, état de la carte, réglages, plan de téléchargement, règles du statut, décodeur, eau, étendue, GPX, KML, GeoJSON, géométrie, dessin, copie de secours, manifeste, catalogue, téléchargement, recherche |
 | `./gradlew lintDebug` | Analyse statique |
-| `outils/paquets/test_paquets.py` | 71 tests du code Python |
+| `outils/paquets/test_paquets.py` | 73 tests du code Python |
 
 `.github/workflows/verifications.yml` lance le tout à chaque demande de fusion. Les tests suivent les mêmes paquets que le code. `statut/TuileEssai.kt` fabrique des tuiles d'essai.
 

@@ -3,6 +3,7 @@
 Les tuiles ont une seule couche, « objets ». L'attribut « c » donne la classe, les autres sont ceux de la fiche.
 """
 import datetime
+import email.utils
 import json
 import re
 import subprocess
@@ -10,6 +11,7 @@ import tomllib
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
+import courbes
 import foret
 import mvt
 import portes
@@ -29,12 +31,14 @@ GROUPES = {
                "couches": ["foret", "vieillesforets", "chablis", "tourbieres"]},
 }
 
-# Seules licences permises, selon le code de Données Québec. En ajouter une demande l'accord de l'utilisateur.
-LICENCES = {"cc-by": "CC BY 4.0"}
-FICHE_JEU = "https://www.donneesquebec.ca/recherche/api/3/action/package_show?id="
+# Seules licences permises : {licence: (portail où la vérifier, son code)}. En ajouter une demande l'accord de l'utilisateur.
+LICENCES = {
+    "CC BY 4.0": ("https://www.donneesquebec.ca/recherche/api/3/action/package_show?id=", "cc-by"),
+    "Licence du gouvernement ouvert – Canada": ("https://open.canada.ca/data/api/action/package_show?id=", "ca-ogl-lgo"),
+}
 
 # Vocabulaire que l'application sait dessiner (donnees/Catalogue.kt). Elle ignore une couche qui en sort.
-MOTIFS = {"ligne": {"plein", "tirets", "pointilles"}, "surface": {"plein"}, "point": {"plein", "triangle", "triangle_creux", "balise", "balise_creuse"}}
+MOTIFS = {"ligne": {"plein", "tirets", "pointilles", "fin", "filet"}, "surface": {"plein"}, "point": {"plein", "triangle", "triangle_creux", "balise", "balise_creuse"}}
 # Sapin dans un rond dont la pointe suit l'attribut « cap » (de 0 à 15, depuis le nord), que la requête doit donner.
 MOTIFS_ORIENTES = {"balise", "balise_creuse"}
 CHAMPS = {"nom", "description", "geometrie", "zooms", "avertissement", "source", "licence", "jeu", "adresse", "fichier",
@@ -42,13 +46,17 @@ CHAMPS = {"nom", "description", "geometrie", "zooms", "avertissement", "source",
 # incluse : vrai pour une couche téléchargée avec chaque région. Sinon, l'utilisateur la choisit.
 # dossier : recette dont la source est la même, pour ne la télécharger qu'une fois.
 # preparation : calcul qui remplace le fichier de la source avant la requête.
+# distance : vrai si la préparation lit la source à son adresse, trop grosse pour être téléchargée.
 # seconde : autre jeu, dont les tables s'ajoutent à celles de la source pour la même requête.
 # detail : finesse de la grille des tuiles, en puissance de 2 (12 par défaut). 10 suffit à une source généralisée.
 # classes_commutables : faux pour un seul interrupteur, la légende montrant les classes sans le leur.
 # famille : titre du menu des couches sous lequel la couche est rangée, avec les autres du même titre.
-CHAMPS_LIBRES = {"incluse", "dossier", "preparation", "seconde", "detail", "classes_commutables", "famille"}
-PREPARATIONS = {"foret": foret.preparer, "portes": portes.preparer}
+CHAMPS_LIBRES = {"incluse", "dossier", "preparation", "seconde", "detail", "classes_commutables", "famille", "distance"}
+PREPARATIONS = {"courbes": courbes.preparer, "foret": foret.preparer, "portes": portes.preparer}
 CHAMPS_CLASSE = {"valeur", "codes", "nom", "couleur", "couleur_sombre", "motif", "masquee"}
+# zoom : premier zoom de la classe, si elle paraît plus tard que la couche.
+# etiquette : champ de la fiche écrit le long des lignes, en mètres.
+CHAMPS_CLASSE_LIBRES = {"zoom", "etiquette"}
 
 # Fonds de la carte : terre du thème clair, puis terre du thème sombre et forêt de l'imagerie.
 FONDS = {"couleur": ["#F4F2EC"], "couleur_sombre": ["#1C1F21", "#3B4A3A"]}
@@ -84,11 +92,12 @@ def verifier_recette(nom, recette):
     exiger(re.fullmatch("[a-z]{3,20}", nom) and nom not in ("base", "territoire", "satellite"), "nom de fichier invalide")
     ecart = (set(recette) - CHAMPS_LIBRES) ^ CHAMPS
     exiger(not ecart, f"champs manquants ou inconnus {sorted(ecart)}")
-    for champ in ("incluse", "classes_commutables"):
+    for champ in ("incluse", "classes_commutables", "distance"):
         exiger(isinstance(recette.get(champ, False), bool), f"« {champ} » doit être vrai ou faux")
     exiger(recette.get("preparation", "portes") in PREPARATIONS, "préparation inconnue")
+    exiger(not recette.get("distance") or "preparation" in recette, "une source lue à distance demande une préparation")
     exiger(recette["geometrie"] in MOTIFS, "géométrie inconnue")
-    exiger(recette["licence"] in LICENCES.values(), "licence non permise")
+    exiger(recette["licence"] in LICENCES, "licence non permise")
     exiger(recette["adresse"].startswith("https://"), "adresse non sécurisée")
     if seconde := recette.get("seconde"):
         exiger(set(seconde) == {"jeu", "adresse", "fichier"}, "champs de la seconde source")
@@ -101,7 +110,11 @@ def verifier_recette(nom, recette):
     codes = [code for c in classes for code in c["codes"]]
     exiger(len(set(codes)) == len(codes), "code répété")
     for classe in classes:
-        exiger(set(classe) | {"masquee"} == CHAMPS_CLASSE, f"champs de classe {sorted(set(classe) ^ CHAMPS_CLASSE)}")
+        champs = set(classe) - CHAMPS_CLASSE_LIBRES
+        exiger(champs | {"masquee"} == CHAMPS_CLASSE, f"champs de classe {sorted(champs ^ CHAMPS_CLASSE)}")
+        exiger(classe.get("zoom", minimum) in range(minimum, maximum + 1), "zoom de classe hors de la couche")
+        exiger("etiquette" not in classe or recette["geometrie"] == "ligne"
+               and classe["etiquette"] in {c["champ"] for c in recette["fiche"]}, "étiquette impossible")
         exiger(classe["motif"] in MOTIFS[recette["geometrie"]], f"motif « {classe['motif']} » impossible")
         for champ, fonds in FONDS.items():
             exiger(re.fullmatch("#[0-9A-F]{6}", classe[champ]), f"couleur {classe[champ]} invalide")
@@ -126,9 +139,10 @@ def recettes():
 
 
 def _verifier_licence(jeu, licence):
-    with urllib.request.urlopen(FICHE_JEU + jeu, timeout=60) as reponse:
+    portail, attendu = LICENCES[licence]
+    with urllib.request.urlopen(portail + jeu, timeout=60) as reponse:
         code = json.load(reponse)["result"]["license_id"]
-    if LICENCES.get(code) != licence:
+    if code != attendu:
         raise ValueError(f"Licence de « {jeu} » : « {code} », et non {licence}. Ne pas publier.")
 
 
@@ -136,6 +150,11 @@ def _telecharger(nom, dossier, source, licence):
     """Vérifie la licence, puis retourne le fichier de la source, téléchargée seulement si elle a changé."""
     _verifier_licence(source["jeu"], licence)
     etat = dossier / "source.json"
+    if source.get("distance"):
+        with urllib.request.urlopen(urllib.request.Request(source["adresse"], method="HEAD"), timeout=60) as reponse:
+            date = email.utils.parsedate_to_datetime(reponse.headers["Last-Modified"]).date().isoformat()
+            ecrire_json(etat, {"date": date, "etag": reponse.headers["ETag"]})
+        return source["adresse"]
     ecrire_json(etat, sources.obtenir(nom, source["adresse"], dossier / "source.zip", lire_json(etat) if etat.exists() else None))
     return dossier / "x" / source["fichier"]
 
@@ -175,6 +194,9 @@ def _tuiler(recette, entree, sortie):
         # Réunir les objets empêcherait de simplifier leurs limites communes de la même façon. Et sur une grille moins fine,
         # tippecanoe remplacerait les petites surfaces par des carrés sans rapport avec leur forme.
         options = [o for o in options if o != "--coalesce"] + [f"-d{detail}", f"-D{detail}", "--no-tiny-polygon-reduction-at-maximum-zoom"]
+    if tardives := [c for c in recette["classes"] if "zoom" in c]:
+        filtre = ["all", *(["any", ["!=", "c", c["valeur"]], [">=", "$zoom", c["zoom"]]] for c in tardives)]
+        options += ["-j", json.dumps({"objets": filtre})]
     with nouveau(sortie) as partiel:
         executer("tippecanoe", "-q", "-f", "-P", "-o", partiel, f"-Z{minimum}", f"-z{maximum}", "-r1",
                  "--no-feature-limit", "--no-tile-size-limit", *options, "-L", f"objets:{entree}")
@@ -233,7 +255,8 @@ def entree_catalogue(nom, recette, date, paquets):
     """Ce que lit l'application. Rien sur la façon de construire la couche."""
     repris = ("nom", "description", "geometrie", "zooms", "avertissement", "source", "licence", "fiche")
     classes = [{"valeur": c["valeur"], "nom": c["nom"], "couleur": c["couleur"], "couleurSombre": c["couleur_sombre"],
-                "motif": c["motif"], "masquee": c.get("masquee", False)} for c in recette["classes"]]
+                "motif": c["motif"], "masquee": c.get("masquee", False),
+                **({"etiquette": c["etiquette"]} if "etiquette" in c else {})} for c in recette["classes"]]
     groupe = {"groupe": {"id": cle, "nom": g["nom"], "description": g["description"]}
               for cle, g in GROUPES.items() if nom in g["couches"]}
     if famille := recette.get("famille"):

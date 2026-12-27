@@ -7,13 +7,13 @@ import org.json.JSONObject
 
 /**
  * [PLEIN] convient à toutes les géométries : pour un point, c'est un rond. [BALISE] est un sapin dans un rond dont la pointe
- * suit l'attribut `cap` des tuiles.
+ * suit l'attribut `cap` des tuiles. [FIN] et [FILET] sont des traits pleins plus minces, pour des lignes nombreuses.
  */
-enum class Motif { PLEIN, TIRETS, POINTILLES, TRIANGLE, TRIANGLE_CREUX, BALISE, BALISE_CREUSE }
+enum class Motif { PLEIN, TIRETS, POINTILLES, FIN, FILET, TRIANGLE, TRIANGLE_CREUX, BALISE, BALISE_CREUSE }
 
 enum class Geometrie(val motifs: Set<Motif>) {
     SURFACE(setOf(Motif.PLEIN)),
-    LIGNE(setOf(Motif.PLEIN, Motif.TIRETS, Motif.POINTILLES)),
+    LIGNE(setOf(Motif.PLEIN, Motif.TIRETS, Motif.POINTILLES, Motif.FIN, Motif.FILET)),
     POINT(setOf(Motif.PLEIN, Motif.TRIANGLE, Motif.TRIANGLE_CREUX, Motif.BALISE, Motif.BALISE_CREUSE)),
 }
 
@@ -26,6 +26,8 @@ data class Classe(
     val couleurSombre: Int,
     val motif: Motif,
     val masquee: Boolean,
+    /** Attribut des tuiles écrit le long des lignes, en mètres. */
+    val etiquette: String? = null,
 )
 
 /** Attribut des tuiles à montrer quand un objet est touché. */
@@ -171,6 +173,7 @@ data class Catalogue(val couches: List<CoucheFacultative>) {
                         couleurSombre = it.getString("couleurSombre").toColorInt(),
                         motif = Motif.valueOf(it.getString("motif").uppercase()),
                         masquee = it.getBoolean("masquee"),
+                        etiquette = it.optString("etiquette").ifEmpty { null },
                     )
                 },
                 fiche = fiche.getJSONArray("fiche").objets().map { ChampFiche(it.getString("champ"), it.getString("nom")) },
