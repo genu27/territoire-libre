@@ -26,13 +26,14 @@ import androidx.compose.ui.unit.dp
 fun Choix(@StringRes libelle: Int, choisi: Boolean, permis: Boolean = true, choisir: () -> Unit) =
     Choix(stringResource(libelle), choisi, permis, choisir = choisir)
 
-/** [marge] : de chaque côté, nulle dans une boîte de dialogue. [icone] vient avant le texte. */
+/** [marge] : de chaque côté, nulle dans une boîte de dialogue. [icone] vient avant le texte, et [detail] dessous. */
 @Composable
 fun Choix(
     texte: String,
     choisi: Boolean,
     permis: Boolean = true,
     marge: Dp = 16.dp,
+    detail: String? = null,
     icone: @Composable () -> Unit = {},
     choisir: () -> Unit,
 ) {
@@ -41,17 +42,16 @@ fun Choix(
             .fillMaxWidth()
             .selectable(choisi, enabled = permis, role = Role.RadioButton, onClick = choisir)
             .heightIn(min = 48.dp)
-            .padding(horizontal = marge, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = marge, vertical = if (detail == null) 4.dp else 10.dp),
+        verticalAlignment = if (detail == null) Alignment.CenterVertically else Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         RadioButton(selected = choisi, onClick = null, enabled = permis)
         icone()
-        Text(
-            texte,
-            Modifier.weight(1f),
-            color = with(MaterialTheme.colorScheme) { if (permis) onSurface else onSurfaceVariant },
-        )
+        Column(Modifier.weight(1f)) {
+            Text(texte, color = with(MaterialTheme.colorScheme) { if (permis) onSurface else onSurfaceVariant })
+            if (detail != null) Detail(detail)
+        }
     }
 }
 

@@ -292,6 +292,7 @@ First public release: 0.1.11, on 2026-12-25. Newer versions are developed on the
 35. **Requested 2026-12-26.** "Sentiers de motoneige" and "Sentiers de quad" (idea 2 of `docs/IDEES-COUCHES.md`): two optional layers from the RQTT, as recipes, without app development. Snowmobile trails by network (Trans-Québec, regional, local), quad trails by season.
 36. **Requested 2026-12-26.** Civic numbers on the base map, from zoom 16: OpenStreetMap's, completed by the property assessment roll where it has none. Not included: address search, and other data from the roll.
 37. **Requested 2026-12-26.** Search history: the last five choices when the search opens, matching ones before the other results, and a full page by date, opened by the clock button of the search bar, where one or all can be removed. Kept on the phone only.
+38. **Requested 2026-12-27.** Performance modes in the settings, chosen in a dialog: "Performance élevée" (position every second, smoother beam), "Normal" (as before) and "Économie d'énergie" (position every 30 seconds, or 10 in a vehicle, no beam, map limited to 30 images per second). The boundary warning allows for the distance covered between two positions. Done. Still to measure: the battery on a real phone (`docs/PERFORMANCE.md`, section 7).
 
 Commit messages are in French, describe the change, and contain no attribution line.
 

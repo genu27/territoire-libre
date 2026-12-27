@@ -1,5 +1,17 @@
 # Journal des modifications
 
+## 0.1.33 (27 décembre 2026)
+
+### Ajouté
+
+- Les paramètres offrent trois modes de performance : « Performance élevée », « Normal » et « Économie d'énergie ». Le mode « Normal » ne change rien à ce que vous connaissez.
+- « Économie d'énergie » demande votre position toutes les 30 secondes, ou toutes les 10 secondes en véhicule. Le faisceau de direction disparaît et la carte bouge moins doucement.
+
+### À savoir
+
+- En économie d'énergie, le bandeau peut retarder sur vos déplacements. L'avis « Limite à proximité » paraît donc de plus loin, et le bouton de position donne une lecture immédiate.
+- La pile épargnée n'a pas encore été mesurée sur un vrai téléphone.
+
 ## 0.1.32 (26 décembre 2026)
 
 ### Ajouté

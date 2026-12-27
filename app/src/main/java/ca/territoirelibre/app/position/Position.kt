@@ -40,8 +40,14 @@ sealed interface EtatPosition {
     /**
      * [minutes] : âge d'une position qui n'est plus à jour, nul si elle l'est.
      * [exacte] : faux si l'utilisateur n'a autorisé que la position approximative.
+     * [deplacement] : mètres que l'utilisateur a pu parcourir depuis, quand les positions sont espacées pour ménager la pile.
      */
-    data class Connue(val position: Position, val minutes: Int?, val exacte: Boolean) : EtatPosition {
+    data class Connue(
+        val position: Position,
+        val minutes: Int?,
+        val exacte: Boolean,
+        val deplacement: Double = 0.0,
+    ) : EtatPosition {
         /** Vrai si elle dit où se trouve l'appareil en ce moment, et non aux environs ou plus tôt. */
         val actuelle get() = exacte && minutes == null
     }
@@ -61,20 +67,29 @@ fun niveauGps(precision: Float?, perimee: Boolean): Int = when {
     else -> 1
 }
 
-private const val INTERVALLE_MS = 2_000L
-private val DELAI_PERIMEE = 30.seconds
-
 /** Android ne donne une position approximative qu'aux dix minutes. */
 private val DELAI_PERIMEE_APPROXIMATIVE = 15.minutes
 
 /** Au-delà, une ancienne position induirait en erreur plus qu'elle n'aiderait. */
 private val AGE_MAXIMAL = 1.hours
 
-internal fun etatSelonAge(derniere: Position?, maintenant: Duration, exacte: Boolean): EtatPosition {
+/** [vitesse] : la dernière connue, en mètres par seconde. */
+internal fun etatSelonAge(
+    derniere: Position?,
+    maintenant: Duration,
+    exacte: Boolean,
+    cadence: Cadence = Cadence.NORMALE,
+    vitesse: Double = 0.0,
+): EtatPosition {
     val age = derniere?.let { maintenant - it.instant }
     if (age == null || age > AGE_MAXIMAL) return EtatPosition.Recherche
-    val perimee = age > if (exacte) DELAI_PERIMEE else DELAI_PERIMEE_APPROXIMATIVE
-    return EtatPosition.Connue(derniere, if (perimee) age.inWholeMinutes.toInt().coerceAtLeast(1) else null, exacte)
+    val perimee = age > if (exacte) cadence.perimee else DELAI_PERIMEE_APPROXIMATIVE
+    return EtatPosition.Connue(
+        derniere,
+        if (perimee) age.inWholeMinutes.toInt().coerceAtLeast(1) else null,
+        exacte,
+        if (perimee) 0.0 else cadence.deplacementPossible(vitesse, age),
+    )
 }
 
 /** Dernière position gardée par Android, peu importe son âge : pour cadrer la carte, jamais pour dire où l'on est. */
@@ -89,9 +104,10 @@ fun Context.dernierePosition(): Position? {
 /**
  * Position donnée par le GPS de l'appareil, sans les services Google ni le réseau.
  * Le GPS s'arrête avec la collecte. À collecter sur le fil principal.
+ * Une cadence espacée commence par une position immédiate, et en donne une autre à chacune des [demandes].
  */
 @SuppressLint("MissingPermission") // Vérifiée au début de chaque collecte.
-fun Context.suivrePosition(): Flow<EtatPosition> = callbackFlow {
+fun Context.suivrePosition(cadence: Cadence, demandes: Flow<Unit>): Flow<EtatPosition> = callbackFlow {
     fun permise(autorisation: String) = checkSelfPermission(autorisation) == PERMISSION_GRANTED
     val exacte = permise(ACCESS_FINE_LOCATION)
     val gestionnaire = getSystemService(LocationManager::class.java)
@@ -102,15 +118,34 @@ fun Context.suivrePosition(): Flow<EtatPosition> = callbackFlow {
     } else {
         var derniere = dernierePosition()
         var actif = gestionnaire.isProviderEnabled(GPS_PROVIDER)
+        var vitesse = 0.0
+        fun maintenant() = SystemClock.elapsedRealtimeNanos().nanoseconds
+        // Moment où une position immédiate a été demandée, ou nul si elle est arrivée.
+        var demande: Duration? = maintenant()
+        var intervalle: Duration? = null
         fun publier() {
-            val maintenant = SystemClock.elapsedRealtimeNanos().nanoseconds
-            trySend(if (actif) etatSelonAge(derniere, maintenant, exacte) else EtatPosition.Desactivee)
+            trySend(if (actif) etatSelonAge(derniere, maintenant(), exacte, cadence, vitesse) else EtatPosition.Desactivee)
         }
         val ecouteur = object : LocationListener {
             override fun onLocationChanged(location: Location) {
-                derniere = location.versPosition()
+                val position = location.versPosition()
+                vitesse = vitesse(derniere, position, if (location.hasSpeed()) location.speed else null)
+                derniere = position
                 actif = true
+                if (demande?.let { repond(position, it) } == true) demande = null
+                ajuster()
                 publier()
+            }
+
+            /** Une nouvelle demande du même écouteur remplace l'ancienne. */
+            @SuppressLint("MissingPermission")
+            fun ajuster() {
+                val voulu = if (demande != null) minOf(cadence.aPied, Cadence.NORMALE.aPied) else cadence.intervalle(vitesse)
+                if (voulu == intervalle) return
+                intervalle = voulu
+                gestionnaire.requestLocationUpdates(
+                    GPS_PROVIDER, voulu.inWholeMilliseconds, 0f, this, Looper.getMainLooper(),
+                )
             }
 
             override fun onProviderEnabled(provider: String) {
@@ -127,7 +162,13 @@ fun Context.suivrePosition(): Flow<EtatPosition> = callbackFlow {
             @Deprecated("Appelée seulement par Android 9 et les versions antérieures")
             override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
         }
-        gestionnaire.requestLocationUpdates(GPS_PROVIDER, INTERVALLE_MS, 0f, ecouteur, Looper.getMainLooper())
+        ecouteur.ajuster()
+        launch {
+            demandes.collect {
+                demande = maintenant()
+                ecouteur.ajuster()
+            }
+        }
         // Sous un couvert dense, le GPS se tait sans prévenir : l'âge de la position doit quand même avancer.
         launch {
             while (true) {

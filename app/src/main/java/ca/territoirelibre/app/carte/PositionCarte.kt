@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.territoirelibre.app.R
+import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.parametres.positionDejaDemandee
 import ca.territoirelibre.app.parametres.retenirDemandePosition
 import ca.territoirelibre.app.position.AUTORISATIONS_POSITION
@@ -26,6 +27,7 @@ import ca.territoirelibre.app.position.AvisPosition
 import ca.territoirelibre.app.position.EtatPosition
 import ca.territoirelibre.app.position.PRECISION_FAIBLE
 import ca.territoirelibre.app.position.suivrePosition
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 
 /** Position, autorisation et suivi, partagés par la carte complète et celle qui reste après un refus des conditions. */
@@ -38,6 +40,8 @@ class PositionCarte(
     demandee: MutableState<Boolean>,
     suivi: MutableState<Boolean>,
     val autoriser: () -> Unit,
+    /** Demande au GPS une position immédiate, sans attendre la prochaine. */
+    private val rafraichir: () -> Unit,
 ) {
     /** Du toucher du bouton jusqu'au centrage, ou jusqu'à ce que l'utilisateur déplace la carte. */
     var demandee by demandee
@@ -52,7 +56,12 @@ class PositionCarte(
 
     /** Centre la carte, ou explique pourquoi la position manque. */
     fun demander() {
-        if (etat == EtatPosition.NonAutorisee) autoriser() else demandee = true
+        if (etat == EtatPosition.NonAutorisee) {
+            autoriser()
+        } else {
+            demandee = true
+            rafraichir()
+        }
     }
 
     fun suivre() {
@@ -79,7 +88,9 @@ fun rememberPositionCarte(demanderAOuverture: Boolean): PositionCarte {
     val portee = rememberCoroutineScope()
     // Augmenté à chaque réponse de l'utilisateur, pour relire les autorisations.
     var reponses by remember { mutableIntStateOf(0) }
-    val etat by remember(reponses) { contexte.suivrePosition() }.collectAsStateWithLifecycle(null)
+    val cadence = LocalReglages.current.performance.cadence
+    val demandes = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
+    val etat by remember(reponses, cadence) { contexte.suivrePosition(cadence, demandes) }.collectAsStateWithLifecycle(null)
     val demandee = rememberSaveable { mutableStateOf(false) }
     val suivi = rememberSaveable { mutableStateOf(true) }
     var refusDefinitif by rememberSaveable { mutableStateOf(false) }
@@ -104,7 +115,7 @@ fun rememberPositionCarte(demanderAOuverture: Boolean): PositionCarte {
             autoriser()
         }
     }
-    return PositionCarte(etat, refusDefinitif, demandee, suivi, autoriser)
+    return PositionCarte(etat, refusDefinitif, demandee, suivi, autoriser, rafraichir = { demandes.tryEmit(Unit) })
 }
 
 /** Rien si la position n'a pas été demandée ou si elle est bonne. */

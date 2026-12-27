@@ -76,6 +76,7 @@ data class Reglages(
     val theme: Theme = Theme.SYSTEME,
     val coordonnees: FormatCoordonnees = FormatCoordonnees.DECIMAL,
     val ecranAllume: Boolean = false,
+    val performance: ModePerformance = ModePerformance.NORMAL,
     val wifiSeulement: Boolean = false,
     val verifierMisesAJour: Boolean = true,
     /** Moment de la dernière vérification terminée, en millisecondes, ou 0. */
@@ -103,6 +104,7 @@ private val OPACITE = intPreferencesKey("opacite")
 private val THEME = stringPreferencesKey("theme")
 private val COORDONNEES = stringPreferencesKey("coordonnees")
 private val ECRAN_ALLUME = booleanPreferencesKey("ecran_allume")
+private val PERFORMANCE = stringPreferencesKey("performance")
 private val WIFI_SEULEMENT = booleanPreferencesKey("wifi_seulement")
 private val VERIFIER = booleanPreferencesKey("verifier_mises_a_jour")
 private val DERNIERE_VERIFICATION = longPreferencesKey("derniere_verification")
@@ -143,6 +145,7 @@ internal fun Preferences.reglages(): Reglages {
         theme = Theme.entries.find { it.name == this[THEME] } ?: defaut.theme,
         coordonnees = FormatCoordonnees.entries.find { it.name == this[COORDONNEES] } ?: defaut.coordonnees,
         ecranAllume = this[ECRAN_ALLUME] ?: defaut.ecranAllume,
+        performance = ModePerformance.entries.find { it.name == this[PERFORMANCE] } ?: defaut.performance,
         wifiSeulement = this[WIFI_SEULEMENT] ?: defaut.wifiSeulement,
         verifierMisesAJour = this[VERIFIER] ?: defaut.verifierMisesAJour,
         derniereVerification = this[DERNIERE_VERIFICATION] ?: defaut.derniereVerification,
@@ -205,6 +208,7 @@ internal fun MutablePreferences.retenir(reglages: Reglages) {
     this[THEME] = reglages.theme.name
     this[COORDONNEES] = reglages.coordonnees.name
     this[ECRAN_ALLUME] = reglages.ecranAllume
+    this[PERFORMANCE] = reglages.performance.name
     this[WIFI_SEULEMENT] = reglages.wifiSeulement
     this[VERIFIER] = reglages.verifierMisesAJour
     this[DERNIERE_VERIFICATION] = reglages.derniereVerification

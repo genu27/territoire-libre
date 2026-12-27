@@ -29,6 +29,7 @@ class ReglagesTest {
         theme = Theme.SOMBRE,
         coordonnees = FormatCoordonnees.SECONDES,
         ecranAllume = true,
+        performance = ModePerformance.ECONOMIE,
         wifiSeulement = true,
         verifierMisesAJour = false,
         derniereVerification = 5,

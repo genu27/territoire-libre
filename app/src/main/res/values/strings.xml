@@ -65,7 +65,7 @@
     <string name="statut_endroit_touche">Endroit touché</string>
     <string name="statut_imprecis">Position trop imprécise pour déterminer le statut du terrain</string>
     <string name="statut_limite_proche">Limite à proximité</string>
-    <string name="statut_limite_proche_detail">Un autre statut ou territoire se trouve dans la marge d\'erreur du GPS.</string>
+    <string name="statut_limite_proche_detail">Un autre statut ou territoire se trouve tout près, selon la précision de votre position.</string>
     <string name="statut_territoire">%1$s\u00A0: %2$s</string>
     <string name="statut_saumon">Pêche au saumon seulement</string>
     <string name="champ_coordonnees">Coordonnées</string>
@@ -512,6 +512,13 @@
     <string name="coordonnees_secondes">Degrés, minutes et secondes (47°\u00A014′\u00A08,6″)</string>
     <string name="ecran_titre">Garder l\'écran allumé</string>
     <string name="ecran_detail">Quand la carte est affichée. La pile se décharge plus vite.</string>
+    <string name="performance_titre">Mode de performance</string>
+    <string name="performance_elevee">Performance élevée</string>
+    <string name="performance_elevee_detail">Position chaque seconde, faisceau de direction plus fluide. La pile se décharge plus vite.</string>
+    <string name="performance_normal">Normal</string>
+    <string name="performance_normal_detail">Position toutes les 2\u00A0secondes.</string>
+    <string name="performance_economie">Économie d\'énergie</string>
+    <string name="performance_economie_detail">Position toutes les 30\u00A0secondes, ou 10 en véhicule. Sans faisceau de direction, carte moins fluide.</string>
 
     <plurals name="cartes_installees_resume">
         <item quantity="one">%1$d\u00A0région, %2$s</item>

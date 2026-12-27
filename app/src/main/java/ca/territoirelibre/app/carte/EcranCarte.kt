@@ -164,12 +164,15 @@ fun EcranCarte(
     val suiviEau = remember(regions) { SuiviEau({ IndexNoms.instance(contexte).lacs(it) }, base::lire) }
     val planEau = stringResource(R.string.eau_etendue)
     val coursEau = stringResource(R.string.eau_riviere)
-    val lieuPosition by produceState<Lieu?>(null, recherche, suiviEau, position.connue?.position, position.imprecise) {
+    val lieuPosition by produceState<Lieu?>(
+        null, recherche, suiviEau, position.connue?.position, position.connue?.deplacement, position.imprecise,
+    ) {
         val ici = position.connue?.position
+        val deplacement = position.connue?.deplacement ?: 0.0
         value = if (recherche == null || ici == null || position.imprecise) {
             null
         } else {
-            recherche.chercher(ici.latitude, ici.longitude, ici.precision?.toDouble())
+            recherche.chercher(ici.latitude, ici.longitude, ici.precision?.let { it + deplacement })
                 .avecEau(suiviEau.eau(ici.latitude, ici.longitude), planEau, coursEau)
         }
     }
