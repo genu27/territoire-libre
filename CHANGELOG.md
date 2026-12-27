@@ -5,6 +5,7 @@
 ### Modifié
 
 - La couche « Portes d'entrée » a un seul interrupteur. La légende montre encore ce que veut dire chaque sapin.
+- Elle porte la mention « expérimental », car elle peut contenir des erreurs.
 
 ## 0.1.27 (26 décembre 2026)
 

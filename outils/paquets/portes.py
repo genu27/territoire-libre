@@ -29,7 +29,8 @@ SANS_NOM = "Zec, parc ou autre territoire"
 PROJECTION = "EPSG:3798"  # Celle du RQTT, en mètres.
 BLOC = 40_000  # m : un bloc par tâche
 MAILLE = 5_000  # m : les polygones y sont découpés, sinon certains ont des centaines de milliers de sommets
-ROUTES_MINIMUM = 2_000  # m de routes publiques reliées. Moins : une enclave ou un bout de réseau isolé.
+ROUTES_MINIMUM = 2_000  # m de routes publiques reliées. Moins : un bout de réseau isolé.
+DEHORS_MINIMUM = 250  # m de voies hors du territoire libre avant une porte de route. Moins : un écart de tracé, ou un lot isolé.
 LIBRE_MINIMUM = 250  # m de voies du côté libre. Moins : une entrée de cour, ou un écart entre le tracé et la limite.
 DIRECTION = 60  # m de voie, du côté libre, qui donnent la direction de la porte
 ECART_CHEMINS, ECART_ROUTES = 150, 300  # m : les portes plus proches, vers le même réseau, n'en font qu'une
@@ -270,8 +271,11 @@ class Reseau:
             origines = origines[1:]
         else:
             return None
+        # Une enclave privée compte aussi : on en sort pour entrer dans le territoire libre. Seul le réseau entier doit être assez long.
+        atteignable = self._racine((ATTEIGNABLE, noeud))
         dehors, dedans = self._racine((dehors, noeud)), self._racine((dedans, noeud))
-        if self.longueurs[dehors] < ROUTES_MINIMUM or self.longueurs[dedans] < LIBRE_MINIMUM or entree[0].classe == "Autoroute":
+        if (self.longueurs[atteignable] < ROUTES_MINIMUM or self.longueurs[dehors] < DEHORS_MINIMUM
+                or self.longueurs[dedans] < LIBRE_MINIMUM or entree[0].classe == "Autoroute"):
             return None
         voie, _, x, y, vers = entree
         return (dehors, dedans), ecart, Porte(x, y, vers, voie, origine(*origines[0][:2], voie))

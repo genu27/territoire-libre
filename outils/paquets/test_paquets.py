@@ -300,8 +300,13 @@ class Portes(unittest.TestCase):
         # On ne sait pas si un tel chemin mène jusqu'à une porte plus loin.
         self.assertEqual([], self.portes(route, self.voie((5000, 0), (5000, 900), (self.ZEC, 100), (self.LIBRE, 800), etat="INC")))
 
-    def test_ni_pont_ni_enclave(self):
-        for milieu in (self.EAU, 3000), (self.PRIVE, 1500):
+    def test_une_enclave_privee_a_une_porte_de_chaque_cote(self):
+        # Un village de 1,5 km de routes, entouré de territoire libre.
+        route = self.route((0, 0), (8500, 0), (self.PRIVE, 5000), (self.LIBRE, 1000), (self.PRIVE, 1500), (self.LIBRE, 1000))
+        self.assertEqual([5000, 6000, 7500], sorted(p.x for p in self.portes(route)))
+
+    def test_ni_pont_ni_lot_isole(self):
+        for milieu in (self.EAU, 3000), (self.PRIVE, 200):
             longueur = 7000 + milieu[1]
             route = self.route((0, 0), (longueur, 0), (self.PRIVE, 5000), (self.LIBRE, 1000), milieu, (self.LIBRE, 1000))
             self.assertEqual([5000], [p.x for p in self.portes(route)])
