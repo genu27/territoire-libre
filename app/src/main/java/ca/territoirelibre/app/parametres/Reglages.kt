@@ -80,6 +80,8 @@ data class Reglages(
     val performance: ModePerformance = ModePerformance.NORMAL,
     val wifiSeulement: Boolean = false,
     val verifierMisesAJour: Boolean = true,
+    /** Couches épinglées en haut du menu, dans l'ordre : les `id` de `CoucheMenu`. */
+    val favoris: List<String> = emptyList(),
     /** Moment de la dernière vérification terminée, en millisecondes, ou 0. */
     val derniereVerification: Long = 0,
     /** `versionCode` dont les nouveautés ont été vues, ou 0. */
@@ -110,6 +112,7 @@ private val ECRAN_ALLUME = booleanPreferencesKey("ecran_allume")
 private val PERFORMANCE = stringPreferencesKey("performance")
 private val WIFI_SEULEMENT = booleanPreferencesKey("wifi_seulement")
 private val VERIFIER = booleanPreferencesKey("verifier_mises_a_jour")
+private val FAVORIS = stringPreferencesKey("favoris")
 private val DERNIERE_VERIFICATION = longPreferencesKey("derniere_verification")
 private val VERSION_VUE = intPreferencesKey("version_vue")
 private val CONDITIONS = stringPreferencesKey("conditions")
@@ -152,6 +155,8 @@ internal fun Preferences.reglages(): Reglages {
         performance = ModePerformance.entries.find { it.name == this[PERFORMANCE] } ?: defaut.performance,
         wifiSeulement = this[WIFI_SEULEMENT] ?: defaut.wifiSeulement,
         verifierMisesAJour = this[VERIFIER] ?: defaut.verifierMisesAJour,
+        // Aucun identifiant ne contient de virgule.
+        favoris = this[FAVORIS]?.split(',')?.filter { it.isNotEmpty() }?.distinct() ?: defaut.favoris,
         derniereVerification = this[DERNIERE_VERIFICATION] ?: defaut.derniereVerification,
         versionVue = this[VERSION_VUE] ?: defaut.versionVue,
         conditions = reponseEnregistree(this[CONDITIONS], this[CONDITIONS_VERSION]),
@@ -229,6 +234,7 @@ internal fun MutablePreferences.retenir(reglages: Reglages) {
     this[PERFORMANCE] = reglages.performance.name
     this[WIFI_SEULEMENT] = reglages.wifiSeulement
     this[VERIFIER] = reglages.verifierMisesAJour
+    this[FAVORIS] = reglages.favoris.joinToString(",")
     this[DERNIERE_VERIFICATION] = reglages.derniereVerification
     this[VERSION_VUE] = reglages.versionVue
 }

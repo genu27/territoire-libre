@@ -33,6 +33,7 @@ class ReglagesTest {
         performance = ModePerformance.ECONOMIE,
         wifiSeulement = true,
         verifierMisesAJour = false,
+        favoris = listOf(":chemins", "municipal", ":courbes"),
         derniereVerification = 5,
         versionVue = 34,
     )

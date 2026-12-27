@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 0.1.36 (27 décembre 2026)
+
+### Ajouté
+
+- Épinglez vos couches préférées en haut de « Couches et légende ». Touchez « Modifier », puis l'étoile d'une couche. Les poignées servent à ranger vos favoris.
+- « Couches et légende » s'ouvre aussi à partir des paramètres.
+
 ## 0.1.35 (27 décembre 2026)
 
 ### Ajouté

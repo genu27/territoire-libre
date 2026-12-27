@@ -57,6 +57,7 @@ fun EcranParametres(
     installation: Installation,
     retour: () -> Unit,
     ouvrirInstallation: () -> Unit,
+    ouvrirCouches: () -> Unit,
     ouvrirAPropos: () -> Unit,
 ) {
     val contexte = LocalContext.current
@@ -91,6 +92,7 @@ fun EcranParametres(
             },
             action = ouvrirInstallation,
         )
+        Ligne(R.string.couches_titre, stringResource(R.string.parametres_couches), action = ouvrirCouches)
         Bascule(R.string.wifi_titre, R.string.wifi_detail, reglages.wifiSeulement) { choix ->
             portee.launch {
                 contexte.changerReglages { it.copy(wifiSeulement = choix) }

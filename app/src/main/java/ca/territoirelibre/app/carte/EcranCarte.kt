@@ -54,6 +54,7 @@ import ca.territoirelibre.app.geo.Endroit
 import ca.territoirelibre.app.geo.chercherEtendue
 import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.parametres.changerAffichage
+import ca.territoirelibre.app.parametres.changerReglages
 import ca.territoirelibre.app.parametres.lireAffichage
 import ca.territoirelibre.app.points.Ajout
 import ca.territoirelibre.app.points.BarrePoints
@@ -109,6 +110,7 @@ private fun camera(resultat: Resultat): DemandeCamera = when (resultat) {
  * [couverte] : vrai si un formulaire cache toute la carte.
  * [centrerPoint] : vrai pour amener la carte jusqu'au point ou à la zone choisis, puis appeler [apresCentragePoint].
  * [aMontrer] : recherche passée, déjà choisie dans [etat], où amener la carte avant d'appeler [apresMontrer].
+ * [ouvrirCouches] : vrai pour ouvrir le menu des couches, puis appeler [apresOuvertureCouches].
  */
 @Composable
 fun EcranCarte(
@@ -120,6 +122,8 @@ fun EcranCarte(
     apresCentragePoint: () -> Unit,
     aMontrer: Resultat?,
     apresMontrer: () -> Unit,
+    ouvrirCouches: Boolean,
+    apresOuvertureCouches: () -> Unit,
 ) {
     val contexte = LocalContext.current
     val base = remember { MagasinTuiles.carteDeBase(contexte) }
@@ -145,6 +149,12 @@ fun EcranCarte(
         onDispose { vue.keepScreenOn = false }
     }
     var panneauOuvert by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(ouvrirCouches) {
+        if (ouvrirCouches) {
+            panneauOuvert = true
+            apresOuvertureCouches()
+        }
+    }
 
     val activite = LocalActivity.current
     // L'heure et la pile d'Android restent lisibles sur l'imagerie, qui est sombre même avec le thème clair.
@@ -490,7 +500,9 @@ fun EcranCarte(
             affichage = choix,
             satelliteInstalle = !regionsSatellite.isNullOrEmpty(),
             sombre = sombre,
+            favoris = LocalReglages.current.favoris,
             changer = { portee.launch { contexte.changerAffichage(it) } },
+            changerFavoris = { choix -> portee.launch { contexte.changerReglages { it.copy(favoris = choix(it.favoris)) } } },
             // Au retour, la carte est visible, et non le panneau.
             ouvrirInstallation = {
                 panneauOuvert = false
