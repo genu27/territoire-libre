@@ -72,6 +72,7 @@ fun PanneauHaut(
     changer: ((EtatCarte) -> EtatCarte) -> Unit,
     actions: ActionsCarte,
     travail: TravailCarte,
+    ajouterPoint: (Endroit) -> Unit,
     position: PositionCarte,
     objets: ObjetsUtilisateur,
     lieuIci: Lieu?,
@@ -125,13 +126,14 @@ fun PanneauHaut(
             enregistrer = travail::enregistrerDessin,
             actif = !travail.enregistrement,
         )
+        // Son panneau est en bas de la carte.
+        is Mode.Complement -> Unit
         Mode.Placement -> PanneauPlacement(
             positionImprecise = position.imprecise,
             utiliserPosition = {
                 val ici = position.connue?.position?.endroit
                 if (ici != null && position.fiable) {
-                    changer(EtatCarte::terminer)
-                    actions.ajouterPoint(ici)
+                    ajouterPoint(ici)
                 } else {
                     position.demander()
                 }
@@ -139,8 +141,10 @@ fun PanneauHaut(
             annuler = { changer(EtatCarte::terminer) },
         )
         Mode.Consultation -> when (val selection = etat.selection) {
+            // Leur panneau est en bas de la carte.
+            is Selection.Superposes, is Selection.Deplace -> Unit
             Selection.Aucune -> Bandeau(
-                position, lieuIci, aucuneRegion, deplie, basculer, voirEtendueIci, actions.ouvrirInstallation, actions.ajouterPoint,
+                position, lieuIci, aucuneRegion, deplie, basculer, voirEtendueIci, actions.ouvrirInstallation, ajouterPoint,
             )
             is Selection.Zone -> objets.zones.find { it.id == selection.id }?.let { zone ->
                 FicheZone(
@@ -154,7 +158,7 @@ fun PanneauHaut(
                 )
             }
             is Selection.Place, is Selection.Propriete, is Selection.Point, is Selection.Nomme -> if (endroit != null) {
-                FicheChoisie(selection, changer, actions, position, objets, endroit, lieuTouche, exporter, fermer)
+                FicheChoisie(selection, changer, actions, ajouterPoint, position, objets, endroit, lieuTouche, exporter, fermer)
             } else if (selection is Selection.Nomme) {
                 val territoire = selection.lieu
                 FicheTerritoire(
@@ -174,6 +178,7 @@ private fun FicheChoisie(
     selection: Selection,
     changer: ((EtatCarte) -> EtatCarte) -> Unit,
     actions: ActionsCarte,
+    ajouterPoint: (Endroit) -> Unit,
     position: PositionCarte,
     objets: ObjetsUtilisateur,
     endroit: Endroit,
@@ -215,7 +220,7 @@ private fun FicheChoisie(
         },
         boutons = {
             if (point == null) {
-                BoutonPrincipal(R.drawable.ic_ajouter, R.string.point_ajouter) { actions.ajouterPoint(endroit) }
+                BoutonPrincipal(R.drawable.ic_ajouter, R.string.point_ajouter) { ajouterPoint(endroit) }
             } else {
                 BoutonSecondaire(null, R.string.point_deplacer) { actions.deplacerPoint(point.id) }
                 BoutonSecondaire(null, R.string.exporter, exporter)

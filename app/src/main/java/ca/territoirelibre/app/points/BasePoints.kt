@@ -144,9 +144,13 @@ interface AccesPoints {
     @Update
     suspend fun modifier(point: PointInteret)
 
-    /** Ne touche à rien d'autre que l'endroit. L'altitude, propre à l'ancien, est effacée. */
-    @Query("UPDATE point SET latitude = :latitude, longitude = :longitude, altitude = NULL WHERE id = :id")
-    suspend fun deplacerPoint(id: Long, latitude: Double, longitude: Double)
+    /** Réponses données pendant l'ajout, sur la carte. Ne touche ni à l'endroit, ni à la date. */
+    @Query("UPDATE point SET nom = :nom, note = :note, groupeId = :groupeId, icone = :icone WHERE id = :id")
+    suspend fun completerPoint(id: Long, nom: String, note: String, groupeId: Long?, icone: String?)
+
+    /** Ne touche à rien d'autre que l'endroit. [altitude] : nulle pour un nouvel endroit, car elle est propre à l'ancien. */
+    @Query("UPDATE point SET latitude = :latitude, longitude = :longitude, altitude = :altitude WHERE id = :id")
+    suspend fun deplacerPoint(id: Long, latitude: Double, longitude: Double, altitude: Double?)
 
     @Query("DELETE FROM point WHERE id = :id")
     suspend fun supprimerPoint(id: Long)

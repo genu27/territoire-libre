@@ -109,6 +109,7 @@ private val DERNIERE_VERIFICATION = longPreferencesKey("derniere_verification")
 private val CONDITIONS = stringPreferencesKey("conditions")
 private val CONDITIONS_VERSION = intPreferencesKey("conditions_version")
 private val POSITION_DEMANDEE = booleanPreferencesKey("position_demandee")
+private val DERNIER_GROUPE = longPreferencesKey("dernier_groupe")
 
 /** Types enregistrés par leur nom. Un nom que cette version ne connaît pas est ignoré. */
 private inline fun <reified T : Enum<T>> Preferences.types(cle: Preferences.Key<Set<String>>, defaut: Set<T>): Set<T> =
@@ -170,6 +171,13 @@ fun Context.lireReglages(): Flow<Reglages> = lire { it.reglages() }
 suspend fun Context.positionDejaDemandee(): Boolean = lire { it[POSITION_DEMANDEE] == true }.first()
 
 suspend fun Context.retenirDemandePosition() = ecrire { it[POSITION_DEMANDEE] = true }
+
+/** Groupe choisi pour le dernier point ajouté, ou nul. Il a pu être supprimé depuis. */
+suspend fun Context.dernierGroupe(): Long? = lire { it[DERNIER_GROUPE] }.first()
+
+suspend fun Context.retenirDernierGroupe(groupe: Long?) = ecrire {
+    if (groupe == null) it.remove(DERNIER_GROUPE) else it[DERNIER_GROUPE] = groupe
+}
 
 suspend fun Context.retenirConditions(reponse: ReponseConditions) = ecrire {
     it[CONDITIONS] = reponse.name

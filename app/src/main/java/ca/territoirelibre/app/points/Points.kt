@@ -61,7 +61,7 @@ fun classer(groupes: List<Groupe>, points: List<PointInteret>, zones: List<Zone>
     return sections.filter { it.groupe != null || !it.vide }
 }
 
-/** Point à dessiner sur la carte. [choisi] : sa fiche est ouverte. */
+/** Point à dessiner sur la carte. [argb] : couleur de l'épingle, sans effet sur une icône. [choisi] : sa fiche est ouverte. */
 data class Repere(
     val id: Long,
     val nom: String,

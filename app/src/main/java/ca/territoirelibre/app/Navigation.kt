@@ -27,7 +27,6 @@ import ca.territoirelibre.app.donnees.DialogueNouvelleVersion
 import ca.territoirelibre.app.donnees.EcranInstallation
 import ca.territoirelibre.app.donnees.EtatInstallation
 import ca.territoirelibre.app.donnees.Installation
-import ca.territoirelibre.app.geo.Endroit
 import ca.territoirelibre.app.parametres.EcranAPropos
 import ca.territoirelibre.app.parametres.EcranParametres
 import ca.territoirelibre.app.points.AvisRetablissement
@@ -36,7 +35,6 @@ import ca.territoirelibre.app.points.DialogueImportation
 import ca.territoirelibre.app.points.EcranPoints
 import ca.territoirelibre.app.points.ModifierPoint
 import ca.territoirelibre.app.points.ModifierZone
-import ca.territoirelibre.app.points.NouveauPoint
 import ca.territoirelibre.app.points.NouvelleZone
 import kotlinx.coroutines.flow.first
 
@@ -78,8 +76,7 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
     var nommerZone by rememberSaveable { mutableStateOf(false) }
     // Vrai tant que la carte doit se centrer sur le point ou la zone choisis.
     var centrerPoint by rememberSaveable { mutableStateOf(false) }
-    // Le formulaire s'ouvre par-dessus l'écran actuel : au plus un des deux n'est pas nul.
-    var nouveauPoint by rememberSaveable { mutableStateOf<Endroit?>(null) }
+    // Le formulaire s'ouvre par-dessus l'écran actuel.
     var pointAModifier by rememberSaveable { mutableStateOf<Long?>(null) }
     // La nouvelle place d'un point se choisit sur la carte. Son formulaire, s'il était ouvert, est caché en attendant et
     // garde ce qui a été tapé. [ecranAvantDeplacement] : écran où revenir ensuite.
@@ -110,7 +107,7 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
     BackHandler(enabled = ecran?.parent != null, onBack = retour)
 
     // Pendant un déplacement, le formulaire du point est caché et la carte se voit.
-    val formulaireOuvert = nouveauPoint != null || nommerZone || zoneAModifier != null ||
+    val formulaireOuvert = nommerZone || zoneAModifier != null ||
         pointAModifier != null && etatCarte.deplacement == null
     when (ecran) {
         null -> FondCarte()
@@ -130,7 +127,6 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
                         centrerPoint = false
                         ecran = ecranAvantDeplacement ?: Ecran.CARTE
                     },
-                    ajouterPoint = { nouveauPoint = it },
                     modifierPoint = { pointAModifier = it },
                     ouvrirPoints = { ecran = Ecran.POINTS },
                     ouvrirParametres = { ecran = Ecran.PARAMETRES },
@@ -172,17 +168,8 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
         )
         Ecran.A_PROPOS -> EcranAPropos(retour)
     }
-    val endroit = nouveauPoint
     val aModifier = pointAModifier
-    if (endroit != null) {
-        NouveauPoint(
-            latitude = endroit.latitude,
-            longitude = endroit.longitude,
-            fermer = { nouveauPoint = null },
-            // La fiche du point confirme qu'il est enregistré.
-            apresAjout = { choisir(Selection.Point(it)) },
-        )
-    } else if (nommerZone) {
+    if (nommerZone) {
         etatCarte.dessin?.forme?.let { forme ->
             NouvelleZone(
                 forme,
@@ -218,7 +205,7 @@ fun Navigation(fichierRecu: Uri?, apresReception: () -> Unit) {
     // Attend que l'utilisateur ait fini ce qu'il fait ailleurs que sur ces deux écrans.
     val offre by installation.offre.collectAsState()
     val nouvelleVersion by installation.nouvelleVersion.collectAsState()
-    val occupe = endroit != null || aModifier != null || fichierAImporter != null || zoneAModifier != null ||
+    val occupe = aModifier != null || fichierAImporter != null || zoneAModifier != null ||
         etatCarte.mode != Mode.Consultation
     if (!occupe && (ecran == Ecran.CARTE || ecran == Ecran.PARAMETRES)) {
         val cartes = offre

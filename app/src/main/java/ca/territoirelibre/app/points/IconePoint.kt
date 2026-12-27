@@ -5,58 +5,63 @@ import ca.territoirelibre.app.R
 import java.text.Normalizer
 
 /**
- * Catégorie d'icônes. Sa forme la fait reconnaître sans la couleur, qui est celle du groupe du point.
+ * Catégorie d'icônes. Sa forme la fait reconnaître sans sa couleur [argb], choisie avec elle.
+ * [encre] : couleur du dessin.
  * [forme] : tracé dans un carré de 48. [x], [y] : centre du dessin, agrandi de [echelle].
  */
 enum class FamilleIcones(
     @StringRes val libelle: Int,
+    val argb: Int,
     val x: Float,
     val y: Float,
     val echelle: Float,
     val forme: String,
+    val encre: Int = 0xFFFFFFFF.toInt(),
 ) {
     REPERES(
-        R.string.famille_reperes, 24f, 19.5f, 0.96f,
+        R.string.famille_reperes, 0xFFC62828.toInt(), 24f, 19.5f, 0.96f,
         "M24,46.5L11.5,31.5A17,17 0 1 1 36.5,31.5Z",
     ),
     ACCES(
-        R.string.famille_acces, 24f, 24f, 1.2f,
+        R.string.famille_acces, 0xFF3D4A57.toInt(), 24f, 24f, 1.2f,
         "M15,5h18a10,10 0 0 1 10,10v18a10,10 0 0 1 -10,10h-18a10,10 0 0 1 -10,-10v-18a10,10 0 0 1 10,-10Z",
     ),
     EAU(
-        R.string.famille_eau, 24f, 28f, 1f,
+        R.string.famille_eau, 0xFF00798C.toInt(), 24f, 28f, 1f,
         "M24,1.5C29,9 42.5,18 42.5,28.5A18.5,17.5 0 0 1 5.5,28.5C5.5,18 19,9 24,1.5Z",
     ),
     PECHE(
-        R.string.famille_peche, 24f, 24f, 1.14f,
+        R.string.famille_peche, 0xFF3F4EA3.toInt(), 24f, 24f, 1.14f,
         "M4,24a20,20 0 1,0 40,0a20,20 0 1,0 -40,0Z",
     ),
     CAMPEMENT(
-        R.string.famille_campement, 24f, 28.5f, 1.1f,
+        R.string.famille_campement, 0xFFA85508.toInt(), 24f, 28.5f, 1.1f,
         "M24,3L44,18V40Q44,44 40,44H8Q4,44 4,40V18Z",
     ),
     CHASSE(
-        R.string.famille_chasse, 24f, 24f, 1.16f,
+        R.string.famille_chasse, 0xFF7A3E1D.toInt(), 24f, 24f, 1.16f,
         "M24,2.5L43,13.3V34.7L24,45.5L5,34.7V13.3Z",
     ),
     FORET(
-        R.string.famille_foret, 24f, 24f, 1.16f,
+        R.string.famille_foret, 0xFF55751A.toInt(), 24f, 24f, 1.16f,
         "M5,5H27Q43,5 43,21V43H21Q5,43 5,27Z",
     ),
     RELIEF(
-        R.string.famille_relief, 24f, 26.5f, 1.08f,
+        R.string.famille_relief, 0xFF5C5680.toInt(), 24f, 26.5f, 1.08f,
         "M17.5,4.5H30.5Q33,4.5 34,7L46,39.5Q47.2,43.5 43,43.5H5Q0.8,43.5 2,39.5L14,7Q15,4.5 17.5,4.5Z",
     ),
     DANGERS(
-        R.string.famille_dangers, 24f, 24f, 0.98f,
+        R.string.famille_dangers, 0xFFF4B400.toInt(), 24f, 24f, 0.98f,
         "M24,1.5L46.5,24L24,46.5L1.5,24Z",
+        // Du blanc sur ce jaune ne se lirait pas.
+        encre = 0xFF1B1B1B.toInt(),
     ),
     SERVICES(
-        R.string.famille_services, 24f, 24f, 1.2f,
+        R.string.famille_services, 0xFF1F2326.toInt(), 24f, 24f, 1.2f,
         "M15.5,4H32.5L44,15.5V32.5L32.5,44H15.5L4,32.5V15.5Z",
     ),
     HISTOIRE(
-        R.string.famille_histoire, 24f, 22.5f, 1.12f,
+        R.string.famille_histoire, 0xFF7C2B58.toInt(), 24f, 22.5f, 1.12f,
         "M5,5H43V24Q43,37 24,46Q5,37 5,24Z",
     ),
     ;

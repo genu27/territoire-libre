@@ -35,7 +35,7 @@ ActivitePrincipale              lit les réglages, reçoit un fichier « Ouvrir 
              │  ├ PanneauHaut   recherche, bandeau, fiche ou mode en cours, selon EtatCarte
              │  └ PanneauCouches, BarrePoints, boutons
              ├ EcranInstallation, EcranPoints, EcranParametres, EcranAPropos
-             └ NouveauPoint, ModifierPoint, NouvelleZone, ModifierZone, DialogueImportation
+             └ ModifierPoint, NouvelleZone, ModifierZone, DialogueImportation
 ```
 
 ## 3. Les paquets Kotlin
@@ -68,9 +68,10 @@ Ne dépendent d'aucun autre paquet : `ArchitectureTest` le vérifie, et refuse t
 
 | Fichier | Rôle |
 |---|---|
-| `EtatCarte` | **Ce que fait l'utilisateur** : un `Mode` (consultation, recherche, placement, déplacement, tracé) et une `Selection`. Pur et testé |
+| `EtatCarte` | **Ce que fait l'utilisateur** : un `Mode` (consultation, recherche, placement, complément d'un nouveau point, déplacement, tracé) et une `Selection`. `bas` : ce que montre le panneau du bas. Pur et testé |
 | `EcranCarte` | Assemble les données, la carte, le panneau et les boutons |
-| `PositionCarte`, `TravailCarte` | Autorisation, position et suivi; enregistrement ou abandon d'un dessin ou d'un déplacement |
+| `PositionCarte`, `TravailCarte` | Autorisation, position et suivi; ajout d'un point, enregistrement ou abandon d'un dessin ou d'un déplacement |
+| `GlissementPoint`, `Glissement` | Le doigt déplace un point, ou un coin de zone |
 | `PanneauHaut`, `BoutonsCarte` | Panneau du haut selon `EtatCarte`; boutons et mention des sources |
 | `ActionsCarte` | Ce que la carte demande à `Navigation` |
 | `VueCarte` | Enveloppe de MapLibre et cycle de vie. Reçoit `ContenuCarte`, `GestesCarte` et `DemandeCamera` |
@@ -132,16 +133,17 @@ Chaque fichier de couche suit la même convention, et chaque couche est inscrite
 | Fichier | Rôle |
 |---|---|
 | `BasePoints` | Room : `Groupe`, `PointInteret`, `Zone`, `AccesPoints`, migrations, rétablissement de la copie. `ecrire { }` protège toute écriture |
-| `Execution` | Une écriture à la fois, avec son erreur, pour les formulaires et les dialogues |
+| `Execution` | Une écriture à la fois, avec son erreur, pour les formulaires et les dialogues; `enchainer` garde l'ordre de plusieurs |
 | `CopieSecours` | Copie binaire de secours |
 | `Points`, `Zones` | Logique pure : couleurs, classement, coordonnées en texte, géométrie |
 | `IconePoint` | Icônes des points : catégories, formes, tracés, noms enregistrés, et `filtrerIcones`, la recherche. Pur et testé |
 | `DessinIcone` | Dessine l'épingle simple ou une icône, pour la carte et l'application (`ImageIcone`) |
 | `ChoixIcone` | Grille des icônes avec recherche, et la ligne du formulaire |
+| `Ajout` | Étapes d'un nouveau point : nom, icône, groupe. Pur et testé |
 | `Dessin` | Machine à états pure du dessin d'une zone |
 | `fichiers/` | `Gpx`, `Kml`, `GeoJson`; `lireFichier` (`LectureFichier`) reconnaît le format; `ZonesLues` fait respecter les limites |
 | `Importation`, `Exportation` | Dialogues |
-| `EcranPoints`, `FormulairePoint`, `FicheZone`, `BarrePoints`, `PanneauDeplacement`, `PanneauDessin`, `Composants` | Interface |
+| `EcranPoints`, `FormulairePoint`, `FicheZone`, `BarrePoints`, `PanneauAjout`, `PanneauSuperposes`, `PanneauDeplace` (annuler), `PanneauDeplacement`, `PanneauDessin`, `Composants` | Interface |
 
 ### `recherche/`, `position/`, `parametres/`, `conditions/`
 
@@ -265,7 +267,7 @@ Les deux côtés doivent changer ensemble. **« Vérifié » veut dire qu'un tes
 
 **Un renseignement dans la fiche d'un endroit.** Le calculer hors du fil principal, l'ajouter à `Lieu` s'il fait partie du statut, sinon en faire une `Section` passée à `FicheEndroit` par `PanneauHaut`. Penser aussi à `BandeauPosition`.
 
-**Un champ à un point.** `PointInteret`, version de la base, migration et test, fichier de `app/schemas/`; `INSERT` de `Retablissement`; `CopieSecours` (`VERSION`, `encoder`, `decoder`, lecture de l'ancienne version); `PointGpx`, `ecrireGpx`, `LecteurGpx`, clé des doublons; `AccesPoints.importer`; `FormulairePoint`.
+**Un champ à un point.** `PointInteret`, version de la base, migration et test, fichier de `app/schemas/`; `INSERT` de `Retablissement`; `CopieSecours` (`VERSION`, `encoder`, `decoder`, lecture de l'ancienne version); `PointGpx`, `ecrireGpx`, `LecteurGpx`, clé des doublons; `AccesPoints.importer`; `FormulairePoint`; `Ajout` et `completerPoint`, s'il se remplit à l'ajout.
 
 **Une icône de point.** Une valeur dans `IconePoint` (tracé dans un carré de 24), et ses deux textes dans `strings.xml` : `icone_x` et `icone_x_mots`. Ne jamais renommer une valeur existante.
 

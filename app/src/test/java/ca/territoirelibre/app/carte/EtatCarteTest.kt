@@ -2,7 +2,10 @@ package ca.territoirelibre.app.carte
 
 import ca.territoirelibre.app.geo.Endroit
 import ca.territoirelibre.app.geo.Etendue
+import ca.territoirelibre.app.points.Ajout
 import ca.territoirelibre.app.points.Dessin
+import ca.territoirelibre.app.points.EtapeAjout
+import ca.territoirelibre.app.points.IconePoint
 import ca.territoirelibre.app.recherche.Resultat
 import ca.territoirelibre.app.territoire.Categorie
 import ca.territoirelibre.app.territoire.ObjetTouche
@@ -51,6 +54,43 @@ class EtatCarteTest {
     }
 
     @Test
+    fun `un point ajoute se complete, puis la carte se libere`() {
+        val ajout = Ajout(point = 7, creeLe = 0)
+        val etat = EtatCarte().choisir(place).ajouter(ajout)
+        assertTrue(etat.enTravail)
+        assertEquals(7L, etat.point)
+        assertEquals("la base ne l'a pas encore annonce", etat, etat.existant(emptyList(), emptyList()))
+        val suite = ajout.copy(nom = "Camp")
+        assertEquals(suite, etat.completer(suite).ajout)
+        assertTrue(etat.terminer().libre)
+        assertEquals("sans effet apres la fermeture", EtatCarte(), etat.terminer().completer(suite))
+        val autre = EtatCarte().ajouter(Ajout(point = 8, creeLe = 0))
+        assertEquals("sans effet sur un autre ajout", autre, autre.completer(suite))
+    }
+
+    @Test
+    fun `des points qui se couvrent sont offerts dans une liste`() {
+        assertEquals(Selection.Point(3), choixDePoint(listOf(3)))
+        val liste = EtatCarte().toucher(choixDePoint(listOf(3, 4)))
+        assertEquals(Selection.Superposes(listOf(3, 4)), liste.bas)
+        assertFalse(liste.libre)
+        assertTrue("un toucher a cote ferme la liste", liste.toucher(place).libre)
+        assertEquals(Selection.Point(4), liste.toucher(Selection.Point(4)).selection)
+        assertEquals("un seul point restant", Selection.Point(4), liste.existant(listOf(4), emptyList()).selection)
+        assertEquals(liste, liste.existant(listOf(3, 4, 5), emptyList()))
+    }
+
+    @Test
+    fun `un point deplace au doigt peut etre remis a sa place`() {
+        val etat = EtatCarte().choisir(Selection.Deplace(3, ici, 250.0))
+        assertEquals(3L, etat.point)
+        assertEquals(etat.selection, etat.bas)
+        assertTrue(etat.toucher(place).libre)
+        assertTrue(etat.existant(listOf(4), emptyList()).libre)
+        assertNull("une fiche ordinaire est en haut", EtatCarte().choisir(Selection.Point(3)).bas)
+    }
+
+    @Test
     fun `un deplacement montre la nouvelle place, puis rend la fiche`() {
         val etat = EtatCarte().choisir(place).deplacer(7)
         assertEquals(7L, etat.point)
@@ -91,7 +131,9 @@ class EtatCarteTest {
         val dessin = Dessin().toucher(ici, null).toucher(la, null)
         val etats = listOf(
             EtatCarte(), EtatCarte().rechercher(), EtatCarte().placer(), EtatCarte().choisir(place).deplacer(3).placerIci(la),
+            EtatCarte().ajouter(Ajout(1, 2, 3, "Camp", IconePoint.TENTE, "note", EtapeAjout.GROUPE)),
             EtatCarte().choisir(Selection.Zone(2)).dessiner(dessin), EtatCarte().choisir(zec), EtatCarte().choisir(Selection.Point(1)),
+            EtatCarte().choisir(Selection.Superposes(listOf(1, 2))), EtatCarte().choisir(Selection.Deplace(1, ici, null)),
         )
         for (etat in etats) {
             val octets = ByteArrayOutputStream().also { ObjectOutputStream(it).writeObject(etat) }.toByteArray()

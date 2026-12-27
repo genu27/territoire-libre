@@ -42,28 +42,6 @@ import ca.territoirelibre.app.ui.Detail
 import ca.territoirelibre.app.ui.DialogueConfirmation
 import ca.territoirelibre.app.ui.PageSecondaire
 
-/** [apresAjout] reçoit le numéro du point enregistré. */
-@Composable
-fun NouveauPoint(latitude: Double, longitude: Double, fermer: () -> Unit, apresAjout: (Long) -> Unit) {
-    val creeLe = rememberSaveable { System.currentTimeMillis() }
-    val contexte = LocalContext.current
-    Formulaire(
-        titre = R.string.point_nouveau,
-        depart = Saisie(),
-        nomDefaut = stringResource(R.string.point_nom_defaut, dateEtHeure(creeLe)),
-        enregistrer = {
-            val point = PointInteret(
-                nom = it.nom, note = it.note, latitude = latitude, longitude = longitude, creeLe = creeLe,
-                groupeId = it.groupeId, icone = it.icone,
-            )
-            apresAjout(BasePoints.acces(contexte).ajouter(point))
-        },
-        fermer = fermer,
-        avecIcone = true,
-        details = { Coordonnees(latitude, longitude) },
-    )
-}
-
 /** [deplacer] ouvre la carte pour choisir une autre place. */
 @Composable
 fun ModifierPoint(id: Long, fermer: () -> Unit, deplacer: () -> Unit) {
