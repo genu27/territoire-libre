@@ -61,8 +61,19 @@ fun classer(groupes: List<Groupe>, points: List<PointInteret>, zones: List<Zone>
     return sections.filter { it.groupe != null || !it.vide }
 }
 
-/** Point à dessiner sur la carte. */
-data class Repere(val id: Long, val nom: String, val latitude: Double, val longitude: Double, val argb: Int)
+/** Point à dessiner sur la carte. [choisi] : sa fiche est ouverte. */
+data class Repere(
+    val id: Long,
+    val nom: String,
+    val latitude: Double,
+    val longitude: Double,
+    val argb: Int,
+    val icone: IconePoint? = null,
+    val choisi: Boolean = false,
+) {
+    /** Vrai si l'icône est centrée sur l'endroit, au lieu de le montrer par sa pointe. */
+    val centre get() = icone?.famille?.pointue == false
+}
 
 /** Repères de tous les points, sauf ceux des groupes masqués. */
 fun reperes(groupes: List<Groupe>, points: List<PointInteret>): List<Repere> {
@@ -70,7 +81,7 @@ fun reperes(groupes: List<Groupe>, points: List<PointInteret>): List<Repere> {
     return points.mapNotNull { point ->
         val groupe = parId[point.groupeId]
         if (groupe?.visible == false) return@mapNotNull null
-        Repere(point.id, nomSurCarte(point.nom), point.latitude, point.longitude, groupe.argb)
+        Repere(point.id, nomSurCarte(point.nom), point.latitude, point.longitude, groupe.argb, IconePoint.deNom(point.icone))
     }
 }
 

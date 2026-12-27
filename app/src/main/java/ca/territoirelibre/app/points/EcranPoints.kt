@@ -105,11 +105,14 @@ fun EcranPoints(
                 )
             }
             items(points, key = { "point-${it.id}" }) { point ->
-                Ligne(point.nom, point.note, null, voir = { voir(point.id) }, modifier = { modifier(point.id) })
+                Ligne(
+                    point.nom, point.note, null, IconePoint.deNom(point.icone), groupe.argb,
+                    voir = { voir(point.id) }, modifier = { modifier(point.id) },
+                )
             }
             items(zones, key = { "zone-${it.id}" }) { zone ->
                 Ligne(
-                    zone.nom, zone.note, zone.argb(groupe),
+                    zone.nom, zone.note, zone.argb(groupe), null, groupe.argb,
                     voir = { voirZone(zone.id) }, modifier = { modifierZone(zone.id) },
                 )
             }
@@ -164,9 +167,17 @@ private fun EnteteGroupe(groupe: Groupe?, compte: String?, montrer: (Boolean) ->
     }
 }
 
-/** Point, ou zone si [argbZone] donne la couleur de son symbole. */
+/** Point, avec son [icone] de la couleur [argb], ou zone si [argbZone] donne la couleur de son symbole. */
 @Composable
-private fun Ligne(nom: String, note: String, argbZone: Int?, voir: () -> Unit, modifier: () -> Unit) {
+private fun Ligne(
+    nom: String,
+    note: String,
+    argbZone: Int?,
+    icone: IconePoint?,
+    argb: Int,
+    voir: () -> Unit,
+    modifier: () -> Unit,
+) {
     Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier
@@ -180,6 +191,7 @@ private fun Ligne(nom: String, note: String, argbZone: Int?, voir: () -> Unit, m
             if (argbZone != null) {
                 Icon(painterResource(R.drawable.ic_zone), stringResource(R.string.zone), tint = Color(argbZone))
             }
+            if (icone != null) ImageIcone(icone, argb, stringResource(icone.libelle))
             Column {
                 Text(nom, style = MaterialTheme.typography.bodyLarge)
                 if (note.isNotEmpty()) {

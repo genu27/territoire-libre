@@ -1,5 +1,18 @@
 # Journal des modifications
 
+## 0.1.30 (26 décembre 2026)
+
+### Ajouté
+
+- Vos points peuvent porter une icône, parmi 143 classées en onze catégories : campement, chasse, pêche, eau, chemins, dangers et plus. Touchez « Icône » dans le formulaire d'un point.
+- Une recherche trouve l'icône par son nom ou par un mot courant, comme « chevreuil », « quatre-roues » ou « perdrix ».
+- La forme montre la catégorie, et la couleur reste celle du groupe. L'icône paraît sur la carte, dans la liste et dans la fiche du point.
+- L'exportation GPX garde l'icône, et l'importation la retrouve.
+
+### À savoir
+
+- Vos points existants gardent leur épingle simple.
+
 ## 0.1.29 (26 décembre 2026)
 
 ### Modifié

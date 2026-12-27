@@ -154,7 +154,6 @@ fun EcranCarte(
     val accesPoints = remember { BasePoints.acces(contexte) }
     val groupes by remember { accesPoints.groupes() }.collectAsStateWithLifecycle(emptyList())
     val points by remember { accesPoints.points() }.collectAsStateWithLifecycle(emptyList())
-    val reperes = remember(groupes, points) { reperes(groupes, points) }
     val zones by remember { accesPoints.zones() }.collectAsStateWithLifecycle(emptyList())
     // Un point ou une zone qui vient d'être supprimé n'a plus de fiche.
     val actuel = remember(etat, points, zones) { etat.existant(points.map { it.id }, zones.map { it.id }) }
@@ -178,6 +177,11 @@ fun EcranCarte(
     val endroit = remember(point, actuel) {
         actuel.endroit ?: point?.let { Endroit(it.latitude, it.longitude) }
     }
+    val reperes = remember(groupes, points, actuel.point) {
+        reperes(groupes, points).map { if (it.id == actuel.point) it.copy(choisi = true) else it }
+    }
+    // Une icône centrée sur l'endroit est mise en évidence autrement : le repère la cacherait.
+    val endroitMontre = endroit.takeUnless { actuel.endroit == null && reperes.any { it.choisi && it.centre } }
     val place = actuel.selection as? Selection.Place
     val tolerance = place?.rayon ?: 0.0
     // [produceState] garde sa valeur pendant la recherche suivante : l'endroit l'accompagne, pour ne jamais montrer
@@ -239,7 +243,7 @@ fun EcranCarte(
                 territoire = territoire,
                 sombre = sombre,
                 contenu = ContenuCarte(
-                    choix, position.connue, contoursMontres, endroit, reperes, objets.zonesTracees, dessin,
+                    choix, position.connue, contoursMontres, endroitMontre, reperes, objets.zonesTracees, dessin,
                 ),
                 modifier = Modifier.fillMaxSize(),
                 facultatives = installees,

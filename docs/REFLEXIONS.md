@@ -273,7 +273,7 @@ Le plan dit « GPX seulement » : **ce point demande votre décision.** À véri
 - **Photos** jointes à un point. Elles alourdissent la copie de secours et contiennent leur position : prévenir avant un partage. **(M)**
 - **Partager sans réseau** par code QR à l'écran : un point, ou une zone simple. **(M)**
 - **Ouvrir un lien `geo:`** reçu par texto, et envoyer un point vers une application de navigation routière. **(P)**
-- **Types de points** (cache, camp, stationnement, observation) avec icône. Trier par distance. **(P)**
+- **Types de points :** les icônes existent depuis la version 0.1.30. Restent des champs propres à un type, et le tri par distance. **(P)**
 - **Journal de saison** : observations avec date, espèce et note, à partir des points. **(M)**
 
 ### 5.5 Hors des sentiers battus

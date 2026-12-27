@@ -71,6 +71,8 @@ data class PointInteret(
     val altitude: Double? = null,
     val creeLe: Long,
     val groupeId: Long? = null,
+    /** Nom d'une [IconePoint], ou nul pour une épingle simple. */
+    val icone: String? = null,
 )
 
 /** Surface dessinée par l'utilisateur ou lue dans un fichier. Mêmes groupes que les points. */
@@ -209,6 +211,7 @@ interface AccesPoints {
                     altitude = it.altitude,
                     creeLe = it.creeLe ?: maintenant,
                     groupeId = it.groupe?.let { nom -> numeros[cleGroupe(nom)] },
+                    icone = it.icone,
                 )
             },
         )
@@ -263,11 +266,18 @@ private val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) = CREATION_ZONES.forEach(db::execSQL)
 }
 
+/** Ajoute l'icône. Les points existants gardent leur épingle. */
+internal const val AJOUT_ICONE = "ALTER TABLE `point` ADD COLUMN `icone` TEXT"
+
+private val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) = db.execSQL(AJOUT_ICONE)
+}
+
 /**
  * Points d'intérêt et zones de l'utilisateur. Ils n'existent nulle part ailleurs : toute nouvelle version exige une
  * migration, et `fallbackToDestructiveMigration`, qui efface tout, ne doit jamais être utilisé.
  */
-@Database(entities = [Groupe::class, PointInteret::class, Zone::class], version = 2)
+@Database(entities = [Groupe::class, PointInteret::class, Zone::class], version = 3)
 @TypeConverters(ConversionForme::class)
 abstract class BasePoints : RoomDatabase() {
     abstract fun acces(): AccesPoints
@@ -293,7 +303,7 @@ abstract class BasePoints : RoomDatabase() {
         private fun ouvrir(contexte: Context): BasePoints {
             val copie = copieSecours(contexte)
             val base = Room.databaseBuilder(contexte, BasePoints::class.java, "points.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .addCallback(Retablissement(copie))
                 .build()
             CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { base.acces().tenirCopie(copie) }
@@ -322,11 +332,11 @@ private class Retablissement(private val copie: CopieSecours) : RoomDatabase.Cal
         }
         for (point in contenu.points) {
             db.execSQL(
-                "INSERT INTO point (id, nom, note, latitude, longitude, altitude, creeLe, groupeId) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO point (id, nom, note, latitude, longitude, altitude, creeLe, groupeId, icone) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 arrayOf<Any?>(
                     point.id, point.nom, point.note, point.latitude, point.longitude, point.altitude,
-                    point.creeLe, point.groupeId,
+                    point.creeLe, point.groupeId, point.icone,
                 ),
             )
         }
