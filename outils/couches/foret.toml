@@ -3,7 +3,7 @@ nom = "Type de forêt"
 description = "Feuillus, forêt mélangée ou résineux"
 geometrie = "surface"
 zooms = [10, 11] # De plus loin, les contours cachent les couleurs. De plus près, la trame de 30 m n'a rien à ajouter.
-avertissement = "Un secteur sans couleur est souvent une coupe récente, de l'eau ou un milieu humide."
+avertissement = "Sans couleur : eau, milieu humide ou coupe récente."
 
 source = "MRNF"
 licence = "CC BY 4.0"

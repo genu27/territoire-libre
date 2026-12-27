@@ -21,6 +21,7 @@ A layer is one recipe, `outils/couches/<id>.toml`. The single engine, `outils/aj
 ## Rules
 
 - An optional layer never affects the banner, the land status or the territory layers.
+- Never gatekeep public data: do not drop a class or objects because they seem sensitive. See rule 7 in `AGENTS.md`.
 - Never renumber or reuse a class `valeur`, and never rename an `id`: installed packs and saved switches depend on them. Add new values at the end.
 - The app knows a closed vocabulary (line, area or point, and a few patterns). It ignores a layer that uses anything else. A new pattern needs an app version.
 - Without an argument, `outils/ajouter-couche.py` only rewrites `catalogue.json`: enough for a change of text or colour.

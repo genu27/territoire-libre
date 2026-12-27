@@ -256,7 +256,7 @@ Dans les tuiles, tout est dans la couche `objets`. L'attribut `c` est la `valeur
 
 `seconde`, facultatif : autre jeu, dont les tables s'ajoutent à celles de la source pour la même requête. `detail`, facultatif : grille des tuiles en puissance de 2, 12 par défaut.
 
-**Vieilles forêts et forêts rares.** Deux jeux : 3 668 polygones de refuges biologiques et 246 d'écosystèmes forestiers exceptionnels. Les 22 polygones de type « refuge » de ce second jeu protègent des plantes menacées : ils sont laissés de côté, car les montrer pourrait leur nuire.
+**Vieilles forêts et forêts rares.** Deux jeux : 3 668 polygones de refuges biologiques et 268 d'écosystèmes forestiers exceptionnels, dont 22 de type « refuge », qui protègent des plantes menacées. Ceux-ci sont montrés à la demande de l'utilisateur.
 
 **Chablis récents.** Les dix dernières années de la source : 26 155 chablis totaux et 16 069 partiels, de 2016 à 2025. Le verglas y est absent après 2012. S'il réapparaît, la construction s'arrête sur une classe inconnue.
 

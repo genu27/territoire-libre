@@ -12,12 +12,12 @@ jeu = "refuge-biologique-designe-et-en-projet"
 adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/donneegratuite/foret/CONSERVATION_PROTECTION/Refuge_biologique/REFUGE_BIO_GPKG.zip"
 fichier = "REFUGE_BIO_GPKG/STF_REFUGE_BIO.gpkg"
 
-# Le type « refuge » abrite des plantes menacées : laissé de côté, car le montrer pourrait leur nuire.
+# Le type « refuge » abrite des plantes menacées : montré à la demande de l'utilisateur.
 requete = """
 SELECT geom, MODE_GEST AS classe, NULL AS nom, NO_REF_BIO AS no, round(SUPERFICIE, 1) AS ha FROM STF_REFUGE_BIO
 UNION ALL
-SELECT geom, TYPE, NOM_SITE, CAST(NO_EFE AS TEXT), round(SUPERFICIE, 1) FROM STF_EFE WHERE TYPE <> 'refuge'"""
-minimum = 3_700 # 3 914 polygones en juin 2026. Bien moins voudrait dire que le format a changé.
+SELECT geom, TYPE, NOM_SITE, CAST(NO_EFE AS TEXT), round(SUPERFICIE, 1) FROM STF_EFE"""
+minimum = 3_700 # 3 936 polygones en juin 2026. Bien moins voudrait dire que le format a changé.
 
 [seconde]
 jeu = "ecosysteme-forestier-exceptionnel-efe"
@@ -55,6 +55,14 @@ codes = ["55", "58"] # Le 58 est aussi une forêt d'expérimentation.
 nom = "Refuge biologique en projet"
 couleur = "#4F7F78"
 couleur_sombre = "#BFE8E1"
+motif = "plein"
+
+[[classes]]
+valeur = 5
+codes = ["refuge"]
+nom = "Forêt refuge (plantes menacées)"
+couleur = "#283593"
+couleur_sombre = "#B3BEFF"
 motif = "plein"
 
 [[fiche]]
