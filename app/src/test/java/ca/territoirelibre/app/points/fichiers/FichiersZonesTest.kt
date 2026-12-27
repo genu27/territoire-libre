@@ -4,6 +4,7 @@ import ca.territoirelibre.app.geo.Endroit
 import ca.territoirelibre.app.points.CouleurPoint
 import ca.territoirelibre.app.points.Forme
 import ca.territoirelibre.app.points.Groupe
+import ca.territoirelibre.app.points.LONGUEUR_NOTE
 import ca.territoirelibre.app.points.Zone
 import ca.territoirelibre.app.points.coordonnees
 import ca.territoirelibre.app.points.formeSimple
@@ -49,6 +50,29 @@ class FichiersZonesTest {
     }
 
     @Test
+    fun `une note exportée en KML reste du texte dans un lecteur qui interprète le HTML`() {
+        fun description(kml: String) = kml.substringAfter("<description>").substringBefore("</description>")
+        for (note in listOf("<img src=\"http://localhost:1/a\">", "&lt;b&gt; &amp;amp; A & B", "]]><b>", "<".repeat(LONGUEUR_NOTE))) {
+            val fichier = ecrireKml(listOf(zones[0].copy(note = note)), emptyList())
+            // Après la lecture du XML, il ne reste aucun chevron, et chaque « & » est lui-même codé.
+            val texte = description(fichier).replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+            assertFalse(texte, '<' in texte || Regex("&(?!amp;|lt;|gt;)") in texte)
+            val contenu = (lire(fichier) as ContenuFichier.Zones).contenu
+            assertEquals(note, contenu.zones.single().note)
+            assertFalse(contenu.raccourcis)
+        }
+        val simple = ecrireKml(listOf(zones[0]), emptyList())
+        assertEquals(zones[0].note, description(simple))
+        assertFalse("noteHtml" in simple)
+    }
+
+    @Test
+    fun `la description d'une autre application est gardée telle quelle`() {
+        val lue = kml("<Placemark><description>A &amp;lt; B</description>${polygone(triangle)}</Placemark>").zones.single()
+        assertEquals("A &lt; B", lue.note)
+    }
+
+    @Test
     fun `le KML d'une autre application est lu, sans ses points ni ses lignes`() {
         val contenu = kml(
             "<name>Document</name><Folder><name>Camp</name><Folder><Placemark><name>A</name>" +
@@ -73,6 +97,27 @@ class FichiersZonesTest {
         assertThrows(ZonesTropGrosses::class.java) {
             kml("<Placemark>${polygone(triangle)}</Placemark>".repeat(MAXIMUM_ZONES + 1))
         }
+    }
+
+    @Test
+    fun `les sommets d'un seul repère sont comptés avant d'être gardés`() {
+        // Beaucoup de petits contours, puis des contours vides : aucun ne dépasse seul une limite.
+        for (contour in listOf("-73,47 -72,47 -72,48 -73,47", "")) {
+            assertThrows(ZonesTropGrosses::class.java) {
+                kml("<Placemark><MultiGeometry>${polygone(contour).repeat(200_001)}</MultiGeometry></Placemark>")
+            }
+        }
+    }
+
+    @Test
+    fun `un fichier KML près des limites est accepté`() {
+        // 100 zones de 1 000 sommets, avec le premier répété à la fin.
+        val cercle = (0..1_000).joinToString(" ") {
+            val angle = 2 * Math.PI * (it % 1_000) / 1_000
+            "${-73 + Math.cos(angle)},${47 + Math.sin(angle)}"
+        }
+        val zones = kml("<Placemark>${polygone(cercle)}</Placemark>".repeat(100)).zones
+        assertEquals(100_000, zones.sumOf { it.forme.sommets })
     }
 
     @Test
@@ -110,13 +155,11 @@ class FichiersZonesTest {
     }
 
     @Test
-    fun `un GeoJSON en mètres, mal formé ou trop imbriqué est refusé`() {
+    fun `un GeoJSON en mètres, ou mal formé est refusé`() {
         val metres = mapOf("type" to "Polygon", "coordinates" to listOf(listOf(listOf(300_000, 5_200_000))))
         for (mauvais in listOf(metres, null, emptyMap<String, Any>(), mapOf("type" to "FeatureCollection"), mapOf("type" to "Polygon"))) {
             assertThrows(FichierInvalide::class.java) { zonesGeoJson(mauvais) }
         }
-        assertTrue(tropImbrique("[".repeat(100)))
-        assertFalse(tropImbrique("{\"a\":\"${"[".repeat(100)}\\\"[\"}" + "[]".repeat(100)))
     }
 
     @Test

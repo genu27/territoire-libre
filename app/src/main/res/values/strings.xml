@@ -369,6 +369,8 @@
     <string name="import_invalide">Ce fichier n\'est pas un fichier GPX, KML ou GeoJSON valide. Rien n\'a été importé.</string>
     <string name="import_illisible">Impossible de lire ce fichier. Copiez-le sur l\'appareil, puis réessayez.</string>
     <string name="import_trop_gros">Ce fichier contient plus de 10\u00A0000\u00A0points. Divisez-le en plusieurs fichiers, puis réessayez.</string>
+    <string name="import_fichier_trop_gros">Ce fichier est trop gros ou trop complexe pour être importé. Divisez-le ou simplifiez-le, puis réessayez.</string>
+    <string name="import_trop_long">La lecture du fichier a été interrompue, car elle prenait trop de temps. Copiez-le sur l\'appareil, puis réessayez.</string>
     <string name="import_aucun">Ce fichier ne contient aucun point d\'intérêt. Les tracés et les itinéraires ne sont pas importés.</string>
     <string name="import_tout_present">Tous sont déjà enregistrés.</string>
     <string name="import_groupes">Nouveaux groupes\u00A0: %1$s</string>

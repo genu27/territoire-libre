@@ -50,6 +50,9 @@ Step 0 (project documents and git setup) is done. Tick each step here in the sam
 - [x] Step 35
 - [x] Step 36
 - [x] Step 37
+- [x] Step 38
+- [x] Step 39
+- [x] Step 40
 
 Each completed step is pushed to GitHub automatically after the checks in `AGENTS.md`, section "Automatic push". Releases and map packs still need the user's approval.
 
@@ -109,7 +112,7 @@ Kotlin, Jetpack Compose, one Gradle module, `minSdk 26`, package `ca.territoirel
 
 Versions current on 2026-12-24: MapLibre Android 13.8.1, AGP 9.5.3, Kotlin 2.5.0, Gradle 9.9.4, Compose BOM 2026.12.00, Room 2.8.5, WorkManager 2.12.0, DataStore 1.3.0, KSP 2.3.16. Check mutual compatibility, then pin them in `gradle/libs.versions.toml`.
 
-**Allowed dependencies:** those above plus AndroidX core and activity, and `org.tukaani:xz`. Use platform `LocationManager` (not Play Services), `HttpURLConnection`, the SAX parser (GPX) and `org.json`. No dependency injection framework, analytics, crash reporting or accounts.
+**Allowed dependencies:** those above plus AndroidX core and activity, and `org.tukaani:xz`. Use platform `LocationManager` (not Play Services), `HttpURLConnection`, the SAX parser (GPX and KML), `JsonReader` (GeoJSON) and `org.json`. No dependency injection framework, analytics, crash reporting or accounts.
 
 ```
 app/src/main/java/ca/territoirelibre/app/
@@ -294,6 +297,7 @@ First public release: 0.1.11, on 2026-12-25. Newer versions are developed on the
 37. **Requested 2026-12-26.** Search history: the last five choices when the search opens, matching ones before the other results, and a full page by date, opened by the clock button of the search bar, where one or all can be removed. Kept on the phone only.
 38. **Requested 2026-12-27.** Performance modes in the settings, chosen in a dialog: "Performance élevée" (position every second, smoother beam), "Normal" (as before) and "Économie d'énergie" (position every 30 seconds, or 10 in a vehicle, no beam, map limited to 30 images per second). The boundary warning allows for the distance covered between two positions. Done. Still to measure: the battery on a real phone (`docs/PERFORMANCE.md`, section 7).
 39. **Requested 2026-12-27** (issue 179). What is new after an app update: at most three changes, shown once when the map is free, never after a new installation. The last ten versions can be read offline from "À propos". The text comes from `CHANGELOG.md`, copied by Gradle, which refuses to build a release without an entry for its version.
+40. **Requested 2026-12-27.** Security fixes for files received from other apps: limits on bytes, depth, values and corners while a file is read, a reading that can be cancelled and stops after a minute, and zone notes exported to KML as inert text. Done.
 
 Commit messages are in French, describe the change, and contain no attribution line.
 

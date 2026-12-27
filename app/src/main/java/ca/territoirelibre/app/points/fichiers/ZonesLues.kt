@@ -20,6 +20,9 @@ const val MAXIMUM_ZONES = 1_000
 /** Pour l'ensemble du fichier. */
 private const val MAXIMUM_SOMMETS_FICHIER = 100_000
 
+/** Avant le nettoyage des contours, où le premier sommet est répété à la fin et compte donc deux fois. */
+internal const val MAXIMUM_SOMMETS_LUS = 2 * MAXIMUM_SOMMETS_FICHIER
+
 /** Zone lue dans un fichier. [creeLe] et [groupe] sont nuls si le fichier ne les donne pas. */
 data class ZoneLue(
     val nom: String,

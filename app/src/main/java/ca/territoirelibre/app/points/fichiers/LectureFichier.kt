@@ -6,6 +6,7 @@ import org.xml.sax.InputSource
 import org.xml.sax.SAXException
 import org.xml.sax.ext.DefaultHandler2
 import java.io.BufferedInputStream
+import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.time.DateTimeException
@@ -19,8 +20,36 @@ import javax.xml.parsers.SAXParserFactory
 /** Espace gardé pour les blancs autour d'un texte, retirés ensuite. */
 internal const val MAXIMUM_CARACTERES = 2 * LONGUEUR_NOTE
 
+/** Un fichier XML est lu au fil de l'eau : la limite est plus haute que pour le GeoJSON, à cause des longs tracés GPX. */
+internal const val MAXIMUM_OCTETS_XML = 50_000_000
+
+/** Éléments ou valeurs les uns dans les autres. Un fichier normal n'en a qu'une dizaine. */
+internal const val PROFONDEUR_MAXIMALE = 60
+
 /** Le fichier n'est pas un fichier GPX, KML ou GeoJSON valide. */
 open class FichierInvalide(message: String) : SAXException(message)
+
+/** Trop d'octets, d'éléments imbriqués ou de valeurs pour être lu sans épuiser la mémoire. */
+class FichierTropGros : FichierInvalide("Fichier trop gros ou trop complexe")
+
+/** Refuse le fichier dès que plus de [maximum] octets sont lus. */
+internal class FluxBorne(flux: InputStream, private val maximum: Int) : FilterInputStream(flux) {
+    private var lus = 0L
+
+    private fun compter(n: Int) {
+        lus += n
+        if (lus > maximum) throw FichierTropGros()
+    }
+
+    override fun read(): Int = super.read().also { if (it >= 0) compter(1) }
+
+    override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { if (it > 0) compter(it) }
+
+    // Les octets sautés comptent aussi, et un retour en arrière fausserait le compte.
+    override fun skip(n: Long): Long = super.skip(n).also { compter(it.toInt()) }
+
+    override fun markSupported() = false
+}
 
 /** Contenu d'un fichier choisi par l'utilisateur ou reçu d'une autre application. */
 sealed interface ContenuFichier {
@@ -53,7 +82,7 @@ fun lireFichier(flux: InputStream): ContenuFichier {
     entree.reset()
     if (premier == '{'.code) return ContenuFichier.Zones(lireGeoJson(entree))
     val lecteur = Aiguillage()
-    analyserXml(entree, lecteur)
+    analyserXml(FluxBorne(entree, MAXIMUM_OCTETS_XML), lecteur)
     return lecteur.contenu
 }
 
@@ -65,12 +94,14 @@ private class Aiguillage : DefaultHandler2() {
     private var gpx: LecteurGpx? = null
     private var kml: LecteurKml? = null
     private val lecteur get() = kml ?: gpx
+    private var profondeur = 0
 
     val contenu get() = kml?.let { ContenuFichier.Zones(it.contenu) } ?: ContenuFichier.Points(gpx!!.contenu)
 
     override fun startDTD(name: String?, publicId: String?, systemId: String?) = throw FichierInvalide("DOCTYPE")
 
     override fun startElement(uri: String?, localName: String, qName: String?, attributes: Attributes) {
+        if (++profondeur > PROFONDEUR_MAXIMALE) throw FichierTropGros()
         if (lecteur == null) if (localName == "kml") kml = LecteurKml() else gpx = LecteurGpx()
         lecteur?.startElement(uri, localName, qName, attributes)
     }
@@ -81,11 +112,12 @@ private class Aiguillage : DefaultHandler2() {
 
     override fun endElement(uri: String?, localName: String, qName: String?) {
         lecteur?.endElement(uri, localName, qName)
+        profondeur--
     }
 }
 
 /** Lecture prudente d'un fichier XML venu de n'importe où. [lecteur] doit refuser toute déclaration DOCTYPE. */
-internal fun analyserXml(flux: InputStream, lecteur: DefaultHandler2) {
+private fun analyserXml(flux: InputStream, lecteur: DefaultHandler2) {
     try {
         val xml = SAXParserFactory.newInstance().apply { isNamespaceAware = true }.newSAXParser().xmlReader
         xml.contentHandler = lecteur
@@ -106,7 +138,12 @@ internal fun degres(valeur: String?, maximum: Double): Double =
     valeur?.trim()?.toDoubleOrNull()?.takeIf { it >= -maximum && it <= maximum }
         ?: throw FichierInvalide("Coordonnée $valeur")
 
-internal fun uneLigne(texte: String) = texte.replace(Regex("\\s*[\\r\\n\\t]\\s*"), " ").trim()
+private val BLANCS_SUIVIS = Regex("\\s+")
+
+/** Chaque suite de blancs n'est lue qu'une fois : un texte fait de milliers d'espaces ne ralentit pas la lecture. */
+internal fun uneLigne(texte: String) = BLANCS_SUIVIS.replace(texte) { blancs ->
+    if (blancs.value.any { it in "\r\n\t" }) " " else blancs.value
+}.trim()
 
 internal fun raccourcir(texte: String, longueur: Int): String {
     if (texte.length <= longueur) return texte

@@ -3,6 +3,7 @@ package ca.territoirelibre.app.points
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
+import android.os.CancellationSignal
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
@@ -24,15 +25,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.points.fichiers.ContenuFichier
+import ca.territoirelibre.app.points.fichiers.DELAI_LECTURE_MS
 import ca.territoirelibre.app.points.fichiers.FichierInvalide
+import ca.territoirelibre.app.points.fichiers.FichierTropGros
 import ca.territoirelibre.app.points.fichiers.GpxTropGros
 import ca.territoirelibre.app.points.fichiers.ZonesTropGrosses
+import ca.territoirelibre.app.points.fichiers.lireAvecDelai
 import ca.territoirelibre.app.points.fichiers.lireFichier
 import ca.territoirelibre.app.points.fichiers.sansDoublons
 import ca.territoirelibre.app.points.fichiers.zonesSansDoublons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.io.InputStream
 
 private sealed interface Apercu {
     /**
@@ -53,12 +58,23 @@ private sealed interface Apercu {
     data class Refuse(val raison: Int) : Apercu
 }
 
+/** Ouvre le fichier d'une autre application, qui peut répondre par n'importe quelle erreur. */
+private fun ouvrir(contexte: Context, fichier: Uri, annulation: CancellationSignal): InputStream = try {
+    contexte.contentResolver.openAssetFileDescriptor(fichier, "r", annulation)?.createInputStream()
+} catch (e: SecurityException) {
+    throw e
+} catch (e: RuntimeException) {
+    throw IOException(e)
+} ?: throw IOException("Fichier vide")
+
 private suspend fun lireApercu(contexte: Context, fichier: Uri): Apercu = withContext(Dispatchers.IO) {
     try {
         // Un autre type d'adresse pourrait désigner un fichier privé de l'application.
         if (fichier.scheme != ContentResolver.SCHEME_CONTENT) throw IOException("Adresse refusée")
-        val flux = contexte.contentResolver.openInputStream(fichier) ?: throw IOException("Fichier vide")
-        val contenu = flux.use(::lireFichier)
+        val annulation = CancellationSignal()
+        val contenu = lireAvecDelai(
+            DELAI_LECTURE_MS, annulation::cancel, { ouvrir(contexte, fichier, annulation) }, ::lireFichier,
+        ) ?: return@withContext Apercu.Refuse(R.string.import_trop_long)
         val acces = BasePoints.acces(contexte)
         val groupes = acces.lireGroupes()
         val connus = groupes.map { cleGroupe(it.nom) }.toSet()
@@ -80,6 +96,8 @@ private suspend fun lireApercu(contexte: Context, fichier: Uri): Apercu = withCo
         Apercu.Refuse(R.string.import_trop_gros)
     } catch (_: ZonesTropGrosses) {
         Apercu.Refuse(R.string.import_zones_trop_grosses)
+    } catch (_: FichierTropGros) {
+        Apercu.Refuse(R.string.import_fichier_trop_gros)
     } catch (_: FichierInvalide) {
         Apercu.Refuse(R.string.import_invalide)
     } catch (_: IOException) {

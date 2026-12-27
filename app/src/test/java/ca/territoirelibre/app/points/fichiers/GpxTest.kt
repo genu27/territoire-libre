@@ -13,6 +13,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.InputStream
+import java.io.SequenceInputStream
 
 class GpxTest {
     private val camps = Groupe(id = 1, nom = "Camps & caches", couleur = CouleurPoint.VERT.code)
@@ -30,7 +32,7 @@ class GpxTest {
     )
     private val simple = PointInteret(id = 2, nom = "Étang", latitude = 47.0, longitude = -73.0, creeLe = 0)
 
-    private fun lire(gpx: String) = lireGpx(gpx.byteInputStream())
+    private fun lire(gpx: String) = (lireFichier(gpx.byteInputStream()) as ContenuFichier.Points).contenu
 
     private fun gpx(contenu: String) = "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\">$contenu</gpx>"
 
@@ -144,6 +146,42 @@ class GpxTest {
         val point = "<wpt lat='1' lon='1'/>"
         assertEquals(MAXIMUM_POINTS_GPX, lire(gpx(point.repeat(MAXIMUM_POINTS_GPX))).points.size)
         assertThrows(GpxTropGros::class.java) { lire(gpx(point.repeat(MAXIMUM_POINTS_GPX + 1))) }
+    }
+
+    @Test
+    fun `un élément inutilisé n'est ni gardé ni annoncé comme raccourci`() {
+        val lus = lire(gpx("<wpt lat='1' lon='1'><src>${"b".repeat(50_000)}</src><name>A</name></wpt>"))
+        assertFalse(lus.raccourcis)
+        assertEquals("A", lus.points.single().nom)
+    }
+
+    @Test
+    fun `un fichier trop imbriqué est refusé, mais pas juste avant la limite`() {
+        fun imbrique(niveaux: Int) = gpx("<a>".repeat(niveaux) + "</a>".repeat(niveaux) + "<wpt lat='1' lon='1'/>")
+        assertEquals(1, lire(imbrique(PROFONDEUR_MAXIMALE - 1)).points.size)
+        assertThrows(FichierTropGros::class.java) { lire(imbrique(PROFONDEUR_MAXIMALE)) }
+    }
+
+    @Test
+    fun `un fichier au contenu sans fin est refusé`() {
+        val debut = "<gpx><trk>".byteInputStream()
+        val sansFin = object : InputStream() {
+            override fun read() = ' '.code
+        }
+        assertThrows(FichierTropGros::class.java) { lireFichier(SequenceInputStream(debut, sansFin)) }
+    }
+
+    @Test
+    fun `la limite d'octets est exacte`() {
+        assertEquals(10, FluxBorne(ByteArray(10).inputStream(), 10).readBytes().size)
+        assertThrows(FichierTropGros::class.java) { FluxBorne(ByteArray(11).inputStream(), 10).readBytes() }
+    }
+
+    @Test(timeout = 5_000)
+    fun `les blancs d'un nom sont réduits sans ralentir`() {
+        assertEquals("A  B C", uneLigne(" A  B \n\t C\n"))
+        assertEquals("A B", uneLigne("A" + " ".repeat(1_000_000) + "\nB"))
+        assertEquals(1_000_002, uneLigne("A" + " ".repeat(1_000_000) + "B").length)
     }
 
     @Test

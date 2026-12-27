@@ -141,7 +141,7 @@ Chaque fichier de couche suit la même convention, et chaque couche est inscrite
 | `ChoixIcone` | Grille des icônes avec recherche, et la ligne du formulaire |
 | `Ajout` | Étapes d'un nouveau point : nom, icône, groupe. Pur et testé |
 | `Dessin` | Machine à états pure du dessin d'une zone |
-| `fichiers/` | `Gpx`, `Kml`, `GeoJson`; `lireFichier` (`LectureFichier`) reconnaît le format; `ZonesLues` fait respecter les limites |
+| `fichiers/` | `Gpx`, `Kml`, `GeoJson`; `lireFichier` (`LectureFichier`) reconnaît le format; `ZonesLues` fait respecter les limites; `LectureAnnulable` lit le fichier d'une autre application sans jamais bloquer |
 | `Importation`, `Exportation` | Dialogues |
 | `EcranPoints`, `FormulairePoint`, `FicheZone`, `BarrePoints`, `PanneauAjout`, `PanneauSuperposes`, `PanneauDeplace` (annuler), `PanneauDeplacement`, `PanneauDessin`, `Composants` | Interface |
 
@@ -297,7 +297,7 @@ Les raisons sont dans `AGENTS.md`, « Decisions recorded during development ».
 
 | Commande | Contenu |
 |---|---|
-| `./gradlew testDebugUnitTest` | 211 tests JVM : architecture, codes partagés, état de la carte, réglages, plan de téléchargement, règles du statut, décodeur, eau, étendue, GPX, KML, GeoJSON, géométrie, dessin, copie de secours, manifeste, catalogue, téléchargement, recherche |
+| `./gradlew testDebugUnitTest` | 263 tests JVM : architecture, codes partagés, état de la carte, réglages, plan de téléchargement, règles du statut, décodeur, eau, étendue, GPX, KML, GeoJSON, géométrie, dessin, copie de secours, manifeste, catalogue, téléchargement, recherche |
 | `./gradlew lintDebug` | Analyse statique |
 | `outils/paquets/test_paquets.py` | 62 tests du code Python |
 

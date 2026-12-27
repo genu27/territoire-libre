@@ -1,22 +1,21 @@
 package ca.territoirelibre.app.points.fichiers
 
+import android.util.JsonReader
+import android.util.JsonToken
+import android.util.MalformedJsonException
 import ca.territoirelibre.app.geo.Endroit
 import ca.territoirelibre.app.points.Groupe
 import ca.territoirelibre.app.points.Zone
 import ca.territoirelibre.app.points.argb
-import org.json.JSONArray
-import org.json.JSONException
-import org.json.JSONObject
-import org.json.JSONTokener
-import java.io.ByteArrayOutputStream
+import java.io.EOFException
 import java.io.InputStream
 import java.time.Instant
 
-/** Un fichier GeoJSON est lu en entier avant d'être compris. */
+/** Le contenu est gardé en mémoire avant d'être compris. */
 private const val MAXIMUM_OCTETS_JSON = 20_000_000
 
-/** La lecture d'un fichier JSON trop imbriqué arrêterait l'application. */
-private const val PROFONDEUR_JSON = 60
+/** Plus du double de ce que demande un fichier au maximum de sommets : 100 000 listes d'au plus trois nombres. */
+private const val MAXIMUM_VALEURS_JSON = 1_000_000
 
 /** Écrit un fichier GeoJSON (RFC 7946). Les couleurs suivent la convention « simplestyle ». */
 fun ecrireGeoJson(zones: List<Zone>, groupes: List<Groupe>): String = buildString {
@@ -67,53 +66,54 @@ private fun json(texte: String) = buildString {
     append('"')
 }
 
-/** `org.json` n'existe pas dans les tests unitaires : seule cette fonction, très courte, s'en sert. */
+/** Lecteur strict d'Android, absent des tests unitaires : [ValeursJson] et cette fonction sont les seules à s'en servir. */
 internal fun lireGeoJson(flux: InputStream): ContenuZones {
-    val octets = lireAuPlus(flux, MAXIMUM_OCTETS_JSON) ?: throw ZonesTropGrosses()
-    val texte = String(octets)
-    if (tropImbrique(texte)) throw FichierInvalide("JSON trop imbriqué")
-    val objet = try {
-        JSONTokener(texte).nextValue() as? JSONObject
-    } catch (e: JSONException) {
+    val lecteur = JsonReader(FluxBorne(flux, MAXIMUM_OCTETS_JSON).reader())
+    val racine = try {
+        ValeursJson(lecteur).lire().also {
+            if (lecteur.peek() != JsonToken.END_DOCUMENT) throw FichierInvalide("Texte après le JSON")
+        }
+    } catch (e: MalformedJsonException) {
+        throw FichierInvalide(e.toString())
+    } catch (e: EOFException) {
         throw FichierInvalide(e.toString())
     }
-    return zonesGeoJson(objet?.let(::enKotlin))
+    return zonesGeoJson(racine)
 }
 
-private fun lireAuPlus(flux: InputStream, maximum: Int): ByteArray? {
-    val sortie = ByteArrayOutputStream()
-    val tampon = ByteArray(64 * 1024)
-    while (true) {
-        val n = flux.read(tampon)
-        if (n < 0) return sortie.toByteArray()
-        if (sortie.size() + n > maximum) return null
-        sortie.write(tampon, 0, n)
-    }
-}
+/** Convertit le JSON en `Map`, `List`, `String` et `Number`. La profondeur est vérifiée avant chaque descente. */
+private class ValeursJson(private val json: JsonReader) {
+    private var valeurs = 0
 
-private fun enKotlin(valeur: Any?): Any? = when (valeur) {
-    is JSONObject -> valeur.keys().asSequence().associateWith { enKotlin(valeur.opt(it)) }
-    is JSONArray -> List(valeur.length()) { enKotlin(valeur.opt(it)) }
-    JSONObject.NULL -> null
-    else -> valeur
-}
-
-internal fun tropImbrique(json: String): Boolean {
-    var niveau = 0
-    var dansTexte = false
-    var i = 0
-    while (i < json.length) {
-        val c = json[i]
-        when {
-            dansTexte && c == '\\' -> i++
-            c == '"' -> dansTexte = !dansTexte
-            dansTexte -> Unit
-            c == '{' || c == '[' -> if (++niveau > PROFONDEUR_JSON) return true
-            c == '}' || c == ']' -> niveau--
+    fun lire(profondeur: Int = 0): Any? {
+        if (++valeurs > MAXIMUM_VALEURS_JSON) throw FichierTropGros()
+        return when (json.peek()) {
+            JsonToken.BEGIN_OBJECT -> {
+                if (profondeur == PROFONDEUR_MAXIMALE) throw FichierTropGros()
+                val objet = LinkedHashMap<String, Any?>()
+                json.beginObject()
+                while (json.hasNext()) objet[json.nextName()] = lire(profondeur + 1)
+                json.endObject()
+                objet
+            }
+            JsonToken.BEGIN_ARRAY -> {
+                if (profondeur == PROFONDEUR_MAXIMALE) throw FichierTropGros()
+                val liste = ArrayList<Any?>()
+                json.beginArray()
+                while (json.hasNext()) liste += lire(profondeur + 1)
+                json.endArray()
+                liste
+            }
+            JsonToken.STRING -> json.nextString()
+            JsonToken.NUMBER -> json.nextString().let { it.toLongOrNull() ?: it.toDoubleOrNull() }
+            JsonToken.BOOLEAN -> json.nextBoolean()
+            JsonToken.NULL -> {
+                json.nextNull()
+                null
+            }
+            else -> throw FichierInvalide("JSON")
         }
-        i++
     }
-    return false
 }
 
 /** [racine] : contenu du fichier en `Map`, `List`, `String` et `Number`. */
