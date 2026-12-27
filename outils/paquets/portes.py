@@ -1,8 +1,10 @@
-"""Préparation de la couche « portes » : où une voie praticable passe du reste du Québec au territoire public libre.
+"""Préparation de la couche « portes » : où l'on entre dans le territoire public libre sans traverser de terrain privé.
 
 Demande l'étape « sources » (STF et TRQ). « Libre » a le même sens que dans l'application : statutTenure, hors de tout
-territoire du TRQ. Une simple intersection marquerait chaque pont et chaque chalet enclavé. Le réseau est donc coupé aux
-limites, et une porte n'est gardée que si son côté extérieur rejoint assez de vraies routes sans passer par ce territoire.
+territoire du TRQ. Deux sortes de portes : un chemin qui part du réseau atteignable et entre dans ce territoire, et une
+route publique qui franchit la limite. Un chemin qui part d'une route publique déjà dans le territoire libre n'en est pas
+une : on y est entré. Le réseau atteignable comprend les routes publiques, peu importe à qui sont les terrains voisins, et
+les chemins hors des terrains privés.
 """
 import collections
 import itertools
@@ -18,26 +20,30 @@ from territoire import CATEGORIES
 # Modes publics sans restriction connue, comme MODES_LIBRES dans Statut.kt : codes.json vérifie les deux.
 MODES_LIBRES = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 28, 48, 55, 58, 64, 65, 66, 68, 69, 70, 79, 80, 81}
 MODES_EAU = (52, 99)
-MODES_CATEGORIE_I = (26, 36)  # Codés PR, mais jamais « Terrain privé ».
+# Terres de catégorie I, réserves indiennes et terrains fédéraux : comme un terrain privé, on ne les traverse pas par un chemin.
+MODES_RESERVES = (26, 36, 90, 91, 92, 93, 94, 95, 96)
 
 LIBRE, EAU = "libre", "eau"
-PRIVE, PARTICULIER = "Terrain privé", "Territoire à statut particulier"
+PRIVE, PARTICULIER = "privé", "Territoire à statut particulier"
 SANS_NOM = "Zec, parc ou autre territoire"
 
 PROJECTION = "EPSG:3798"  # Celle du RQTT, en mètres.
 BLOC = 40_000  # m : un bloc par tâche
 MAILLE = 5_000  # m : les polygones y sont découpés, sinon certains ont des centaines de milliers de sommets
-ROUTES_MINIMUM = 2_000  # m de vraies routes du côté extérieur. Moins : une enclave dans le territoire public.
-LIBRE_MINIMUM = 250  # m de voies praticables du côté libre. Moins : un écart entre le tracé et la limite.
+ROUTES_MINIMUM = 2_000  # m de routes publiques reliées. Moins : un bout de réseau isolé.
+DEHORS_MINIMUM = 250  # m de voies hors du territoire libre avant une porte de route. Moins : un écart de tracé, ou un lot isolé.
+LIBRE_MINIMUM = 250  # m de voies du côté libre. Moins : une entrée de cour, ou un écart entre le tracé et la limite.
 DIRECTION = 60  # m de voie, du côté libre, qui donnent la direction de la porte
-ECART = 300  # m : les traversées plus proches, entre les deux mêmes réseaux, sont une seule porte
+ECART_CHEMINS, ECART_ROUTES = 150, 300  # m : les portes plus proches, vers le même réseau, n'en font qu'une
 
 TERRAINS = TRAVAIL / "portes-terrains.gpkg"
 SORTIE = TRAVAIL / "portes-points.geojsonl"
 
-Voie = collections.namedtuple("Voie", "classe etat gestion nom numero")
+Voie = collections.namedtuple("Voie", "classe etat prive nom numero")
 # « vers » : point de la voie, un peu plus loin du côté libre.
-Porte = collections.namedtuple("Porte", "x y vers voie avant")
+ETATS = ["OUI", "NON"]  # Du meilleur au moins bon.
+
+Porte = collections.namedtuple("Porte", "x y vers voie origine")
 
 
 def _terrains():
@@ -50,7 +56,7 @@ def _terrains():
                  "-sql", f"""
             SELECT geom, CASE WHEN DOMANIALIT = 'PU' AND {modes} IN ({", ".join(map(str, sorted(MODES_LIBRES)))}) THEN '{LIBRE}'
                               WHEN {modes} IN {MODES_EAU} THEN '{EAU}'
-                              WHEN DOMANIALIT = 'PR' AND {modes} NOT IN {MODES_CATEGORIE_I} THEN '{PRIVE}'
+                              WHEN DOMANIALIT <> 'PU' OR {modes} IN {MODES_RESERVES} THEN '{PRIVE}'
                               ELSE '{PARTICULIER}' END AS k FROM STF_STF""")
         executer("ogr2ogr", "-q", "-append", partiel, TRQ, *commun, "-segmentize", "0.002", "-sql", " UNION ALL ".join(
             f"SELECT Shape AS geom, coalesce(nullif(TRQ_NM_TER, ''), '{SANS_NOM}') AS k FROM {c}" for c in CATEGORIES))
@@ -145,13 +151,14 @@ def _bloc(tache):
     x, y = colonne * BLOC, rangee * BLOC
     with ogr.Open(source) as fichier:
         voies = fichier.GetLayerByName("Reseau_routier")
-        voies.SetAttributeFilter("CarRte IN ('OUI', 'NON') AND Gestion IS NOT 'Privé' AND CaractRte IS NOT 'Fermée'")
+        voies.SetAttributeFilter("CarRte IN ('OUI', 'NON') AND CaractRte IS NOT 'Fermée'")
         voies.SetSpatialFilterRect(x, y, x + BLOC, y + BLOC)
         lues = []
         for v in voies:
             ouest, _, sud, _ = v.GetGeometryRef().GetEnvelope()
             if (math.floor(ouest / BLOC), math.floor(sud / BLOC)) == (colonne, rangee):
-                voie = Voie(v["ClsRte"], v["CarRte"], v["Gestion"], v["NomRte"], v["NoRte"] or v["No_Chefor"])
+                voie = Voie(v["ClsRte"], v["CarRte"], v["Gestion"] == "Privé" or v["CaractRte"] == "Chemin privé",
+                            v["NomRte"], v["NoRte"] or v["No_Chefor"])
                 lues += [(voie, points) for points in _lignes(v.GetGeometryRef())]
     if not lues:
         return []
@@ -190,49 +197,60 @@ def _bloc(tache):
     return resultat
 
 
-def vraie_route(voie):
-    """Une route ou une rue entretenue, et non un chemin forestier ou d'accès aux ressources."""
-    return bool(voie.classe) and not voie.classe.startswith("Accès") and voie.classe not in ("Sans classe", "Rue piétonne")
+def route_publique(voie):
+    """Une route ou une rue publique, et non un chemin forestier ou d'accès aux ressources."""
+    return (bool(voie.classe) and not voie.prive and not voie.classe.startswith("Accès")
+            and voie.classe not in ("Sans classe", "Rue piétonne"))
+
+
+ROUTE_LIBRE, ROUTE_HORS, CHEMIN_LIBRE, CHEMIN_HORS = range(4)
+# Réseaux de voies reliées par leurs bouts, et les genres de sections qui les forment.
+ATTEIGNABLE, EXTERIEUR, INTERIEUR, CHEMINS = range(4)
+RESEAUX = {ATTEIGNABLE: (ROUTE_LIBRE, ROUTE_HORS, CHEMIN_HORS), EXTERIEUR: (ROUTE_HORS, CHEMIN_HORS),
+           INTERIEUR: (ROUTE_LIBRE, CHEMIN_LIBRE), CHEMINS: (CHEMIN_LIBRE,)}
+
+
+def genre(voie, terrain):
+    """Nul pour une section par où l'on ne doit pas passer."""
+    if voie.prive:
+        return None
+    if route_publique(voie):
+        return ROUTE_LIBRE if terrain == LIBRE else ROUTE_HORS
+    if terrain == LIBRE:
+        return CHEMIN_LIBRE
+    return None if terrain in (PRIVE, None) else CHEMIN_HORS
 
 
 class Reseau:
-    """Voies reliées par leurs bouts, séparément du côté libre et du côté extérieur."""
-
     def __init__(self, voies):
         self.parents = {}
-        self.libre = collections.Counter()
-        self.routes = collections.Counter()
-        self.passages = []  # (nœud extérieur, nœud libre, porte)
-        longueurs, bouts = [], collections.defaultdict(dict)
+        self.longueurs = collections.Counter()  # INTERIEUR et CHEMINS : toutes les voies. Sinon, les routes publiques.
+        self.noeuds = collections.defaultdict(dict)  # {nœud: {genre: (voie, terrain, x, y, vers)}}
+        bouts = []
         for numero, (voie, points, suite) in enumerate(voies):
-            cumul = distances(points)
+            cumul = None
             for rang, (debut, fin, terrain) in enumerate(suite):
-                cote = terrain == LIBRE
-                noeuds = [(cote, numero, rang), (cote, numero, rang + 1)]
-                for i, bout, extreme in ((0, points[0], rang == 0), (1, points[-1], rang == len(suite) - 1)):
-                    if extreme:
-                        jonction = round(bout[0]), round(bout[1])
-                        noeuds[i] = (cote, *jonction, "bout")
-                        loin = min(fin, debut + DIRECTION) if i == 0 else max(debut, fin - DIRECTION)
-                        bouts[jonction].setdefault(cote, (noeuds[i], bout, endroit(points, cumul, loin), voie, terrain))
-                self._relier(*noeuds)
-                longueurs.append((noeuds[0], fin - debut, cote, vraie_route(voie) and terrain != EAU))
-                if rang and (suite[rang - 1][2] == LIBRE) != cote:
-                    precedent = suite[rang - 1]
-                    loin = min(fin, debut + DIRECTION) if cote else max(precedent[0], debut - DIRECTION)
-                    porte = Porte(*endroit(points, cumul, debut), endroit(points, cumul, loin), voie,
-                                  precedent[2] if cote else terrain)
-                    self.passages.append(((False, numero, rang), (True, numero, rang), porte))
-        # La limite tombe exactement où deux voies se rejoignent.
-        for cotes in bouts.values():
-            if len(cotes) == 2:
-                dehors, dedans = cotes[False], cotes[True]
-                self.passages.append((dehors[0], dedans[0], Porte(*dedans[1], *dedans[2:4], dehors[4])))
-        for noeud, longueur, cote, route in longueurs:
-            if cote:
-                self.libre[self._racine(noeud)] += longueur
-            elif route:
-                self.routes[self._racine(noeud)] += longueur
+                sorte = genre(voie, terrain)
+                if sorte is None:
+                    continue
+                cumul = cumul or distances(points)
+                premier = self._noeud(points[0]) if rang == 0 else (numero, rang, None)
+                dernier = self._noeud(points[-1]) if rang == len(suite) - 1 else (numero, rang + 1, None)
+                for noeud, ici, loin in ((premier, debut, min(fin, debut + DIRECTION)), (dernier, fin, max(debut, fin - DIRECTION))):
+                    connue = self.noeuds[noeud].get(sorte)
+                    if connue is None or ETATS.index(voie.etat) < ETATS.index(connue[0].etat):
+                        self.noeuds[noeud][sorte] = (voie, terrain, *endroit(points, cumul, ici), endroit(points, cumul, loin))
+                for reseau, sortes in RESEAUX.items():
+                    if sorte in sortes:
+                        self._relier((reseau, premier), (reseau, dernier))
+                        if reseau in (INTERIEUR, CHEMINS) or sorte in (ROUTE_LIBRE, ROUTE_HORS) and terrain != EAU:
+                            bouts.append(((reseau, premier), fin - debut))
+        for noeud, longueur in bouts:
+            self.longueurs[self._racine(noeud)] += longueur
+
+    @staticmethod
+    def _noeud(point):
+        return round(point[0]), round(point[1]), "bout"
 
     def _racine(self, noeud):
         parents = self.parents
@@ -244,18 +262,42 @@ class Reseau:
     def _relier(self, a, b):
         self.parents[self._racine(a)] = self._racine(b)
 
+    def _porte(self, noeud, sortes):
+        """(réseaux reliés, écart, porte), ou None si l'on n'entre pas ici dans le territoire libre."""
+        origines = [sortes[s] for s in (ROUTE_HORS, CHEMIN_HORS) if s in sortes]
+        if CHEMIN_LIBRE in sortes and origines and ROUTE_LIBRE not in sortes:
+            entree, dehors, dedans, ecart = sortes[CHEMIN_LIBRE], ATTEIGNABLE, CHEMINS, ECART_CHEMINS
+        elif ROUTE_LIBRE in sortes and origines:
+            entree, dehors, dedans, ecart = sortes[ROUTE_LIBRE], EXTERIEUR, INTERIEUR, ECART_ROUTES
+        else:
+            return None
+        # Une enclave privée compte aussi : on en sort pour entrer dans le territoire libre. Seul le réseau entier doit être assez long.
+        atteignable = self._racine((ATTEIGNABLE, noeud))
+        dehors, dedans = self._racine((dehors, noeud)), self._racine((dedans, noeud))
+        if (self.longueurs[atteignable] < ROUTES_MINIMUM or self.longueurs[dehors] < DEHORS_MINIMUM
+                or self.longueurs[dedans] < LIBRE_MINIMUM or entree[0].classe == "Autoroute"):
+            return None
+        voie, _, x, y, vers = entree
+        return (dehors, dedans), ecart, Porte(x, y, vers, voie, origine(*origines[0][:2], voie))
+
     def portes(self):
+        trouvees = [porte for noeud, sortes in self.noeuds.items() if (porte := self._porte(noeud, sortes))]
         gardees = collections.defaultdict(list)
-        # Une voie praticable à deux roues motrices passe d'abord, puis une vraie route.
-        for dehors, dedans, porte in sorted(
-                self.passages, key=lambda p: (p[2].voie.etat != "OUI", not vraie_route(p[2].voie), p[2].x, p[2].y)):
-            exterieur, interieur = self._racine(dehors), self._racine(dedans)
-            if self.routes[exterieur] < ROUTES_MINIMUM or self.libre[interieur] < LIBRE_MINIMUM or porte.voie.classe == "Autoroute":
-                continue
-            voisines = gardees[exterieur, interieur]
-            if all(math.dist((porte.x, porte.y), (p.x, p.y)) >= ECART for p in voisines):
-                voisines.append(porte)
-        return [porte for groupe in gardees.values() for porte in groupe]
+        # La voie en meilleur état d'abord.
+        for reseaux, ecart, porte in sorted(trouvees, key=lambda p: (ETATS.index(p[2].voie.etat), p[2].x, p[2].y)):
+            # Des cases d'un écart de côté : seules les voisines peuvent être trop proches.
+            i, j = math.floor(porte.x / ecart), math.floor(porte.y / ecart)
+            if all(math.dist((porte.x, porte.y), autre) >= ecart for a in (-1, 0, 1) for b in (-1, 0, 1)
+                   for autre in gardees.get((reseaux, i + a, j + b), ())):
+                gardees[reseaux, i, j].append((porte.x, porte.y))
+                yield porte
+
+
+def origine(voie, terrain, entree):
+    """D'où l'on arrive : le nom de la route publique ou du territoire. Nul s'il n'apprend rien de plus."""
+    if route_publique(voie):
+        return None if route_publique(entree) else voie.nom or "Route publique"
+    return None if terrain == EAU else terrain
 
 
 def cap(longitude, latitude, vers_longitude, vers_latitude):
@@ -268,7 +310,7 @@ def attributs(porte):
     """Champs lus par la recette, sauf la direction. Un champ vide n'a pas de ligne dans la fiche."""
     voie = porte.voie
     return {"classe": voie.etat, "voie": voie.classe or "Chemin forestier ou d'accès", "nom": voie.nom or None,
-            "no": str(voie.numero) if voie.numero else None, "avant": None if porte.avant == EAU else porte.avant}
+            "no": str(voie.numero) if voie.numero else None, "origine": porte.origine}
 
 
 def preparer(source):
@@ -283,8 +325,8 @@ def preparer(source):
     with multiprocessing.get_context("spawn").Pool(max(1, min(8, os.cpu_count() - 2))) as taches:
         voies = [voie for bloc in taches.imap(_bloc, blocs, chunksize=1) for voie in bloc]
     reseau = Reseau(voies)
-    portes = reseau.portes()
-    print(f"{len(voies)} voies praticables, {len(reseau.passages)} passages de la limite, {len(portes)} portes", flush=True)
+    portes = list(reseau.portes())
+    print(f"{len(voies)} voies praticables, {len(portes)} portes", flush=True)
     degres = osr.SpatialReference()
     degres.ImportFromEPSG(4326)
     metres = osr.SpatialReference()

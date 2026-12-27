@@ -100,6 +100,9 @@ class CatalogueTest {
         val change = defaut.avecClasses(COUCHE, listOf(hiver), true).avecClasses(COUCHE, listOf(sentier), false)
         assertTrue(change.montre(COUCHE, hiver))
         assertFalse(change.montre(COUCHE, sentier))
+        // Sans interrupteurs, un ancien choix ne doit pas cacher une classe pour de bon.
+        val sansChoix = COUCHE.copy(classesCommutables = false)
+        assertEquals(COUCHE.classes.map { !it.masquee }, sansChoix.classes.map { change.montre(sansChoix, it) })
         val tout = change.avecClasses(COUCHE, COUCHE.classes, true)
         assertTrue(COUCHE.classes.all { tout.montre(COUCHE, it) })
         assertEquals(defaut, change.avecClasses(COUCHE, listOf(hiver), false).avecClasses(COUCHE, listOf(sentier), true))

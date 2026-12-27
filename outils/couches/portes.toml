@@ -1,12 +1,15 @@
 # Recette de la couche « Portes d'entrée ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md.
-nom = "Portes d'entrée"
+nom = "Portes d'entrée (expérimental)"
 description = "Où une route ou un chemin mène au territoire public"
 geometrie = "point"
 zooms = [8, 13]
-avertissement = "Le chemin y mène, selon les cartes."
+avertissement = "Le chemin y mène, selon les cartes. Un vieux chemin forestier peut être inaccessible."
 
 source = "MRNF"
 licence = "CC BY 4.0"
+# Un seul interrupteur pour toute la couche, au choix de l'utilisateur.
+classes_commutables = false
+
 # Mêmes données que la couche « chemins », téléchargées une seule fois.
 dossier = "chemins"
 jeu = "referentiel-quebecois-du-transport-terrestre"
@@ -15,8 +18,8 @@ fichier = "OGC(GPKG)/RQTT.gpkg"
 
 # Croise les voies avec le STF et le TRQ (outils/paquets/portes.py). La requête lit le résultat.
 preparation = "portes"
-requete = 'SELECT geometry AS geom, classe, voie, nom, no, avant, cap FROM "portes-points"'
-minimum = 2_000
+requete = 'SELECT geometry AS geom, classe, voie, nom, no, origine, cap FROM "portes-points"'
+minimum = 3_000
 
 # Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
 [[classes]]
@@ -48,5 +51,5 @@ champ = "no"
 nom = "Numéro"
 
 [[fiche]]
-champ = "avant"
-nom = "Avant l'entrée"
+champ = "origine"
+nom = "À partir de"

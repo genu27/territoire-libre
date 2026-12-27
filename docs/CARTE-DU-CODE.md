@@ -1,6 +1,6 @@
 # Carte du code
 
-Pour trouver vite où se fait chaque chose, et quoi toucher pour en ajouter une. Décrit le code au 26 décembre 2026 (version 0.1.27).
+Pour trouver vite où se fait chaque chose, et quoi toucher pour en ajouter une. Décrit le code au 26 décembre 2026 (version 0.1.28).
 
 - Règles et décisions : [AGENTS.md](../AGENTS.md). Plan : [PLAN.md](../PLAN.md). Données et formats : [DONNEES.md](DONNEES.md).
 - Revue du code, et ce qui en reste à faire : [REVUE-CODE.md](REVUE-CODE.md).
@@ -287,7 +287,7 @@ Les raisons sont dans `AGENTS.md`, « Decisions recorded during development ».
 |---|---|
 | `./gradlew testDebugUnitTest` | 211 tests JVM : architecture, codes partagés, état de la carte, réglages, plan de téléchargement, règles du statut, décodeur, eau, étendue, GPX, KML, GeoJSON, géométrie, dessin, copie de secours, manifeste, catalogue, téléchargement, recherche |
 | `./gradlew lintDebug` | Analyse statique |
-| `outils/paquets/test_paquets.py` | 51 tests du code Python |
+| `outils/paquets/test_paquets.py` | 54 tests du code Python |
 
 `.github/workflows/verifications.yml` lance le tout à chaque demande de fusion. Les tests suivent les mêmes paquets que le code. `statut/TuileEssai.kt` fabrique des tuiles d'essai.
 

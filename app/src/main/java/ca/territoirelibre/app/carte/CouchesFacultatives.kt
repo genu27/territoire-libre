@@ -66,7 +66,7 @@ private fun cle(couche: CoucheFacultative, classe: Classe) = "${couche.couche.id
 fun Affichage.montre(couche: CoucheFacultative) = couche.couche.id !in facultativesMasquees
 
 fun Affichage.montre(couche: CoucheFacultative, classe: Classe) =
-    classe.masquee == (cle(couche, classe) in classesInversees)
+    classe.masquee == (couche.classesCommutables && cle(couche, classe) in classesInversees)
 
 fun Affichage.avecFacultative(couche: CoucheFacultative, visible: Boolean) = copy(
     facultativesMasquees = if (visible) facultativesMasquees - couche.couche.id else facultativesMasquees + couche.couche.id,
