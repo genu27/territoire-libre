@@ -17,6 +17,10 @@ Voir aussi [REFLEXIONS.md](REFLEXIONS.md) : analyse détaillée des amélioratio
 
 ## Application
 
+- **Sauvegarde locale en un fichier.** Rétablir ensemble les points, les zones et les groupes en conservant leurs propriétés. Suite de l’étape 11. [#54](https://github.com/genu27/territoire-libre/issues/54)
+- **Vérifier les cartes hors ligne pour une destination.** Voir les régions et les couches manquantes depuis la fiche d’un lieu ou d’une zone. Suite des étapes 19 et 29. [#55](https://github.com/genu27/territoire-libre/issues/55)
+- **Aperçu sur la carte avant l’importation.** Vérifier où se trouvent les points et les zones avant de les ajouter. Suite des étapes 11 et 26. [#56](https://github.com/genu27/territoire-libre/issues/56)
+
 - **Vibrer à l'approche d'un terrain privé.** La marge d'erreur du GPS ne doit pas donner une fausse assurance.
-- **Enregistrer un tracé GPS.**
+- **Enregistrer un tracé GPS.** Conserver le chemin parcouru hors ligne et l’exporter en GPX. Suite des étapes 7 et 11. [#57](https://github.com/genu27/territoire-libre/issues/57)
 - **Relèvement magnétique**, pour suivre une boussole sans correction. L'écart avec le nord géographique est important au Québec, et Android peut le calculer hors ligne (`GeomagneticField`). Lié à l'étape 10.
