@@ -317,7 +317,6 @@
     <string name="point_modifier_nom">Modifier %1$s</string>
     <string name="point_voir">Voir sur la carte</string>
     <string name="point_nom">Nom</string>
-    <string name="point_nom_aide">Sans nom, la date et l\'heure seront utilisées.</string>
     <string name="point_nom_defaut">Point du %1$s</string>
     <string name="point_note">Note</string>
     <string name="point_groupe">Groupe</string>
@@ -340,6 +339,7 @@
     <string name="groupe_afficher">Afficher sur la carte le groupe %1$s</string>
     <string name="groupe_masque">Masqué sur la carte</string>
     <string name="groupe_nom">Nom du groupe</string>
+    <string name="groupe_nom_exemple">Ex.\u00A0: Chasse 2026</string>
     <string name="groupe_nom_pris">Un groupe porte déjà ce nom.</string>
     <string name="groupe_couleur">Couleur</string>
     <string name="groupe_supprimer_titre">Supprimer le groupe «\u00A0%1$s\u00A0»?</string>

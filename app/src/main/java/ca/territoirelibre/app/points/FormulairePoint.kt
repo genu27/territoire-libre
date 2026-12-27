@@ -12,11 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,7 +30,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.territoirelibre.app.R
@@ -200,23 +197,8 @@ private fun Formulaire(
         },
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(
-                value = nom,
-                onValueChange = { nom = it.take(LONGUEUR_NOM) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.point_nom)) },
-                supportingText = { Text(stringResource(R.string.point_nom_aide)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            )
-            OutlinedTextField(
-                value = note,
-                onValueChange = { note = it.take(LONGUEUR_NOTE) },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.point_note)) },
-                minLines = 2,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            )
+            ChampNomme(R.string.point_nom, R.string.ajout_nom_exemple, nom) { nom = it.take(LONGUEUR_NOM) }
+            ChampNomme(R.string.point_note, R.string.ajout_note_exemple, note, lignes = 2) { note = it.take(LONGUEUR_NOTE) }
             Column { details() }
         }
         action(!execution.enCours)
