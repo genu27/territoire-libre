@@ -1,5 +1,17 @@
 # Journal des modifications
 
+## 0.1.34 (27 décembre 2026)
+
+### Corrigé
+
+- Un fichier GPX, KML ou GeoJSON trop gros ou trop complexe est refusé avec un message clair, au lieu de ralentir ou d'arrêter l'application.
+- L'importation d'un fichier qui ne répond pas s'arrête après une minute, ou dès que vous fermez l'aperçu.
+- Les notes des zones exportées en KML s'affichent comme du simple texte dans les autres applications, même si elles contiennent des balises HTML.
+
+### À savoir
+
+- La taille permise est de 50 Mo pour un fichier GPX ou KML, et de 20 Mo pour un fichier GeoJSON.
+
 ## 0.1.33 (27 décembre 2026)
 
 ### Ajouté
