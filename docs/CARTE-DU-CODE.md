@@ -1,6 +1,6 @@
 # Carte du code
 
-Pour trouver vite où se fait chaque chose, et quoi toucher pour en ajouter une. Décrit le code au 26 décembre 2026 (version 0.1.28).
+Pour trouver vite où se fait chaque chose, et quoi toucher pour en ajouter une. Décrit le code au 26 décembre 2026 (version 0.1.29).
 
 - Règles et décisions : [AGENTS.md](../AGENTS.md). Plan : [PLAN.md](../PLAN.md). Données et formats : [DONNEES.md](DONNEES.md).
 - Revue du code, et ce qui en reste à faire : [REVUE-CODE.md](REVUE-CODE.md).
@@ -80,7 +80,7 @@ Ne dépendent d'aucun autre paquet : `ArchitectureTest` le vérifie, et refuse t
 | `StyleCarte` | Palettes, et transformation du modèle `assets/style.json` |
 | `TransitionCarte` | `FondCarte` : couvre le temps qu'une nouvelle carte se dessine |
 | `PanneauCouches` | Interrupteurs et légende |
-| `CouchesStatut` | Terres publiques et privées. L'expression MapLibre est tirée de `statutTenure` |
+| `CouchesStatut` | Terres publiques et privées. L'eau se dessine par-dessus. L'expression MapLibre est tirée de `statutTenure` |
 | `CouchesTerritoire` | PATP et TRQ |
 | `CouchesMunicipal` | Propriétés municipales |
 | `CouchesFacultatives` | **Moteur générique** : dessine n'importe quelle couche du catalogue |

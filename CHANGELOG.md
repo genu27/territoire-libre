@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 0.1.29 (26 décembre 2026)
+
+### Modifié
+
+- Avec « Statut des terres », les lacs et les rivières restent bleus au lieu de prendre la couleur du terrain, par exemple le rouge d'un terrain privé.
+
 ## 0.1.28 (26 décembre 2026)
 
 ### Modifié

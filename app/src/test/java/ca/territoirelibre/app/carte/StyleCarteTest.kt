@@ -31,6 +31,14 @@ class StyleCarteTest {
     }
 
     @Test
+    fun `le statut des terres se place sous toute l'eau`() {
+        val couches = Regex("\"id\": \"([^\"]+)\".*?\"type\": \"([^\"]+)\".*").findAll(modele).toList()
+        val eau = couches.indexOfFirst { it.groupValues[1] == COUCHE_EAU }
+        assertTrue(eau >= 0)
+        assertEquals(eau, couches.indexOfFirst { it.value.contains("\"source-layer\": \"water\"") })
+    }
+
+    @Test
     fun `le style et les polices ne font appel a aucune adresse Internet`() {
         assertFalse(modele.contains("http"))
         val polices = Regex("Noto Sans \\w+").findAll(modele).map { it.value }.toSet()

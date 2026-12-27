@@ -21,7 +21,7 @@ internal class CoucheCarte(
  */
 internal val COUCHES_CARTE = listOf(
     CoucheCarte(
-        ajouter = { avecStatut(it.sourceTerritoire, it.satellite, it.opacite) },
+        ajouter = { avecStatut(it.sourceTerritoire, it.source, it.satellite, it.opacite) },
         donnees = { it.affichage },
         actualiser = { contenu, c -> appliquerStatut(contenu.affichage, c.satellite) },
     ),
