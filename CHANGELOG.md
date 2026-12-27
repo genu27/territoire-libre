@@ -1,5 +1,20 @@
 # Journal des modifications
 
+## 0.1.31 (26 décembre 2026)
+
+### Ajouté
+
+- Un point se déplace avec le doigt : maintenez le doigt dessus, faites-le glisser, puis relâchez. « Annuler » le remet à sa place. Un point que vous venez d'ajouter se déplace sans attendre.
+- Quand des points se chevauchent sur la carte, une liste permet de choisir lequel ouvrir.
+
+### Modifié
+
+- Ajouter un point ne cache plus la carte. Le point est enregistré aussitôt, puis un petit panneau offre d'ajouter un nom, une icône et un groupe, une étape à la fois. Tout est facultatif : touchez la carte pour arrêter.
+- Un nouveau point va dans le dernier groupe choisi.
+- Un point sans nom prend celui de son icône.
+- Un exemple en gris montre quoi écrire dans le nom et la note d'un point ou d'une zone, et dans le nom d'un groupe.
+- Chaque catégorie d'icônes a sa couleur. Celle du groupe sert seulement à l'épingle simple.
+
 ## 0.1.30 (26 décembre 2026)
 
 ### Ajouté

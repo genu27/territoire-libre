@@ -2,7 +2,9 @@ package ca.territoirelibre.app.carte
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.SystemClock
 import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
 import android.view.Surface
 import android.view.ViewConfiguration
 import androidx.compose.foundation.layout.Box
@@ -139,22 +141,53 @@ fun VueCarte(
     val contenuActuel by rememberUpdatedState(contenu)
     val cacheActuel by rememberUpdatedState(cache)
     val facultativesActuelles by rememberUpdatedState(facultatives)
+    var glissementPoint by remember { mutableStateOf<GlissementPoint?>(null) }
+    // Point que le doigt tient, ou nul.
+    var tenu by remember { mutableStateOf<Long?>(null) }
+    fun Style.poserPoint(reperes: List<Repere>, c: ContexteStyle) {
+        tenu = null
+        montrerPoints(reperes, c.ecran)
+        montrerPointGlisse(null)
+        montrerEndroit(contenuActuel.endroit)
+    }
     DisposableEffect(vue, carte) {
         val prete = carte
         if (prete != null) {
-            vue.setOnTouchListener(
-                Glissement(
-                    prete, densite, ViewConfiguration.get(contexte).scaledTouchSlop,
-                    dessin = { contenuActuel.dessin },
-                    toucher = { endroit, partie -> gestesActuels.dessiner(endroit, partie) },
-                    glisser = {
-                        // Après le geste, le nouvel état du dessin redessine la carte lui-même.
-                        if (it != null) prete.style?.montrerDessin(it)
-                        gestesActuels.glisser(it)
-                    },
-                    terminer = { gestesActuels.finirGlissement(it) },
-                ),
+            val points = GlissementPoint(
+                prete, densite, ViewConfiguration.get(contexte).scaledTouchSlop,
+                direct = { contenuActuel.reperes.find { it.id == gestesActuels.pointDirect } },
+                montrer = { repere ->
+                    charge?.let { (style, c) ->
+                        if (tenu != repere.id) {
+                            tenu = repere.id
+                            // Le suivi de la position déplacerait la carte sous le doigt.
+                            gestesActuels.deplacer()
+                            style.montrerPoints(contenuActuel.reperes.filter { it.id != repere.id }, c.ecran)
+                            style.montrerEndroit(null)
+                        }
+                        style.montrerPointGlisse(repere)
+                    }
+                },
+                abandonner = { charge?.let { (style, c) -> style.poserPoint(contenuActuel.reperes, c) } },
+                toucher = { gestesActuels.toucher(Selection.Point(it.id)) },
+                terminer = { fini ->
+                    charge?.let { (style, c) -> style.poserPoint(contenuActuel.reperes.map { if (it.id == fini.id) fini else it }, c) }
+                    gestesActuels.lacherPoint(fini.id, Endroit(fini.latitude, fini.longitude))
+                },
             )
+            glissementPoint = points
+            val coins = Glissement(
+                prete, densite, ViewConfiguration.get(contexte).scaledTouchSlop,
+                dessin = { contenuActuel.dessin },
+                toucher = { endroit, partie -> gestesActuels.dessiner(endroit, partie) },
+                glisser = {
+                    // Après le geste, le nouvel état du dessin redessine la carte lui-même.
+                    if (it != null) prete.style?.montrerDessin(it)
+                    gestesActuels.glisser(it)
+                },
+                terminer = { gestesActuels.finirGlissement(it) },
+            )
+            vue.setOnTouchListener { v, geste -> coins.onTouch(v, geste) || points.onTouch(v, geste) }
         }
         onDispose { vue.setOnTouchListener(null) }
     }
@@ -178,7 +211,18 @@ fun VueCarte(
                 // Un doigt gardé trop longtemps sur la carte ne doit pas ajouter un coin.
                 if (contenuActuel.dessin == null) {
                     vue.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                    gestesActuels.toucherLong(touche.versEndroit())
+                    val id = if (gestesActuels.pointsDeplacables) prete.reperesTouches(touche, densite).firstOrNull() else null
+                    val repere = contenuActuel.reperes.find { it.id == id }
+                    if (repere != null) {
+                        glissementPoint?.prendre(repere, prete.projection.toScreenLocation(touche))
+                        // Le reste du geste appartient au point : la carte ne doit plus l'attendre.
+                        val moment = SystemClock.uptimeMillis()
+                        val fin = MotionEvent.obtain(moment, moment, MotionEvent.ACTION_CANCEL, 0f, 0f, 0)
+                        vue.onTouchEvent(fin)
+                        fin.recycle()
+                    } else {
+                        gestesActuels.toucherLong(touche.versEndroit())
+                    }
                 }
                 true
             }

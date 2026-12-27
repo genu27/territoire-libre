@@ -10,14 +10,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +30,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +41,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -74,56 +85,93 @@ internal fun LigneIcone(icone: IconePoint?, argb: Int, ouvrir: () -> Unit) {
 @Composable
 internal fun ChoixIcone(choisie: IconePoint?, argb: Int, fermer: () -> Unit, choisir: (IconePoint?) -> Unit) {
     BackHandler(onBack = fermer)
+    val recherche = rememberRechercheIcone()
+    PageGrille(
+        titre = stringResource(R.string.icone_choisir),
+        retour = fermer,
+        etat = recherche.grille,
+        largeur = largeurCase(),
+        haut = {
+            Recherche(recherche.texte, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) { recherche.texte = it }
+        },
+    ) { icones(recherche, argb, choisie, choisir) }
+}
+
+/** Même choix, dans le panneau d'un nouveau point : le clavier s'ouvre aussitôt. */
+@Composable
+internal fun GrilleIcones(choisie: IconePoint?, argb: Int, retour: () -> Unit, choisir: (IconePoint?) -> Unit) {
+    val recherche = rememberRechercheIcone()
+    val champ = remember { FocusRequester() }
+    LaunchedEffect(Unit) { champ.requestFocus() }
+    Column {
+        Row(Modifier.padding(top = 8.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = retour) { Icon(painterResource(R.drawable.ic_retour), stringResource(R.string.retour)) }
+            Recherche(recherche.texte, Modifier.weight(1f).focusRequester(champ)) { recherche.texte = it }
+        }
+        HorizontalDivider()
+        LazyVerticalGrid(GridCells.Adaptive(largeurCase()), Modifier.weight(1f), recherche.grille) {
+            icones(recherche, argb, choisie, choisir)
+        }
+    }
+}
+
+/** Les cases suivent la taille du texte, pour ne pas couper les mots. */
+@Composable
+private fun largeurCase() = 100.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.7f)
+
+@Stable
+private class RechercheIcone(texte: MutableState<String>, val grille: LazyGridState, trouvees: State<List<IconePoint>>) {
+    var texte by texte
+    val trouvees by trouvees
+}
+
+@Composable
+private fun rememberRechercheIcone(): RechercheIcone {
     val textes = LocalResources.current
     val cherchables = remember(textes) {
         IconePoint.entries.map {
             IconeCherchable(it, textes.getString(it.libelle), textes.getString(it.mots), textes.getString(it.famille.libelle))
         }
     }
-    var texte by rememberSaveable { mutableStateOf("") }
-    val trouvees = remember(texte, cherchables) { filtrerIcones(texte, cherchables) }
+    val texte = rememberSaveable { mutableStateOf("") }
+    val trouvees = remember(cherchables) { derivedStateOf { filtrerIcones(texte.value, cherchables) } }
     val grille = rememberLazyGridState()
     var precedent by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(texte) {
+    LaunchedEffect(texte.value) {
         // Une nouvelle recherche montre ses meilleurs résultats, mais une rotation garde la place.
-        if (texte != precedent) grille.scrollToItem(0)
-        precedent = texte
+        if (texte.value != precedent) grille.scrollToItem(0)
+        precedent = texte.value
     }
-    PageGrille(
-        titre = stringResource(R.string.icone_choisir),
-        retour = fermer,
-        etat = grille,
-        // Les cases suivent la taille du texte, pour ne pas couper les mots.
-        largeur = 100.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.7f),
-        haut = { Recherche(texte) { texte = it } },
-    ) {
-        if (texte.isBlank()) {
-            item { Case(null, argb, choisie == null) { choisir(null) } }
-            for ((famille, icones) in trouvees.groupBy { it.famille }) {
-                titre(famille.libelle)
-                cases(icones, argb, choisie, choisir)
-            }
-        } else if (trouvees.isEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    stringResource(R.string.icone_introuvable),
-                    Modifier.padding(16.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        } else {
-            cases(trouvees, argb, choisie, choisir)
+    return remember(trouvees, grille) { RechercheIcone(texte, grille, trouvees) }
+}
+
+private fun LazyGridScope.icones(recherche: RechercheIcone, argb: Int, choisie: IconePoint?, choisir: (IconePoint?) -> Unit) {
+    if (recherche.texte.isBlank()) {
+        item { CaseIcone(null, argb, choisie == null) { choisir(null) } }
+        for ((famille, icones) in recherche.trouvees.groupBy { it.famille }) {
+            titre(famille.libelle)
+            cases(icones, argb, choisie, choisir)
         }
+    } else if (recherche.trouvees.isEmpty()) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Text(
+                stringResource(R.string.icone_introuvable),
+                Modifier.padding(16.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    } else {
+        cases(recherche.trouvees, argb, choisie, choisir)
     }
 }
 
 @Composable
-private fun Recherche(texte: String, changer: (String) -> Unit) {
+private fun Recherche(texte: String, modifier: Modifier, changer: (String) -> Unit) {
     val clavier = LocalSoftwareKeyboardController.current
     OutlinedTextField(
         value = texte,
         onValueChange = changer,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = modifier,
         placeholder = { Text(stringResource(R.string.icone_recherche)) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_recherche), null) },
         trailingIcon = if (texte.isEmpty()) {
@@ -154,13 +202,19 @@ private fun LazyGridScope.cases(
     argb: Int,
     choisie: IconePoint?,
     choisir: (IconePoint) -> Unit,
-) = items(icones, key = { it.name }) { icone -> Case(icone, argb, icone == choisie) { choisir(icone) } }
+) = items(icones, key = { it.name }) { icone -> CaseIcone(icone, argb, icone == choisie) { choisir(icone) } }
 
 @Composable
-private fun Case(icone: IconePoint?, argb: Int, choisie: Boolean, choisir: () -> Unit) {
+internal fun CaseIcone(
+    icone: IconePoint?,
+    argb: Int,
+    choisie: Boolean,
+    modifier: Modifier = Modifier,
+    choisir: () -> Unit,
+) {
     val coin = RoundedCornerShape(12.dp)
     Column(
-        Modifier
+        modifier
             .padding(4.dp)
             // Un cadre, et non la couleur seule, montre le choix.
             .then(if (choisie) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, coin) else Modifier)
@@ -177,5 +231,28 @@ private fun Case(icone: IconePoint?, argb: Int, choisie: Boolean, choisir: () ->
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodySmall,
         )
+    }
+}
+
+/** Première case de la rangée d'un nouveau point : ouvre toutes les icônes. */
+@Composable
+internal fun CaseRecherche(modifier: Modifier, ouvrir: () -> Unit) {
+    Column(
+        modifier
+            .padding(4.dp)
+            .clickable(role = Role.Button, onClick = ouvrir)
+            .fillMaxWidth()
+            .heightIn(min = 88.dp)
+            .padding(horizontal = 4.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_recherche),
+            null,
+            Modifier.size(COTE_ICONE_DP.dp).padding(4.dp),
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Text(stringResource(R.string.ajout_chercher), style = MaterialTheme.typography.bodySmall)
     }
 }

@@ -18,6 +18,12 @@ class GestesCarte(
     val toucher: (Selection) -> Unit = {},
     /** Faux quand la carte sert à choisir une place : seul l'endroit compte alors. */
     val objetsTouchables: Boolean = false,
+    /** Vrai si un appui long sur un point permet de le déplacer. */
+    val pointsDeplacables: Boolean = false,
+    /** Point qui se déplace sans appui long. */
+    val pointDirect: Long? = null,
+    /** Reçoit le numéro du point que le doigt a lâché, et son nouvel endroit. */
+    val lacherPoint: (Long, Endroit) -> Unit = { _, _ -> },
     /** Endroit où le doigt est resté appuyé. */
     val toucherLong: (Endroit) -> Unit = {},
     /** Remplace [toucher] pendant un dessin, dont la partie sous le doigt peut être nulle. */
@@ -39,7 +45,8 @@ internal fun MapLibreMap.selectionSous(
     facultatives: List<CoucheInstallee>,
 ): Selection {
     if (objetsTouchables) {
-        repereTouche(touche, densite)?.let { return Selection.Point(it) }
+        val reperes = reperesTouches(touche, densite)
+        if (reperes.isNotEmpty()) return choixDePoint(reperes)
         proprieteTouchee(touche, densite)?.let { return Selection.Propriete(it) }
         zoneTouchee(touche, densite)?.let { return Selection.Zone(it) }
     }

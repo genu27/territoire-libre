@@ -28,8 +28,8 @@ private const val COTE_DESSIN = 52f
 private fun chemin(trace: String): Path =
     PathParser().parsePathString(trace).toPath().asAndroidPath().apply { fillType = Path.FillType.EVEN_ODD }
 
-/** Icône blanche dans la forme de sa famille. Le contour blanc la détache de tous les fonds. */
-fun dessinerIcone(icone: IconePoint, argb: Int, ecran: DisplayMetrics): Bitmap {
+/** Icône dans la forme et la couleur de sa famille. Le contour blanc la détache de tous les fonds. */
+fun dessinerIcone(icone: IconePoint, ecran: DisplayMetrics): Bitmap {
     val cote = (COTE_ICONE_DP * ecran.density).toInt()
     val image = Bitmap.createBitmap(ecran, cote, cote, Bitmap.Config.ARGB_8888)
     val toile = Canvas(image).apply {
@@ -49,13 +49,13 @@ fun dessinerIcone(icone: IconePoint, argb: Int, ecran: DisplayMetrics): Bitmap {
     val famille = icone.famille
     val forme = chemin(famille.forme)
     tracer(forme, Color.WHITE, Paint.Style.FILL_AND_STROKE, 5f)
-    tracer(forme, argb, Paint.Style.FILL_AND_STROKE, 1f)
+    tracer(forme, famille.argb, Paint.Style.FILL_AND_STROKE, 1f)
     toile.translate(famille.x, famille.y)
     toile.scale(famille.echelle, famille.echelle)
     toile.translate(-12f, -12f)
     for (couche in icone.dessin.split('|')) {
         val genre = couche.substringBefore(' ')
-        val couleur = if (genre[0] == 'P' || genre[0] == 'T') Color.WHITE else argb
+        val couleur = if (genre[0] == 'P' || genre[0] == 'T') famille.encre else famille.argb
         val style = if (genre.length == 1) Paint.Style.FILL else Paint.Style.STROKE
         tracer(chemin(couche.substringAfter(' ')), couleur, style, genre.drop(1).toFloatOrNull() ?: 0f)
     }
@@ -87,12 +87,12 @@ fun dessinerRepere(argb: Int, ecran: DisplayMetrics): Bitmap {
     return image
 }
 
-/** Épingle simple si [icone] est nulle. [description] : nulle si le nom de l'icône est déjà écrit à côté. */
+/** Épingle simple, de la couleur [argb] du groupe, si [icone] est nulle. [description] : nulle si le nom de l'icône est déjà écrit à côté. */
 @Composable
 fun ImageIcone(icone: IconePoint?, argb: Int, description: String?, modifier: Modifier = Modifier) {
     val ecran = LocalResources.current.displayMetrics
     val image = remember(icone, argb, ecran.density) {
-        (if (icone == null) dessinerRepere(argb, ecran) else dessinerIcone(icone, argb, ecran)).asImageBitmap()
+        (if (icone == null) dessinerRepere(argb, ecran) else dessinerIcone(icone, ecran)).asImageBitmap()
     }
     Image(image, description, modifier.size(COTE_ICONE_DP.dp), contentScale = ContentScale.Inside)
 }

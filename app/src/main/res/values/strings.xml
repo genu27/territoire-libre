@@ -290,7 +290,7 @@
 
     <string name="points_titre">Points et zones</string>
     <string name="points_vide">Aucun point ni aucune zone</string>
-    <string name="points_aide">Pour ajouter un point, maintenez le doigt sur la carte ou utilisez le bouton en forme de repère. Pour enregistrer l\'endroit où vous êtes, ouvrez les détails de votre position. Pour délimiter un secteur, dessinez une zone.</string>
+    <string name="points_aide">Pour ajouter un point, maintenez le doigt sur la carte ou utilisez le bouton en forme de repère. Pour déplacer un point, maintenez le doigt dessus, puis faites-le glisser. Pour enregistrer l\'endroit où vous êtes, ouvrez les détails de votre position. Pour délimiter un secteur, dessinez une zone.</string>
     <string name="points_sans_groupe">Sans groupe</string>
     <plurals name="points_nombre">
         <item quantity="one">%1$d\u00A0point</item>
@@ -301,11 +301,22 @@
     <string name="points_liste">Voir la liste</string>
     <string name="point_placer_aide">Touchez l\'endroit sur la carte ou utilisez votre position.</string>
     <string name="point_nouveau">Nouveau point</string>
+    <string name="points_superposes">Points qui se chevauchent</string>
+    <string name="ajout_nom_exemple">Ex.\u00A0: Camp du ruisseau</string>
+    <string name="ajout_note_exemple">Ex.\u00A0: Accès par le chemin de gauche</string>
+    <string name="ajout_chercher">Rechercher</string>
+    <string name="ajout_suivant">Suivant</string>
+    <string name="ajout_passer">Passer</string>
+    <string name="ajout_terminer">Terminer</string>
+    <string name="ajout_note_ajouter">Ajouter une note</string>
+    <string name="ajout_note_modifier">Modifier la note</string>
+    <string name="ajout_enregistre">Point enregistré</string>
+    <string name="ajout_enregistre_groupe">Point enregistré dans %1$s</string>
+    <string name="ajout_etape">Étape %1$d sur %2$d</string>
     <string name="point_modifier">Modifier le point</string>
     <string name="point_modifier_nom">Modifier %1$s</string>
     <string name="point_voir">Voir sur la carte</string>
     <string name="point_nom">Nom</string>
-    <string name="point_nom_aide">Sans nom, la date et l\'heure seront utilisées.</string>
     <string name="point_nom_defaut">Point du %1$s</string>
     <string name="point_note">Note</string>
     <string name="point_groupe">Groupe</string>
@@ -313,6 +324,7 @@
     <string name="point_cree_le">Créé le %1$s</string>
     <string name="point_statut_terrain">Statut du terrain</string>
     <string name="point_deplacer">Déplacer</string>
+    <string name="point_deplace">«\u00A0%1$s\u00A0» déplacé</string>
     <string name="deplacement_titre">Déplacer «\u00A0%1$s\u00A0»</string>
     <string name="deplacement_aide">Touchez le nouvel endroit sur la carte ou utilisez votre position.</string>
     <string name="deplacement_nouvelle_position">Nouvelle position\u00A0: %1$s</string>
@@ -327,6 +339,7 @@
     <string name="groupe_afficher">Afficher sur la carte le groupe %1$s</string>
     <string name="groupe_masque">Masqué sur la carte</string>
     <string name="groupe_nom">Nom du groupe</string>
+    <string name="groupe_nom_exemple">Ex.\u00A0: Chasse 2026</string>
     <string name="groupe_nom_pris">Un groupe porte déjà ce nom.</string>
     <string name="groupe_couleur">Couleur</string>
     <string name="groupe_supprimer_titre">Supprimer le groupe «\u00A0%1$s\u00A0»?</string>

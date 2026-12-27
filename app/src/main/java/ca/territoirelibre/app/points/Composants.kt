@@ -1,5 +1,6 @@
 package ca.territoirelibre.app.points
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -134,20 +136,10 @@ fun DialogueGroupe(
                     Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    OutlinedTextField(
-                        value = nom,
-                        onValueChange = { nom = it.take(LONGUEUR_NOM_GROUPE) },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.groupe_nom)) },
-                        supportingText = if (pris) {
-                            { Text(stringResource(R.string.groupe_nom_pris)) }
-                        } else {
-                            null
-                        },
-                        isError = pris,
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    )
+                    ChampNomme(
+                        R.string.groupe_nom, R.string.groupe_nom_exemple, nom,
+                        erreur = if (pris) stringResource(R.string.groupe_nom_pris) else null,
+                    ) { nom = it.take(LONGUEUR_NOM_GROUPE) }
                     Text(stringResource(R.string.groupe_couleur), style = MaterialTheme.typography.labelLarge)
                     ChoixCouleur(couleur) { couleur = it }
                     if (groupe != null) {
@@ -172,6 +164,37 @@ fun DialogueGroupe(
                 ) { Text(stringResource(R.string.enregistrer)) }
             },
             dismissButton = { TextButton(onClick = fermer) { Text(stringResource(R.string.annuler)) } },
+        )
+    }
+}
+
+/**
+ * [nom] reste au-dessus du champ, car l'[exemple] en gris disparaît dès que l'utilisateur écrit. Un seul des deux ne suffit
+ * pas quand plusieurs champs se suivent. [lignes] : plus d'une pour un long texte.
+ */
+@Composable
+internal fun ChampNomme(
+    @StringRes nom: Int,
+    @StringRes exemple: Int,
+    texte: String,
+    lignes: Int = 1,
+    erreur: String? = null,
+    changer: (String) -> Unit,
+) {
+    val description = stringResource(nom)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // Le champ le dit déjà à TalkBack.
+        Text(description, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge)
+        OutlinedTextField(
+            value = texte,
+            onValueChange = changer,
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = description },
+            placeholder = { Text(stringResource(exemple)) },
+            supportingText = erreur?.let { { Text(it) } },
+            isError = erreur != null,
+            singleLine = lignes == 1,
+            minLines = lignes,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         )
     }
 }

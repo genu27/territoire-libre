@@ -2,6 +2,13 @@ package ca.territoirelibre.app.carte
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -48,11 +55,15 @@ import ca.territoirelibre.app.geo.chercherEtendue
 import ca.territoirelibre.app.parametres.LocalReglages
 import ca.territoirelibre.app.parametres.changerAffichage
 import ca.territoirelibre.app.parametres.lireAffichage
+import ca.territoirelibre.app.points.Ajout
 import ca.territoirelibre.app.points.BarrePoints
 import ca.territoirelibre.app.points.BasePoints
 import ca.territoirelibre.app.points.Dessin
 import ca.territoirelibre.app.points.ExporterPoint
 import ca.territoirelibre.app.points.ExporterZone
+import ca.territoirelibre.app.points.PanneauAjout
+import ca.territoirelibre.app.points.PanneauDeplace
+import ca.territoirelibre.app.points.PanneauSuperposes
 import ca.territoirelibre.app.points.etendue
 import ca.territoirelibre.app.points.reperes
 import ca.territoirelibre.app.points.zonesTracees
@@ -77,6 +88,10 @@ private const val ZOOM_LIEU = 13.0
 /** Hauteur du bouton de recherche et de la mention des sources. */
 private val HAUTEUR_GAUCHE = 120.dp
 private val LARGEUR_PANNEAUX = 480.dp
+
+/** Le haut de la carte montre le nouveau point, sauf si le clavier ne laisse pas assez de place aux deux. */
+private const val PART_AJOUT = 0.65f
+private val HAUTEUR_AJOUT = 300.dp
 
 /**
  * [etat] : mode et fiche ouverte, gardés par `Navigation` pendant qu'un autre écran ou un formulaire remplace la carte.
@@ -153,12 +168,19 @@ fun EcranCarte(
     }
     val accesPoints = remember { BasePoints.acces(contexte) }
     val groupes by remember { accesPoints.groupes() }.collectAsStateWithLifecycle(emptyList())
-    val points by remember { accesPoints.points() }.collectAsStateWithLifecycle(emptyList())
+    val pointsLus by remember { accesPoints.points() }.collectAsStateWithLifecycle(emptyList())
+    // Un point lâché reste sous le doigt en attendant que la base annonce sa nouvelle place.
+    var lache by remember { mutableStateOf<Pair<Long, Endroit>?>(null) }
+    val points = remember(pointsLus, lache) {
+        val (id, place) = lache ?: return@remember pointsLus
+        pointsLus.map { if (it.id == id) it.copy(latitude = place.latitude, longitude = place.longitude) else it }
+    }
     val zones by remember { accesPoints.zones() }.collectAsStateWithLifecycle(emptyList())
     // Un point ou une zone qui vient d'être supprimé n'a plus de fiche.
     val actuel = remember(etat, points, zones) { etat.existant(points.map { it.id }, zones.map { it.id }) }
     val travail = rememberTravailCarte(actuel, changer, actions, accesPoints)
     val dessin = actuel.dessin
+    LaunchedEffect(pointsLus, travail.erreur) { lache = null }
     val zone = remember(zones, actuel) { zones.find { it.id == actuel.zone } }
     val objets = remember(groupes, points, zones, zone?.id, dessin?.zone) {
         // Le dessin en cours remplace l'ancien contour.
@@ -215,11 +237,11 @@ fun EcranCarte(
             )
         }
     }
+    val ajouterPoint = { touche: Endroit -> travail.ajouterPoint(touche) { demande = DemandeCamera.Degagement(touche) } }
     // Un endroit choisi du doigt sert au point qu'on déplace, sinon à un nouveau point.
     val placerIci = { touche: Endroit ->
         if (actuel.deplacement == null) {
-            changer(EtatCarte::terminer)
-            actions.ajouterPoint(touche)
+            ajouterPoint(touche)
         } else if (!travail.enregistrement) {
             changer { it.placerIci(touche) }
         }
@@ -250,13 +272,23 @@ fun EcranCarte(
                 images = images,
                 gestes = GestesCarte(
                     toucher = { selection ->
-                        if (actuel.enTravail) {
+                        if (actuel.ajout != null) {
+                            changer(EtatCarte::terminer)
+                        } else if (actuel.enTravail) {
                             if (selection is Selection.Place) placerIci(selection.endroit)
                         } else {
-                            changer { it.choisir(selection) }
+                            changer { it.toucher(selection) }
                         }
                     },
                     objetsTouchables = !actuel.enTravail,
+                    pointsDeplacables = actuel.mode == Mode.Consultation || actuel.ajout != null,
+                    pointDirect = actuel.ajout?.point,
+                    lacherPoint = { id, place ->
+                        points.find { it.id == id }?.let {
+                            travail.lacherPoint(it, place)
+                            lache = id to place
+                        }
+                    },
                     toucherLong = placerIci,
                     dessiner = { touche, partie ->
                         if (!travail.enregistrement) {
@@ -276,7 +308,8 @@ fun EcranCarte(
                     if (it == DemandeCamera.Position) {
                         position.centree()
                     } else {
-                        position.lacher()
+                        // Le suivi reprend quand le panneau d'ajout se ferme.
+                        if (it !is DemandeCamera.Degagement) position.lacher()
                         demande = null
                         apresCentragePoint()
                     }
@@ -288,6 +321,8 @@ fun EcranCarte(
             Box(Modifier.fillMaxSize().pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume(); menuPoints = false } })
         }
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
+            // Le clavier ou le panneau du bas prend leur place.
+            val boutonsVisibles = actuel.mode != Mode.Recherche && actuel.bas == null
             val etroit = maxWidth < LARGEUR_PANNEAUX + 80.dp
             // Pendant la recherche, le clavier prend la place des boutons, qui sont cachés.
             val hauteurPanneaux = maxHeight - when {
@@ -295,7 +330,7 @@ fun EcranCarte(
                 etroit -> HAUTEUR_BOUTONS
                 else -> HAUTEUR_GAUCHE
             }
-            if (regions != null && actuel.mode != Mode.Recherche) {
+            if (regions != null && boutonsVisibles) {
                 // Laisse la place aux boutons de droite.
                 Column(Modifier.align(Alignment.BottomStart).padding(end = 64.dp)) {
                     if (!actuel.enTravail) {
@@ -318,12 +353,13 @@ fun EcranCarte(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (actuel.mode != Mode.Recherche) AvisPosition(position)
+                    if (boutonsVisibles) AvisPosition(position)
                     PanneauHaut(
                         etat = actuel,
                         changer = changer,
                         actions = actions,
                         travail = travail,
+                        ajouterPoint = ajouterPoint,
                         position = position,
                         objets = objets,
                         lieuIci = lieuPosition,
@@ -353,7 +389,7 @@ fun EcranCarte(
                     }
                 }
             }
-            if (actuel.mode != Mode.Recherche) {
+            if (boutonsVisibles) {
                 Column(
                     modifier = Modifier.align(Alignment.BottomEnd),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -380,6 +416,43 @@ fun EcranCarte(
                             actions.ouvrirParametres()
                         }
                     }
+                }
+            }
+            AnimatedContent(
+                targetState = actuel.bas,
+                modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = LARGEUR_PANNEAUX),
+                transitionSpec = {
+                    (slideInVertically { it } + fadeIn()) togetherWith (slideOutVertically { it } + fadeOut()) using
+                        SizeTransform(clip = false)
+                },
+                contentAlignment = Alignment.BottomCenter,
+                label = "bas",
+                contentKey = { if (it is Ajout) it.point else it },
+            ) { bas ->
+                val hauteur = maxOf(this@BoxWithConstraints.maxHeight * PART_AJOUT, HAUTEUR_AJOUT)
+                    .coerceAtMost(this@BoxWithConstraints.maxHeight)
+                when (bas) {
+                    is Selection.Superposes -> PanneauSuperposes(
+                        points = bas.ids.mapNotNull(objets::point),
+                        groupes = groupes,
+                        hauteur = hauteur,
+                        choisir = { id -> changer { it.choisir(Selection.Point(id)) } },
+                        fermer = { changer { EtatCarte() } },
+                    )
+                    is Selection.Deplace -> PanneauDeplace(
+                        nom = objets.point(bas.id)?.nom.orEmpty(),
+                        annuler = { travail.remettre(bas) },
+                        fermer = { changer { EtatCarte() } },
+                    )
+                    is Ajout -> PanneauAjout(
+                        ajout = bas,
+                        groupes = groupes,
+                        points = points,
+                        hauteur = hauteur,
+                        changer = travail::completer,
+                        fermer = { changer(EtatCarte::terminer) },
+                        annuler = travail::annulerAjout,
+                    )
                 }
             }
         }

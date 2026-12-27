@@ -1,5 +1,6 @@
 package ca.territoirelibre.app.carte
 
+import android.graphics.PointF
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +47,11 @@ private const val DUREE_SUIVI_MS = 800
 /** Laisse un zoom finir son élan. */
 private const val DELAI_RECENTRAGE = 1_000L
 
+/** Parts de la carte que ni le panneau du bas ni le clavier ne couvrent. */
+private const val MARGE_DEGAGEE = 0.15f
+private const val BAS_DEGAGE = 0.25f
+private const val DUREE_DEGAGEMENT_MS = 300
+
 private const val MARGE_CADRE_DP = 32
 
 /** Les boutons couvrent les deux côtés du bas de la carte. */
@@ -59,6 +65,9 @@ sealed interface DemandeCamera {
 
     /** [zoom] : nul pour s'approcher comme pour la position. */
     data class Lieu(val endroit: Endroit, val zoom: Double? = null) : DemandeCamera
+
+    /** Déplace la carte juste assez pour que [endroit] se voie au-dessus d'un panneau du bas et du clavier. */
+    data class Degagement(val endroit: Endroit) : DemandeCamera
 
     /** Montre [etendue] en entier. */
     data class Cadre(val etendue: Etendue) : DemandeCamera
@@ -164,6 +173,7 @@ internal fun DeplacerCamera(
         when (demande) {
             null, DemandeCamera.Position -> return@LaunchedEffect
             is DemandeCamera.Lieu -> carte.allerA(demande, vue, zoomPrecis)
+            is DemandeCamera.Degagement -> carte.degager(demande.endroit, vue, mouvement)
             is DemandeCamera.Cadre -> carte.montrerCadre(demande.etendue, vue, densite, zoomPrecis, mouvement)
         }
         apresCamera(demande)
@@ -177,6 +187,15 @@ private fun MapLibreMap.allerA(lieu: DemandeCamera.Lieu, vue: MapView, zoomPreci
     moveCamera(CameraUpdateFactory.newCameraPosition(camera))
     // La fiche couvre le haut de la carte : le repère doit rester visible dessous.
     scrollBy(0f, vue.height * DECALAGE_CIBLE)
+}
+
+private fun MapLibreMap.degager(endroit: Endroit, vue: MapView, mouvement: Mouvement) {
+    val point = projection.toScreenLocation(endroit.versLatLng())
+    val dx = point.x - point.x.coerceIn(vue.width * MARGE_DEGAGEE, vue.width * (1 - MARGE_DEGAGEE))
+    val dy = point.y - point.y.coerceIn(vue.height * MARGE_DEGAGEE, vue.height * BAS_DEGAGE)
+    if (dx == 0f && dy == 0f) return
+    val centre = projection.fromScreenLocation(PointF(vue.width / 2f + dx, vue.height / 2f + dy))
+    easeCamera(CameraUpdateFactory.newLatLng(centre), DUREE_DEGAGEMENT_MS, mouvement.animation())
 }
 
 private fun MapLibreMap.montrerCadre(cadre: Etendue, vue: MapView, densite: Float, zoomPrecis: Double, mouvement: Mouvement) {
