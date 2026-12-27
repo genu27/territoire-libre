@@ -1,0 +1,63 @@
+# Recette de la couche « Sentiers de motoneige ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md.
+nom = "Sentiers de motoneige"
+description = "Réseau de la Fédération des clubs de motoneigistes du Québec"
+geometrie = "ligne"
+zooms = [8, 13]
+avertissement = "Un sentier peut être fermé ou passer sur un terrain privé."
+
+source = "MRNF"
+licence = "CC BY 4.0"
+
+# Mêmes données que la couche « chemins », téléchargées une seule fois.
+dossier = "chemins"
+jeu = "referentiel-quebecois-du-transport-terrestre"
+adresse = "https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Local/RQTT/OGC(GPKG)/RQTT_GPKG.zip"
+fichier = "OGC(GPKG)/RQTT.gpkg"
+
+# Un tronçon commun à deux sentiers a deux numéros.
+# Les « voies navigables » (6 tronçons) sont laissées de côté : surtout des traversiers, pas des sentiers.
+requete = """
+SELECT geom, CATEGORIE AS classe, NULLIF(replace(trim(NOM), '  ', ' '), '') AS club,
+       CASE WHEN TQ1 > 0 THEN CAST(CAST(TQ1 AS INTEGER) AS TEXT)
+           || CASE WHEN TQ2 > 0 AND TQ2 <> TQ1 THEN ' et ' || CAST(CAST(TQ2 AS INTEGER) AS TEXT) ELSE '' END END AS tq,
+       CASE WHEN REGIONAL1 > 0 THEN CAST(CAST(REGIONAL1 AS INTEGER) AS TEXT)
+           || CASE WHEN REGIONAL2 > 0 AND REGIONAL2 <> REGIONAL1 THEN ' et ' || CAST(CAST(REGIONAL2 AS INTEGER) AS TEXT) ELSE '' END END AS regional
+FROM Sentiers_motoneige_FCMQ WHERE CATEGORIE <> 'Voies navigables'"""
+minimum = 5_500 # 6 391 tronçons en juillet 2026. Bien moins voudrait dire que le format a changé.
+
+# Une seule couleur : le motif distingue les classes. Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["Sentiers Trans-Québec"]
+nom = "Sentier Trans-Québec"
+couleur = "#00707A"
+couleur_sombre = "#5FE3EE"
+motif = "plein"
+
+[[classes]]
+valeur = 2
+codes = ["Sentiers régionaux"]
+nom = "Sentier régional"
+couleur = "#00707A"
+couleur_sombre = "#5FE3EE"
+motif = "tirets"
+
+[[classes]]
+valeur = 3
+codes = ["Sentiers locaux", "Sentiers locaux non-subventionnés"]
+nom = "Sentier local"
+couleur = "#00707A"
+couleur_sombre = "#5FE3EE"
+motif = "pointilles"
+
+[[fiche]]
+champ = "tq"
+nom = "Trans-Québec"
+
+[[fiche]]
+champ = "regional"
+nom = "Régional"
+
+[[fiche]]
+champ = "club"
+nom = "Club"

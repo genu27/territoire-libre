@@ -12,7 +12,7 @@ Sources, structure et pièges connus. Renseignements vérifiés le 24 décembre 
 | [SDA 1/100 000](https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Theme/Regional/SDA_100k/FGDB/BDAT(adm).gdb.zip) | Limites des 17 régions et des municipalités | FGDB, 29 Mo | CC BY 4.0 |
 | [Rôle d'évaluation foncière](https://donneesouvertes.affmunqc.net/role/ROLE2026_FGDB.zip) 2026 | Propriétés municipales | FGDB, 575 Mo (3,4 Go décompressé) | CC BY 4.0 |
 | [Toponymes officiels](https://www.donneesquebec.ca/recherche/dataset/toponymes-officiels) | Recherche par nom, noms de parcs municipaux | CSV, 26,5 Mo, UTF-8 avec marque d'ordre | CC BY 4.0 |
-| [Référentiel québécois du transport terrestre](https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-du-transport-terrestre) (RQTT) | Chemins multiusages et portes d'entrée (couches facultatives) | 409 Mo, chaque trimestre | CC BY 4.0 |
+| [Référentiel québécois du transport terrestre](https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-du-transport-terrestre) (RQTT) | Chemins multiusages, sentiers de motoneige et de quad, portes d'entrée (couches facultatives) | 409 Mo, chaque trimestre | CC BY 4.0 |
 | [Droits fonciers (baux)](https://www.donneesquebec.ca/recherche/dataset/couche-des-droits-fonciers-baux) | Baux de villégiature et d'abri sommaire | SHP, 4,3 Mo, chaque mois | CC BY 4.0 |
 | [Protomaps](https://build.protomaps.com) | Carte de base OpenStreetMap | PMTiles, extraction par région | ODbL 1.0 |
 | [ESA WorldCover](https://esa-worldcover.org) 2021 | Imagerie satellite | GeoTIFF, carreaux d'un degré | CC BY 4.0 |
@@ -88,7 +88,20 @@ Vérifié le 25 décembre 2026, données du 3 juillet 2026. Ce sont les chemins 
 | `INC` | État inconnu | 85 883 km |
 
 - **État réel inconnu :** la source le dit elle-même. `An_Classi`, l'année du classement, est connue pour environ 84 % des segments et remonte parfois aux années 1960.
-- Les sentiers de motoneige et de quad sont dans le même fichier, mais ne sont pas repris.
+
+## Sentiers de motoneige et de quad (RQTT)
+
+Vérifié le 26 décembre 2026, dans le même fichier que les chemins multiusages. Une couche facultative pour chacun : `motoneige.toml` et `quad.toml`.
+
+| Table | Classes | Longueur |
+|---|---|---|
+| `Sentiers_motoneige_FCMQ` | Trans-Québec, régional, local | 14 014, 9 080 et 9 070 km |
+| `Sentiers_quad_FQCQ` | Quatre saisons, été, hiver | 7 332, 11 892 et 5 168 km |
+
+- **Motoneige :** les sentiers locaux non subventionnés sont réunis aux locaux. Les 6 « voies navigables » (121 km), surtout des traversiers, sont laissées de côté. Un tronçon commun à deux sentiers a deux numéros (`TQ1` et `TQ2`, `REGIONAL1` et `REGIONAL2`). Un sentier local n'a pas de numéro.
+- **Quad :** le numéro manque pour 3 227 tronçons sur 7 992. `FQMHR` dit si les motos hors route ont le droit de passage.
+- **Non connus :** l'ouverture, l'état et les droits d'accès. Un sentier peut passer sur un terrain privé.
+- Les régions de `NO_REG_ADM` sont celles de la fédération pour la motoneige : ne pas les lire comme des régions administratives.
 
 ## Droits fonciers (baux)
 
@@ -295,6 +308,8 @@ Mesures du 26 décembre 2026, en Mo (millions d'octets) : téléchargement, puis
 **Baux de villégiature et d'abri sommaire**, inclus dans chaque région : au plus 0,6 / 2,1 (région 02). Tout le Québec : 2,7 / 10,6. Aucun à Montréal ni à Laval.
 
 **Portes d'entrée**, en plus, si l'utilisateur les choisit. Tout le Québec : 0,5 / 2,2. Aucune à Montréal ni à Laval.
+
+**Sentiers de motoneige** et **sentiers de quad**, en plus, si l'utilisateur les choisit. Au plus 0,4 / 0,8 par région pour chaque couche. Tout le Québec : 4,4 / 8,4 pour la motoneige, 3,3 / 6,9 pour le quad. Aucun sentier de quad à Montréal ni à Laval.
 
 Les tuiles communes à deux régions voisines sont comptées deux fois : l'espace réel est un peu plus petit. Les régions 09 et 10 forment près de 70 % de l'imagerie.
 
