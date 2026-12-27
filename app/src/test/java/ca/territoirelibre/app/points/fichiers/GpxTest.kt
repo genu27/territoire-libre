@@ -26,6 +26,7 @@ class GpxTest {
         altitude = 312.5,
         creeLe = 1_798_122_600_123,
         groupeId = 1,
+        icone = "CACHE_AU_SOL",
     )
     private val simple = PointInteret(id = 2, nom = "Étang", latitude = 47.0, longitude = -73.0, creeLe = 0)
 
@@ -43,13 +44,24 @@ class GpxTest {
             listOf(
                 PointGpx(
                     complet.nom, complet.note, complet.latitude, complet.longitude,
-                    complet.altitude, complet.creeLe, camps.nom,
+                    complet.altitude, complet.creeLe, camps.nom, complet.icone,
                 ),
                 PointGpx(simple.nom, "", simple.latitude, simple.longitude, null, 0, null),
             ),
             lus.points,
         )
         assertTrue(sansDoublons(lus.points, listOf(camps), listOf(complet, simple)).isEmpty())
+    }
+
+    @Test
+    fun `le symbole d'une autre application est ignoré`() {
+        assertNull(lire(gpx("<wpt lat='47' lon='-73'><sym>Flag, Blue</sym></wpt>")).points.single().icone)
+    }
+
+    @Test
+    fun `une icône changée ne crée pas de doublon`() {
+        val lus = lire(ecrireGpx(listOf(complet), listOf(camps))).points
+        assertTrue(sansDoublons(lus, listOf(camps), listOf(complet.copy(icone = null))).isEmpty())
     }
 
     @Test

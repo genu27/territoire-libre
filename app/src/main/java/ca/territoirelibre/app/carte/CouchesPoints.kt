@@ -1,19 +1,25 @@
 package ca.territoirelibre.app.carte
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.RectF
 import android.util.DisplayMetrics
 import ca.territoirelibre.app.points.CouleurPoint
+import ca.territoirelibre.app.points.IconePoint
 import ca.territoirelibre.app.points.Repere
+import ca.territoirelibre.app.points.dessinerIcone
+import ca.territoirelibre.app.points.dessinerRepere
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression.eq
 import org.maplibre.android.style.expressions.Expression.get
+import org.maplibre.android.style.expressions.Expression.literal
+import org.maplibre.android.style.expressions.Expression.switchCase
+import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory.circleColor
+import org.maplibre.android.style.layers.PropertyFactory.circleRadius
+import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
+import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
 import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
 import org.maplibre.android.style.layers.PropertyFactory.iconAnchor
 import org.maplibre.android.style.layers.PropertyFactory.iconImage
@@ -46,17 +52,29 @@ fun Style.Builder.avecPoints(fondFonce: Boolean, ecran: DisplayMetrics): Style.B
         withImage(image(argb), dessinerRepere(argb, ecran))
     }
     withSource(GeoJsonSource(SOURCE))
+    // Derrière l'icône du point choisi : le repère d'un endroit la cacherait.
+    withLayer(
+        CircleLayer("points-choisi", SOURCE)
+            .withFilter(eq(get("choisi"), literal(true)))
+            .withProperties(circleRadius(23f), circleColor(BLANC), circleStrokeColor(ENCRE), circleStrokeWidth(2.5f)),
+    )
     withLayer(
         SymbolLayer(COUCHE, SOURCE).withProperties(
             iconImage(get("image")),
-            iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+            iconAnchor(get("ancre")),
             iconAllowOverlap(true),
             textField(get("nom")),
             textFont(arrayOf("Noto Sans Medium")),
             textSize(13f),
             textAnchor(Property.TEXT_ANCHOR_TOP),
-            // Sous le rond de la position ou de l'endroit choisi, qui peut se trouver au même endroit.
-            textOffset(arrayOf(0f, 0.7f)),
+            // Sous l'icône, si elle est centrée. Sinon, sous le rond de la position ou de l'endroit choisi, qui peut
+            // se trouver au même endroit.
+            textOffset(
+                switchCase(
+                    eq(get("ancre"), literal(Property.ICON_ANCHOR_CENTER)), literal(arrayOf(0f, 1.4f)),
+                    literal(arrayOf(0f, 0.7f)),
+                ),
+            ),
             textMaxWidth(9f),
             textOptional(true),
             textColor(couleurTexte(fondFonce)),
@@ -67,13 +85,19 @@ fun Style.Builder.avecPoints(fondFonce: Boolean, ecran: DisplayMetrics): Style.B
     return this
 }
 
-/** Remplace tous les points dessinés. */
-fun Style.montrerPoints(reperes: List<Repere>) {
+/** Remplace tous les points dessinés. Seules les images d'icônes utilisées sont créées, une fois par style. */
+fun Style.montrerPoints(reperes: List<Repere>, ecran: DisplayMetrics) {
+    for ((icone, argb) in reperes.mapNotNull { repere -> repere.icone?.let { it to repere.argb } }.distinct()) {
+        val nom = image(argb, icone)
+        if (getImage(nom) == null) addImage(nom, dessinerIcone(icone, argb, ecran))
+    }
     val formes = reperes.map {
         Feature.fromGeometry(Point.fromLngLat(it.longitude, it.latitude)).apply {
             addNumberProperty("id", it.id)
             addStringProperty("nom", it.nom)
-            addStringProperty("image", image(it.argb))
+            addStringProperty("image", image(it.argb, it.icone))
+            addBooleanProperty("choisi", it.choisi && it.centre)
+            addStringProperty("ancre", if (it.centre) Property.ICON_ANCHOR_CENTER else Property.ICON_ANCHOR_BOTTOM)
         }
     }
     getSourceAs<GeoJsonSource>(SOURCE)?.setGeoJson(FeatureCollection.fromFeatures(formes))
@@ -91,29 +115,5 @@ fun MapLibreMap.repereTouche(touche: LatLng, densite: Float): Long? {
     }?.getNumberProperty("id")?.toLong()
 }
 
-private fun image(argb: Int) = "point-${argb.toUInt().toString(16)}"
-
-/** Épingle dont la pointe touche le bas de l'image. Le contour blanc la détache de tous les fonds. */
-private fun dessinerRepere(argb: Int, ecran: DisplayMetrics): Bitmap {
-    val image = Bitmap.createBitmap(ecran, (26 * ecran.density).toInt(), (34 * ecran.density).toInt(), Bitmap.Config.ARGB_8888)
-    val toile = Canvas(image).apply { scale(ecran.density, ecran.density) }
-    // Les droites qui descendent vers la pointe sont tangentes au cercle.
-    val epingle = Path().apply {
-        arcTo(RectF(2f, 2f, 24f, 24f), 144.6f, 250.8f)
-        lineTo(13f, 32f)
-        close()
-    }
-    val pinceau = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        style = Paint.Style.STROKE
-        strokeWidth = 4f
-        strokeJoin = Paint.Join.ROUND
-    }
-    toile.drawPath(epingle, pinceau)
-    pinceau.style = Paint.Style.FILL
-    pinceau.color = argb
-    toile.drawPath(epingle, pinceau)
-    pinceau.color = Color.WHITE
-    toile.drawCircle(13f, 13f, 4f, pinceau)
-    return image
-}
+private fun image(argb: Int, icone: IconePoint? = null) =
+    "point-${argb.toUInt().toString(16)}" + icone?.let { "-${it.name}" }.orEmpty()

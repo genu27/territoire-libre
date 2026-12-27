@@ -53,7 +53,7 @@ internal val COUCHES_CARTE = listOf(
     CoucheCarte(
         ajouter = { avecPoints(it.fondFonce, it.ecran) },
         donnees = { it.reperes },
-        actualiser = { contenu, _ -> montrerPoints(contenu.reperes) },
+        actualiser = { contenu, c -> montrerPoints(contenu.reperes, c.ecran) },
     ),
     CoucheCarte(
         ajouter = { avecDessin() },

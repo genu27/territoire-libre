@@ -54,11 +54,12 @@ fun NouveauPoint(latitude: Double, longitude: Double, fermer: () -> Unit, apresA
         enregistrer = {
             val point = PointInteret(
                 nom = it.nom, note = it.note, latitude = latitude, longitude = longitude, creeLe = creeLe,
-                groupeId = it.groupeId,
+                groupeId = it.groupeId, icone = it.icone,
             )
             apresAjout(BasePoints.acces(contexte).ajouter(point))
         },
         fermer = fermer,
+        avecIcone = true,
         details = { Coordonnees(latitude, longitude) },
     )
 }
@@ -76,11 +77,14 @@ fun ModifierPoint(id: Long, fermer: () -> Unit, deplacer: () -> Unit) {
     val point = lu ?: return
     Formulaire(
         titre = R.string.point_modifier,
-        depart = Saisie(point.nom, point.note, point.groupeId),
+        depart = Saisie(point.nom, point.note, point.groupeId, icone = point.icone),
         nomDefaut = stringResource(R.string.point_nom_defaut, dateEtHeure(point.creeLe)),
-        enregistrer = { acces.modifier(point.copy(nom = it.nom, note = it.note, groupeId = it.groupeId)) },
+        enregistrer = {
+            acces.modifier(point.copy(nom = it.nom, note = it.note, groupeId = it.groupeId, icone = it.icone))
+        },
         fermer = fermer,
         supprimer = Suppression(R.string.point_supprimer_titre) { acces.supprimerPoint(id) },
+        avecIcone = true,
         details = {
             Coordonnees(point.latitude, point.longitude)
             Detail(stringResource(R.string.point_cree_le, dateEtHeure(point.creeLe)))
@@ -141,17 +145,18 @@ fun ModifierZone(id: Long, fermer: () -> Unit) {
     )
 }
 
-/** [couleur] : seulement pour une zone; nulle pour suivre celle du groupe. */
+/** [couleur] : seulement pour une zone; nulle pour suivre celle du groupe. [icone] : seulement pour un point. */
 private data class Saisie(
     val nom: String = "",
     val note: String = "",
     val groupeId: Long? = null,
     val couleur: Int? = null,
+    val icone: String? = null,
 )
 
 private class Suppression(@StringRes val titre: Int, val executer: suspend () -> Unit)
 
-/** [nomDefaut] remplace un nom laissé vide. [couleurPropre] : offre une couleur différente de celle du groupe. */
+/** [nomDefaut] remplace un nom laissé vide. [couleurPropre] : offre une couleur différente de celle du groupe. [avecIcone] : offre une icône. */
 @Composable
 private fun Formulaire(
     @StringRes titre: Int,
@@ -161,6 +166,7 @@ private fun Formulaire(
     fermer: () -> Unit,
     supprimer: Suppression? = null,
     couleurPropre: Boolean = false,
+    avecIcone: Boolean = false,
     details: @Composable () -> Unit,
     /** Bouton propre à ce formulaire. Reçoit faux pendant l'enregistrement. */
     action: @Composable (Boolean) -> Unit = {},
@@ -172,12 +178,23 @@ private fun Formulaire(
     var note by rememberSaveable { mutableStateOf(depart.note) }
     var groupeId by rememberSaveable { mutableStateOf(depart.groupeId) }
     var couleur by rememberSaveable { mutableStateOf(depart.couleur) }
+    var icone by rememberSaveable { mutableStateOf(depart.icone) }
+    var choisirIcone by rememberSaveable { mutableStateOf(false) }
     var creerGroupe by rememberSaveable { mutableStateOf(false) }
     var confirmer by rememberSaveable { mutableStateOf(false) }
     val execution = rememberExecution()
 
     fun executer(action: suspend () -> Unit) = execution.lancer(apres = fermer, action)
     BackHandler(onBack = fermer)
+
+    val argbGroupe = groupes.find { it.id == groupeId }.argb
+    if (choisirIcone) {
+        ChoixIcone(IconePoint.deNom(icone), argbGroupe, fermer = { choisirIcone = false }) {
+            icone = it?.name
+            choisirIcone = false
+        }
+        return
+    }
 
     PageSecondaire(
         titre = stringResource(titre),
@@ -194,7 +211,7 @@ private fun Formulaire(
                     Button(
                         onClick = {
                             executer {
-                                enregistrer(Saisie(nom.trim().ifEmpty { nomDefaut }, note.trim(), groupeId, couleur))
+                                enregistrer(Saisie(nom.trim().ifEmpty { nomDefaut }, note.trim(), groupeId, couleur, icone))
                             }
                         },
                         enabled = !execution.enCours,
@@ -225,6 +242,10 @@ private fun Formulaire(
             Column { details() }
         }
         action(!execution.enCours)
+        if (avecIcone) {
+            HorizontalDivider()
+            LigneIcone(IconePoint.deNom(icone), argbGroupe) { choisirIcone = true }
+        }
         HorizontalDivider()
         Text(
             stringResource(R.string.point_groupe),
@@ -258,7 +279,7 @@ private fun Formulaire(
             Choix(
                 stringResource(R.string.zone_couleur_groupe),
                 couleur == null,
-                icone = { Pastille(groupes.find { it.id == groupeId }.argb) },
+                icone = { Pastille(argbGroupe) },
             ) { couleur = null }
             Column(Modifier.padding(horizontal = 8.dp)) { ChoixCouleur(couleur) { couleur = it } }
         }

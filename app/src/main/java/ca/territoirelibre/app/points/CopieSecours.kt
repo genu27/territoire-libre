@@ -15,10 +15,13 @@ import java.util.zip.CRC32
 private const val SIGNATURE = 0x544C5053 // « TLPS »
 
 /** À augmenter si la structure change. [decoder] doit continuer à lire les anciennes copies. */
-private const val VERSION = 2
+private const val VERSION = 3
 
 /** Copie faite avant l'ajout des zones. */
 private const val VERSION_SANS_ZONES = 1
+
+/** Dernière copie faite avant l'ajout des icônes. */
+private const val VERSION_SANS_ICONES = 2
 
 data class ContenuPoints(
     val groupes: List<Groupe>,
@@ -113,6 +116,8 @@ internal fun encoder(contenu: ContenuPoints): ByteArray {
         sortie.writeLong(point.creeLe)
         sortie.writeBoolean(point.groupeId != null)
         point.groupeId?.let(sortie::writeLong)
+        // Un texte vide ne désigne aucune icône.
+        sortie.ecrireTexte(point.icone.orEmpty())
     }
     sortie.writeInt(contenu.zones.size)
     for (zone in contenu.zones) {
@@ -159,6 +164,7 @@ internal fun decoder(octets: ByteArray): ContenuPoints {
             altitude = if (entree.readBoolean()) entree.readDouble() else null,
             creeLe = entree.readLong(),
             groupeId = if (entree.readBoolean()) entree.readLong() else null,
+            icone = if (version <= VERSION_SANS_ICONES) null else entree.lireTexte().ifEmpty { null },
         )
     }
     val zones = List(if (version == VERSION_SANS_ZONES) 0 else entree.readInt()) {

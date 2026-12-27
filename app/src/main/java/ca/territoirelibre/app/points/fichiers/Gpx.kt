@@ -1,6 +1,7 @@
 package ca.territoirelibre.app.points.fichiers
 
 import ca.territoirelibre.app.points.Groupe
+import ca.territoirelibre.app.points.IconePoint
 import ca.territoirelibre.app.points.LONGUEUR_NOM
 import ca.territoirelibre.app.points.LONGUEUR_NOM_GROUPE
 import ca.territoirelibre.app.points.LONGUEUR_NOTE
@@ -25,6 +26,8 @@ data class PointGpx(
     val altitude: Double?,
     val creeLe: Long?,
     val groupe: String?,
+    /** Nom d'une [IconePoint]. Nul pour un symbole d'une autre application. */
+    val icone: String? = null,
 )
 
 /** [raccourcis] : vrai si un texte dépassait la longueur permise. */
@@ -44,6 +47,7 @@ fun ecrireGpx(points: List<PointInteret>, groupes: List<Groupe>): String = build
         append("    <time>${Instant.ofEpochMilli(point.creeLe)}</time>\n")
         append("    <name>${echapper(point.nom)}</name>\n")
         if (point.note.isNotEmpty()) append("    <desc>${echapper(point.note)}</desc>\n")
+        point.icone?.let { append("    <sym>${echapper(it)}</sym>\n") }
         noms[point.groupeId]?.let { append("    <type>${echapper(it)}</type>\n") }
         append("  </wpt>\n")
     }
@@ -120,6 +124,7 @@ internal class LecteurGpx : DefaultHandler2() {
         altitude = textes["ele"]?.toDoubleOrNull()?.takeIf { it.isFinite() },
         creeLe = textes["time"]?.let(::moment),
         groupe = couper(uneLigne(textes["type"].orEmpty()), LONGUEUR_NOM_GROUPE).ifEmpty { null },
+        icone = IconePoint.deNom(textes["sym"])?.name,
     )
 
     private fun couper(texte: String, longueur: Int): String {
@@ -128,7 +133,7 @@ internal class LecteurGpx : DefaultHandler2() {
     }
 }
 
-/** Tout sauf la date de création, que certaines applications retirent ou arrondissent. */
+/** Tout sauf la date de création et l'icône, que certaines applications retirent ou modifient. */
 private data class Cle(
     val nom: String,
     val note: String,

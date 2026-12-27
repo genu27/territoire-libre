@@ -135,6 +135,9 @@ Chaque fichier de couche suit la même convention, et chaque couche est inscrite
 | `Execution` | Une écriture à la fois, avec son erreur, pour les formulaires et les dialogues |
 | `CopieSecours` | Copie binaire de secours |
 | `Points`, `Zones` | Logique pure : couleurs, classement, coordonnées en texte, géométrie |
+| `IconePoint` | Icônes des points : catégories, formes, tracés, noms enregistrés, et `filtrerIcones`, la recherche. Pur et testé |
+| `DessinIcone` | Dessine l'épingle simple ou une icône, pour la carte et l'application (`ImageIcone`) |
+| `ChoixIcone` | Grille des icônes avec recherche, et la ligne du formulaire |
 | `Dessin` | Machine à états pure du dessin d'une zone |
 | `fichiers/` | `Gpx`, `Kml`, `GeoJson`; `lireFichier` (`LectureFichier`) reconnaît le format; `ZonesLues` fait respecter les limites |
 | `Importation`, `Exportation` | Dialogues |
@@ -264,7 +267,9 @@ Les deux côtés doivent changer ensemble. **« Vérifié » veut dire qu'un tes
 
 **Un champ à un point.** `PointInteret`, version de la base, migration et test, fichier de `app/schemas/`; `INSERT` de `Retablissement`; `CopieSecours` (`VERSION`, `encoder`, `decoder`, lecture de l'ancienne version); `PointGpx`, `ecrireGpx`, `LecteurGpx`, clé des doublons; `AccesPoints.importer`; `FormulairePoint`.
 
-**Un écran.** Valeur dans `Ecran`, branche du `when` de `Navigation`, composable bâti sur `PageSecondaire` ou `PageListe`.
+**Une icône de point.** Une valeur dans `IconePoint` (tracé dans un carré de 24), et ses deux textes dans `strings.xml` : `icone_x` et `icone_x_mots`. Ne jamais renommer une valeur existante.
+
+**Un écran.** Valeur dans `Ecran`, branche du `when` de `Navigation`, composable bâti sur `PageSecondaire`, `PageListe` ou `PageGrille`.
 
 **Un mode de la carte** (comme le dessin). Une valeur de `Mode` dans `EtatCarte.kt`, avec sa transition et ses tests. Le compilateur signale ensuite chaque `when` à compléter : `PanneauHaut` et `TravailCarte.retour`.
 

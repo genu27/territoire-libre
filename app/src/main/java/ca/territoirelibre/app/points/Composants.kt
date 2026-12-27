@@ -60,6 +60,7 @@ fun Pastille(argb: Int, modifier: Modifier = Modifier) {
 /** Haut de la fiche d'un point. */
 @Composable
 fun EntetePoint(point: PointInteret, groupe: Groupe?) {
+    IconePoint.deNom(point.icone)?.let { ImageIcone(it, groupe.argb, stringResource(it.libelle)) }
     Text(point.nom, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
     if (groupe != null) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

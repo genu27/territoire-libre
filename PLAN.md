@@ -206,10 +206,10 @@ Read the zoom 13 territory tile at the position directly from SQLite, decode it 
 
 ### Waypoints
 
-- `groupe(id, nom, couleur, visible)` and `point(id, nom, note, latitude, longitude, altitude?, creeLe, groupeId?)`. Deleting a group asks whether to delete its points or move them to "Sans groupe".
+- `groupe(id, nom, couleur, visible)` and `point(id, nom, note, latitude, longitude, altitude?, creeLe, groupeId?, icone?)`. Deleting a group asks whether to delete its points or move them to "Sans groupe".
 - Create by long-press on the map or from the current position.
 - **Move an existing point** (approved 2026-12-24, step 10): from its card or form, choose the new place on the map or use the current position. Show the new coordinates, and change nothing until the user confirms; cancelling keeps the old place. Name, note, group and creation date stay the same. Clear the altitude, which belonged to the old place.
-- GPX 1.1: name in `<name>`, note in `<desc>`, group in `<type>`. Import one or many through the system file picker or "Ouvrir avec"; preview the count; skip exact duplicates. Reject malformed files with a clear message, and disable external entities.
+- GPX 1.1: name in `<name>`, note in `<desc>`, group in `<type>`, icon in `<sym>`. Import one or many through the system file picker or "Ouvrir avec"; preview the count; skip exact duplicates. Reject malformed files with a clear message, and disable external entities.
 - Export to a file or the share sheet.
 - **Local backup copy** (approved 2026-12-24, step 11): Android deletes a corrupted database file, which would lose every point. Keep a recent copy of points and groups in the app's private storage, refreshed after changes. If the database is corrupted, restore the copy and tell the user. Never replace a good copy with an empty or damaged one, and never send it off the device. It does not protect against uninstalling the app: only a GPX export does.
 
@@ -281,6 +281,7 @@ First public release: 0.1.11, on 2026-12-25. Newer versions are developed on the
 30. **Requested 2026-12-26.** The improvements of `docs/REVUE-CODE.md`, one commit per lot: fix the defects found (B1 to B6), compare the codes shared by Python and Kotlin, check the package dependencies and run the checks on GitHub, then split `EcranCarte`, `VueCarte`, the sheet of a place and the shared components. What the app does stays the same, apart from the fixes. Left out, as the review itself advises: a third kind of user object, the list of layers in the manifest, a separate file for the update check, and the tests on a device, which need new libraries.
 31. **Requested 2026-12-26.** The improvements of `docs/PERFORMANCE.md`: P1 to P3 (compass and position no longer redraw the map needlessly), M1 and M2 (place names loaded only on water), M3 and T2 (land use merged at low zooms), T1 (compressed map library). P4 (frame rate limit) was tried and dropped, because it made panning less smooth. Left out, as the document itself advises: P5 and P6, which need measurements on a real phone first, and M4, which is not a priority.
 32. **Requested 2026-12-26.** "Portes d'entrée" (idea J1 of `docs/REMUE-MENINGES-2.md`): an optional layer that marks where a road or track enters free public land without crossing private land, from the RQTT, the STF and the TRQ. Icon chosen by the user: a tree in a round marker whose point shows the side of the public land. The texts say that the road leads there, never that access is allowed.
+33. **Requested 2026-12-26.** Icons for waypoints: 143 icons in eleven categories, each with its own marker shape, drawn for this app and reviewed by the user. Chosen in the waypoint form from a grid by category, with a search field that also knows common words. Shown on the map, in the list and in the sheet, in the group's colour. Kept in the backup copy and in GPX (`<sym>`). Not included: fields of their own per type of waypoint, icons for zones, and icons on the optional layers.
 
 Commit messages are in French, describe the change, and contain no attribution line.
 

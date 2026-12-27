@@ -18,7 +18,7 @@ class CopieSecoursTest {
     private val contenu = ContenuPoints(
         listOf(Groupe(3, "Érablière 🍁", CouleurPoint.BRUN.code, visible = false), Groupe(9, "Vide", 1)),
         listOf(
-            PointInteret(5, "Camp", "Note\nlongue", 47.1, -73.2, 312.5, 1_798_122_600_123, 3),
+            PointInteret(5, "Camp", "Note\nlongue", 47.1, -73.2, 312.5, 1_798_122_600_123, 3, IconePoint.ORIGNAL.name),
             PointInteret(8, "Sans groupe", "", -1.0, 2.0, null, 0, null),
         ),
         listOf(
@@ -69,6 +69,13 @@ class CopieSecoursTest {
         )
     }
 
+    /** Même suite d'octets que celle de la version 0.1.29 de l'application. */
+    @Test
+    fun `une copie faite avant les icônes est encore lue`() {
+        val sansIcones = contenu.copy(points = contenu.points.map { it.copy(icone = null) })
+        assertEquals(sansIcones, decoder(java.util.Base64.getDecoder().decode(COPIE_0_1_29)))
+    }
+
     @Test
     fun `une liste vide ne remplace pas une bonne copie`() {
         copie().enregistrer(contenu)
@@ -98,3 +105,10 @@ class CopieSecoursTest {
         assertNull(copie().also { it.chargerAvis() }.avis.value)
     }
 }
+
+private const val COPIE_0_1_29 =
+    "VExQUwAAAAIAAAACAAAAAAAAAAMAAAAQw4lyYWJsacOocmUg8J+NgQAAAAgAAAAAAAAAAAkAAAAEVmlkZQAAAAEBAAAAAgAAAAAA" +
+        "AAAFAAAABENhbXAAAAALTm90ZQpsb25ndWVAR4zMzMzMzcBSTMzMzMzNAUBziAAAAAAAAAABoqh1drsBAAAAAAAAAAMAAAAAAAAA" +
+        "CAAAAAtTYW5zIGdyb3VwZQAAAAC/8AAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAABAAAAAdTZWN0ZXVyAAAABE5v" +
+        "dGUAAAAgNDcuMCwtNzMuMCA0Ny4xLC03My4wIDQ3LjAsLTcyLjkAAAAAAAAABwEAAAAAAAAAAwAAAAYAAAAAAAAABgAAAAVBdXRy" +
+        "ZQAAAAAAAAAXMS4wLDEuMCAxLjAsMi4wIDIuMCwxLjAAAAAAAAAACAAAAAAAAAAAAKfw1cU="
