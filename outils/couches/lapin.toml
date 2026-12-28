@@ -9,12 +9,13 @@ avertissement = "Estimation peu précise, faute d'études au Québec. L'animal p
 methode = """
 ## Ce qui compte
 - Couvert d'hiver, dans un rayon de 200 m : arbustes surtout, puis arbres clairs. La carte ne montre pas les arbustes : ils sont déduits des jeunes peuplements, des coupes de 3 ans et plus, des milieux humides et des lisières de champs.
+- Jardins et haies des quartiers de 20 à 800 maisons au km² : ils comptent comme des arbustes moyens, car le lapin vit aussi en banlieue. Un bois de feuillus vaut un peu plus que des résineux.
 - Lisières entre des champs ou des terrains bâtis et des bois, dans un rayon de 300 m : sans elles, la note baisse de 75 %.
 ## Ce qui corrige la note
-- Maisons dispersées, de 10 à 200 au km² : 15 % de plus. Quartiers de plus de 500 maisons au km² : jusqu'à 80 % de moins.
+- Maisons dispersées, de 10 à 200 au km² : 15 % de plus. Quartiers de plus de 1 000 maisons au km² : jusqu'à 80 % de moins.
 - Hors du sud-ouest du Québec, rien n'est affiché : le lapin à queue blanche n'y est pas, selon son aire officielle.
 ## Études
-Allen (1984), modèle américain. L'effet des maisons est notre choix. Aucune donnée de capture ne sert à vérifier cette couche.
+Allen (1984), modèle américain. L'effet des maisons et des jardins est notre choix. Aucune donnée de capture ne sert à vérifier cette couche.
 """
 
 source = "MRNF, MELCCFP et RNCan"

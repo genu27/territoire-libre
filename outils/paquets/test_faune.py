@@ -172,6 +172,15 @@ class Animaux(unittest.TestCase):
         self.assertAlmostEqual(2, float(indice[20, 75] / indice[20, 5]), delta=.1)
         self.assertTrue(indice[20, 5] < indice[20, 40] < indice[20, 75])  # sans marche à la limite
 
+    def test_cerf_toute_l_annee(self):
+        """Une campagne de champs et de feuillus nourrit le cerf hors de l'hiver, même sans abri de résineux; un champ sans bois, non."""
+        self.assertGreater(self.note("cerf", damier(CHAMP, FEUILLUS)), .4)
+        self.assertLess(self.note("cerf", np.full((300, 300), CHAMP)), .05)
+
+    def test_lapin_en_banlieue(self):
+        """La classe « bâti » avec des maisons vaut mieux que la même sans maisons."""
+        self.assertGreater(self.note("lapin", damier(BATI, FEUILLUS), maisons=.09), self.note("lapin", damier(BATI, FEUILLUS)))
+
     def test_deux_bassins_de_meme_etendue(self):
         with tempfile.TemporaryDirectory() as dossier:
             trames = [Path(dossier) / f"{nom}.tif" for nom in "ab"]

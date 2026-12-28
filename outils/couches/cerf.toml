@@ -8,9 +8,14 @@ avertissement = "Habitat favorable selon un calcul : l'animal peut être absent
 # Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
 methode = """
 ## Ce qui compte
+L'hiver, pour 5 mois sur 12 :
 - Nourriture, dans un rayon de 300 m : repousse, jeunes forêts, feuillus de 30 ans et plus, champs près d'un couvert.
 - Abri, dans un rayon de 300 m : résineux denses de 50 ans et plus, et de 12 m ou plus de hauteur. Il protège de la neige et du froid.
 - Les deux sont multipliés (55 % et 45 %) : l'un sans l'autre donne une note basse.
+Le reste de l'année, pour 7 mois sur 12, dans un rayon de 600 m :
+- Nourriture, 75 % : repousse, feuillus et champs près d'un couvert, puis forêts mélangées.
+- Lisières entre bois et milieux ouverts, 25 %.
+- Sans bois autour, la note tombe à 0.
 ## Ce qui corrige la note
 - Rigueur de l'hiver, la correction la plus forte : aucun effet jusqu'à 45 cm de neige au sol en moyenne de janvier à mars et à -9 °C ou plus de décembre à mars. La note baisse ensuite jusqu'à 5 %, à 90 cm ou à -11,5 °C.
 - Ravage officiel à moins de 5 km : il prouve la présence du cerf et remplace un hiver trop dur, jusqu'à 90 % de la note. Dans le ravage même : 20 % de plus.
@@ -18,7 +23,7 @@ methode = """
 - Versant au soleil : jusqu'à 15 % de plus, et autant de moins à l'ombre.
 - Maisons dans un rayon de 500 m : aucun effet à la campagne. Baisse à partir de 150 maisons au km², jusqu'à 90 % de moins à 1 000.
 ## Études
-Clé d'habitat du gouvernement du Québec (Hébert et autres, 2013). Plan de gestion du cerf 2020-2027 : la rigueur de l'hiver est le facteur qui le limite le plus ici, et il se regroupe quand la neige dépasse 40 cm. Les limites de froid viennent d'observations ouvertes de mammifères (GBIF). L'ampleur des corrections est notre choix.
+Clé d'habitat du gouvernement du Québec (Hébert et autres, 2013), pour l'hiver. Lesage et autres (2000 et 2002) et Rouleau et autres (2002), au Québec, pour l'été. Plan de gestion du cerf 2020-2027 : la rigueur de l'hiver est le facteur qui le limite le plus ici, et il se regroupe quand la neige dépasse 40 cm. Les limites de froid viennent d'observations ouvertes de mammifères (GBIF). L'ampleur des corrections est notre choix.
 """
 
 source = "MRNF, MELCCFP et RNCan"
