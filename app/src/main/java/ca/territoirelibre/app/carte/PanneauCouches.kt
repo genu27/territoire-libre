@@ -18,9 +18,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -28,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -44,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
@@ -125,12 +129,12 @@ fun PanneauCouches(
             PageCouche(
                 page,
                 actions = {
-                    Aide(page) { expliquee = page.id }
                     if (page !in couleurs) {
                         Etoile(page, page in epinglees, changerFavoris)
                         Interrupteur(page, Modifier.padding(horizontal = 12.dp))
                     }
                 },
+                expliquer = { expliquee = page.id },
             ) { ouverte = null }
         } else if (modification) {
             BackHandler { modification = false }
@@ -185,16 +189,21 @@ fun PanneauCouches(
     }
 }
 
-/** Ouvre l'explication du calcul. Absent d'une couche dont les données sont reprises telles quelles. */
+/** « ? » discret après le nom. La zone à toucher, bien plus grande, déborde sans agrandir la ligne. */
 @Composable
 private fun Aide(couche: CoucheMenu, expliquer: () -> Unit) {
-    if (couche.methode == null) return
-    IconButton(onClick = expliquer) {
-        Icon(
-            painterResource(R.drawable.ic_aide),
-            stringResource(R.string.couches_methode, couche.titre),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    Box(Modifier.size(30.dp, 20.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.requiredSize(46.dp).clip(CircleShape).clickable(role = Role.Button, onClick = expliquer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_aide),
+                stringResource(R.string.couches_methode, couche.titre),
+                Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+            )
+        }
     }
 }
 
@@ -261,7 +270,7 @@ private fun Carte(couches: List<CoucheMenu>, avecInterrupteur: Boolean, explique
     }
 }
 
-/** Trois zones à toucher : le nom ouvre la page, « ? » explique le calcul, l'interrupteur affiche ou cache la couche. */
+/** Trois zones à toucher : la ligne ouvre la page, « ? » explique le calcul, l'interrupteur affiche ou cache la couche. */
 @Composable
 private fun LigneCouche(couche: CoucheMenu, avecInterrupteur: Boolean, expliquer: () -> Unit, ouvrir: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
@@ -273,7 +282,7 @@ private fun LigneCouche(couche: CoucheMenu, avecInterrupteur: Boolean, expliquer
                 .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            NomCouche(couche, Modifier.weight(1f)) {
+            NomCouche(couche, Modifier.weight(1f), expliquer) {
                 // Dès le menu : des types masqués ne doivent pas passer pour une absence de données.
                 if (couche.active && couche.masques > 0) {
                     Detail(pluralStringResource(R.plurals.couches_masquees, couche.masques, couche.masques))
@@ -287,7 +296,6 @@ private fun LigneCouche(couche: CoucheMenu, avecInterrupteur: Boolean, expliquer
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Aide(couche, expliquer)
         if (avecInterrupteur) {
             VerticalDivider(Modifier.padding(vertical = 14.dp))
             Interrupteur(couche, Modifier.fillMaxHeight().padding(horizontal = 12.dp))
@@ -295,11 +303,19 @@ private fun LigneCouche(couche: CoucheMenu, avecInterrupteur: Boolean, expliquer
     }
 }
 
-/** Nom de la couche et sa légende réduite, suivis de [suite]. */
+/** Nom de la couche et sa légende réduite, suivis de [suite]. [expliquer] : ce que fait le « ? », absent si les données sont reprises telles quelles. */
 @Composable
-internal fun NomCouche(couche: CoucheMenu, modifier: Modifier, suite: @Composable () -> Unit = {}) {
+internal fun NomCouche(
+    couche: CoucheMenu,
+    modifier: Modifier,
+    expliquer: (() -> Unit)? = null,
+    suite: @Composable () -> Unit = {},
+) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(couche.titre, style = MaterialTheme.typography.bodyLarge)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(couche.titre, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge)
+            if (expliquer != null && couche.methode != null) Aide(couche, expliquer)
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for (type in couche.types) Vignette(type, couche.active)
         }
@@ -328,7 +344,7 @@ private fun Vignette(type: TypeCouche, active: Boolean) {
 }
 
 @Composable
-private fun PageCouche(couche: CoucheMenu, actions: @Composable () -> Unit, retour: () -> Unit) {
+private fun PageCouche(couche: CoucheMenu, actions: @Composable () -> Unit, expliquer: () -> Unit, retour: () -> Unit) {
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
         Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = retour) { Icon(painterResource(R.drawable.ic_retour), stringResource(R.string.retour)) }
@@ -342,6 +358,13 @@ private fun PageCouche(couche: CoucheMenu, actions: @Composable () -> Unit, reto
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { Detail(couche.detail) }
         if (couche.active) TypesMasques(couche.masques, couche.toutAfficher)
         for (type in couche.types) LigneType(type, couche.active)
+        if (couche.methode != null) {
+            OutlinedButton(onClick = expliquer, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Icon(painterResource(R.drawable.ic_aide), contentDescription = null, Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.couches_methode_bouton))
+            }
+        }
         Column(
             Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
