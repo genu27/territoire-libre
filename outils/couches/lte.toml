@@ -28,16 +28,16 @@ fiche = []
 valeur = 1
 codes = ["LTE"]
 nom = "LTE (4G)"
-couleur = "#A06A00"
-couleur_sombre = "#FFD166"
+couleur = "#3F51B5"
+couleur_sombre = "#9FA8DA"
 motif = "plein"
-opacite = 24
+opacite = 20
 
 [[classes]]
 valeur = 2
 codes = ["5G"]
 nom = "5G"
-couleur = "#6B3F00"
-couleur_sombre = "#FFA552"
+couleur = "#283593"
+couleur_sombre = "#7C8CF0"
 motif = "plein"
-opacite = 30
+opacite = 28
