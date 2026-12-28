@@ -12,7 +12,7 @@ methode = """
 - Lisières, 55 % : endroits où cette nourriture touche un abri, soit des résineux de 30 ans et plus ou une vieille forêt mélangée. Densité dans un rayon d'environ 1 km.
 ## Ce qui corrige la note
 - Type de forêt et pente : préférences mesurées en cinq saisons, pondérées selon leur durée. Nous appliquons la moitié de l'effet mesuré. Une pente de 10 degrés enlève environ 40 %.
-- Eau et milieux humides à moins de 500 m : jusqu'à 10 % de plus, pour les plantes aquatiques.
+- Eau, milieux humides et ruisseaux permanents à moins de 500 m : jusqu'à 10 % de plus, pour les plantes aquatiques et les arbustes des rives. Un seul ruisseau ajoute au plus 4 %.
 - Loup : 30 % de plus hors de son aire de répartition, surtout au sud du fleuve, et 10 % de moins à l'intérieur. Les relevés aériens comptent bien plus d'orignaux là où le loup a disparu.
 - Chaleur, que l'orignal supporte mal : jusqu'à 60 % de moins dans les secteurs où l'hiver est le plus doux, à partir d'une moyenne de -9 °C de décembre à mars.
 - Maisons dans un rayon de 1,5 km : baisse à partir de 2 maisons au km², jusqu'à 75 % de moins à 60 maisons.

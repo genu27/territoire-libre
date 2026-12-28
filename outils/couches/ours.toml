@@ -9,14 +9,14 @@ avertissement = "Habitat favorable selon un calcul : l'animal peut être absent
 methode = """
 ## Ce qui compte
 La nourriture de trois saisons, dans un rayon de 1,7 km :
-- Printemps, 20 % : peupliers et bouleaux, milieux humides, coupes de 5 ans et plus.
+- Printemps, 20 % : peupliers et bouleaux, milieux humides, coupes de 5 ans et plus. Le bord des ruisseaux permanents vaut la moitié d'un milieu humide : la carte ne montre pas ses herbes et ses aulnes.
 - Été, 40 % : petits fruits, dans les coupes de 5 ans et plus et les forêts claires, selon le type de sol.
 - Automne, 40 % : hêtres et chênes, surtout les vieux, puis les autres feuillus et les champs.
 Le tout est multiplié par la part de forêt qui sert de couvert dans le même rayon.
 ## Ce qui corrige la note
 - Maisons dans un rayon de 1,1 km : baisse à partir de 2 maisons au km², jusqu'à 70 % de moins à 100 maisons.
 ## Études
-Samson (1996), modèle fait pour le Québec. Le poids des saisons et la force des corrections sont nos choix.
+Samson (1996), modèle fait pour le Québec. Le poids des saisons, la valeur des ruisseaux et la force des corrections sont nos choix.
 """
 
 source = "MRNF, MELCCFP et RNCan"

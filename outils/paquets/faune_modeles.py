@@ -232,8 +232,10 @@ def orignal(m):
     note = .45 * autour(m, nourriture, 500) + .55 * bordures
     # Choix : la moitié de l'effet mesuré, parce que le relief du Québec diffère de celui de l'étude.
     note *= np.exp(.5 * autour(m, cotes.astype("f4"), 250)) * np.exp(.5 * PENTE_ORIGNAL * autour(m, m.pente, 250))
-    # Plantes aquatiques, l'été seulement : une petite prime près de l'eau et des milieux humides. L'ampleur est un choix.
-    note = note * (1 + .10 * np.minimum(1, moyenne((m.terrain == EAU) | (m.terrain == HUMIDE), 500) / .10))
+    # Plantes aquatiques, aulnes et saules des rives : une petite prime près de l'eau et des milieux humides. L'ampleur est un choix. Les
+    # ruisseaux permanents comptent aussi, sans hausser le maximum : un seul ajoute environ 3 %. L'effet change d'une étude à l'autre.
+    eau = (m.terrain == EAU) | (m.terrain == HUMIDE) | (m.ruisseaux >= 2)
+    note = note * (1 + .10 * np.minimum(1, moyenne(eau, 500) / .10))
     # Sans loup, au sud du fleuve, l'orignal est bien plus nombreux. Il supporte mal la chaleur : ses secteurs froids sont préférés.
     # Les relevés aériens montrent ces écarts; leur ampleur ici, bien plus faible, est un choix.
     note = note * (1.3 - .4 * m.climat["loups"]) * (.4 + .6 * rampe(m.climat["froid"], -6, -9))
@@ -310,8 +312,11 @@ def ours(m):
     refuge = autour(m, foret, 200) > .1
     coupe = ((m.regeneration | (m.foret & (m.hauteur >= 6))) & (m.depuis >= 5)) & refuge
     humide, champ = (m.terrain == HUMIDE) & refuge, (m.terrain == CHAMP) & refuge
+    # Bord d'un ruisseau permanent : herbes et aulnes, trop étroits pour la carte. La moitié d'un milieu humide, un choix.
+    rive = (m.ruisseaux >= 2) & refuge & (m.terrain != EAU)
     printemps = np.select([m.feuillu & m.intolerant, m.melange & m.intolerant & ~m.dominance_resineuse, m.melange & m.intolerant, humide, coupe],
                           [1, .5, .2, 1, .6], 0)
+    printemps = np.maximum(printemps, .5 * rive)
     sol = np.array([.2, .7, 1], "f4")[m.depot]
     ete = np.where(coupe, 1, np.where(foret, np.array([0, .1, .4, .5, .7], "f4")[m.densite], 0)) * sol
     agee = np.select([m.age >= 120, m.age == 90, (m.age == 70) | (m.age == 50)], [1, .8, .6], .1)

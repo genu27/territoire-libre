@@ -275,6 +275,19 @@ class Animaux(unittest.TestCase):
         """La classe « bâti » avec des maisons vaut mieux que la même sans maisons."""
         self.assertGreater(self.note("lapin", damier(BATI, FEUILLUS), maisons=.09), self.note("lapin", damier(BATI, FEUILLUS)))
 
+    def test_petits_ruisseaux(self):
+        """Orignal et ours : une petite prime, 10 % au plus, et rien pour un ruisseau à sec une partie de l'année."""
+        numeros = damier(FEUILLUS, RESINEUX)
+        ruisseaux = np.zeros(numeros.shape, "u1")
+        ruisseaux[::20] = 1
+        for nom in ("orignal", "ours"):
+            sans, sec, permanent, partout = (self.note(nom, numeros, ruisseaux=r) for r in (ruisseaux * 0, ruisseaux, ruisseaux * 2, ruisseaux * 0 + 2))
+            self.assertEqual(sans, sec, nom)
+            self.assertGreater(permanent, sans, nom)
+            self.assertLess(permanent, sans + .1, nom)
+            if nom == "orignal":
+                self.assertLess(partout, 1.101 * sans)
+
     def test_deux_bassins_de_meme_etendue(self):
         with tempfile.TemporaryDirectory() as dossier:
             trames = [Path(dossier) / f"{nom}.tif" for nom in "ab"]
