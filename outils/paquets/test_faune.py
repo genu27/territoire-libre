@@ -13,7 +13,7 @@ import faune_modeles as modeles  # noqa: E402
 np = faune.np
 np.seterr(all="raise", under="ignore")
 CHAMPS = ("type_couv", "gr_ess", "cl_dens", "cl_haut", "cl_age", "co_ter", "cl_drai", "dep_sur", "perturb", "type_eco")
-VIDE, FEUILLUS, JEUNE, RESINEUX, CHAMP, EAU, COUPE, BATI = range(8)
+VIDE, FEUILLUS, JEUNE, RESINEUX, CHAMP, EAU, COUPE, BATI, LIGNE = range(9)
 # type_couv, gr_ess, cl_dens, cl_haut, cl_age, co_ter, cl_drai, dep_sur, perturb, an_origine
 PEUPLEMENTS = [
     ("", "", "", "", "", "", "", "", "", "", 0),
@@ -24,7 +24,9 @@ PEUPLEMENTS = [
     ("", "", "", "", "", "EAU", "", "", "", "", 0),
     ("", "", "", "", "", "", "20", "1A", "", "MS22", 2024),
     ("", "", "", "", "", "HAB", "", "", "", "", 0),
+    ("", "", "", "", "", "LTE", "", "", "", "", 0),
 ]
+PRAIRIE, BLE, SOYA, POMMIERS = 122, 146, 158, 188  # codes de l'inventaire des cultures
 
 
 def table():
@@ -274,6 +276,62 @@ class Animaux(unittest.TestCase):
     def test_lapin_en_banlieue(self):
         """La classe « bâti » avec des maisons vaut mieux que la même sans maisons."""
         self.assertGreater(self.note("lapin", damier(BATI, FEUILLUS), maisons=.09), self.note("lapin", damier(BATI, FEUILLUS)))
+
+    def cultures(self, nom, numeros, **reste):
+        """Note du même milieu selon ce qui pousse dans ses champs."""
+        return [self.note(nom, numeros, cultures=np.full(numeros.shape, c, "u1"), **reste) for c in (PRAIRIE, BLE, SOYA)]
+
+    def test_groupes_de_cultures(self):
+        groupes = modeles.CULTURES[[0, 34, 50, 110, 122, 136, 146, 147, 158, 177, 182, 188, 195, 220]]
+        self.assertEqual([0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 4, 4, 3, 0], groupes.tolist())
+        # Une culture vue par l'inventaire dans une forêt ou un quartier ne compte pas.
+        m = milieu(damier(CHAMP, FEUILLUS), cultures=np.full((300, 300), POMMIERS, "u1"))
+        self.assertEqual({modeles.VERGER}, set(m.culture[m.terrain == modeles.CHAMP].tolist()))
+        self.assertEqual({modeles.INCONNU}, set(m.culture[m.foret].tolist()))
+
+    def test_marmotte_selon_les_champs(self):
+        """L'ordre mesuré en Ontario : foin, blé, puis semis. Un champ de foin sans bois sur la carte reste un habitat."""
+        for numeros in (np.full((300, 300), CHAMP), damier(CHAMP, FEUILLUS)):
+            foin, ble, soya = self.cultures("marmotte", numeros)
+            self.assertGreater(foin, ble)
+            self.assertGreater(ble, 1.3 * soya)
+        self.assertGreater(self.cultures("marmotte", np.full((300, 300), CHAMP), pente=5)[0], .35)
+
+    def test_marmotte_ligne_electrique_et_banlieue(self):
+        """Une ligne électrique en forêt n'est pas un champ. Une banlieue est un bon habitat, jamais excellent à elle seule."""
+        foret = np.full((300, 300), FEUILLUS)
+        foret[:, 148:152] = LIGNE
+        self.assertLess(self.note("marmotte", foret), .1)
+        for pente in (0, 10):
+            banlieue = self.note("marmotte", np.full((300, 300), BATI), maisons=.4, pente=pente)
+            self.assertTrue(.25 < banlieue < .455, banlieue)
+
+    def test_lapin_selon_les_champs(self):
+        foin, _, soya = self.cultures("lapin", damier(CHAMP, FEUILLUS))
+        self.assertGreater(foin, 1.2 * soya)
+        self.assertLess(max(self.cultures("lapin", np.full((300, 300), CHAMP))), .05)  # aucun couvert
+
+    def test_lapin_pres_des_fermes(self):
+        """Des fermes le long d'un rang donnent un couvert d'hiver au milieu des champs."""
+        champs, fermes = np.full((300, 300), CHAMP), np.zeros((300, 300))
+        fermes[150, ::4] = 1
+        numeros = milieu(champs)
+        seul, rang = (float(modeles.lapin(modeles.Milieu(numeros._p, champs, fermes * 0, fermes * 0, f.astype("f4")))[146:154, 100:200].mean())
+                      for f in (fermes * 0, fermes))
+        self.assertGreater(rang, seul + .15)
+
+    def test_petits_ruisseaux(self):
+        """Orignal et ours : une petite prime, 10 % au plus, et rien pour un ruisseau à sec une partie de l'année."""
+        numeros = damier(FEUILLUS, RESINEUX)
+        ruisseaux = np.zeros(numeros.shape, "u1")
+        ruisseaux[::20] = 1
+        for nom in ("orignal", "ours"):
+            sans, sec, permanent, partout = (self.note(nom, numeros, ruisseaux=r) for r in (ruisseaux * 0, ruisseaux, ruisseaux * 2, ruisseaux * 0 + 2))
+            self.assertEqual(sans, sec, nom)
+            self.assertGreater(permanent, sans, nom)
+            self.assertLess(permanent, sans + .1, nom)
+            if nom == "orignal":
+                self.assertLess(partout, 1.101 * sans)
 
     def test_deux_bassins_de_meme_etendue(self):
         with tempfile.TemporaryDirectory() as dossier:

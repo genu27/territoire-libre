@@ -21,6 +21,11 @@ EAU, HUMIDE, CHAMP, SEC, BATI, EMPRISE = 1, 2, 3, 4, 5, 6  # SEC : roc et lichen
 TERRAINS = {"EAU": EAU, "DH": HUMIDE, "AL": HUMIDE, "INO": HUMIDE, "A": CHAMP, "AF": CHAMP, "DS": SEC, "LTE": EMPRISE,
             "ANT": BATI, "HAB": BATI, "CU": BATI, "RO": BATI, "VIL": BATI, "GR": BATI, "US": BATI, "MI": BATI, "AER": BATI, "DEP": BATI}
 
+# Ce qui pousse dans un champ, selon l'Inventaire annuel des cultures. INCONNU : l'inventaire n'y voit pas de champ.
+INCONNU, FOIN, CEREALES, MAIS, VERGER = range(5)  # FOIN : foin, pâturage et prairie. MAIS : maïs, soya, légumes et autres sols nus l'hiver.
+CULTURES = np.zeros(256, "u1")
+CULTURES[130:200], CULTURES[[110, 122]], CULTURES[132:147], CULTURES[180:192] = MAIS, FOIN, CEREALES, VERGER
+
 
 def age_principal(code):
     """Âge de l'étage dominant : « 3010 » donne 30, « JIN » 50, « VIR » 120. Zéro s'il est inconnu."""
@@ -90,7 +95,8 @@ class Peuplements:
 class Milieu:
     """Tout ce qu'un modèle peut lire autour de chaque pixel d'un carré."""
 
-    def __init__(self, peuplements, numeros, pente, sud, maisons, ravage=None, presence=None, ruisseaux=None, climat=None):
+    def __init__(self, peuplements, numeros, pente, sud, maisons, ravage=None, presence=None, ruisseaux=None, climat=None,
+                 cultures=None):
         self._p, self._numeros = peuplements, numeros
         self.pente, self.sud = pente.astype("f4"), sud.astype("f4")
         self.ravage = np.zeros(numeros.shape, bool) if ravage is None else ravage
@@ -104,6 +110,8 @@ class Milieu:
         self.ruisseaux = np.zeros(numeros.shape, "u1") if ruisseaux is None else ruisseaux
         self._maisons, self._memoire = maisons, {}
         self.carte = numeros > 0
+        # FOIN, CEREALES, MAIS, VERGER ou INCONNU, seulement là où la carte écoforestière montre un champ.
+        self.culture = np.where(self.terrain == CHAMP, INCONNU if cultures is None else CULTURES[cultures], INCONNU)
 
     def valeur(self, par_peuplement):
         """Une valeur par peuplement devient une valeur par pixel."""
@@ -232,8 +240,10 @@ def orignal(m):
     note = .45 * autour(m, nourriture, 500) + .55 * bordures
     # Choix : la moitié de l'effet mesuré, parce que le relief du Québec diffère de celui de l'étude.
     note *= np.exp(.5 * autour(m, cotes.astype("f4"), 250)) * np.exp(.5 * PENTE_ORIGNAL * autour(m, m.pente, 250))
-    # Plantes aquatiques, l'été seulement : une petite prime près de l'eau et des milieux humides. L'ampleur est un choix.
-    note = note * (1 + .10 * np.minimum(1, moyenne((m.terrain == EAU) | (m.terrain == HUMIDE), 500) / .10))
+    # Plantes aquatiques, aulnes et saules des rives : une petite prime près de l'eau et des milieux humides. L'ampleur est un choix. Les
+    # ruisseaux permanents comptent aussi, sans hausser le maximum : un seul ajoute environ 3 %. L'effet change d'une étude à l'autre.
+    eau = (m.terrain == EAU) | (m.terrain == HUMIDE) | (m.ruisseaux >= 2)
+    note = note * (1 + .10 * np.minimum(1, moyenne(eau, 500) / .10))
     # Sans loup, au sud du fleuve, l'orignal est bien plus nombreux. Il supporte mal la chaleur : ses secteurs froids sont préférés.
     # Les relevés aériens montrent ces écarts; leur ampleur ici, bien plus faible, est un choix.
     note = note * (1.3 - .4 * m.climat["loups"]) * (.4 + .6 * rampe(m.climat["froid"], -6, -9))
@@ -310,8 +320,11 @@ def ours(m):
     refuge = autour(m, foret, 200) > .1
     coupe = ((m.regeneration | (m.foret & (m.hauteur >= 6))) & (m.depuis >= 5)) & refuge
     humide, champ = (m.terrain == HUMIDE) & refuge, (m.terrain == CHAMP) & refuge
+    # Bord d'un ruisseau permanent : herbes et aulnes, trop étroits pour la carte. La moitié d'un milieu humide, un choix.
+    rive = (m.ruisseaux >= 2) & refuge & (m.terrain != EAU)
     printemps = np.select([m.feuillu & m.intolerant, m.melange & m.intolerant & ~m.dominance_resineuse, m.melange & m.intolerant, humide, coupe],
                           [1, .5, .2, 1, .6], 0)
+    printemps = np.maximum(printemps, .5 * rive)
     sol = np.array([.2, .7, 1], "f4")[m.depot]
     ete = np.where(coupe, 1, np.where(foret, np.array([0, .1, .4, .5, .7], "f4")[m.densite], 0)) * sol
     agee = np.select([m.age >= 120, m.age == 90, (m.age == 70) | (m.age == 50)], [1, .8, .6], .1)
@@ -364,35 +377,53 @@ def raton(m):
     return note * prises(m, "raton") * (1 - .7 * rampe(autour(m, champ, 200), .85, 1))
 
 
+# Terriers de marmottes à l'hectare, selon Henderson et Gilbert (1978), 86 ha de ferme mixte à Cambridge, en Ontario.
+TERRIERS_HAIE, TERRIERS_FOIN = 16.8, 8.4
+# Champ inconnu, foin ou pâturage (moyenne de 8,4 et 4,7), blé, semis récent, verger. Maïs et soya : pas mesurés, donc comme un semis.
+TERRIERS = np.array([4.7, 6.6, 4.7, 1.8, 6.6], "f4")
+
+
+def _pres_des_maisons(m):
+    return m.maisons(60) > 0
+
+
 def marmotte(m):
-    """Lisière d'un champ ou d'une friche, sol bien drainé, pente légère : le terrier doit rester sec. Aucune étude au Québec."""
-    herbe = (m.terrain == CHAMP) | (m.terrain == EMPRISE)
-    bois = m.foret & (m.hauteur <= 6)
-    # Environ 140 m entre le terrier et la nourriture (Virginia Tech).
-    pres = np.minimum(1, autour(m, herbe, 150) / .30) * np.minimum(1, autour(m, bois, 150) / .15)
-    # La carte ne donne pas le drainage des champs : une valeur moyenne, puis celle du bois voisin.
-    sec = np.select([m.drainage <= 3, m.drainage == 4, m.drainage == 9], [1, .5, .6], .1)
-    pente = .6 + .4 * plateau(autour(m, m.pente, 60), 0, 3, 15, 30)
-    return pres * autour(m, sec.astype("f4"), 150) * pente * fuite_maisons(m, 300, 400, 3_000, .2)
+    """Terriers à l'hectare attendus à moins de 150 m, puis sol et pente. Une note de 1 vaut le champ de foin de l'étude, ou mieux."""
+    champ, bois = m.terrain == CHAMP, m.foret | m.regeneration
+    # Les haies servent de refuge (Henderson et Gilbert), mais la carte ne les montre pas. Sans bois ni bâtiment à moins de 300 m, un
+    # champ vaut la moitié : un choix. Il n'est jamais exclu.
+    refuge = rampe(autour(m, bois | (m.terrain == BATI) | _pres_des_maisons(m), 300), 0, .05)
+    # Une cour vaut un peu moins qu'un pâturage, un choix : la marmotte vit bien en banlieue, sur un domaine plus petit (Lehrer et
+    # Schooley 2010, Hellgren et Polnaszek 2011). Une ligne électrique traverse surtout des forêts, sans ferme : elle vaut un semis.
+    terriers = np.select([bordure(champ, bois), champ, (m.terrain == BATI) & (m.maisons(300) >= 5), m.terrain == EMPRISE, m.terrain == BATI],
+                         [TERRIERS_HAIE, TERRIERS[m.culture] * (.5 + .5 * refuge), 3.8, 1.8, 1], 0)
+    note = np.minimum(1, autour(m, terriers.astype("f4"), 150) / TERRIERS_FOIN)
+    # Sol mal drainé : 3,7 terriers à l'hectare contre 5,2. Le drainage d'un champ est celui des terrains voisins qui en ont un.
+    mouille = (m.terrain == HUMIDE) | ((m.drainage >= 4) & (m.drainage <= 6))
+    note = note * (1 - .3 * moyenne(mouille, 500) / (moyenne(mouille | (m.drainage <= 3), 500) + .1))
+    # Les pentes sont préférées (Merriam 1971), mais un seul champ sur quatre le montre en Ontario : 20 % au plus.
+    return note * (.8 + .2 * rampe(autour(m, m.pente, 60), 0, 4)) * fuite_maisons(m, 300, 800, 4_000, .3)
 
 
 def lapin(m):
     """Allen (1984) : arbustes, puis arbres clairs, à côté d'herbes. Les arbustes sont déduits des jeunes peuplements et des friches.
 
-    Il vit aussi en banlieue, sous les haies et les arbustes des jardins : un quartier de maisons n'est pas un milieu vide."""
-    champ = m.terrain == CHAMP
-    arbustes = np.select([m.foret & (m.hauteur >= 6), m.regeneration & (m.depuis >= 3), m.foret & (m.hauteur == 5), m.terrain == HUMIDE,
-                          m.foret & (m.densite >= 3), m.feuillu, m.foret], [1, .8, .7, .5, .4, .35, .15], 0)
-    # Jardins et haies : de 20 à 800 maisons au km². La valeur est un choix.
-    jardins = (m.terrain == BATI) & (m.maisons(300) >= 20) & (m.maisons(300) <= 800)
-    arbustes = np.where(jardins, .5, arbustes)
+    Il vit aussi autour des maisons. En Illinois, 40 % de ses positions d'hiver sont dans les fermes, qui couvrent moins de 2 % du terrain
+    (Mankin et Warner 1999). Au Connecticut, un bon milieu l'est à toute distance des bâtiments (Bischoff et autres 2025)."""
+    champ, bati = m.terrain == CHAMP, m.terrain == BATI
+    # Arbustes autour d'une maison de ferme, puis d'une maison de village ou de banlieue : deux choix.
+    ferme, cour = champ & _pres_des_maisons(m), bati & (m.maisons(300) >= 5)
+    jeune = m.regeneration & (m.depuis >= 3)
+    arbustes = np.select([m.foret & (m.hauteur >= 6), jeune, m.foret & (m.hauteur == 5), ferme, m.terrain == HUMIDE, m.foret & (m.densite >= 3),
+                          cour | m.feuillu, m.terrain == EMPRISE, m.foret], [1, .8, .7, .6, .5, .4, .35, .3, .15], 0)
     arbres = np.select([m.foret & (m.densite == 4), m.foret & (m.densite == 3), m.foret], [1, .8, .3], 0)
-    bois = m.foret | m.regeneration
     # Une lisière de champ a presque toujours des arbustes, trop étroits pour la carte.
-    hiver = np.maximum((4 * arbustes + arbres) / 5, .8 * (autour(m, bordure(champ, bois), 60) > 0))
-    melange = np.minimum(1, autour(m, bordure(champ | (m.terrain == BATI), bois), 300) / .16)
-    note = np.minimum(1, autour(m, hiver.astype("f4"), 200) / .75) * (.25 + .75 * melange)
-    return note * (1 + .15 * plateau(m.maisons(500), .5, 10, 200, 800)) * fuite_maisons(m, 300, 1_000, 4_000, .2)
+    couvert = np.maximum((4 * arbustes + arbres) / 5, .8 * (autour(m, bordure(champ, m.foret | m.regeneration), 60) > 0))
+    # Herbes. Les paysages variés, avec du foin et des cultures, ont le plus de lapins (Roseberry 1998). L'ordre des champs est un choix.
+    herbes = np.select([champ, cour, jeune | (m.foret & (m.hauteur >= 6)), m.terrain == EMPRISE, m.terrain == HUMIDE],
+                       [np.array([.6, 1, .6, .3, 1], "f4")[m.culture], .8, .7, .5, .4], 0)
+    note = np.minimum(1, autour(m, couvert.astype("f4"), 200) / .5) * (.2 + .8 * np.minimum(1, autour(m, herbes.astype("f4"), 200) / .5))
+    return note * fuite_maisons(m, 300, 200, 3_000, .3)
 
 
 # --- Coyote et loup ---------------------------------------------------------------------------------------------------------
