@@ -1,6 +1,7 @@
 #!/opt/homebrew/bin/python3 -I
 """Tests des modèles d'habitat, sur de petits milieux inventés."""
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -12,7 +13,7 @@ import faune_modeles as modeles  # noqa: E402
 np = faune.np
 np.seterr(all="raise", under="ignore")
 CHAMPS = ("type_couv", "gr_ess", "cl_dens", "cl_haut", "cl_age", "co_ter", "cl_drai", "dep_sur", "perturb", "type_eco")
-VIDE, FEUILLUS, JEUNE, RESINEUX, CHAMP, EAU, COUPE = range(7)
+VIDE, FEUILLUS, JEUNE, RESINEUX, CHAMP, EAU, COUPE, BATI = range(8)
 # type_couv, gr_ess, cl_dens, cl_haut, cl_age, co_ter, cl_drai, dep_sur, perturb, an_origine
 PEUPLEMENTS = [
     ("", "", "", "", "", "", "", "", "", "", 0),
@@ -22,6 +23,7 @@ PEUPLEMENTS = [
     ("", "", "", "", "", "A", "", "", "", "", 0),
     ("", "", "", "", "", "EAU", "", "", "", "", 0),
     ("", "", "", "", "", "", "20", "1A", "", "MS22", 2024),
+    ("", "", "", "", "", "HAB", "", "", "", "", 0),
 ]
 
 
@@ -122,22 +124,43 @@ class Animaux(unittest.TestCase):
         for nom in ("coyote", "loup"):
             self.assertGreater(self.note(nom, damier(JEUNE, RESINEUX)), self.note(nom, damier(COUPE, RESINEUX)), nom)
 
-    def test_cerf_selon_la_recolte_ou_un_ravage(self):
+    def test_cerf_selon_l_hiver_ou_un_ravage(self):
         numeros = damier(FEUILLUS, RESINEUX)
-        absent, nombreux = ({"presence": {"cerf": v}} for v in (0, 1))
-        self.assertLess(self.note("cerf", numeros, **absent), .15)
-        self.assertGreater(self.note("cerf", numeros, **nombreux), .4)
-        self.assertGreater(self.note("cerf", numeros, ravage=np.ones(numeros.shape, bool), **absent), 3 * self.note("cerf", numeros, **absent))
+        doux, froid, enneige = ({"climat": {"neige": n, "froid": f}} for n, f in ((40, -8), (40, -13), (95, -8)))
+        self.assertGreater(self.note("cerf", numeros, **doux), .4)
+        for dur in (froid, enneige):
+            self.assertLess(self.note("cerf", numeros, **dur), .1)
+            self.assertGreater(self.note("cerf", numeros, ravage=np.ones(numeros.shape, bool), **dur), 5 * self.note("cerf", numeros, **dur))
+
+    def test_orignal_selon_les_loups_et_le_froid(self):
+        numeros = damier(JEUNE, FEUILLUS)
+        seul, avec_loups, chaud = (self.note("orignal", numeros, climat={"loups": l, "froid": f}) for l, f in ((0, -10), (1, -10), (0, -6)))
+        self.assertGreater(seul, avec_loups)
+        self.assertGreater(seul, 2 * chaud)
+
+    def test_neige_au_sol(self):
+        """Un hiver froid garde toute sa neige : 30 cm par mois font 30 mm d'eau, soit 12 cm au sol de plus par mois."""
+        froid = {m: (30, -20) for m in (10, 11, 12, 1, 2, 3)}
+        self.assertAlmostEqual(12 * 4.5, faune._neige(froid), delta=.1)
+        self.assertLess(faune._neige({m: (30, 2) for m in froid}), 5)
+        self.assertLess(faune._neige({m: (30, -3) for m in froid}), faune._neige(froid))
+
+    def test_interpolation(self):
+        """Une tendance selon l'altitude est retrouvée entre les stations."""
+        points = np.random.default_rng(3).uniform(0, (3e5, 3e5, 900), (60, 3))
+        valeurs = 20 + points[:, 2] * .03
+        cibles = np.array([[1e5, 1e5, 100.0], [1e5, 1e5, 800.0]])
+        self.assertTrue(np.allclose([23, 44], faune._interpoler(points, valeurs, cibles, 12, 2e5, 1), atol=.5))
 
     def test_seuils(self):
         comptes = np.zeros(256, int)
         comptes[101:201] = 10
-        self.assertEqual((166, 189), faune._seuils(comptes))
+        self.assertEqual((151, 186), faune._seuils(comptes))
         comptes[1] = 100_000
         self.assertEqual(faune.MINIMUMS, faune._seuils(comptes))
 
     def test_captures(self):
-        for nom in ("cerf", "orignal", "ours", "renard", "raton", "coyote", "loup"):
+        for nom in ("renard", "raton", "coyote", "loup"):
             numeros = damier(CHAMP, FEUILLUS) if nom in ("renard", "raton") else damier(JEUNE, FEUILLUS)
             peu, beaucoup = (self.note(nom, numeros, presence={nom: v}) for v in (0, 1))
             self.assertLess(peu, beaucoup, nom)
@@ -148,6 +171,18 @@ class Animaux(unittest.TestCase):
         indice = faune._indice({**{n: 0 for n in range(200)}, 1: 100, 2: 400}, pixels, np.sqrt)
         self.assertAlmostEqual(2, float(indice[20, 75] / indice[20, 5]), delta=.1)
         self.assertTrue(indice[20, 5] < indice[20, 40] < indice[20, 75])  # sans marche à la limite
+
+    def test_deux_bassins_de_meme_etendue(self):
+        with tempfile.TemporaryDirectory() as dossier:
+            trames = [Path(dossier) / f"{nom}.tif" for nom in "ab"]
+            for decalage in (0, 30):
+                for i, trame in enumerate(trames):
+                    with faune.gdal.GetDriverByName("GTiff").Create(str(trame), 4, 4) as sortie:
+                        sortie.SetGeoTransform((i * decalage, 30, 0, 0, 0, -30))
+                if decalage:
+                    faune._verifier_bassins(trames)
+                else:
+                    self.assertRaises(ValueError, faune._verifier_bassins, trames)
 
     def test_cours_d_eau(self):
         numeros = damier(JEUNE, RESINEUX)

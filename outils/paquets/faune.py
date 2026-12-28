@@ -8,6 +8,7 @@ import csv
 import hashlib
 import inspect
 import json
+import math
 import multiprocessing
 import re
 import sqlite3
@@ -26,6 +27,7 @@ import numpy as np  # noqa: E402
 from osgeo import gdal, ogr, osr  # noqa: E402
 
 import faune_modeles as modeles  # noqa: E402
+import sources  # noqa: E402
 from avancement import Avancement, Ouvrier  # noqa: E402
 from commun import BRUT, TRAVAIL, executer, nouveau  # noqa: E402
 
@@ -42,7 +44,6 @@ BANDES = 6  # dessinées en même temps
 TRAME = DOSSIER / "peuplements.vrt"
 ATTRIBUTS = DOSSIER / "attributs.npz"
 TERRAIN = DOSSIER / "terrain.vrt"
-ROLE = BRUT / "role/x/Role_2026.gdb"
 MAISONS = DOSSIER / "maisons.npz"
 RUISSEAUX = DOSSIER / "ruisseaux.vrt"
 COURS_EAU = "10, 11, 45"  # naturel, théorique, chenal modifié
@@ -51,11 +52,12 @@ CARRE = 2048  # pixels
 MARGE = modeles.RAYON_MAX // PIXEL  # autour d'un carré, pour que deux voisins aient les mêmes notes à leur limite
 AIRES = DOSSIER / "aires.gpkg"
 CAPTURES = DOSSIER / "captures.npz"
+CLIMAT = DOSSIER / "climat.npz"
 CAPTURES_DEPUIS, CAPTURES_ANS = "2014", 10  # saisons 2014-2015 à 2023-2024
 PIEGEAGE = {"Coyote": "coyote", "Loup": "loup", "Renard roux": "renard", "Raton laveur": "raton"}
 GROSSIR = 32  # pixels de 30 m dans un pixel de la trame des captures, d'environ 1 km
 NOTES = DOSSIER / "notes.vrt"
-PARTS = .35, .12  # de l'aire de l'animal : « bon » ou mieux, puis « excellent »
+PARTS = .50, .15  # de l'aire de l'animal : « bon » ou mieux, puis « excellent »
 MINIMUMS = 51, 91  # notes de 0,25 et 0,45 : un animal rare sur la carte ne colore pas de mauvais milieux
 PIXEL_ZONES = 60  # mètres : les notes sont des moyennes sur 150 m ou plus
 TACHE_MIN = 40  # pixels de 60 m, environ 14 ha
@@ -147,7 +149,7 @@ def _dessiner(carte, sortie, avancer):
 
 def preparer_carte():
     """Trame des peuplements et table de leurs attributs. Le fichier extrait est effacé après lecture : l'archive suffit à le refaire."""
-    DOSSIER.mkdir(exist_ok=True)
+    DOSSIER.mkdir(parents=True, exist_ok=True)
     if _a_jour(TRAME) and _a_jour(ATTRIBUTS):
         return
     avancement = Avancement(DOSSIER / "avancement.json")
@@ -231,7 +233,7 @@ def preparer_terrain(modele):
         executer("gdalbuildvrt", "-q", "-overwrite", TERRAIN, *fichiers)
 
 
-def preparer_maisons(role=ROLE):
+def preparer_maisons(role=sources.ROLE):
     """Maisons et chalets par pixel, d'après le rôle d'évaluation foncière : [(rangée, colonne, nombre)], dans maisons.npz.
 
     Un immeuble compte pour une maison : c'est le bâtiment qui occupe le terrain, pas le nombre de ses logements."""
@@ -298,6 +300,19 @@ def _dessiner_bassin(archive, bassin):
     return sortie
 
 
+def _verifier_bassins(trames):
+    """Déjà vu une fois : les rivières d'un bassin sous le nom d'un autre. Deux bassins n'ont jamais la même étendue."""
+    etendues = {}
+    for trame in trames:
+        with gdal.Open(str(trame)) as source:
+            etendue = source.GetGeoTransform(), source.RasterXSize, source.RasterYSize
+        autre = etendues.setdefault(etendue, trame)
+        if autre != trame:
+            trame.unlink()
+            autre.unlink()
+            raise ValueError(f"{trame.stem} et {autre.stem} ont la même étendue : relancer pour les redessiner")
+
+
 def preparer_ruisseaux(archives, processus=10):
     """Réseau hydrographique du Québec (GRHQ), un bassin par tâche."""
     if RUISSEAUX.exists():
@@ -312,6 +327,7 @@ def preparer_ruisseaux(archives, processus=10):
         for faits, tache in enumerate(as_completed(taches), 1):
             trames.append(tache.result())
             avancer(faits / len(taches))
+    _verifier_bassins([t for t in trames if t])
     ouest, nord, colonnes, rangees = _grille()
     with nouveau(RUISSEAUX) as partiel:
         gdal.BuildVRT(str(partiel), sorted(str(t) for t in trames if t), srcNodata=0, VRTNodata=0, resolution="user", xRes=PIXEL, yRes=PIXEL,
@@ -329,7 +345,7 @@ def _indice(nombres, pixels, echelle):
 
 
 def preparer_zones(aires, habitats, zones, captures):
-    """Aires de répartition et ravages, puis indice de présence tiré des bêtes prises par zone de piégeage et de chasse."""
+    """Aires de répartition et ravages, puis indice de présence tiré des bêtes prises par zone de piégeage."""
     if not AIRES.exists():
         with nouveau(AIRES) as partiel:
             noms = ", ".join(f"'{n}'" for n in modeles.ESPECES.values())
@@ -350,10 +366,76 @@ def preparer_zones(aires, habitats, zones, captures):
         # Les parties d'une zone, « 33A » et « 33B », ont un seul nombre de captures.
         piegeage = _bruler(source, "SELECT CAST(NO_UGAF AS INTEGER) AS n, geom FROM UGAF", *trame, PIXEL * GROSSIR, "n")
     resultat = {animal: _indice(compte, piegeage, np.log1p) for animal, compte in nombres.items()}
-    with np.load(RECOLTES) as recoltes:
-        resultat |= {animal: recoltes[animal] for animal in ("cerf", "orignal", "ours")}
     with nouveau(CAPTURES) as partiel, open(partiel, "wb") as fichier:
         np.savez_compressed(fichier, **resultat)
+
+
+def _neige(mois):
+    """Neige au sol moyenne de janvier à mars, en cm, selon les normales {mois: (chute en cm, température)} d'une station."""
+    eau, hauteurs = 0.0, []  # eau : mm dans la neige au sol
+    for m in (10, 11, 12, 1, 2, 3):
+        chute, temperature = mois[m]
+        # Degrés-jours de fonte d'un mois, si la température quotidienne varie de 5,5 °C autour de la moyenne.
+        fonte = 30 * (5.5 / math.sqrt(2 * math.pi) * math.exp(-temperature ** 2 / 60.5) + temperature / 2 * math.erfc(-temperature / 7.778))
+        avant, eau = eau, max(0, eau + chute - 2 * fonte)  # 1 cm de neige neuve : 1 mm d'eau; 2 mm fondus par degré-jour, en forêt
+        hauteurs.append((avant + eau) / 2 / 2.5)  # masse volumique de 250 kg/m³
+    return sum(hauteurs[-3:]) / 3
+
+
+def _interpoler(points, valeurs, cibles, ecart, portee, bruit):
+    """Tendance selon la position et l'altitude, corrigée par les stations proches (krigeage). Points : x, y, altitude, en mètres."""
+    def base(p):
+        return np.c_[np.ones(len(p)), p / (1e6, 1e6, 1e3)]
+
+    def covariance(a, b):
+        return ecart ** 2 * np.exp(-np.hypot(a[:, None, 0] - b[None, :, 0], a[:, None, 1] - b[None, :, 1]) / portee)
+    inverse, f = np.linalg.inv(covariance(points, points) + bruit ** 2 * np.eye(len(points))), base(points)
+    tendance = np.linalg.solve(f.T @ inverse @ f, f.T @ inverse @ valeurs)
+    reste = inverse @ (valeurs - f @ tendance)
+    return np.concatenate([base(c) @ tendance + covariance(c, points) @ reste for c in np.array_split(cibles, 1 + len(cibles) // 20_000)])
+
+
+def preparer_climat(normales, adresse_terrain):
+    """Neige, froid de l'hiver et présence du loup, sur la même trame d'environ 1 km que les captures."""
+    if CLIMAT.exists():
+        return
+    stations = {}
+    with open(normales, encoding="utf-8-sig") as fichier:
+        for ligne in csv.DictReader(fichier):
+            if ligne["TMOY_NORMALE"] and ligne["ALTITUDE"]:
+                lieu = float(ligne["LONGITUDE"]), float(ligne["LATITUDE"]), float(ligne["ALTITUDE"])
+                chute = ligne["NEIGE_NORMALE"]
+                stations.setdefault(lieu, {})[int(ligne["MOIS"])] = float(chute) if chute else None, float(ligne["TMOY_NORMALE"])
+    degres, carte = osr.SpatialReference(), osr.SpatialReference()
+    degres.ImportFromEPSG(4326)
+    degres.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+    carte.SetFromUserInput(PROJECTION)
+    vers = osr.CoordinateTransformation(degres, carte)
+    neige, froid = [], []
+    for (longitude, latitude, altitude), mois in stations.items():
+        point = (*vers.TransformPoint(longitude, latitude)[:2], altitude)
+        if all(m in mois for m in (12, 1, 2, 3)):
+            froid.append((*point, sum(mois[m][1] for m in (12, 1, 2, 3)) / 4))
+        if all(m in mois and mois[m][0] is not None for m in (10, 11, 12, 1, 2, 3)):
+            neige.append((*point, _neige(mois)))
+    if min(len(neige), len(froid)) < 150:
+        raise ValueError(f"Normales climatiques : {len(neige)} stations de neige et {len(froid)} de température, trop peu")
+    ouest, nord, colonnes, rangees = _grille()
+    pixel, l, h = PIXEL * GROSSIR, colonnes // GROSSIR + 1, rangees // GROSSIR + 1
+    with gdal.Warp("", "/vsicurl/" + adresse_terrain, format="MEM", dstSRS=PROJECTION, width=l, height=h, resampleAlg="average",
+                   outputBounds=(ouest, nord - h * pixel, ouest + l * pixel, nord), dstNodata=-9999) as terrain:
+        altitude = np.maximum(terrain.ReadAsArray(), 0)
+    y, x = np.indices((h, l)) + .5
+    cibles = np.c_[(ouest + x * pixel).ravel(), (nord - y * pixel).ravel(), altitude.ravel()]
+    neige, froid = np.array(neige), np.array(froid)
+    # Une station cachée est retrouvée à 11 cm et à 0,6 °C près, en moyenne quadratique.
+    trames = {"neige": _interpoler(neige[:, :3], neige[:, 3], cibles, 12, 200_000, 8).clip(0),
+              "froid": _interpoler(froid[:, :3], froid[:, 3], cibles, .8, 150_000, .5)}
+    with gdal.OpenEx(str(AIRES)) as source:
+        loups = _bruler(source, f"SELECT * FROM aires WHERE NOM_SCIENT = '{modeles.ESPECES['loup']}'", (ouest, nord), l, h, pixel) > 0
+    trames["loups"] = modeles.moyenne(loups, 15 * PIXEL)  # étalé sur 15 km : une limite n'arrête pas un animal
+    with nouveau(CLIMAT) as partiel, open(partiel, "wb") as fichier:
+        np.savez_compressed(fichier, **{nom: t.reshape(h, l).astype("f4") for nom, t in trames.items()})
 
 
 def _bruler(source, requete, coin, largeur, hauteur, pixel, champ=None):
@@ -376,7 +458,7 @@ def _ouvrir():
     """Une fois par processus : ce que tous les carrés partagent."""
     with np.load(ATTRIBUTS) as table:
         _partage["peuplements"] = modeles.Peuplements({nom: table[nom] for nom in table.files})
-    _partage["maisons"], _partage["captures"] = dict(np.load(MAISONS)), dict(np.load(CAPTURES))
+    _partage["maisons"], _partage["captures"], _partage["climat"] = (dict(np.load(f)) for f in (MAISONS, CAPTURES, CLIMAT))
     _partage["grille"] = _grille()
 
 
@@ -399,13 +481,13 @@ def lire_milieu(x, y, largeur, hauteur):
     maisons = np.zeros((h, l), "f4")
     maisons[m["rangee"][a:b][dans] - y0, m["colonne"][a:b][dans] - x0] = m["nombre"][a:b][dans]
     lignes, cols = np.arange(y0, y1) // GROSSIR, np.arange(x0, x1) // GROSSIR
-    presence = {nom: trame[lignes][:, cols] for nom, trame in _partage["captures"].items()}
+    presence, climat = ({nom: trame[lignes][:, cols] for nom, trame in _partage[jeu].items()} for jeu in ("captures", "climat"))
     coin = ouest + x0 * PIXEL, nord - y0 * PIXEL
     with gdal.OpenEx(str(AIRES)) as source:
         ravage = _bruler(source, "SELECT * FROM ravages", coin, l, h, PIXEL) > 0
         aires = {nom: _bruler(source, f"SELECT * FROM aires WHERE NOM_SCIENT = '{espece}'", coin, l, h, PIXEL) > 0
                  for nom, espece in modeles.ESPECES.items()}
-    milieu = modeles.Milieu(_partage["peuplements"], numeros, pente, sud, maisons, ravage, presence, ruisseaux)
+    milieu = modeles.Milieu(_partage["peuplements"], numeros, pente, sud, maisons, ravage, presence, ruisseaux, climat)
     return milieu, aires, np.s_[y - y0:y - y0 + hauteur, x - x0:x - x0 + largeur]
 
 
@@ -443,7 +525,7 @@ def _ecarter_perimees():
     empreinte.update(Path(modeles.__file__).read_bytes())
     for fonction in (_bruler, _ouvrir, lire_milieu, _noter_carre, _ecrire_notes):
         empreinte.update(inspect.getsource(fonction).encode())
-    for fichier in (ATTRIBUTS, TRAME, TERRAIN, MAISONS, RUISSEAUX, AIRES, CAPTURES):
+    for fichier in (ATTRIBUTS, TRAME, TERRAIN, MAISONS, RUISSEAUX, AIRES, CAPTURES, CLIMAT):
         empreinte.update(f"{fichier.name} {fichier.stat().st_mtime_ns}".encode())
     temoin = DOSSIER / "notes" / "empreinte.txt"
     if temoin.exists() and temoin.read_text() == empreinte.hexdigest():
@@ -531,15 +613,17 @@ JEUX = {
     **{f"grhq/{bloc}.zip": f"https://diffusion.mern.gouv.qc.ca/diffusion/RGQ/Vectoriel/Carte_Topo/Local/GRHQ/FGDB/{bloc}/{bloc}.zip"
        for bloc in ("00", "01", "02", "03", "04", "05", "06", "07_1", "07_2", "08", "09_1", "09_2", "09_3", "10_1", "10_2", "14")},
     "piegeage.csv": TELECHARGEMENTS + "Faune/Statistiques_piegeage/CSV/statistiques_piegeage_historique_Quebec.csv",
+    "normales.csv": "https://stqc380donopppdtce01.blob.core.windows.net/donnees-ouvertes/Climat/Analyses/Normales/1991-2020/"
+                    "normales-mens-1991-2020.csv",
 }
-# Indice de récolte par animal, calculé à part.
-RECOLTES = SOURCES / "recoltes.npz"
 MODELE_TERRAIN = "https://canelevation-dem.s3.ca-central-1.amazonaws.com/mrdem-30/mrdem-30-dtm.tif"
 
 
 def preparer(animal):
     """Zones d'un animal, pour la recette de sa couche. Le premier appel calcule les dix; chaque étape faite est reprise."""
     preparer_carte()
+    if not MAISONS.exists() and not sources.ROLE.exists():
+        sources.actualiser("role")
     preparer_maisons()
     preparer_terrain(MODELE_TERRAIN)
     for nom, adresse in JEUX.items():
@@ -548,6 +632,7 @@ def preparer(animal):
                 urllib.request.urlretrieve(adresse, partiel)
     preparer_ruisseaux([SOURCES / nom for nom in JEUX if nom.startswith("grhq/")])
     preparer_zones(*(SOURCES / nom for nom in ("aires.gpkg", "habitats.gpkg", "ugaf.gpkg", "piegeage.csv")))
+    preparer_climat(SOURCES / "normales.csv", MODELE_TERRAIN)
     noter_tout()
     delimiter()
     return TRAVAIL / f"faune-{animal}.gpkg"

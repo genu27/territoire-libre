@@ -82,12 +82,14 @@ class Peuplements:
 class Milieu:
     """Tout ce qu'un modèle peut lire autour de chaque pixel d'un carré."""
 
-    def __init__(self, peuplements, numeros, pente, sud, maisons, ravage=None, presence=None, ruisseaux=None):
+    def __init__(self, peuplements, numeros, pente, sud, maisons, ravage=None, presence=None, ruisseaux=None, climat=None):
         self._p, self._numeros = peuplements, numeros
         self.pente, self.sud = pente.astype("f4"), sud.astype("f4")
         self.ravage = np.zeros(numeros.shape, bool) if ravage is None else ravage
-        # Bêtes prises par km² à la chasse ou au piégeage, de 0 à 1. Sans données, une valeur moyenne.
-        self.presence = {nom: .5 for nom in ("cerf", "orignal", "ours", "renard", "raton", "coyote", "loup")} | (presence or {})
+        # Bêtes prises par km² au piégeage, de 0 à 1. Sans données, une valeur moyenne.
+        self.presence = {nom: .5 for nom in ("renard", "raton", "coyote", "loup")} | (presence or {})
+        # Neige au sol de janvier à mars (cm), température moyenne de décembre à mars (°C), part du secteur dans l'aire du loup.
+        self.climat = {"neige": 40.0, "froid": -9.0, "loups": 1.0} | (climat or {})
         # Ordre de Strahler plus un : 1 pour un ruisseau intermittent, 0 sans cours d'eau.
         self.ruisseaux = np.zeros(numeros.shape, "u1") if ruisseaux is None else ruisseaux
         self._maisons, self._memoire = maisons, {}
@@ -200,7 +202,9 @@ def orignal(m):
     note *= np.exp(.5 * moyenne(cotes.astype("f4"), 250)) * np.exp(.5 * PENTE_ORIGNAL * moyenne(m.pente, 250))
     # Plantes aquatiques, l'été seulement : une petite prime près de l'eau et des milieux humides. L'ampleur est un choix.
     note = note * (1 + .10 * np.minimum(1, moyenne((m.terrain == EAU) | (m.terrain == HUMIDE), 500) / .10))
-    note = note * (.4 + .6 * m.presence["orignal"])
+    # Sans loup, au sud du fleuve, l'orignal est bien plus nombreux. Il supporte mal la chaleur : ses secteurs froids sont préférés.
+    # Les relevés aériens montrent ces écarts; leur ampleur ici, bien plus faible, est un choix.
+    note = note * (1.3 - .4 * m.climat["loups"]) * (.4 + .6 * rampe(m.climat["froid"], -6, -9))
     # Évitement mesuré à moins de 1 500 m, à partir de 2 maisons au km². L'ampleur est un choix.
     return note * fuite_maisons(m, 1_500, 2, 60, .25)
 
@@ -220,9 +224,10 @@ def cerf(m):
     n = moyenne(np.select([nourriture, mixte, (m.terrain == CHAMP) & couvert, abri], [1, .6, .7, .2], 0), 300)
     a = moyenne(np.select([abri, mixte, feuillus], [1, .6, .2], 0), 300)
     note = np.minimum(1, n / .7) ** .55 * np.minimum(1, a / .6) ** .45
-    # La neige limite le cerf, et la clé ne compare que des peuplements voisins. La récolte par zone de chasse dit où il est nombreux.
-    # Déduire la neige de l'érable donnait de bonnes notes aux Laurentides, où la récolte est presque nulle. Un ravage connu compte aussi.
-    note = note * (.1 + .9 * np.maximum(m.presence["cerf"], .7 * rampe(moyenne(m.ravage, 5_000), 0, .15)))
+    # L'hiver limite le cerf, et la clé ne compare que des peuplements voisins. Il se regroupe quand la neige dépasse 40 cm (plan de
+    # gestion 2020-2027). Limites du froid : observations ouvertes de GBIF, où il disparaît sous -11 °C. Un ravage connu prouve sa présence.
+    hiver = rampe(m.climat["froid"], -11.5, -9) * rampe(m.climat["neige"], 90, 45)
+    note = note * (.05 + .95 * np.maximum(hiver, .9 * rampe(moyenne(m.ravage, 5_000), 0, .15)))
     # Le guide note que les ravages sont souvent près d'un cours d'eau d'importance : ordre 3 ou plus. L'ampleur est un choix.
     note = note * (1 + .10 * np.minimum(1, moyenne(m.ruisseaux >= 4, 500) / .02))
     # Versants au soleil : moins de neige. L'ampleur est un choix.
@@ -274,7 +279,7 @@ def ours(m):
     couvert = np.select([foret & (m.hauteur <= 4), foret & (m.densite <= 2), foret], [1, .5, .3], 0)
     refuge_aire = rampe(moyenne(couvert.astype("f4"), aire), .33, .65)
     # Le document réduit la note jusqu'à 0,1 là où un ours risque d'être abattu. Il y vit pourtant : la baisse est adoucie, par choix.
-    return nourriture * refuge_aire * (.5 + .5 * m.presence["ours"]) * fuite_maisons(m, 1_100, 2, 100, .3) * (m.terrain != BATI)
+    return nourriture * refuge_aire * fuite_maisons(m, 1_100, 2, 100, .3) * (m.terrain != BATI)
 
 
 # --- Renard roux, raton laveur, marmotte, lapin ---------------------------------------------------------------------------

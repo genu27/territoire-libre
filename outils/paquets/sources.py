@@ -54,9 +54,14 @@ def obtenir(nom, adresse, archive, connu):
     return {"date": date, "etag": etag, "sha256": sha256(archive)}
 
 
-def construire(_regions):
+def actualiser(nom):
+    """Télécharge une source si elle a changé, et note son état."""
     etat = lire_json(ETAT) if ETAT.exists() else {}
-    for nom, adresse in SOURCES.items():
-        archive = TOPONYMES if nom == "toponymes" else BRUT / nom / "source.zip"
-        etat[nom] = obtenir(nom, adresse, archive, etat.get(nom))
-        ecrire_json(ETAT, etat)
+    archive = TOPONYMES if nom == "toponymes" else BRUT / nom / "source.zip"
+    etat[nom] = obtenir(nom, SOURCES[nom], archive, etat.get(nom))
+    ecrire_json(ETAT, etat)
+
+
+def construire(_regions):
+    for nom in SOURCES:
+        actualiser(nom)
