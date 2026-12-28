@@ -92,6 +92,7 @@ OPTIONS = {
 # Suite du texte « ? » des dix animaux, calculés ensemble par faune.py.
 METHODE_FAUNE = """## Données utilisées
 - Carte écoforestière du Québec : type, âge, hauteur et densité de chaque peuplement, coupes, champs, milieux humides.
+- Inventaire annuel des cultures du Canada, 2025 : foin, céréales, maïs, soya et vergers.
 - Modèle de terrain du Canada : pente et orientation.
 - Rôles d'évaluation foncière : maisons et chalets.
 - Réseau hydrographique du Québec : ruisseaux et rivières.

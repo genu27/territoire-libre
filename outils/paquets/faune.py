@@ -46,6 +46,7 @@ ATTRIBUTS = DOSSIER / "attributs.npz"
 TERRAIN = DOSSIER / "terrain.vrt"
 MAISONS = DOSSIER / "maisons.npz"
 RUISSEAUX = DOSSIER / "ruisseaux.vrt"
+CULTURES = DOSSIER / "cultures.tif"
 COURS_EAU = "10, 11, 45"  # naturel, théorique, chenal modifié
 MINIMUM_MAISONS = 1_500_000
 CARRE = 2048  # pixels
@@ -340,6 +341,19 @@ def preparer_ruisseaux(archives, processus=10):
     print(f"Cours d'eau : {len(trames)} bassins", flush=True)
 
 
+def preparer_cultures(archive):
+    """Inventaire annuel des cultures, une classe par pixel de 30 m aussi, sur la grille des peuplements. L'archive a deux trames."""
+    if CULTURES.exists():
+        return
+    with zipfile.ZipFile(archive) as contenu:
+        trame, = (n for n in contenu.namelist() if n.endswith(".tif") and "confidence" not in n)
+    ouest, nord, colonnes, rangees = _grille()
+    with Avancement(DOSSIER / "avancement.json").etape("terrain:cultures"), nouveau(CULTURES) as partiel:
+        gdal.Warp(str(partiel), f"/vsizip/{archive}/{trame}", format="GTiff", dstSRS=PROJECTION, width=colonnes, height=rangees, resampleAlg="near",
+                  outputBounds=(ouest, nord - rangees * PIXEL, ouest + colonnes * PIXEL, nord), multithread=True,
+                  creationOptions=["COMPRESS=ZSTD", "TILED=YES"]).FlushCache()
+
+
 def _indice(nombres, toutes, pixels, aire, echelle):
     """Bêtes prises par km² et par an, de 0 à 1 selon [echelle], étalées sur 40 km : une limite de zone n'arrête pas un animal.
 
@@ -508,6 +522,8 @@ def lire_milieu(x, y, largeur, hauteur):
         pente, sud = terrain.ReadAsArray(x0, y0, l, h)
     with gdal.Open(str(RUISSEAUX)) as trame:
         ruisseaux = trame.ReadAsArray(x0, y0, l, h)
+    with gdal.Open(str(CULTURES)) as trame:
+        cultures = trame.ReadAsArray(x0, y0, l, h)
     m = _partage["maisons"]
     a, b = np.searchsorted(m["rangee"], (y0, y1))  # triées par rangée
     dans = (m["colonne"][a:b] >= x0) & (m["colonne"][a:b] < x1)
@@ -519,7 +535,7 @@ def lire_milieu(x, y, largeur, hauteur):
         ravage = _bruler(source, "SELECT * FROM ravages", coin, l, h, PIXEL) > 0
         aires = {nom: _bruler(source, f"SELECT * FROM aires WHERE NOM_SCIENT = '{espece}'", coin, l, h, PIXEL) > 0
                  for nom, espece in modeles.ESPECES.items()}
-    milieu = modeles.Milieu(_partage["peuplements"], numeros, pente, sud, maisons, ravage, presence, ruisseaux, climat)
+    milieu = modeles.Milieu(_partage["peuplements"], numeros, pente, sud, maisons, ravage, presence, ruisseaux, climat, cultures)
     return milieu, aires, np.s_[y - y0:y - y0 + hauteur, x - x0:x - x0 + largeur]
 
 
@@ -558,7 +574,7 @@ def _ecarter_perimees():
     for fonction in (_bruler, _ouvrir, _etaler, lire_milieu, _noter_carre, _ecrire_notes):
         empreinte.update(inspect.getsource(fonction).encode())
     empreinte.update(f"{GROSSIR} {REGION}".encode())
-    for fichier in (ATTRIBUTS, TRAME, TERRAIN, MAISONS, RUISSEAUX, AIRES, CAPTURES, CLIMAT):
+    for fichier in (ATTRIBUTS, TRAME, TERRAIN, MAISONS, RUISSEAUX, CULTURES, AIRES, CAPTURES, CLIMAT):
         empreinte.update(f"{fichier.name} {fichier.stat().st_mtime_ns}".encode())
     temoin = DOSSIER / "notes" / "empreinte.txt"
     if temoin.exists() and temoin.read_text() == empreinte.hexdigest():
@@ -649,7 +665,8 @@ def delimiter(processus=5):
 
 SOURCES = BRUT / "faune"
 TELECHARGEMENTS = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/"
-# Fichier local : adresse. Sous licence CC BY 4.0 sur Données Québec.
+# Fichier local : adresse. Sous licence CC BY 4.0 sur Données Québec, sauf les cultures : Agriculture et Agroalimentaire Canada, Licence du
+# gouvernement ouvert – Canada. Leur adresse change chaque année.
 JEUX = {
     "aires.gpkg": TELECHARGEMENTS + "Faune/Aires_repartition/Mammifere_Terrestre/GPKG/Aires_repartition_MT.gpkg",
     "habitats.gpkg": TELECHARGEMENTS + "Faune/Habitats_fauniques/GPKG/Habitats_fauniques.gpkg",
@@ -659,6 +676,7 @@ JEUX = {
     "piegeage.csv": TELECHARGEMENTS + "Faune/Statistiques_piegeage/CSV/statistiques_piegeage_historique_Quebec.csv",
     "normales.csv": "https://stqc380donopppdtce01.blob.core.windows.net/donnees-ouvertes/Climat/Analyses/Normales/1991-2020/"
                     "normales-mens-1991-2020.csv",
+    "cultures.zip": "https://agriculture.canada.ca/atlas/data_donnees/annualCropInventory/data_donnees/tif/2025/aci_2025_qc_v1.zip",
 }
 MODELE_TERRAIN = "https://canelevation-dem.s3.ca-central-1.amazonaws.com/mrdem-30/mrdem-30-dtm.tif"
 
@@ -675,6 +693,7 @@ def preparer(animal):
             with nouveau(SOURCES / nom) as partiel:
                 urllib.request.urlretrieve(adresse, partiel)
     preparer_ruisseaux([SOURCES / nom for nom in JEUX if nom.startswith("grhq/")])
+    preparer_cultures(SOURCES / "cultures.zip")
     preparer_zones(*(SOURCES / nom for nom in ("aires.gpkg", "habitats.gpkg", "ugaf.gpkg", "piegeage.csv")))
     preparer_climat(SOURCES / "normales.csv", MODELE_TERRAIN)
     noter_tout()

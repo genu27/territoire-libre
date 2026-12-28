@@ -1,6 +1,6 @@
 # Recette de la couche « Marmotte ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/faune_modeles.py.
 nom = "Marmotte"
-description = "Bord des champs, sol sec, pente légère"
+description = "Foin, pâturages, haies et cours de maisons"
 geometrie = "surface"
 zooms = [8, 11]
 avertissement = "Estimation peu précise, faute d'études au Québec. L'animal peut être absent."
@@ -8,18 +8,23 @@ avertissement = "Estimation peu précise, faute d'études au Québec. L'animal p
 # Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
 methode = """
 ## Ce qui compte
-Quatre conditions multipliées : si une seule manque, la note est basse.
-- Herbe à moins de 150 m : champs et dessous de lignes électriques.
-- Bois à moins de 150 m, pour la lisière.
-- Sol bien drainé : un terrier doit rester sec. La carte ne donne pas le drainage des champs, qui reçoivent une valeur moyenne.
-- Pente légère, de 3 à 15 degrés : jusqu'à 40 % de moins sur un terrain plat ou très raide.
+Le nombre de terriers à l'hectare attendu dans un rayon de 150 m, selon des comptages faits dans une ferme du sud de l'Ontario :
+- Lisière entre un champ et un bois, comme une haie : 17.
+- Foin et pâturage : 6,6. Verger : autant, un choix.
+- Céréales, ou champ dont la culture est inconnue : 4,7.
+- Cour de maison ou de ferme : 3,8, un choix. La marmotte vit bien en banlieue.
+- Maïs, soya, légumes et lignes électriques : 1,8, comme un champ fraîchement semé, un choix.
+- Forêt, loin des champs et des maisons : 0.
+Une note de 100 vaut un bon champ de foin. Un champ sans bois ni bâtiment à moins de 300 m vaut la moitié, car les haies servent de refuge.
 ## Ce qui corrige la note
-Quartiers de plus de 400 maisons au km², dans un rayon de 300 m : jusqu'à 80 % de moins.
+- Sol mal drainé dans un rayon de 500 m, selon les terrains voisins : jusqu'à 30 % de moins.
+- Terrain plat : jusqu'à 20 % de moins qu'une pente de 4 degrés ou plus.
+- Quartiers de plus de 800 maisons au km², dans un rayon de 300 m : jusqu'à 70 % de moins.
 ## Études
-Aucune étude d'habitat trouvée au Québec. Les règles viennent de descriptions générales de l'espèce, et les chiffres sont nos choix. Aucune donnée de capture ne sert à vérifier cette couche.
+Henderson et Gilbert (1978), 552 terriers sur 86 ha à Cambridge, en Ontario; Merriam (1971), pour la pente et le sol; Lehrer et Schooley (2010) et Hellgren et Polnaszek (2011), pour les villes. Aucune étude d'habitat trouvée au Québec. Aucune donnée de capture ne sert à vérifier cette couche.
 """
 
-source = "MRNF, MELCCFP et RNCan"
+source = "MRNF, MELCCFP, RNCan et AAC"
 licence = "CC BY 4.0"
 # Fiche de Données Québec : la licence y est vérifiée à chaque construction.
 jeu = "carte-ecoforestiere-avec-perturbations"

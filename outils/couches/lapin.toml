@@ -1,6 +1,6 @@
 # Recette de la couche « Lapin à queue blanche ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/faune_modeles.py.
 nom = "Lapin à queue blanche"
-description = "Arbustes et lisières de champs, dans le sud-ouest"
+description = "Arbustes, lisières de champs et banlieues, dans le sud-ouest"
 geometrie = "surface"
 zooms = [8, 11]
 avertissement = "Estimation peu précise, faute d'études au Québec. L'animal peut être absent."
@@ -8,17 +8,18 @@ avertissement = "Estimation peu précise, faute d'études au Québec. L'animal p
 # Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
 methode = """
 ## Ce qui compte
-- Couvert d'hiver, dans un rayon de 200 m : arbustes surtout, puis arbres clairs. La carte ne montre pas les arbustes : ils sont déduits des jeunes peuplements, des coupes de 3 ans et plus, des milieux humides et des lisières de champs.
-- Jardins et haies des quartiers de 20 à 800 maisons au km² : ils comptent comme des arbustes moyens, car le lapin vit aussi en banlieue. Un bois de feuillus vaut un peu plus que des résineux.
-- Lisières entre des champs ou des terrains bâtis et des bois, dans un rayon de 300 m : sans elles, la note baisse de 75 %.
+Il lui faut un couvert et des herbes, tous deux dans un rayon de 200 m :
+- Couvert d'hiver. Du meilleur au moins bon : jeunes peuplements et repousse; lisières de champs; alentours des maisons de ferme; milieux humides; bois clairs; cours des villages et des banlieues; bois denses. La carte ne montre pas les arbustes : ils sont déduits de ces milieux.
+- Herbes. Du meilleur au moins bon : foin, pâturages et vergers; cours; repousse; céréales; lignes électriques et milieux humides; maïs, soya et légumes. Sans elles, la note baisse de 80 %.
+Un champ nu loin de tout couvert vaut donc 0, et l'intérieur d'une forêt vaut peu.
 ## Ce qui corrige la note
-- Maisons dispersées, de 10 à 200 au km² : 15 % de plus. Quartiers de plus de 1 000 maisons au km² : jusqu'à 80 % de moins.
+- Quartiers de plus de 200 maisons au km², dans un rayon de 300 m : baisse graduelle, jusqu'à 70 % de moins à 3 000 maisons.
 - Hors du sud-ouest du Québec, rien n'est affiché : le lapin à queue blanche n'y est pas, selon son aire officielle.
 ## Études
-Allen (1984), modèle américain. L'effet des maisons et des jardins est notre choix. Aucune donnée de capture ne sert à vérifier cette couche.
+Allen (1984), modèle américain; Roseberry (1998) et Mankin et Warner (1999), en Illinois, pour les cultures et les fermes; Bischoff et autres (2025), au Connecticut, où un bon milieu l'est à toute distance des bâtiments. Elles donnent surtout l'ordre des milieux : les valeurs sont nos choix. Aucune donnée de capture ne sert à vérifier cette couche.
 """
 
-source = "MRNF, MELCCFP et RNCan"
+source = "MRNF, MELCCFP, RNCan et AAC"
 licence = "CC BY 4.0"
 # Fiche de Données Québec : la licence y est vérifiée à chaque construction.
 jeu = "carte-ecoforestiere-avec-perturbations"
