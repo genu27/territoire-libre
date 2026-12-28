@@ -12,6 +12,12 @@ Stated by the user on 2026-12-25: the owner of this project is the app's only us
 - Prefer the simplest change, even if the user must download maps again or redo settings. Say so when it happens.
 - Still in force: the rules below, including never losing the user's own waypoints, the signing key, and asking before a release.
 
+## Known problems to ignore for now
+
+Do not investigate, fix, mention or propose these unless the user asks. Remove an entry when it is solved.
+
+- **Weekly land data job** (user's decision, 2026-12-28): `.github/workflows/donnees.yml` has never succeeded. GitHub gave it no macOS machine and stopped it after 15 minutes, on 2026-12-25 and 2026-12-28 ("The job was not acquired by Runner"), so our code never ran there. Until it works, the public land maps are not updated by themselves when the government changes its data.
+
 ## Non-negotiable rules
 
 1. **Offline.** Network use is limited to downloading map packs and the optional update check. No analytics, accounts, ads or Google Play Services.
