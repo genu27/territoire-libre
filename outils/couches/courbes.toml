@@ -6,6 +6,17 @@ geometrie = "ligne"
 zooms = [10, 12] # Agrandies de plus près : la trame de 30 m du modèle n'a rien à ajouter.
 avertissement = "Une falaise ou une butte étroite peut manquer."
 
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul.
+methode = """
+## Données utilisées
+Modèle numérique d'élévation MRDEM, Ressources naturelles Canada : une altitude tous les 30 m, sans les arbres ni les bâtiments.
+## Calcul
+- Le relief est adouci, puis une ligne est tracée tous les 20 m d'altitude, et une plus épaisse tous les 100 m. Le niveau de la mer n'a pas de ligne.
+- Les lignes sont simplifiées à 8 m près, et les boucles de moins de 250 m de longueur sont retirées.
+## Limites
+Un pic étroit, une falaise ou une petite butte peut manquer ou paraître plus bas.
+"""
+
 source = "RNCan"
 licence = "Licence du gouvernement ouvert – Canada"
 # Fiche du portail du gouvernement du Canada : la licence y est vérifiée à chaque construction.

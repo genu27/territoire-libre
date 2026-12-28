@@ -78,6 +78,6 @@ private fun Style.Builder.ajouterFacultatives(c: ContexteStyle) {
         val nom = "${definition.couche.id}-${c.numero}"
         val fournisseur = FournisseurFacultatif(MagasinTuiles.facultative(c.contexte, definition.couche))
         withSource(CustomVectorSource(nom, fournisseur, c.portee, definition.zoomMin, definition.zoomMax))
-        avecFacultative(definition, nom, c.fondFonce, c.ecran)
+        avecFacultative(definition, nom, c.fondFonce, c.satellite, c.ecran)
     }
 }

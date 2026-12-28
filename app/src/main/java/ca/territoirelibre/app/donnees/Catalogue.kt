@@ -28,7 +28,13 @@ data class Classe(
     val masquee: Boolean,
     /** Attribut des tuiles écrit le long des lignes, en mètres. */
     val etiquette: String? = null,
-)
+    /** Part de couleur d'une surface, de 0 à 1. Nulle : l'opacité ordinaire et un contour. Permet deux forces d'une même couleur. */
+    val opacite: Float? = null,
+) {
+    init {
+        require(opacite == null || opacite in 0.1f..1f) { "Opacité invalide" }
+    }
+}
 
 /** Attribut des tuiles à montrer quand un objet est touché. */
 data class ChampFiche(val champ: String, val nom: String)
@@ -64,6 +70,10 @@ data class CoucheFacultative(
     val groupe: GroupeCouches? = null,
     /** Titre du menu des couches sous lequel elle est rangée. */
     val famille: String? = groupe?.nom,
+    /** Vrai si elle reste cachée jusqu'à ce que l'utilisateur l'affiche. */
+    val masquee: Boolean = false,
+    /** Comment la couche est calculée, montré par le bouton « ? ». Vide pour des données reprises telles quelles. */
+    val methode: String = "",
 ) {
     init {
         require(couche !in Couche.ESSENTIELLES) { "Nom réservé" }
@@ -174,6 +184,7 @@ data class Catalogue(val couches: List<CoucheFacultative>) {
                         motif = Motif.valueOf(it.getString("motif").uppercase()),
                         masquee = it.getBoolean("masquee"),
                         etiquette = it.optString("etiquette").ifEmpty { null },
+                        opacite = if (it.has("opacite")) it.getInt("opacite") / 100f else null,
                     )
                 },
                 fiche = fiche.getJSONArray("fiche").objets().map { ChampFiche(it.getString("champ"), it.getString("nom")) },
@@ -181,6 +192,8 @@ data class Catalogue(val couches: List<CoucheFacultative>) {
                 offerte = fiche.optBoolean("offerte", true),
                 incluse = fiche.optBoolean("incluse"),
                 classesCommutables = fiche.optBoolean("classesCommutables", true),
+                masquee = fiche.optBoolean("masquee", false),
+                methode = fiche.optString("methode"),
                 groupe = groupe,
                 famille = fiche.optString("famille").ifEmpty { groupe?.nom },
             )

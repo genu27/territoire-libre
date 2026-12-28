@@ -1,0 +1,56 @@
+# Recette de la couche « Renard roux ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/faune_modeles.py.
+nom = "Renard roux"
+description = "Champs, lisières et petits bois"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Estimation peu précise, faute d'études au Québec. L'animal peut être absent."
+
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+methode = """
+## Ce qui compte
+- Mosaïque, 45 % : un mélange de milieux ouverts et de bois dans un rayon de 1 km. L'idéal est de 30 à 75 % de milieux ouverts.
+- Lisières entre milieux ouverts et bois, 35 %, dans un rayon de 800 m.
+- Champs, 20 %, dans un rayon de 1 km.
+## Ce qui corrige la note
+- Forêt très dense autour : jusqu'à 50 % de moins.
+- Captures de trappeurs, de 2014 à 2024, par zone de piégeage et par km² : de 30 % de la note, là où elles sont nulles, à 100 %.
+- Maisons dispersées, de 5 à 60 au km² : 15 % de plus. Quartiers de plus de 300 maisons au km² : jusqu'à 80 % de moins.
+## Études
+Ray (2000) et Voigt (1987), des synthèses sur l'espèce. Les poids sont nos choix, faute de mesures au Québec.
+"""
+
+source = "MRNF, MELCCFP et RNCan"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Habitat calculé pour les dix animaux à la fois (outils/paquets/faune.py). La requête lit les zones de celui-ci.
+preparation = "faune-renard"
+detail = 10
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 500
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 2
+codes = ["2"]
+nom = "Habitat excellent"
+couleur = "#FF0054"
+couleur_sombre = "#FF6A2B"
+motif = "plein"
+opacite = 62
+
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Bon habitat"
+couleur = "#FF0054"
+couleur_sombre = "#FF6A2B"
+motif = "plein"
+opacite = 32

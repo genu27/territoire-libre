@@ -1,0 +1,59 @@
+# Recette de la couche « Loup ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/faune_modeles.py.
+nom = "Loup"
+description = "Jeunes forêts, milieux ouverts et vallées, loin des chalets"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Habitat favorable selon un calcul : l'animal peut être absent."
+
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+methode = """
+## Ce qui compte
+Préférences mesurées au collier GPS au Québec, pondérées selon la durée des saisons :
+- Milieux recherchés dans un rayon de 1 km : forêts de 30 ans, milieux humides, coupes de 6 à 20 ans, vieux feuillus et mélangés. Sans eux, la note baisse de moitié.
+- Pente : environ 18 % de moins à 10 degrés, car le loup suit les vallées.
+- Coupes de 5 ans et moins : 28 % de moins si elles couvrent le quart du secteur.
+- Maisons et chalets : environ 10 % de moins pour chacun au km², dans un rayon de 1 km.
+- Ruisseaux, un signe de castors : jusqu'à 30 % de moins s'il n'y en a pas.
+## Ce qui corrige la note
+- Proies : notes de l'orignal et du cerf dans un rayon de 3 km. Jusqu'à 20 % de moins sans elles.
+- Champs dans un rayon de 3 km : la note tombe à 0 quand ils couvrent 30 % du secteur.
+- Captures de trappeurs, de 2014 à 2024, par zone de piégeage et par km² : de 40 % de la note, là où elles sont nulles, à 100 %.
+## Études
+Lesmerises et autres (2012), 22 loups dans les Laurentides; Malcolm (2018), Mont-Tremblant. L'effet des proies, des champs et des captures est notre choix.
+"""
+
+source = "MRNF, MELCCFP et RNCan"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Habitat calculé pour les dix animaux à la fois (outils/paquets/faune.py). La requête lit les zones de celui-ci.
+preparation = "faune-loup"
+detail = 10
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 500
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 2
+codes = ["2"]
+nom = "Habitat excellent"
+couleur = "#009A00"
+couleur_sombre = "#57DF48"
+motif = "plein"
+opacite = 62
+
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Bon habitat"
+couleur = "#009A00"
+couleur_sombre = "#57DF48"
+motif = "plein"
+opacite = 32

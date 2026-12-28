@@ -1,0 +1,58 @@
+# Recette de la couche « Cerf de Virginie ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/faune_modeles.py.
+nom = "Cerf de Virginie"
+description = "Nourriture et abri réunis, versants au soleil, près des ravages connus"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Habitat favorable selon un calcul : l'animal peut être absent."
+
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+methode = """
+## Ce qui compte
+- Nourriture, dans un rayon de 300 m : repousse, jeunes forêts, feuillus de 30 ans et plus, champs près d'un couvert.
+- Abri, dans un rayon de 300 m : résineux denses de 50 ans et plus, et de 12 m ou plus de hauteur. Il protège de la neige et du froid.
+- Les deux sont multipliés (55 % et 45 %) : l'un sans l'autre donne une note basse.
+## Ce qui corrige la note
+- Récolte à la chasse depuis 2016, par zone et par km² : de 10 % de la note, là où elle est nulle, à 100 %. C'est la correction la plus forte, parce que la neige limite le cerf et que la carte forestière ne la montre pas.
+- Ravage officiel à moins de 5 km : remplace une récolte faible, jusqu'à 73 % de la note. Dans le ravage même : 20 % de plus.
+- Rivière importante à moins de 500 m : jusqu'à 10 % de plus.
+- Versant au soleil : jusqu'à 15 % de plus, et autant de moins à l'ombre.
+- Maisons dans un rayon de 500 m : aucun effet à la campagne. Baisse à partir de 150 maisons au km², jusqu'à 90 % de moins à 1 000.
+## Études
+Clé d'habitat du gouvernement du Québec (Hébert et autres, 2013). L'ampleur des corrections est notre choix.
+"""
+
+source = "MRNF, MELCCFP et RNCan"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Habitat calculé pour les dix animaux à la fois (outils/paquets/faune.py). La requête lit les zones de celui-ci.
+preparation = "faune-cerf"
+detail = 10
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 500
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 2
+codes = ["2"]
+nom = "Habitat excellent"
+couleur = "#D26700"
+couleur_sombre = "#D3AE00"
+motif = "plein"
+opacite = 62
+
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Bon habitat"
+couleur = "#D26700"
+couleur_sombre = "#D3AE00"
+motif = "plein"
+opacite = 32

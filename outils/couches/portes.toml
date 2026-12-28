@@ -6,6 +6,21 @@ geometrie = "point"
 zooms = [8, 13]
 avertissement = "Le chemin y mène, selon les cartes. Un vieux chemin forestier peut être inaccessible."
 
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul.
+methode = """
+## Données utilisées
+- Routes et chemins : Référentiel québécois du transport terrestre.
+- Terres publiques et privées : statut des terres du ministère des Ressources naturelles et des Forêts.
+- Zecs, réserves, pourvoiries à droits exclusifs et parcs : territoires récréatifs du Québec.
+## Calcul
+- Le territoire public libre est celui que montre l'application, hors des zecs, réserves, pourvoiries et parcs.
+- Les routes publiques sont suivies à partir du réseau principal, puis les chemins qui ne traversent aucun terrain privé, fédéral, de catégorie I ou de réserve indienne.
+- Une porte est placée à la limite, là où un de ces chemins entre dans le territoire libre, ou là où une route publique franchit la limite.
+- Deux portes très proches vers le même réseau n'en font qu'une. Les chemins impraticables ou d'état inconnu sont ignorés.
+## Limites
+Une barrière, un pont détruit ou un chemin repoussé n'est pas dans les données. Une porte ne garantit pas le droit de passer.
+"""
+
 source = "MRNF"
 licence = "CC BY 4.0"
 # Un seul interrupteur pour toute la couche, au choix de l'utilisateur.

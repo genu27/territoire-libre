@@ -52,7 +52,8 @@ data class Affichage(
     /** Les terrains non aménagés sont à activer à part : sans leurs limites, il est facile d'en sortir. */
     val municipalMasques: Set<TypeMunicipal> = setOf(TypeMunicipal.NON_AMENAGE),
     /** Couches facultatives cachées. Une couche tout juste installée est donc visible. */
-    val facultativesMasquees: Set<String> = emptySet(),
+    /** Couches qui ne sont pas dans leur état de départ : cachées, ou affichées si le catalogue les cache d'office. */
+    val facultativesInversees: Set<String> = emptySet(),
     /** Classes de ces couches dont la visibilité est le contraire de celle prévue par le catalogue. */
     val classesInversees: Set<String> = emptySet(),
     /** Opacité du territoire en pourcentage, parmi [OPACITES]. */
@@ -140,7 +141,7 @@ internal fun Preferences.affichage(): Affichage {
         vocationsMasquees = types(VOCATIONS_MASQUEES, defaut.vocationsMasquees),
         territoiresMasques = types(TERRITOIRES_MASQUES, defaut.territoiresMasques),
         municipalMasques = types(MUNICIPAL_MASQUES, defaut.municipalMasques),
-        facultativesMasquees = this[FACULTATIVES_MASQUEES] ?: defaut.facultativesMasquees,
+        facultativesInversees = this[FACULTATIVES_MASQUEES] ?: defaut.facultativesInversees,
         classesInversees = this[CLASSES_INVERSEES] ?: defaut.classesInversees,
         opacite = this[OPACITE]?.coerceIn(OPACITES) ?: defaut.opacite,
     )
@@ -221,7 +222,7 @@ internal fun MutablePreferences.retenir(affichage: Affichage) {
     retenir(VOCATIONS_MASQUEES, affichage.vocationsMasquees)
     retenir(TERRITOIRES_MASQUES, affichage.territoiresMasques)
     retenir(MUNICIPAL_MASQUES, affichage.municipalMasques)
-    this[FACULTATIVES_MASQUEES] = affichage.facultativesMasquees
+    this[FACULTATIVES_MASQUEES] = affichage.facultativesInversees
     this[CLASSES_INVERSEES] = affichage.classesInversees
     this[OPACITE] = affichage.opacite
 }

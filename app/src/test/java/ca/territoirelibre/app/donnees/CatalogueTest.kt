@@ -16,6 +16,13 @@ private val CHEMINS = Couche("chemins")
 private fun paquet(region: Int, version: String = "2", couche: Couche = CHEMINS) =
     Paquet(ClePaquet(region, couche), version, "chemins-$region-$version.mbtiles.xz", 10, 30, 20, "0123456789abcdef".repeat(4))
 
+private fun refuse(bloc: () -> Unit) = try {
+    bloc()
+    false
+} catch (_: IllegalArgumentException) {
+    true
+}
+
 private fun classe(valeur: Int, masquee: Boolean = false, motif: Motif = Motif.PLEIN) = Classe(valeur, "Classe $valeur", 0, 0, motif, masquee)
 
 private val COUCHE = CoucheFacultative(
@@ -125,5 +132,24 @@ class CatalogueTest {
     fun `une annee s'ecrit sans decimale`() {
         assertEquals("2013", texteNombre(2013.0))
         assertEquals("1,5", texteNombre(1.5))
+    }
+
+    @Test
+    fun `une surface peut avoir sa propre force de couleur`() {
+        assertEquals(0.62f, classe(1).copy(opacite = 0.62f).opacite)
+        assertTrue(refuse { classe(1).copy(opacite = 0f) })
+        assertTrue(refuse { classe(1).copy(opacite = 1.5f) })
+    }
+
+    @Test
+    fun `une couche cachee d'office s'affiche au choix`() {
+        val couche = COUCHE.copy(masquee = true)
+        val depart = Affichage()
+        assertFalse(depart.montre(couche))
+        val affichee = depart.avecFacultative(couche, true)
+        assertTrue(affichee.montre(couche))
+        assertFalse(affichee.avecFacultative(couche, false).montre(couche))
+        assertTrue(depart.montre(COUCHE))
+        assertFalse(depart.avecFacultative(COUCHE, false).montre(COUCHE))
     }
 }

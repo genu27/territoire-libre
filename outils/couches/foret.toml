@@ -5,6 +5,18 @@ geometrie = "surface"
 zooms = [10, 11] # De plus loin, les contours cachent les couleurs. De plus près, la trame de 30 m n'a rien à ajouter.
 avertissement = "Sans couleur : eau, milieu humide ou coupe récente."
 
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul.
+methode = """
+## Données utilisées
+Carte écoforestière du Québec, ministère des Ressources naturelles et des Forêts, avec les coupes et perturbations récentes.
+## Calcul
+- Chaque peuplement garde le type donné par le ministère : feuillus, mélangé ou résineux.
+- Les peuplements voisins de même type sont réunis sur une grille de 30 m.
+- Une tache de moins de 1 ha prend le type de ses voisines. Les limites sont ensuite simplifiées.
+## Limites
+Près de La Tuque, où la méthode a été essayée, environ 92 % de la forêt garde exactement son type d'origine. L'eau, les milieux humides et les coupes sans type restent sans couleur.
+"""
+
 source = "MRNF"
 licence = "CC BY 4.0"
 # Fiche de Données Québec : la licence y est vérifiée à chaque construction.

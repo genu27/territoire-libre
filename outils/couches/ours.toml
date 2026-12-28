@@ -1,0 +1,57 @@
+# Recette de la couche « Ours noir ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/faune_modeles.py.
+nom = "Ours noir"
+description = "Petits fruits, noix et forêt mature, loin des villes"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Habitat favorable selon un calcul : l'animal peut être absent."
+
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+methode = """
+## Ce qui compte
+La nourriture de trois saisons, dans un rayon de 1,7 km :
+- Printemps, 20 % : peupliers et bouleaux, milieux humides, coupes de 5 ans et plus.
+- Été, 40 % : petits fruits, dans les coupes de 5 ans et plus et les forêts claires, selon le type de sol.
+- Automne, 40 % : hêtres et chênes, surtout les vieux, puis les autres feuillus et les champs.
+Le tout est multiplié par la part de forêt qui sert de couvert dans le même rayon.
+## Ce qui corrige la note
+- Récolte à la chasse depuis 2016, par zone et par km² : de 50 % de la note, là où elle est nulle, à 100 %.
+- Maisons dans un rayon de 1,1 km : baisse à partir de 2 maisons au km², jusqu'à 70 % de moins à 100 maisons.
+## Études
+Samson (1996), modèle fait pour le Québec. Le poids des saisons et la force des corrections sont nos choix.
+"""
+
+source = "MRNF, MELCCFP et RNCan"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Habitat calculé pour les dix animaux à la fois (outils/paquets/faune.py). La requête lit les zones de celui-ci.
+preparation = "faune-ours"
+detail = 10
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 500
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 2
+codes = ["2"]
+nom = "Habitat excellent"
+couleur = "#2B2B2B"
+couleur_sombre = "#FFFFFF"
+motif = "plein"
+opacite = 62
+
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Bon habitat"
+couleur = "#2B2B2B"
+couleur_sombre = "#FFFFFF"
+motif = "plein"
+opacite = 32

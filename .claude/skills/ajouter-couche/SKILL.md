@@ -13,6 +13,7 @@ A layer is one recipe, `outils/couches/<id>.toml`. The single engine, `outils/aj
 2. **Stop and tell the user** if the licence is not in the engine's allowed list, the source has no download, or the coverage is unclear. Never add a licence to the list without the user's agreement.
 3. **Questions for the user:** which classes, which ones are hidden at first, and the estimated size on the phone.
 4. **Write the recipe.** Add `incluse = true` only if the user wants the layer in every region by default, and it is small (`baux.toml` is the model). Texts follow the `textes-quebecois` skill. The warning says what the data does not know. One short sentence, or an empty text if nothing would be misread. No obvious advice. Never write that land is public, free or accessible.
+   A computed layer also needs `methode`, the text of its "?" button: data, method, limits, exactly as the code does it.
 5. **Build:** `outils/ajouter-couche.py <id>`. It stops on an unknown class, a missing object, broken accents, weak contrast or an oversized pack. Fix the recipe, never the check.
 6. **Look at it** with the `tester-app` skill: light, dark and satellite, from the first zoom to 14, over coloured territory, and a tap on an object. Show the screenshots and sizes to the user, who approves them.
 7. **Publish only when the user asks:** `outils/publier-paquets.py --couches --essai`, then without `--essai`. The layer then appears in installed apps without a new version.

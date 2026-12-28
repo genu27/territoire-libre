@@ -79,13 +79,13 @@ fun Classe.couleur(fondFonce: Boolean) = if (fondFonce) couleurSombre else coule
 /** Enregistré sur l'appareil : ne pas changer cette forme. */
 private fun cle(couche: CoucheFacultative, classe: Classe) = "${couche.couche.id}:${classe.valeur}"
 
-fun Affichage.montre(couche: CoucheFacultative) = couche.couche.id !in facultativesMasquees
+fun Affichage.montre(couche: CoucheFacultative) = couche.masquee == (couche.couche.id in facultativesInversees)
 
 fun Affichage.montre(couche: CoucheFacultative, classe: Classe) =
     classe.masquee == (couche.classesCommutables && cle(couche, classe) in classesInversees)
 
 fun Affichage.avecFacultative(couche: CoucheFacultative, visible: Boolean) = copy(
-    facultativesMasquees = if (visible) facultativesMasquees - couche.couche.id else facultativesMasquees + couche.couche.id,
+    facultativesInversees = if (visible == couche.masquee) facultativesInversees + couche.couche.id else facultativesInversees - couche.couche.id,
 )
 
 fun Affichage.avecClasses(couche: CoucheFacultative, classes: Collection<Classe>, visible: Boolean): Affichage {
@@ -102,6 +102,8 @@ private const val PREMIER_NOM = "nom-cours-eau"
 private const val ZOOM_ETIQUETTES = 11.5f
 private const val OPACITE_SURFACE = 0.45f
 
+val Classe.opaciteSurface: Float get() = opacite ?: OPACITE_SURFACE
+
 private fun identifiant(couche: CoucheFacultative, classe: Classe) = "$PREFIXE${cle(couche, classe)}"
 
 /**
@@ -112,10 +114,11 @@ fun Style.Builder.avecFacultative(
     couche: CoucheFacultative,
     source: String,
     fondFonce: Boolean,
+    satellite: Boolean,
     ecran: DisplayMetrics,
 ): Style.Builder {
     val repere = if (couche.geometrie == Geometrie.POINT) PREMIER_NOM else COUCHE_AU_DESSUS
-    fun ajouter(dessin: Layer) = withLayerBelow(dessin, repere)
+    fun ajouter(dessin: Layer, sous: String = repere) = withLayerBelow(dessin, sous)
     // Les premières classes, d'habitude les plus utiles, passent par-dessus les autres.
     for (classe in couche.classes.asReversed()) {
         val nom = identifiant(couche, classe)
@@ -154,12 +157,17 @@ fun Style.Builder.avecFacultative(
             Geometrie.SURFACE -> {
                 ajouter(
                     FillLayer(nom, source).withSourceLayer(OBJETS).withFilter(filtre)
-                        .withProperties(fillColor(couleur), fillOpacity(OPACITE_SURFACE)),
+                        .withProperties(fillColor(couleur), fillOpacity(classe.opaciteSurface)),
+                    // Une surface sans contour couvre de grandes étendues : les lacs restent bleus. L'imagerie cache la couche d'eau.
+                    if (classe.opacite != null && !satellite) COUCHE_EAU else repere,
                 )
-                ajouter(
-                    LineLayer("$nom-bord", source).withSourceLayer(OBJETS).withFilter(filtre)
-                        .withProperties(lineColor(couleur), lineWidth(1.2f)),
-                )
+                // Sans contour, plusieurs couches qui se superposent restent lisibles.
+                if (classe.opacite == null) {
+                    ajouter(
+                        LineLayer("$nom-bord", source).withSourceLayer(OBJETS).withFilter(filtre)
+                            .withProperties(lineColor(couleur), lineWidth(1.2f)),
+                    )
+                }
             }
             Geometrie.POINT if classe.motif != Motif.PLEIN -> {
                 if (classe.motif.oriente) {

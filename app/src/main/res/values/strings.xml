@@ -197,6 +197,7 @@
     <string name="terres_autre_regime">Terrain fédéral, terre de catégorie\u00A0I, réserve ou établissement indien</string>
     <string name="terres_indetermine">Statut indéterminé ou inconnu</string>
     <string name="terres_avertissement">Public ne veut pas dire libre d\'accès.</string>
+    <string name="terres_methode">## Données utilisées\nStatut des terres du ministère des Ressources naturelles et des Forêts\u00A0: domanialité et mode de gestion de chaque terrain.\n## Calcul\n- La domanialité du ministère sépare le public du privé. Nous ne devinons jamais un statut à partir d\'une donnée absente.\n- Le mode de gestion sépare ensuite le territoire public ordinaire, celui qui est protégé ou attribué à un organisme, et les terres fédérales, de catégorie I ou de réserve indienne.\n- Un mode que l\'application ne connaît pas est classé «\u00A0indéterminé ou inconnu\u00A0».\n- L\'eau n\'est jamais colorée. De loin, les limites sont simplifiées.\n## Limites\nCette couche ne tient pas compte des zecs, réserves et pourvoiries, qui ont leur propre couche. Elle n\'a aucune valeur légale.</string>
     <string name="terres_apercu_manquant">Avec vos cartes actuelles, cette couche peut n\'apparaître que de près. Agrandissez la carte, ou mettez vos cartes à jour quand une mise à jour est offerte.</string>
     <string name="affectation_titre">Affectation du territoire public</string>
     <string name="affectation_detail">Vocations prévues par les plans d\'affectation (PATP)</string>
@@ -223,6 +224,7 @@
     <string name="municipal_parcs">Parcs et terrains de jeux</string>
     <string name="municipal_non_amenages">Forêts et terrains non aménagés de 1\u00A0ha et plus</string>
     <string name="municipal_avertissement">Une propriété municipale n\'est pas toujours ouverte au public.</string>
+    <string name="municipal_methode">## Données utilisées\n- Rôles d\'évaluation foncière du Québec\u00A0: un point par propriété, sans nom de propriétaire ni limites.\n- Noms officiels de la Commission de toponymie.\n## Calcul\n- Une propriété est municipale si le rôle lui donne l\'exemption de taxe prévue pour une municipalité.\n- Son code d\'utilisation dit ensuite s\'il s\'agit d\'un parc, d\'un terrain de jeux ou d\'un terrain non aménagé de 1\u00A0ha et plus.\n- Un parc reçoit un nom officiel seulement si ce nom est le seul à moins de 100\u00A0m, dans la même municipalité.\n## Limites\nLe point est au centre de la propriété et ne montre pas ses limites. Un parc classé sous une autre utilisation, ou possédé hors du territoire de la municipalité, est absent.</string>
     <string name="municipal_manquant">Vos cartes actuelles ne contiennent pas toutes ces propriétés. Mettez-les à jour quand une mise à jour est offerte.</string>
     <string name="municipal_propriete">Propriété municipale</string>
     <string name="municipal_limites">Inconnues, point central seulement</string>
@@ -272,6 +274,8 @@
     <string name="facultative_sans_region">Choisissez d\'abord une région.</string>
     <string name="facultative_vide">Aucune donnée dans vos régions</string>
     <string name="facultative_zoom">Agrandissez la carte pour voir cette couche.</string>
+    <string name="couches_methode">Comment cette couche est calculée\u00A0: %1$s</string>
+    <string name="couches_methode_bouton">Comment c\'est calculé</string>
     <string name="facultative_source">Source\u00A0: %1$s (%2$s).</string>
     <string name="facultative_source_date">Source\u00A0: %1$s (%2$s), données du %3$s.</string>
     <string name="installation_toutes">Toutes les régions</string>
