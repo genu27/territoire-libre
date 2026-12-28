@@ -1,6 +1,6 @@
 # Recette de la couche « Renard roux ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/faune_modeles.py.
 nom = "Renard roux"
-description = "Champs, lisières et petits bois"
+description = "Campagne, lisières et forêts en repousse"
 geometrie = "surface"
 zooms = [8, 11]
 avertissement = "Estimation peu précise, faute d'études au Québec. L'animal peut être absent."
@@ -8,15 +8,14 @@ avertissement = "Estimation peu précise, faute d'études au Québec. L'animal p
 # Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
 methode = """
 ## Ce qui compte
-- Mosaïque, 45 % : un mélange de milieux ouverts et de bois dans un rayon de 1 km. L'idéal est de 30 à 75 % de milieux ouverts.
-- Lisières entre milieux ouverts et bois, 35 %, dans un rayon de 800 m.
-- Champs, 20 %, dans un rayon de 1 km.
+- Milieux dans un rayon de 1 km, 65 %. Du meilleur au moins bon : champ près d'un bois; ligne électrique et repousse de 6 à 40 ans; forêt de feuillus ou mélangée de plus de 40 ans; résineux de plus de 40 ans, tourbière et roc; coupe ou brûlis de 5 ans et moins.
+- Lisières entre les champs et les bois, 35 %, dans un rayon de 800 m.
 ## Ce qui corrige la note
-- Forêt très dense autour : jusqu'à 50 % de moins.
+- Neige : elle gêne la chasse aux petits mammifères. De 0 à 20 % de moins, selon l'épaisseur moyenne de janvier à mars.
 - Captures de trappeurs, de 2014 à 2024, par km² et étalées sur 40 km : au plus 25 % de moins là où elles sont faibles, car elles dépendent aussi du nombre de trappeurs. Une zone presque sans trappeurs prend la valeur de ses voisines.
 - Maisons dispersées, de 5 à 60 au km² : 15 % de plus. Quartiers de plus de 300 maisons au km² : jusqu'à 80 % de moins.
 ## Études
-Ray (2000) et Voigt (1987), des synthèses sur l'espèce. Les poids sont nos choix, faute de mesures au Québec.
+Butler et autres (2023), 197 sites de caméras dans le Maine; Thompson (1988) et Thompson et autres (1989), forêt boréale de l'Ontario; Ray (2000) et Voigt (1987), des synthèses sur l'espèce. Elles donnent surtout l'ordre des milieux : les valeurs et les poids sont nos choix, faute de mesures au Québec.
 """
 
 source = "MRNF, MELCCFP et RNCan"
