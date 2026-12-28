@@ -1,8 +1,11 @@
 # Tests et analyse statique, à chaque demande de fusion. Les essais sur un téléphone restent à faire à la main.
+# Après une fusion, l'application est revérifiée sur main, ce qui garde les outils téléchargés pour les demandes suivantes.
 name: Vérifications
 
 on:
   pull_request:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -19,8 +22,32 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2 # la fusion et son premier parent, pour connaître les fichiers changés
+      - name: Chercher un changement qui touche l'application
+        id: fichiers
+        run: outils/application-changee.sh >> "$GITHUB_OUTPUT"
+      - name: Reprendre les outils déjà téléchargés
+        id: cache
+        if: steps.fichiers.outputs.application == 'oui'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'build.gradle.kts') }}
+          restore-keys: gradle-
       - name: Tester et analyser l'application
+        if: steps.fichiers.outputs.application == 'oui'
         run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew testDebugUnitTest lintDebug
+      # Seulement sur main : une demande de fusion ne peut pas changer ce que les autres reprennent.
+      - name: Garder les outils téléchargés
+        if: github.event_name == 'push' && steps.fichiers.outputs.application == 'oui' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
   outils:
     runs-on: ubuntu-24.04

@@ -211,7 +211,7 @@ def orignal(m):
 
 # --- Cerf de Virginie -------------------------------------------------------------------------------------------------------
 def cerf(m):
-    """Clé du gouvernement (Hébert et autres 2013) : abri, nourriture et abri, nourriture. Il faut les deux à portée d'un même cerf."""
+    """Hiver, 5 mois : clé du gouvernement (Hébert et autres 2013), abri et nourriture ensemble. Reste de l'année : nourriture et lisières."""
     resineux = m.resineux | (m.melange & m.dominance_resineuse)
     feuillus = m.feuillu | (m.melange & ~m.dominance_resineuse)
     dense, haut = m.densite.clip(1) <= 2, (m.hauteur >= 1) & (m.hauteur <= 3)
@@ -223,7 +223,15 @@ def cerf(m):
     couvert = moyenne(m.foret & (m.hauteur <= 5), 150) > .15
     n = moyenne(np.select([nourriture, mixte, (m.terrain == CHAMP) & couvert, abri], [1, .6, .7, .2], 0), 300)
     a = moyenne(np.select([abri, mixte, feuillus], [1, .6, .2], 0), 300)
-    note = np.minimum(1, n / .7) ** .55 * np.minimum(1, a / .6) ** .45
+    ravitaillement = np.minimum(1, n / .7) ** .55 * np.minimum(1, a / .6) ** .45
+    # Sans neige, il cherche la repousse, les feuillus et les cultures, près d'un couvert (Lesage et autres 2000 et 2002, Rouleau et
+    # autres 2002). La forêt offre plus de nourriture préférée que la campagne : elle compte donc autant que les champs. Domaine d'été :
+    # d'environ 70 ha à 11 km² selon l'étude. Le rayon de 600 m et les poids sont des choix.
+    champ, bois = m.terrain == CHAMP, m.foret & (m.hauteur <= 6)
+    manger = moyenne(np.select([regeneration, champ & couvert, feuillus, m.melange, m.foret], [1, .8, .8, .6, .2], 0), 600)
+    lisieres = moyenne(bordure(champ | m.regeneration, bois), 600)
+    ete = (.75 * np.minimum(1, manger / .6) + .25 * np.minimum(1, lisieres / .06)) * np.minimum(1, moyenne(bois, 600) / .2)
+    note = (5 * ravitaillement + 7 * ete) / 12
     # L'hiver limite le cerf, et la clé ne compare que des peuplements voisins. Il se regroupe quand la neige dépasse 40 cm (plan de
     # gestion 2020-2027). Limites du froid : observations ouvertes de GBIF, où il disparaît sous -11 °C. Un ravage connu prouve sa présence.
     hiver = rampe(m.climat["froid"], -11.5, -9) * rampe(m.climat["neige"], 90, 45)
@@ -325,17 +333,22 @@ def marmotte(m):
 
 
 def lapin(m):
-    """Allen (1984) : arbustes, puis arbres clairs, à côté d'herbes. Les arbustes sont déduits des jeunes peuplements et des friches."""
+    """Allen (1984) : arbustes, puis arbres clairs, à côté d'herbes. Les arbustes sont déduits des jeunes peuplements et des friches.
+
+    Il vit aussi en banlieue, sous les haies et les arbustes des jardins : un quartier de maisons n'est pas un milieu vide."""
     champ = m.terrain == CHAMP
     arbustes = np.select([m.foret & (m.hauteur >= 6), m.regeneration & (m.depuis >= 3), m.foret & (m.hauteur == 5), m.terrain == HUMIDE,
-                          m.foret & (m.densite >= 3), m.foret], [1, .8, .7, .5, .4, .15], 0)
+                          m.foret & (m.densite >= 3), m.feuillu, m.foret], [1, .8, .7, .5, .4, .35, .15], 0)
+    # Jardins et haies : de 20 à 800 maisons au km². La valeur est un choix.
+    jardins = (m.terrain == BATI) & (m.maisons(300) >= 20) & (m.maisons(300) <= 800)
+    arbustes = np.where(jardins, .5, arbustes)
     arbres = np.select([m.foret & (m.densite == 4), m.foret & (m.densite == 3), m.foret], [1, .8, .3], 0)
     bois = m.foret | m.regeneration
     # Une lisière de champ a presque toujours des arbustes, trop étroits pour la carte.
     hiver = np.maximum((4 * arbustes + arbres) / 5, .8 * (moyenne(bordure(champ, bois), 60) > 0))
     melange = np.minimum(1, moyenne(bordure(champ | (m.terrain == BATI), bois), 300) / .16)
     note = np.minimum(1, moyenne(hiver.astype("f4"), 200) / .75) * (.25 + .75 * melange)
-    return note * (1 + .15 * plateau(m.maisons(500), .5, 10, 200, 800)) * fuite_maisons(m, 300, 500, 3_000, .2)
+    return note * (1 + .15 * plateau(m.maisons(500), .5, 10, 200, 800)) * fuite_maisons(m, 300, 1_000, 4_000, .2)
 
 
 # --- Coyote et loup ---------------------------------------------------------------------------------------------------------
