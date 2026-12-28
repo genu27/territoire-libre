@@ -2,6 +2,7 @@ package ca.territoirelibre.app.donnees
 
 import ca.territoirelibre.app.carte.avecClasses
 import ca.territoirelibre.app.carte.avecFacultative
+import ca.territoirelibre.app.carte.margesToucher
 import ca.territoirelibre.app.carte.montre
 import ca.territoirelibre.app.carte.texteNombre
 import ca.territoirelibre.app.parametres.Affichage
@@ -50,6 +51,15 @@ class CatalogueTest {
         for (couche in Couche.ESSENTIELLES) {
             assertThrows(IllegalArgumentException::class.java) { COUCHE.copy(couche = couche, paquets = emptyList()) }
         }
+    }
+
+    @Test
+    fun `une grande surface sans contour ne repond qu'a l'endroit exact du doigt`() {
+        val couverture = COUCHE.copy(geometrie = Geometrie.SURFACE, classes = listOf(classe(1).copy(opacite = 0.3f)))
+        assertEquals(listOf(0), margesToucher(couverture))
+        // Un chemin ou une petite surface bordée se touche encore avec une marge.
+        assertTrue(margesToucher(COUCHE).last() > 0)
+        assertTrue(margesToucher(couverture.copy(classes = listOf(classe(1)))).last() > 0)
     }
 
     @Test

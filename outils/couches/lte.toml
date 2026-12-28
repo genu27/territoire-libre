@@ -24,15 +24,7 @@ minimum = 2
 fiche = []
 
 # Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
-[[classes]]
-valeur = 1
-codes = ["LTE"]
-nom = "LTE (4G)"
-couleur = "#3F51B5"
-couleur_sombre = "#9FA8DA"
-motif = "plein"
-opacite = 20
-
+# La 5G d'abord : la première classe passe par-dessus, et le LTE cacherait la 5G à la fiche d'un endroit touché.
 [[classes]]
 valeur = 2
 codes = ["5G"]
@@ -41,3 +33,12 @@ couleur = "#283593"
 couleur_sombre = "#7C8CF0"
 motif = "plein"
 opacite = 28
+
+[[classes]]
+valeur = 1
+codes = ["LTE"]
+nom = "LTE (4G)"
+couleur = "#3F51B5"
+couleur_sombre = "#9FA8DA"
+motif = "plein"
+opacite = 20

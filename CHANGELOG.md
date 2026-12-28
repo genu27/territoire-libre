@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 0.1.38 (28 décembre 2026)
+
+### Corrigé
+
+- La fiche d'un endroit touché n'annonce plus une couverture cellulaire ou un habitat d'animal qui se trouve seulement à côté. Seul compte l'endroit exact du doigt.
+
 ## 0.1.37 (27 décembre 2026)
 
 ### Ajouté
