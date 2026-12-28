@@ -9,7 +9,7 @@ import numpy as np
 
 ANNEE = 2026
 PIXEL = 30  # mètres
-RAYON_MAX = 8_000  # mètres : le plus loin qu'un modèle regarde. Le loup lit à 3 000 m la note du cerf, qui lit elle-même à 5 000 m.
+RAYON_MAX = 8_000  # mètres : le plus loin qu'un modèle regarde. Le loup lit à 3 000 m la note de l'orignal, qui lit elle-même à 1 500 m.
 
 RESINEUX = {"SB", "SE", "SS", "EN", "EB", "EU", "EE", "EP", "EV", "EO_", "PG", "PB", "PR", "PI", "PU", "PS", "TO", "ML", "MH", "MJ", "MU",
             "RX", "RZ"}
@@ -54,6 +54,11 @@ class Peuplements:
         listes = {c: np.array([essences(code, c) for code in codes], bool)[table["gr_ess"]] for c in "FMR"}
         choix = np.where(self.resineux[:, None], listes["R"], np.where(self.melange[:, None], listes["M"], listes["F"])) & self.foret[:, None]
         self.tolerant, self.intolerant, self.fruits_durs, self.dominance_resineuse = choix.T
+        # « FX », des feuillus sans essence précisée : érables et bouleaux jaunes là où pousse une érablière, sinon bouleaux et peupliers.
+        inconnu = (self.feuillu | self.melange) & par_code("gr_ess", lambda c: "FX" in re.findall("..", c), bool)
+        inconnu &= ~self.tolerant & ~self.intolerant
+        erabliere = par_code("type_eco", lambda c: c[:1] == "F", bool)
+        self.tolerant, self.intolerant = self.tolerant | (inconnu & erabliere), self.intolerant | (inconnu & ~erabliere)
         # Sapin, seul ou dominant. « ES » : épinette et sapin des vieux codes résineux.
         self.sapin = self.resineux & par_code("gr_ess", lambda c: c[:2] in ("SB", "SE", "ES", "SS"), bool)
         # Végétation possible, connue même après une coupe : F feuillus tolérants, MJ bouleau jaune, M mélangée, R résineuse.
@@ -73,8 +78,11 @@ class Peuplements:
 
     @staticmethod
     def _depot(code):
-        """Qualité du sol pour les petits fruits (Samson 1996, tableau 9) : 2 bonne, 1 moyenne, 0 faible."""
-        if re.match(r"[12]|6|9S|M?1", code):
+        """Qualité du sol pour les petits fruits (Samson 1996, tableau 9) : 2 bonne, 1 moyenne, 0 faible.
+
+        Une même colline est un till (1A) ou une altérite (8A, 8C) selon le feuillet : les deux ont la même note, sinon la limite du
+        feuillet se voit sur la carte."""
+        if re.match(r"[12]|6|9S|M?1|8[AC]", code):
             return 2
         return 1 if re.match(r"[345]", code) else 0
 
@@ -89,7 +97,9 @@ class Milieu:
         # Bêtes prises par km² au piégeage, de 0 à 1. Sans données, une valeur moyenne.
         self.presence = {nom: .5 for nom in ("renard", "raton", "coyote", "loup")} | (presence or {})
         # Neige au sol de janvier à mars (cm), température moyenne de décembre à mars (°C), part du secteur dans l'aire du loup.
-        self.climat = {"neige": 40.0, "froid": -9.0, "loups": 1.0} | (climat or {})
+        # « _region » : moyenne sur une trentaine de kilomètres. « ravages_region » : part des ravages dans ce secteur.
+        self.climat = {"neige": 40.0, "froid": -9.0, "loups": 1.0, "ravages_region": 0.0} | (climat or {})
+        self.climat = {f"{nom}_region": self.climat[nom] for nom in ("neige", "froid")} | self.climat
         # Ordre de Strahler plus un : 1 pour un ruisseau intermittent, 0 sans cours d'eau.
         self.ruisseaux = np.zeros(numeros.shape, "u1") if ruisseaux is None else ruisseaux
         self._maisons, self._memoire = maisons, {}
@@ -120,8 +130,15 @@ def densite_ruisseaux(m, rayon):
 
 
 def moyenne(valeurs, rayon):
-    """Moyenne dans le carré centré sur chaque pixel. Au bord de la trame, seule la partie connue compte."""
-    n = max(1, round(rayon / PIXEL))
+    """Moyenne autour de chaque pixel, qui compte de moins en moins ce qui est loin.
+
+    Deux passes d'un carré plus petit, aussi étalées qu'un seul carré de [rayon] : un seul dessinait des limites droites sur la carte."""
+    n = max(1, round(rayon / PIXEL / 2 ** .5))
+    return _moyenne_carre(_moyenne_carre(valeurs, n), n)
+
+
+def _moyenne_carre(valeurs, n):
+    """Moyenne dans le carré de [n] pixels de chaque côté. Au bord de la trame, seule la partie connue compte."""
     h, l = valeurs.shape
     somme = np.zeros((h + 1, l + 1), "f8")
     np.cumsum(np.cumsum(valeurs, 0, dtype="f8"), 1, out=somme[1:, 1:])
@@ -131,6 +148,16 @@ def moyenne(valeurs, rayon):
     resultat = (total / np.outer(y1 - y0, x1 - x0)).astype("f4")
     # Une différence de grandes sommes peut donner -1e-17 au lieu de 0, et une puissance invalide ensuite.
     return resultat if valeurs.min() < 0 else np.maximum(resultat, 0)
+
+
+def autour(m, valeurs, rayon):
+    """Moyenne sur la terre ferme de la carte. Sans cela, un lac ou une frontière baisse la note de la forêt voisine, pourtant pareille.
+
+    Une île ou une pointe entourée d'eau a peu de terre à offrir : sous le quart de terre, la note baisse."""
+    terre, cle = m.carte & (m.terrain != EAU), ("terre", rayon)
+    if cle not in m._memoire:
+        m._memoire[cle] = np.maximum(moyenne(terre, rayon), .25)
+    return moyenne(valeurs * terre, rayon) / m._memoire[cle]
 
 
 def bordure(a, b):
@@ -149,6 +176,11 @@ def rampe(valeurs, bas, haut):
 def plateau(valeurs, a, b, c, d):
     """Monte de a à b, reste à 1 jusqu'à c, redescend jusqu'à d."""
     return np.minimum(rampe(valeurs, a, b), rampe(valeurs, d, c))
+
+
+def prises(m, nom):
+    """Effet des captures de trappeurs, au plus 25 % : elles suivent autant le nombre de trappeurs que celui des animaux. Un choix."""
+    return .75 + .25 * m.presence[nom]
 
 
 def fuite_maisons(milieu, rayon, seuil, fort, reste):
@@ -180,7 +212,7 @@ def _bordures_orignal(m):
     feuillus = m.feuillu | m.melange
     nourriture = (feuillus & (m.age == 10)) | (feuillus & m.tolerant & (m.age >= 50)) | _repousse(m)
     abri = (m.resineux & (m.age >= 30)) | (m.melange & ~m.tolerant & (m.age >= 50))
-    return moyenne(bordure(nourriture, abri), 1_120)
+    return autour(m, bordure(nourriture, abri), 1_120)
 
 
 def orignal(m):
@@ -195,11 +227,11 @@ def orignal(m):
         [m.terrain == HUMIDE, m.regeneration | (m.foret & (m.hauteur >= 6)), m.resineux & (m.hauteur == 5), feuillus & (m.hauteur == 5),
          feuillus & (m.hauteur == 4), m.resineux & (m.densite <= 2), m.resineux],
         [COTES_ORIGNAL[n] for n in ("humide", "bas", "resineux_bas", "feuillu_bas", "feuillu_moyen", "resineux_dense", "resineux_ouvert")], 0)
-    melange_moyen = moyenne(m.melange & ~m.tolerant & vieux, 1_120)
+    melange_moyen = autour(m, m.melange & ~m.tolerant & vieux, 1_120)
     bordures = np.minimum(1, melange_moyen + (1 - melange_moyen) * _bordures_orignal(m) / BORDURES_ORIGNAL)
-    note = .45 * moyenne(nourriture, 500) + .55 * bordures
+    note = .45 * autour(m, nourriture, 500) + .55 * bordures
     # Choix : la moitié de l'effet mesuré, parce que le relief du Québec diffère de celui de l'étude.
-    note *= np.exp(.5 * moyenne(cotes.astype("f4"), 250)) * np.exp(.5 * PENTE_ORIGNAL * moyenne(m.pente, 250))
+    note *= np.exp(.5 * autour(m, cotes.astype("f4"), 250)) * np.exp(.5 * PENTE_ORIGNAL * autour(m, m.pente, 250))
     # Plantes aquatiques, l'été seulement : une petite prime près de l'eau et des milieux humides. L'ampleur est un choix.
     note = note * (1 + .10 * np.minimum(1, moyenne((m.terrain == EAU) | (m.terrain == HUMIDE), 500) / .10))
     # Sans loup, au sud du fleuve, l'orignal est bien plus nombreux. Il supporte mal la chaleur : ses secteurs froids sont préférés.
@@ -220,27 +252,31 @@ def cerf(m):
     mixte = ~abri & ~regeneration & (
         (resineux & (m.hauteur <= 4)) | (m.melange & ~resineux & (m.age >= 30)) | (m.foret & (m.hauteur >= 5)) | (m.feuillu & (m.densite >= 3)))
     nourriture = regeneration | (feuillus & ~mixte & (m.age >= 30))
-    couvert = moyenne(m.foret & (m.hauteur <= 5), 150) > .15
-    n = moyenne(np.select([nourriture, mixte, (m.terrain == CHAMP) & couvert, abri], [1, .6, .7, .2], 0), 300)
-    a = moyenne(np.select([abri, mixte, feuillus], [1, .6, .2], 0), 300)
+    couvert = rampe(autour(m, m.foret & (m.hauteur <= 5), 150), .05, .25)
+    n = autour(m, np.select([nourriture, mixte, m.terrain == CHAMP, abri], [1, .6, .7 * couvert, .2], 0), 300)
+    a = autour(m, np.select([abri, mixte, feuillus], [1, .6, .2], 0), 300)
     ravitaillement = np.minimum(1, n / .7) ** .55 * np.minimum(1, a / .6) ** .45
     # Sans neige, il cherche la repousse, les feuillus et les cultures, près d'un couvert (Lesage et autres 2000 et 2002, Rouleau et
-    # autres 2002). La forêt offre plus de nourriture préférée que la campagne : elle compte donc autant que les champs. Domaine d'été :
-    # d'environ 70 ha à 11 km² selon l'étude. Le rayon de 600 m et les poids sont des choix.
+    # autres 2002). La forêt offre plus de nourriture préférée que la campagne : elle compte donc autant que les champs. Une forêt
+    # continue lui suffit l'été, saison où son choix est « moins contraignant » (plan de gestion) : les lisières ne sont qu'un avantage.
+    # Domaine d'été : d'environ 70 ha à 11 km² selon l'étude. Le rayon de 600 m et les poids sont des choix.
     champ, bois = m.terrain == CHAMP, m.foret & (m.hauteur <= 6)
-    manger = moyenne(np.select([regeneration, champ & couvert, feuillus, m.melange, m.foret], [1, .8, .8, .6, .2], 0), 600)
-    lisieres = moyenne(bordure(champ | m.regeneration, bois), 600)
-    ete = (.75 * np.minimum(1, manger / .6) + .25 * np.minimum(1, lisieres / .06)) * np.minimum(1, moyenne(bois, 600) / .2)
-    note = (5 * ravitaillement + 7 * ete) / 12
-    # L'hiver limite le cerf, et la clé ne compare que des peuplements voisins. Il se regroupe quand la neige dépasse 40 cm (plan de
-    # gestion 2020-2027). Limites du froid : observations ouvertes de GBIF, où il disparaît sous -11 °C. Un ravage connu prouve sa présence.
-    hiver = rampe(m.climat["froid"], -11.5, -9) * rampe(m.climat["neige"], 90, 45)
-    note = note * (.05 + .95 * np.maximum(hiver, .9 * rampe(moyenne(m.ravage, 5_000), 0, .15)))
-    # Le guide note que les ravages sont souvent près d'un cours d'eau d'importance : ordre 3 ou plus. L'ampleur est un choix.
-    note = note * (1 + .10 * np.minimum(1, moyenne(m.ruisseaux >= 4, 500) / .02))
-    # Versants au soleil : moins de neige. L'ampleur est un choix.
-    note = note * (1 + .15 * np.clip(moyenne(m.sud, 150) / 10, -1, 1))
-    note = note * np.where(m.ravage, 1.2, 1)  # choix
+    manger = autour(m, np.select([regeneration, champ, feuillus, m.melange, m.foret], [1, .8 * couvert, .8, .6, .2], 0), 600)
+    lisieres = autour(m, bordure(champ | m.regeneration, bois), 600)
+    ete = (.85 * np.minimum(1, manger / .6) + .15 * np.minimum(1, lisieres / .06)) * np.minimum(1, autour(m, bois, 600) / .2)
+    # La neige et le froid ne pèsent que sur les cinq mois d'hiver : là où il est dur, beaucoup de cerfs migrent plus au sud, puis
+    # reviennent. La neige et le froid vont ensemble : le pire des deux compte, pas leur
+    # produit. Il se regroupe quand la neige dépasse 40 à 50 cm (plan de gestion 2020-2027). Un ravage connu prouve qu'il y passe l'hiver.
+    hiver = np.minimum(rampe(m.climat["froid"], -13, -9), rampe(m.climat["neige"], 100, 45))
+    hiver = np.maximum(hiver, np.minimum(1, moyenne(m.ravage, 1_000) / .5))
+    # Le guide note que les ravages sont souvent près d'un cours d'eau d'importance : ordre 3 ou plus. Versants au soleil : moins de
+    # neige. L'ampleur des deux est un choix.
+    hiver = hiver * (1 + .10 * np.minimum(1, moyenne(m.ruisseaux >= 4, 500) / .02)) * (1 + .15 * np.clip(moyenne(m.sud, 150) / 10, -1, 1))
+    # L'été, il vient des secteurs où il a survécu à l'hiver : une tendance de toute la région, sans effet d'une colline ou d'une vallée.
+    # À la limite nord de son aire, il est rare même dans une bonne forêt. L'ampleur est un choix.
+    region = np.minimum(rampe(m.climat["froid_region"], -12.5, -10), rampe(m.climat["neige_region"], 110, 70))
+    ete = ete * (.4 + .6 * np.maximum(region, np.minimum(1, m.climat["ravages_region"] / .03)))
+    note = (5 * np.minimum(1, ravitaillement * hiver) + 7 * ete) / 12
     # Aucun évitement des maisons à la campagne : les cerfs y sont souvent plus nombreux. Une ville reste sans habitat.
     return note * fuite_maisons(m, 500, 150, 1_000, .1)
 
@@ -261,8 +297,8 @@ def lievre(m):
     surplus = (m.feuillu & ((h >= 5) | dense | ouvert)) | (m.regeneration & (m.depuis >= 5))
     couvert = (r & jeune) | (r & ouvert & (h <= 5)) | (mr & jeune) | (m.melange & (h == 5))
     # L'activité est la plus forte dans les 100 premiers mètres (Conroy et autres 1979).
-    lisiere = (moyenne(surplus, 90) > .15) & (moyenne(couvert, 90) > .15) & (surplus | couvert)
-    return moyenne(np.where(lisiere, np.maximum(peuplement, .85), peuplement), 150)
+    lisiere = (autour(m, surplus, 90) > .15) & (autour(m, couvert, 90) > .15) & (surplus | couvert)
+    return autour(m, np.where(lisiere, np.maximum(peuplement, .85), peuplement), 150)
 
 
 # --- Ours noir -------------------------------------------------------------------------------------------------------------
@@ -271,7 +307,7 @@ def ours(m):
     aire = 1_730
     foret = m.foret & (m.hauteur <= 5)
     # Un ours reste à moins de 200 m d'un arbre refuge : le modèle le résume par un indice de bordure.
-    refuge = moyenne(foret, 200) > .1
+    refuge = autour(m, foret, 200) > .1
     coupe = ((m.regeneration | (m.foret & (m.hauteur >= 6))) & (m.depuis >= 5)) & refuge
     humide, champ = (m.terrain == HUMIDE) & refuge, (m.terrain == CHAMP) & refuge
     printemps = np.select([m.feuillu & m.intolerant, m.melange & m.intolerant & ~m.dominance_resineuse, m.melange & m.intolerant, humide, coupe],
@@ -281,11 +317,11 @@ def ours(m):
     agee = np.select([m.age >= 120, m.age == 90, (m.age == 70) | (m.age == 50)], [1, .8, .6], .1)
     automne = np.select([m.feuillu & m.fruits_durs, m.feuillu & m.tolerant, m.melange & m.tolerant, champ, coupe, m.foret],
                         [agee, agee * .7, agee * .4, .8, .3, .1], 0)
-    saisons = [np.minimum(1, moyenne(v.astype("f4"), aire) / besoin) for v, besoin in ((printemps, .10), (ete, .25), (automne, .25))]
+    saisons = [np.minimum(1, autour(m, v.astype("f4"), aire) / besoin) for v, besoin in ((printemps, .10), (ete, .25), (automne, .25))]
     # L'équation du document est une image illisible : la moyenne des saisons, avec moins de poids au printemps, est un choix.
     nourriture = .2 * saisons[0] + .4 * saisons[1] + .4 * saisons[2]
     couvert = np.select([foret & (m.hauteur <= 4), foret & (m.densite <= 2), foret], [1, .5, .3], 0)
-    refuge_aire = rampe(moyenne(couvert.astype("f4"), aire), .33, .65)
+    refuge_aire = rampe(autour(m, couvert.astype("f4"), aire), .33, .65)
     # Le document réduit la note jusqu'à 0,1 là où un ours risque d'être abattu. Il y vit pourtant : la baisse est adoucie, par choix.
     return nourriture * refuge_aire * fuite_maisons(m, 1_100, 2, 100, .3) * (m.terrain != BATI)
 
@@ -298,12 +334,12 @@ def _ouvert(m):
 def renard(m):
     """Mosaïque de champs, de lisières et de petits bois; ni forêt dense, ni résineux continus (Ray 2000, Voigt 1987)."""
     champ, ouvert, bois = m.terrain == CHAMP, _ouvert(m), m.foret & (m.hauteur <= 5)
-    lisiere = np.minimum(1, moyenne(bordure(ouvert, bois), 800) / .10)
-    mosaique = plateau(moyenne(ouvert, 1_000), .03, .30, .75, 1.0)
-    dense = moyenne(m.foret & (m.densite == 1) & (m.hauteur <= 4), 800)
-    note = (.45 * mosaique + .35 * lisiere + .20 * np.minimum(1, moyenne(champ, 1_000) / .25)) * (1 - .5 * dense)
+    lisiere = np.minimum(1, autour(m, bordure(ouvert, bois), 800) / .10)
+    mosaique = plateau(autour(m, ouvert, 1_000), .03, .30, .75, 1.0)
+    dense = autour(m, m.foret & (m.densite == 1) & (m.hauteur <= 4), 800)
+    note = (.45 * mosaique + .35 * lisiere + .20 * np.minimum(1, autour(m, champ, 1_000) / .25)) * (1 - .5 * dense)
     # Plus nombreux près des maisons dispersées, rare dans les quartiers denses.
-    note = note * (.3 + .7 * m.presence["renard"])
+    note = note * prises(m, "renard")
     return note * (1 + .15 * plateau(m.maisons(800), .5, 5, 60, 300)) * fuite_maisons(m, 500, 300, 2_000, .2)
 
 
@@ -312,12 +348,12 @@ def raton(m):
     champ, bois = m.terrain == CHAMP, m.foret & (m.hauteur <= 5)
     eau = np.minimum(1, moyenne((m.terrain == EAU) | (m.terrain == HUMIDE) | (m.ruisseaux >= 2)
                                | (m.foret & (m.drainage >= 5) & (m.drainage <= 6)), 500) / .12)
-    lisiere = np.minimum(1, moyenne(bordure(champ, bois), 600) / .06)
-    tanieres = np.minimum(1, moyenne((m.feuillu | m.melange) & (m.hauteur <= 3), 500) / .20)
+    lisiere = np.minimum(1, autour(m, bordure(champ, bois), 600) / .06)
+    tanieres = np.minimum(1, autour(m, (m.feuillu | m.melange) & (m.hauteur <= 3), 500) / .20)
     maisons = plateau(m.maisons(800), .5, 10, 1_500, 4_000)
     note = .30 * eau + .30 * lisiere + .25 * tanieres + .15 * maisons
-    note = note * (1 - .6 * moyenne(m.resineux, 600)) * (.35 + .65 * np.minimum(1, moyenne(champ, 1_500) / .15 + maisons * .7))
-    return note * (.5 + .5 * m.presence["raton"]) * np.where(moyenne(champ, 200) > .97, .3, 1)
+    note = note * (1 - .6 * autour(m, m.resineux, 600)) * (.35 + .65 * np.minimum(1, autour(m, champ, 1_500) / .15 + maisons * .7))
+    return note * prises(m, "raton") * (1 - .7 * rampe(autour(m, champ, 200), .85, 1))
 
 
 def marmotte(m):
@@ -325,11 +361,11 @@ def marmotte(m):
     herbe = (m.terrain == CHAMP) | (m.terrain == EMPRISE)
     bois = m.foret & (m.hauteur <= 6)
     # Environ 140 m entre le terrier et la nourriture (Virginia Tech).
-    pres = np.minimum(1, moyenne(herbe, 150) / .30) * np.minimum(1, moyenne(bois, 150) / .15)
+    pres = np.minimum(1, autour(m, herbe, 150) / .30) * np.minimum(1, autour(m, bois, 150) / .15)
     # La carte ne donne pas le drainage des champs : une valeur moyenne, puis celle du bois voisin.
     sec = np.select([m.drainage <= 3, m.drainage == 4, m.drainage == 9], [1, .5, .6], .1)
-    pente = .6 + .4 * plateau(moyenne(m.pente, 60), 0, 3, 15, 30)
-    return pres * moyenne(sec.astype("f4"), 150) * pente * fuite_maisons(m, 300, 400, 3_000, .2)
+    pente = .6 + .4 * plateau(autour(m, m.pente, 60), 0, 3, 15, 30)
+    return pres * autour(m, sec.astype("f4"), 150) * pente * fuite_maisons(m, 300, 400, 3_000, .2)
 
 
 def lapin(m):
@@ -345,9 +381,9 @@ def lapin(m):
     arbres = np.select([m.foret & (m.densite == 4), m.foret & (m.densite == 3), m.foret], [1, .8, .3], 0)
     bois = m.foret | m.regeneration
     # Une lisière de champ a presque toujours des arbustes, trop étroits pour la carte.
-    hiver = np.maximum((4 * arbustes + arbres) / 5, .8 * (moyenne(bordure(champ, bois), 60) > 0))
-    melange = np.minimum(1, moyenne(bordure(champ | (m.terrain == BATI), bois), 300) / .16)
-    note = np.minimum(1, moyenne(hiver.astype("f4"), 200) / .75) * (.25 + .75 * melange)
+    hiver = np.maximum((4 * arbustes + arbres) / 5, .8 * (autour(m, bordure(champ, bois), 60) > 0))
+    melange = np.minimum(1, autour(m, bordure(champ | (m.terrain == BATI), bois), 300) / .16)
+    note = np.minimum(1, autour(m, hiver.astype("f4"), 200) / .75) * (.25 + .75 * melange)
     return note * (1 + .15 * plateau(m.maisons(500), .5, 10, 200, 800)) * fuite_maisons(m, 300, 1_000, 4_000, .2)
 
 
@@ -368,7 +404,7 @@ _MOIS_LOUP = (2, 3, 7)
 PENTE_LOUP = (_annee((-.0137, -.0288, -.0143), _MOIS_LOUP) + _annee((-.0322, -.0540, -.0051), _MOIS_LOUP)) / 2  # par degré
 HABITAT_LOUP = (_annee((.1718, .4858, 1.2085), _MOIS_LOUP) + _annee((.7309, .3876, .5086), _MOIS_LOUP)) / 2
 CHALETS_LOUP = (_annee((-.0542, -.0451, -.2734), _MOIS_LOUP) + _annee((-.0714, -.0257, -.0345), _MOIS_LOUP)) / 2  # par chalet au km²
-COURS_EAU_LOUP = {250: (2 * .1607 + 3 * .1346) / 12, 500: 7 * .0987 / 12}  # par km de cours d'eau au km²
+COURS_EAU_LOUP = (2 * .1607 + 3 * .1346 + 7 * .0987) / 12  # par km de cours d'eau au km²
 RUISSEAUX_LOUP = 3  # km au km² : au-delà, aucune prime de plus
 COUPES_LOUP = _annee((-.6323, -.4048, -1.9266), _MOIS_LOUP)  # selon la part de coupes récentes
 
@@ -380,12 +416,12 @@ def coyote(m, proies):
     cotes = np.select(
         [jeune & (m.depuis <= 5), jeune, champ | (m.terrain == HUMIDE), m.feuillu | m.melange, m.resineux & (m.age < 70)],
         [COTES_COYOTE[n] for n in ("coupe_recente", "coupe", "autre", "feuillu", "resineux_jeune")], 0)
-    habitat = np.exp(moyenne(cotes.astype("f4"), 500) - COTES_COYOTE["autre"])
+    habitat = np.exp(autour(m, cotes.astype("f4"), 500) - COTES_COYOTE["autre"])
     # La part de coupes de 6 à 20 ans compte beaucoup autour de lui. Les champs jouent ce rôle à la campagne, un choix.
-    autour = np.minimum(1, moyenne(jeune & (m.depuis > 5) & (m.depuis <= 20), 1_500) / .25 + moyenne(champ, 1_500) / .35)
-    chasse = np.minimum(1, moyenne(np.maximum(proies["cerf"], proies["lievre"]), 1_500) / .6)
-    note = habitat * (.35 + .45 * autour + .20 * chasse)
-    return note * (.55 + .45 * m.presence["coyote"]) * fuite_maisons(m, 800, 200, 1_500, .3)
+    voisinage = np.minimum(1, autour(m, jeune & (m.depuis > 5) & (m.depuis <= 20), 1_500) / .25 + autour(m, champ, 1_500) / .35)
+    chasse = np.minimum(1, autour(m, np.maximum(proies["cerf"], proies["lievre"]), 1_500) / .6)
+    note = habitat * (.35 + .45 * voisinage + .20 * chasse)
+    return note * prises(m, "coyote") * fuite_maisons(m, 800, 200, 1_500, .3)
 
 
 def loup(m, proies):
@@ -394,15 +430,15 @@ def loup(m, proies):
     # Part de l'année où chaque milieu est choisi : toute l'année, rendez-vous et nomade, ou nomade seulement.
     choisi = np.select([(m.foret & (m.age == 30)) | (m.terrain == HUMIDE), jeune & (m.depuis > 5) & (m.depuis <= 20),
                         (m.feuillu | m.melange) & (m.age >= 50)], [1, 10 / 12, 7 / 12], 0).astype("f4")
-    recente = moyenne(jeune & (m.depuis <= 5), 1_000)
-    note = np.exp(HABITAT_LOUP * (np.minimum(1, moyenne(choisi, 1_000) / .6) - 1) + PENTE_LOUP * moyenne(m.pente, 250)
+    recente = autour(m, jeune & (m.depuis <= 5), 1_000)
+    note = np.exp(HABITAT_LOUP * (np.minimum(1, autour(m, choisi, 1_000) / .6) - 1) + PENTE_LOUP * autour(m, m.pente, 1_000)
                   + COUPES_LOUP * recente + CHALETS_LOUP * m.maisons(1_000))
-    # Ruisseaux, un signe de castors : effet mesuré par Lesmerises (2012), sur 250 m l'été et 500 m le reste de l'année.
-    note = note * np.exp(sum(cote * (np.minimum(densite_ruisseaux(m, rayon), RUISSEAUX_LOUP) - RUISSEAUX_LOUP)
-                             for rayon, cote in COURS_EAU_LOUP.items()))
-    chasse = np.minimum(1, moyenne(np.maximum(proies["orignal"], .8 * proies["cerf"]), 3_000) / .6)
-    champ = np.minimum(1, moyenne(m.terrain == CHAMP, 3_000) / .3)
-    return note * (.80 + .20 * chasse) * (1 - champ) * (.4 + .6 * m.presence["loup"])
+    # Ruisseaux, un signe de castors : effet mesuré par Lesmerises (2012), sur 250 m l'été et 500 m le reste de l'année. Comme la pente,
+    # ils sont lus ici sur 1 km : un loup parcourt des dizaines de kilomètres, et un détail de 250 m ne dessinait que des taches.
+    note = note * np.exp(COURS_EAU_LOUP * (np.minimum(densite_ruisseaux(m, 1_000), RUISSEAUX_LOUP) - RUISSEAUX_LOUP))
+    chasse = np.minimum(1, autour(m, np.maximum(proies["orignal"], .8 * proies["cerf"]), 3_000) / .6)
+    champ = np.minimum(1, autour(m, m.terrain == CHAMP, 3_000) / .3)
+    return note * (.80 + .20 * chasse) * (1 - champ) * prises(m, "loup")
 
 
 MODELES = {"orignal": orignal, "cerf": cerf, "lievre": lievre, "ours": ours, "renard": renard, "raton": raton, "marmotte": marmotte,

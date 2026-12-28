@@ -67,9 +67,32 @@ class Codes(unittest.TestCase):
 
 
 class Outils(unittest.TestCase):
+    def test_type_d_un_feuillu_sans_essence(self):
+        """« FX » suit la végétation possible : érablière ou non. Un code précis n'est jamais changé."""
+        lignes = [("", "", "")] + [("F", e, t) for e in ("FXFX", "BPFX") for t in ("FE32", "MS22")]
+        table_ = {f"codes_{c}": np.array([""]) for c in CHAMPS} | {c: np.zeros(5, "u2") for c in (*CHAMPS, "an_origine", "an_perturb")}
+        for i, champ in enumerate(("type_couv", "gr_ess", "type_eco")):
+            table_[f"codes_{champ}"], table_[champ] = np.unique([ligne[i] for ligne in lignes], return_inverse=True)
+        p = modeles.Peuplements(table_)
+        self.assertEqual([False, True, False, False, False], p.tolerant.tolist())
+        self.assertEqual([False, False, True, True, True], p.intolerant.tolist())
+
+    def test_meme_sol_d_un_feuillet_a_l_autre(self):
+        self.assertEqual({2}, {modeles.Peuplements._depot(c) for c in ("1A", "1AY", "8A", "8AY", "8CM")})
+        self.assertEqual(0, modeles.Peuplements._depot("7T"))
+
+    def test_moyenne_ronde_et_de_moins_en_moins_forte(self):
+        point = np.zeros((101, 101))
+        point[50, 50] = 1
+        resultat = modeles.moyenne(point, 600)
+        self.assertAlmostEqual(1, float(resultat.sum()), 4)
+        etalement = float((resultat * (np.arange(101) - 50) ** 2).sum()) ** .5 * 30
+        self.assertAlmostEqual(600 / 3 ** .5, etalement, delta=20)  # celui d'un carré de 600 m
+        self.assertLess(float(resultat[50, 70]), .4 * float(resultat[50, 50]))
+
     def test_moyenne_comme_un_calcul_direct(self):
         valeurs = np.random.default_rng(1).random((20, 31))
-        resultat = modeles.moyenne(valeurs, 90)
+        resultat = modeles._moyenne_carre(valeurs, 3)
         for y, x in ((0, 0), (10, 15), (19, 30), (3, 29)):
             attendu = valeurs[max(0, y - 3):y + 4, max(0, x - 3):x + 4].mean()
             self.assertAlmostEqual(attendu, float(resultat[y, x]), 5)
@@ -129,8 +152,19 @@ class Animaux(unittest.TestCase):
         doux, froid, enneige = ({"climat": {"neige": n, "froid": f}} for n, f in ((40, -8), (40, -13), (95, -8)))
         self.assertGreater(self.note("cerf", numeros, **doux), .4)
         for dur in (froid, enneige):
-            self.assertLess(self.note("cerf", numeros, **dur), .1)
-            self.assertGreater(self.note("cerf", numeros, ravage=np.ones(numeros.shape, bool), **dur), 5 * self.note("cerf", numeros, **dur))
+            # Un hiver dur dans toute la région : bien moins de cerfs, même l'été.
+            self.assertLess(self.note("cerf", numeros, **dur), .7 * self.note("cerf", numeros, **doux))
+            self.assertGreater(self.note("cerf", numeros, ravage=np.ones(numeros.shape, bool), **dur), 1.2 * self.note("cerf", numeros, **dur))
+
+    def test_cerf_l_hiver_ne_coupe_pas_l_ete(self):
+        """Une colline froide, comme au centre du parc du Mont-Tremblant, dans une région où le cerf passe l'été : la note perd au
+        plus ses cinq mois d'hiver. Le reste de l'année, il n'y a pas de neige."""
+        numeros = damier(FEUILLUS, RESINEUX)
+        vallee, colline = (self.note("cerf", numeros, climat={"neige": n, "froid": f, "neige_region": 50, "froid_region": -10})
+                           for n, f in ((45, -9), (100, -13)))
+        self.assertLess(colline, vallee)
+        self.assertGreater(colline, vallee - 5 / 12 - .001)
+        self.assertGreater(colline, .3)
 
     def test_orignal_selon_les_loups_et_le_froid(self):
         numeros = damier(JEUNE, FEUILLUS)
@@ -153,11 +187,25 @@ class Animaux(unittest.TestCase):
         self.assertTrue(np.allclose([23, 44], faune._interpoler(points, valeurs, cibles, 12, 2e5, 1), atol=.5))
 
     def test_seuils(self):
+        """Le seuil évite la note d'une forêt très répandue, sans sortir des parts permises."""
         comptes = np.zeros(256, int)
-        comptes[101:201] = 10
+        comptes[101:201] = 1_000
         self.assertEqual((151, 186), faune._seuils(comptes))
-        comptes[1] = 100_000
+        comptes[151], comptes[186] = 5_000, 4_000
+        for seuil, repandue, (voulue, ecart) in zip(faune._seuils(comptes), (151, 186), faune.PARTS):
+            self.assertGreater(max(seuil - repandue, repandue + 1 - seuil), 3)
+            self.assertAlmostEqual(voulue, comptes[seuil:].sum() / comptes.sum(), delta=ecart + .02)
+        comptes[1] = 10_000_000
         self.assertEqual(faune.MINIMUMS, faune._seuils(comptes))
+
+    def test_rive_d_un_lac(self):
+        """Une forêt au bord d'un lac vaut la même forêt au milieu des terres."""
+        foret = damier(FEUILLUS, JEUNE, 300, 4)
+        rive = foret.copy()
+        rive[:, 150:] = EAU
+        for nom in ("orignal", "cerf", "ours", "loup"):
+            loin, pres = (float(modeles.noter(milieu(n))[nom][100:200, 141:149].mean()) for n in (foret, rive))
+            self.assertAlmostEqual(1, pres / loin, delta=.15, msg=nom)
 
     def test_captures(self):
         for nom in ("renard", "raton", "coyote", "loup"):
@@ -165,12 +213,43 @@ class Animaux(unittest.TestCase):
             peu, beaucoup = (self.note(nom, numeros, presence={nom: v}) for v in (0, 1))
             self.assertLess(peu, beaucoup, nom)
 
+    def test_captures_pesent_peu(self):
+        """Deux endroits pareils, l'un où les trappeurs prennent beaucoup de bêtes et l'autre aucune : au plus 25 % d'écart."""
+        for nom in ("renard", "raton", "coyote", "loup"):
+            numeros = damier(CHAMP, FEUILLUS) if nom in ("renard", "raton") else damier(JEUNE, FEUILLUS)
+            peu, beaucoup = (self.note(nom, numeros, presence={nom: v}) for v in (0, 1))
+            self.assertGreater(peu, .74 * beaucoup, nom)
+
+    def zones(self, nombres, toutes, aire=True):
+        """Trois zones côte à côte, de 160 pixels de large."""
+        pixels = np.repeat([[1] * 160 + [2] * 160 + [3] * 160], 200, 0)
+        nombres, toutes = ({n: 0 for n in range(200)} | dict(enumerate(n, 1)) for n in (nombres, toutes))
+        return faune._indice(nombres, toutes, pixels, np.ones(pixels.shape, bool) if aire is True else aire(pixels), np.sqrt)
+
     def test_indice_selon_les_zones(self):
-        """Deux zones égales, quatre fois plus de bêtes prises dans la seconde. Loin de leur limite, l'indice suit la racine."""
-        pixels = np.repeat([[1] * 40 + [2] * 40], 40, 0)
-        indice = faune._indice({**{n: 0 for n in range(200)}, 1: 100, 2: 400}, pixels, np.sqrt)
-        self.assertAlmostEqual(2, float(indice[20, 75] / indice[20, 5]), delta=.1)
-        self.assertTrue(indice[20, 5] < indice[20, 40] < indice[20, 75])  # sans marche à la limite
+        """Quatre fois plus de bêtes prises d'une zone à l'autre. Loin des limites, l'indice suit la racine."""
+        indice = self.zones((25_000, 100_000, 100_000), (200_000,) * 3)
+        self.assertAlmostEqual(2, float(indice[100, 400] / indice[100, 5]), delta=.1)
+        self.assertLess(float(np.abs(np.diff(indice[100])).max()), .02)  # sans marche à la limite
+
+    def test_zone_sans_trappeurs(self):
+        """Une zone où rien n'est pris, comme La Vérendrye, prend l'indice de ses voisines et non zéro."""
+        indice = self.zones((100_000, 0, 100_000), (200_000, 100, 200_000))
+        self.assertGreater(float(indice.min()), .45)
+        self.assertGreater(float(indice[100, 165]), .9)
+
+    def test_hors_de_l_aire(self):
+        """Aucune prise au-delà de l'aire de l'animal : la note de ce côté-ci ne baisse pas."""
+        indice = self.zones((100_000, 100_000, 0), (200_000,) * 3, lambda pixels: pixels < 3)
+        self.assertGreater(float(indice[100, 315]), .95)
+
+    def test_trame_de_1_km_sans_marche(self):
+        trame = np.array([[0.0, 1.0, 0.0], [0.0, 1.0, 0.0]])
+        etalee = faune._etaler(trame, 0, 64, 0, 96)
+        self.assertEqual((64, 96), etalee.shape)
+        self.assertLess(float(np.abs(np.diff(etalee, axis=1)).max()), .04)
+        self.assertAlmostEqual(1, float(etalee[10, 47]), delta=.05)
+        self.assertTrue(np.array_equal(etalee[20:40, 30:70], faune._etaler(trame, 20, 40, 30, 70)))  # deux carrés voisins sont d'accord
 
     def test_cerf_toute_l_annee(self):
         """Une campagne de champs et de feuillus nourrit le cerf hors de l'hiver, même sans abri de résineux; un champ sans bois, non."""

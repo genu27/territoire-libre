@@ -13,7 +13,7 @@ methode = """
 - Champs, 20 %, dans un rayon de 1 km.
 ## Ce qui corrige la note
 - Forêt très dense autour : jusqu'à 50 % de moins.
-- Captures de trappeurs, de 2014 à 2024, par zone de piégeage et par km² : de 30 % de la note, là où elles sont nulles, à 100 %.
+- Captures de trappeurs, de 2014 à 2024, par km² et étalées sur 40 km : au plus 25 % de moins là où elles sont faibles, car elles dépendent aussi du nombre de trappeurs. Une zone presque sans trappeurs prend la valeur de ses voisines.
 - Maisons dispersées, de 5 à 60 au km² : 15 % de plus. Quartiers de plus de 300 maisons au km² : jusqu'à 80 % de moins.
 ## Études
 Ray (2000) et Voigt (1987), des synthèses sur l'espèce. Les poids sont nos choix, faute de mesures au Québec.
