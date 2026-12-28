@@ -33,6 +33,8 @@ GROUPES = {
                "couches": ["foret", "vieillesforets", "chablis", "tourbieres"]},
     "faune": {"nom": "Faune (expérimental)", "description": "Habitat favorable à dix mammifères, dans le sud du Québec",
               "couches": ["orignal", "cerf", "lievre", "ours", "renard", "raton", "marmotte", "lapin", "coyote", "loup"]},
+    "reseau": {"nom": "Réseau cellulaire", "description": "Où un cellulaire devrait capter, selon deux cartes officielles",
+               "couches": ["cellulaire", "lte"]},
 }
 
 # Seules licences permises : {licence: (portail où la vérifier, son code)}. En ajouter une demande l'accord de l'utilisateur.
