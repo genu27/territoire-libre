@@ -327,19 +327,27 @@ def ours(m):
 
 
 # --- Renard roux, raton laveur, marmotte, lapin ---------------------------------------------------------------------------
-def _ouvert(m):
-    return np.isin(m.terrain, (CHAMP, SEC, HUMIDE, EMPRISE)) | m.regeneration | (m.foret & (m.hauteur >= 6))
-
-
 def renard(m):
-    """Mosaïque de champs, de lisières et de petits bois; ni forêt dense, ni résineux continus (Ray 2000, Voigt 1987)."""
-    champ, ouvert, bois = m.terrain == CHAMP, _ouvert(m), m.foret & (m.hauteur <= 5)
-    lisiere = np.minimum(1, autour(m, bordure(ouvert, bois), 800) / .10)
-    mosaique = plateau(autour(m, ouvert, 1_000), .03, .30, .75, 1.0)
-    dense = autour(m, m.foret & (m.densite == 1) & (m.hauteur <= 4), 800)
-    note = (.45 * mosaique + .35 * lisiere + .20 * np.minimum(1, autour(m, champ, 1_000) / .25)) * (1 - .5 * dense)
+    """Campagne et ses lisières d'abord, puis forêt en repousse; peu de vieux résineux et de coupes fraîches.
+
+    Mosaïque de champs et de petits bois (Ray 2000, Voigt 1987). Forêt boréale : plus de pistes dans la repousse que dans la vieille
+    forêt (Thompson 1988, Thompson et autres 1989). Maine : moins de renards où il y a beaucoup de coupes, de résineux ou de neige
+    (Butler et autres 2023). Une coupe, une tourbière ou du roc ne valent donc pas un champ. L'ordre des milieux vient surtout de ces
+    études; les valeurs et les poids sont des choix."""
+    champ, bois = m.terrain == CHAMP, m.foret & (m.hauteur <= 5)
+    jeune = m.regeneration | (m.foret & (m.age == 10))
+    # Un champ sans aucun bois à moins de 500 m vaut la moitié d'un champ avec couvert.
+    couvert = rampe(autour(m, m.foret | m.regeneration, 500), .05, .25)
+    milieux = np.select(
+        [champ, m.terrain == EMPRISE, jeune & (m.depuis <= 5), jeune & (m.depuis > 15) & (m.depuis <= 40), jeune, m.foret & (m.age == 30),
+         m.resineux, m.foret, (m.terrain == HUMIDE) | (m.terrain == SEC), m.terrain == BATI],
+        [.5 + .5 * couvert, .7, .2, .7, .6, .7, .3, .4, .3, .4], 0).astype("f4")
+    # Les bords d'une ligne électrique ne comptent pas : ils traçaient de longues bandes d'habitat « excellent ».
+    lisieres = np.minimum(1, autour(m, bordure(champ, bois), 800) / .06)
+    note = .65 * np.minimum(1, autour(m, milieux, 1_000) / .8) + .35 * lisieres
+    # La neige gêne la chasse aux petits mammifères, l'hiver seulement : au plus 20 % de moins à l'année.
+    note = note * (.8 + .2 * rampe(m.climat["neige"], 100, 45)) * prises(m, "renard")
     # Plus nombreux près des maisons dispersées, rare dans les quartiers denses.
-    note = note * prises(m, "renard")
     return note * (1 + .15 * plateau(m.maisons(800), .5, 5, 60, 300)) * fuite_maisons(m, 500, 300, 2_000, .2)
 
 

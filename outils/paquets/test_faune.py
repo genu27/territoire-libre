@@ -147,6 +147,21 @@ class Animaux(unittest.TestCase):
         for nom in ("coyote", "loup"):
             self.assertGreater(self.note(nom, damier(JEUNE, RESINEUX)), self.note(nom, damier(COUPE, RESINEUX)), nom)
 
+    def test_renard_une_coupe_ne_vaut_pas_un_champ(self):
+        """La campagne d'abord, puis la repousse, la vieille forêt et enfin la coupe fraîche. Aucune forêt n'est à zéro."""
+        campagne, repousse, vieille, coupe = (self.note("renard", n) for n in (
+            damier(CHAMP, FEUILLUS), np.full((300, 300), JEUNE), np.full((300, 300), RESINEUX), np.full((300, 300), COUPE)))
+        self.assertGreater(campagne, 1.3 * repousse)
+        self.assertGreater(repousse, 1.3 * vieille)
+        self.assertGreater(vieille, coupe)
+        self.assertGreater(coupe, .05)
+
+    def test_renard_neige(self):
+        """La neige baisse la note d'au plus 20 %, et seulement quand elle est profonde."""
+        peu, moyen, beaucoup = (self.note("renard", damier(JEUNE, FEUILLUS), climat={"neige": n}) for n in (40.0, 60.0, 150.0))
+        self.assertAlmostEqual(.8, beaucoup / peu, places=2)
+        self.assertGreater(moyen, .9 * peu)
+
     def test_cerf_selon_l_hiver_ou_un_ravage(self):
         numeros = damier(FEUILLUS, RESINEUX)
         doux, froid, enneige = ({"climat": {"neige": n, "froid": f}} for n, f in ((40, -8), (40, -13), (95, -8)))
