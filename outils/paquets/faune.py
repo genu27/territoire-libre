@@ -27,6 +27,7 @@ import numpy as np  # noqa: E402
 from osgeo import gdal, ogr, osr  # noqa: E402
 
 import faune_modeles as modeles  # noqa: E402
+import sources  # noqa: E402
 from avancement import Avancement, Ouvrier  # noqa: E402
 from commun import BRUT, TRAVAIL, executer, nouveau  # noqa: E402
 
@@ -43,7 +44,6 @@ BANDES = 6  # dessinées en même temps
 TRAME = DOSSIER / "peuplements.vrt"
 ATTRIBUTS = DOSSIER / "attributs.npz"
 TERRAIN = DOSSIER / "terrain.vrt"
-ROLE = BRUT / "role/x/Role_2026.gdb"
 MAISONS = DOSSIER / "maisons.npz"
 RUISSEAUX = DOSSIER / "ruisseaux.vrt"
 COURS_EAU = "10, 11, 45"  # naturel, théorique, chenal modifié
@@ -149,7 +149,7 @@ def _dessiner(carte, sortie, avancer):
 
 def preparer_carte():
     """Trame des peuplements et table de leurs attributs. Le fichier extrait est effacé après lecture : l'archive suffit à le refaire."""
-    DOSSIER.mkdir(exist_ok=True)
+    DOSSIER.mkdir(parents=True, exist_ok=True)
     if _a_jour(TRAME) and _a_jour(ATTRIBUTS):
         return
     avancement = Avancement(DOSSIER / "avancement.json")
@@ -233,7 +233,7 @@ def preparer_terrain(modele):
         executer("gdalbuildvrt", "-q", "-overwrite", TERRAIN, *fichiers)
 
 
-def preparer_maisons(role=ROLE):
+def preparer_maisons(role=sources.ROLE):
     """Maisons et chalets par pixel, d'après le rôle d'évaluation foncière : [(rangée, colonne, nombre)], dans maisons.npz.
 
     Un immeuble compte pour une maison : c'est le bâtiment qui occupe le terrain, pas le nombre de ses logements."""
@@ -608,6 +608,8 @@ MODELE_TERRAIN = "https://canelevation-dem.s3.ca-central-1.amazonaws.com/mrdem-3
 def preparer(animal):
     """Zones d'un animal, pour la recette de sa couche. Le premier appel calcule les dix; chaque étape faite est reprise."""
     preparer_carte()
+    if not MAISONS.exists() and not sources.ROLE.exists():
+        sources.actualiser("role")
     preparer_maisons()
     preparer_terrain(MODELE_TERRAIN)
     for nom, adresse in JEUX.items():
