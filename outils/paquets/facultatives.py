@@ -94,14 +94,15 @@ METHODE_FAUNE = """## Données utilisées
 - Modèle de terrain du Canada : pente et orientation.
 - Rôles d'évaluation foncière : maisons et chalets.
 - Réseau hydrographique du Québec : ruisseaux et rivières.
-- Aire de répartition officielle de chaque animal, ravages de cerfs, statistiques de chasse et de piégeage.
+- Normales climatiques du Québec, de 1991 à 2020 : neige et froid de l'hiver, estimés entre 207 stations de neige et 245 de température.
+- Aire de répartition officielle de chaque animal, ravages de cerfs, statistiques de piégeage.
 Chaque animal n'utilise que les données nommées plus haut, en plus de son aire de répartition.
 ## Du calcul à la carte
 - Le sud du Québec est découpé en carrés de 30 m. Chacun reçoit une note de 0 à 100, valable pour toute l'année. L'eau et les endroits hors de l'aire de l'animal ne sont pas colorés.
-- « Habitat excellent » : les 12 % les mieux notés de son aire, avec au moins 45 sur 100. « Bon habitat » : jusqu'à 35 %, avec au moins 25.
+- « Habitat excellent » : les 15 % les mieux notés de son aire, avec au moins 45 sur 100. « Bon habitat » : jusqu'à la moitié de son aire, avec au moins 25.
 - Une tache de moins de 14 ha prend la couleur de ses voisines, et les contours sont simplifiés à 120 m près.
 ## Limites
-La note compare des endroits entre eux. Ce n'est ni une probabilité de voir l'animal, ni un nombre d'animaux. Rien n'a été vérifié sur le terrain. Les statistiques de chasse et de piégeage dépendent aussi du nombre de chasseurs et de trappeurs."""
+La note compare des endroits entre eux. Ce n'est ni une probabilité de voir l'animal, ni un nombre d'animaux. Rien n'a été vérifié sur le terrain. Les statistiques de piégeage dépendent aussi du nombre de trappeurs."""
 
 
 def _luminance(couleur):

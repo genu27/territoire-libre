@@ -13,10 +13,11 @@ methode = """
 ## Ce qui corrige la note
 - Type de forêt et pente : préférences mesurées en cinq saisons, pondérées selon leur durée. Nous appliquons la moitié de l'effet mesuré. Une pente de 10 degrés enlève environ 40 %.
 - Eau et milieux humides à moins de 500 m : jusqu'à 10 % de plus, pour les plantes aquatiques.
-- Récolte à la chasse depuis 2016, par zone et par km² : de 40 % de la note, là où elle est nulle, à 100 %.
+- Loup : 30 % de plus hors de son aire de répartition, surtout au sud du fleuve, et 10 % de moins à l'intérieur. Les relevés aériens comptent bien plus d'orignaux là où le loup a disparu.
+- Chaleur, que l'orignal supporte mal : jusqu'à 60 % de moins dans les secteurs où l'hiver est le plus doux, à partir d'une moyenne de -9 °C de décembre à mars.
 - Maisons dans un rayon de 1,5 km : baisse à partir de 2 maisons au km², jusqu'à 75 % de moins à 60 maisons.
 ## Études
-Dussault et autres (2006), Gagnon et autres (2024), Lykkja et autres (2009). La prime de l'eau et la force de l'effet des maisons et de la récolte sont nos choix.
+Dussault et autres (2006), Gagnon et autres (2024), Lykkja et autres (2009). La prime de l'eau et la force de l'effet des maisons, du loup et de la chaleur sont nos choix.
 """
 
 source = "MRNF, MELCCFP et RNCan"

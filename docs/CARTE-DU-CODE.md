@@ -309,7 +309,7 @@ Les raisons sont dans `AGENTS.md`, « Decisions recorded during development ».
 | `./gradlew testDebugUnitTest` | 272 tests JVM : architecture, codes partagés, état de la carte, réglages, plan de téléchargement, règles du statut, décodeur, eau, étendue, GPX, KML, GeoJSON, géométrie, dessin, copie de secours, manifeste, catalogue, téléchargement, recherche |
 | `./gradlew lintDebug` | Analyse statique |
 | `outils/paquets/test_paquets.py` | 75 tests du code Python |
-| `python3 -I outils/paquets/test_faune.py` | 18 tests des modèles de faune, avec le Python de Homebrew : demande GDAL et numpy, donc absent des vérifications de GitHub |
+| `python3 -I outils/paquets/test_faune.py` | 21 tests des modèles de faune, avec le Python de Homebrew : demande GDAL et numpy, donc absent des vérifications de GitHub |
 
 `.github/workflows/verifications.yml` lance le tout à chaque demande de fusion. Les tests suivent les mêmes paquets que le code. `statut/TuileEssai.kt` fabrique des tuiles d'essai.
 
