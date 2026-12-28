@@ -54,13 +54,18 @@ AIRES = DOSSIER / "aires.gpkg"
 CAPTURES = DOSSIER / "captures.npz"
 CLIMAT = DOSSIER / "climat.npz"
 CAPTURES_DEPUIS, CAPTURES_ANS = "2014", 10  # saisons 2014-2015 à 2023-2024
+EFFORT = 30, 200  # bêtes de toutes espèces prises par an aux 1 000 km² : rien à en tirer, puis assez de trappeurs
 PIEGEAGE = {"Coyote": "coyote", "Loup": "loup", "Renard roux": "renard", "Raton laveur": "raton"}
 GROSSIR = 32  # pixels de 30 m dans un pixel de la trame des captures, d'environ 1 km
+REGION = 25  # pixels d'environ 1 km : étendue d'une tendance régionale. Un cerf migre sur des dizaines de kilomètres.
 NOTES = DOSSIER / "notes.vrt"
-PARTS = .50, .15  # de l'aire de l'animal : « bon » ou mieux, puis « excellent »
+PARTS = (.50, .10), (.15, .05)  # de l'aire de l'animal : « bon » ou mieux, puis « excellent », et l'écart permis (voir _seuils)
+PARTS_CERF = (.60, .05), (.15, .05)  # choix : la moitié excluait des secteurs entiers dont l'habitat d'été est propice
 MINIMUMS = 51, 91  # notes de 0,25 et 0,45 : un animal rare sur la carte ne colore pas de mauvais milieux
 PIXEL_ZONES = 60  # mètres : les notes sont des moyennes sur 150 m ou plus
-TACHE_MIN = 40  # pixels de 60 m, environ 14 ha
+# Pixels de 60 m, environ 14 ha. Pour un animal qui parcourt de grandes distances, 70 ha : le plus petit domaine d'été d'un cerf.
+TACHE_MIN, TACHE_MIN_GRANDS = 40, 195
+GRANDS = {"orignal", "cerf", "ours", "renard", "coyote", "loup"}
 TOLERANCE = 120  # mètres : efface les marches des pixels de 60 m, sans changer les superficies
 PROJECTION = "EPSG:32198"  # celle de la carte écoforestière
 # Texte court dans la source : gardé comme numéro dans une liste de codes.
@@ -335,13 +340,19 @@ def preparer_ruisseaux(archives, processus=10):
     print(f"Cours d'eau : {len(trames)} bassins", flush=True)
 
 
-def _indice(nombres, pixels, echelle):
-    """Bêtes prises par km² et par an, de 0 à 1 selon [echelle]. Le changement est étalé sur 10 km : une limite n'arrête pas un animal."""
+def _indice(nombres, toutes, pixels, aire, echelle):
+    """Bêtes prises par km² et par an, de 0 à 1 selon [echelle], étalées sur 40 km : une limite de zone n'arrête pas un animal.
+
+    [toutes] : bêtes de toutes les espèces. Une zone où presque rien n'est pris, comme La Vérendrye, n'a pas de trappeurs, ou leurs
+    prises ne sont pas dans les données. Elle ne dit rien des animaux : ses voisines comptent à sa place, puis une valeur moyenne."""
     surfaces = np.bincount(pixels.ravel(), minlength=200) * (PIXEL * GROSSIR / 1000) ** 2
-    densite = np.array([1000 * nombres[n] / CAPTURES_ANS / surfaces[n] if surfaces[n] else 0 for n in range(200)])
-    note = np.clip(echelle(densite) / echelle(np.percentile(densite[densite > 0], 90)), 0, 1)
-    trame, connu = np.where(pixels > 0, note[pixels], 0), modeles.moyenne(pixels > 0, 10 * PIXEL)
-    return np.where(connu > 0, modeles.moyenne(trame, 10 * PIXEL) / np.maximum(connu, 1e-3), .5).astype("f4")
+    densite, effort = (np.array([1000 * n[z] / CAPTURES_ANS / surfaces[z] if z and surfaces[z] else 0 for z in range(200)])
+                       for n in (nombres, toutes))
+    fiable = modeles.rampe(effort, *EFFORT)
+    note = np.clip(echelle(densite) / echelle(np.percentile(densite[(densite > 0) & (fiable > 0)], 90)), 0, 1)
+    poids = np.where(aire, fiable[pixels], 0)
+    somme, connu = modeles.moyenne(note[pixels] * poids, 40 * PIXEL), modeles.moyenne(poids, 40 * PIXEL)
+    return ((somme + .5 * .02) / (connu + .02)).astype("f4")
 
 
 def preparer_zones(aires, habitats, zones, captures):
@@ -355,17 +366,23 @@ def preparer_zones(aires, habitats, zones, captures):
                      "-makevalid", "-where", "CATEGORIE = 'Aire de confinement du cerf de Virginie'")
     if CAPTURES.exists():
         return
-    nombres = {animal: Counter() for animal in PIEGEAGE.values()}
+    nombres, toutes = {animal: Counter() for animal in PIEGEAGE.values()}, Counter()
     with open(captures, encoding="utf-8-sig") as fichier:
         for ligne in csv.DictReader(fichier):
-            if ligne["SAISON"][:4] >= CAPTURES_DEPUIS and ligne["ESPECE"] in PIEGEAGE and ligne["UGAF"]:
-                nombres[PIEGEAGE[ligne["ESPECE"]]][int(ligne["UGAF"])] += int(ligne["QUANTITE"] or 0)
+            if ligne["SAISON"][:4] >= CAPTURES_DEPUIS and ligne["UGAF"]:
+                toutes[int(ligne["UGAF"])] += int(ligne["QUANTITE"] or 0)
+                if ligne["ESPECE"] in PIEGEAGE:
+                    nombres[PIEGEAGE[ligne["ESPECE"]]][int(ligne["UGAF"])] += int(ligne["QUANTITE"] or 0)
     ouest, nord, colonnes, rangees = _grille()
     trame = (ouest, nord), colonnes // GROSSIR + 1, rangees // GROSSIR + 1
     with gdal.OpenEx(str(zones)) as source:
         # Les parties d'une zone, « 33A » et « 33B », ont un seul nombre de captures.
         piegeage = _bruler(source, "SELECT CAST(NO_UGAF AS INTEGER) AS n, geom FROM UGAF", *trame, PIXEL * GROSSIR, "n")
-    resultat = {animal: _indice(compte, piegeage, np.log1p) for animal, compte in nombres.items()}
+    with gdal.OpenEx(str(AIRES)) as source:
+        # Hors de son aire, une prise nulle est normale : elle ne doit pas baisser la note de l'autre côté de la limite.
+        repartition = {a: _bruler(source, f"SELECT * FROM aires WHERE NOM_SCIENT = '{modeles.ESPECES[a]}'", *trame, PIXEL * GROSSIR) > 0
+                       for a in nombres}
+    resultat = {animal: _indice(compte, toutes, piegeage, repartition[animal], np.log1p) for animal, compte in nombres.items()}
     with nouveau(CAPTURES) as partiel, open(partiel, "wb") as fichier:
         np.savez_compressed(fichier, **resultat)
 
@@ -459,7 +476,23 @@ def _ouvrir():
     with np.load(ATTRIBUTS) as table:
         _partage["peuplements"] = modeles.Peuplements({nom: table[nom] for nom in table.files})
     _partage["maisons"], _partage["captures"], _partage["climat"] = (dict(np.load(f)) for f in (MAISONS, CAPTURES, CLIMAT))
-    _partage["grille"] = _grille()
+    ouest, nord, colonnes, rangees = _partage["grille"] = _grille()
+    climat = _partage["climat"]
+    climat |= {f"{nom}_region": modeles.moyenne(climat[nom], REGION * PIXEL) for nom in ("neige", "froid")}
+    with gdal.OpenEx(str(AIRES)) as source:
+        ravages = _bruler(source, "SELECT * FROM ravages", (ouest, nord), colonnes // GROSSIR + 1, rangees // GROSSIR + 1, PIXEL * GROSSIR)
+    climat["ravages_region"] = modeles.moyenne(ravages > 0, REGION * PIXEL)
+
+
+def _etaler(trame, y0, y1, x0, x1):
+    """Valeurs d'une trame de 1 km aux pixels de 30 m, de proche en proche : sans cela, chaque carré de 1 km dessine une marche."""
+    def places(debut, fin, taille):
+        place = np.clip((np.arange(debut, fin) + .5) / GROSSIR - .5, 0, taille - 1)
+        avant = np.minimum(place.astype(int), taille - 2)
+        return avant, (place - avant).astype("f4")
+    (y, fy), (x, fx) = places(y0, y1, trame.shape[0]), places(x0, x1, trame.shape[1])
+    lignes = trame[y] * (1 - fy)[:, None] + trame[y + 1] * fy[:, None]
+    return (lignes[:, x] * (1 - fx) + lignes[:, x + 1] * fx).astype("f4")
 
 
 def lire_milieu(x, y, largeur, hauteur):
@@ -480,8 +513,7 @@ def lire_milieu(x, y, largeur, hauteur):
     dans = (m["colonne"][a:b] >= x0) & (m["colonne"][a:b] < x1)
     maisons = np.zeros((h, l), "f4")
     maisons[m["rangee"][a:b][dans] - y0, m["colonne"][a:b][dans] - x0] = m["nombre"][a:b][dans]
-    lignes, cols = np.arange(y0, y1) // GROSSIR, np.arange(x0, x1) // GROSSIR
-    presence, climat = ({nom: trame[lignes][:, cols] for nom, trame in _partage[jeu].items()} for jeu in ("captures", "climat"))
+    presence, climat = ({nom: _etaler(trame, y0, y1, x0, x1) for nom, trame in _partage[jeu].items()} for jeu in ("captures", "climat"))
     coin = ouest + x0 * PIXEL, nord - y0 * PIXEL
     with gdal.OpenEx(str(AIRES)) as source:
         ravage = _bruler(source, "SELECT * FROM ravages", coin, l, h, PIXEL) > 0
@@ -523,8 +555,9 @@ def _ecarter_perimees():
     """Efface les notes et les zones calculées avec d'autres modèles ou d'autres données : elles seraient reprises sans avertissement."""
     empreinte = hashlib.sha256()
     empreinte.update(Path(modeles.__file__).read_bytes())
-    for fonction in (_bruler, _ouvrir, lire_milieu, _noter_carre, _ecrire_notes):
+    for fonction in (_bruler, _ouvrir, _etaler, lire_milieu, _noter_carre, _ecrire_notes):
         empreinte.update(inspect.getsource(fonction).encode())
+    empreinte.update(f"{GROSSIR} {REGION}".encode())
     for fichier in (ATTRIBUTS, TRAME, TERRAIN, MAISONS, RUISSEAUX, AIRES, CAPTURES, CLIMAT):
         empreinte.update(f"{fichier.name} {fichier.stat().st_mtime_ns}".encode())
     temoin = DOSSIER / "notes" / "empreinte.txt"
@@ -555,11 +588,21 @@ def noter_tout(processus=10):  # 2,6 Go de mémoire chacun
 
 
 def _seuils(comptes, parts=PARTS):
-    """Notes minimales des classes (bon, excellent), pour que chacune couvre sa part de la terre habitée. [comptes] : pixels par note, 0 exclu."""
+    """Notes minimales des classes (bon, excellent), pour que chacune couvre sa part de la terre habitée. [comptes] : pixels par note, 0 exclu.
+
+    Une part fixe tombait parfois sur la note d'une forêt très répandue, comme les résineux pour le lièvre : des forêts pareilles
+    changeaient de classe au hasard. Dans l'écart permis, le seuil passe donc là où peu d'endroits ont une note proche. S'éloigner de la
+    part voulue a un coût : sans vrai creux, elle est gardée."""
     au_moins = np.cumsum(comptes[::-1])[::-1]
-    total = au_moins[1]
-    bon, excellent = (int(np.argmax(au_moins[1:] <= total * part)) + 1 for part in parts)
-    return max(bon, MINIMUMS[0]), max(excellent, bon + 1, MINIMUMS[1])
+    part = au_moins / au_moins[1]
+    proches = np.convolve(comptes, [1, 2, 3, 3, 2, 1], "full")[2:len(comptes) + 2]  # les trois notes de chaque côté d'un seuil
+    seuils = []
+    for (voulue, ecart), minimum in zip(parts, MINIMUMS):
+        bas, haut = (max(minimum, int(np.argmax(part[1:] <= p)) + 1) for p in (voulue + ecart, voulue - ecart))
+        choix = np.s_[bas:haut + 1]
+        cout = proches[choix] / max(1, np.median(proches[choix])) + .3 * np.abs(part[choix] - voulue) / ecart
+        seuils.append(bas + int(np.argmin(cout)))
+    return seuils[0], max(seuils[1], seuils[0] + 1)
 
 
 def _zones(numero, nom):
@@ -575,12 +618,13 @@ def _zones(numero, nom):
         suivre("seuils")
         with gdal.Open(str(notes)) as source:
             valeurs = source.ReadAsArray()
-            seuils = _seuils(np.bincount(valeurs.ravel(), minlength=256))
+            seuils = _seuils(np.bincount(valeurs.ravel(), minlength=256), PARTS_CERF if nom == "cerf" else PARTS)
             valeurs = (valeurs >= seuils[0]).astype("u1") + (valeurs >= seuils[1])
             with gdal.GetDriverByName("GTiff").CreateCopy(str(classes), source, options=["COMPRESS=ZSTD", "TILED=YES"]) as copie:
                 copie.GetRasterBand(1).WriteArray(valeurs)
         suivre("taches")
-        executer("gdal", "raster", "sieve", "-q", "--overwrite", "-s", TACHE_MIN, classes, taches)
+        minimum = TACHE_MIN_GRANDS if nom in GRANDS else TACHE_MIN
+        executer("gdal", "raster", "sieve", "-q", "--overwrite", "-s", minimum, classes, taches)
         suivre("contours")
         executer("gdal", "raster", "polygonize", "-q", "--overwrite", "--attribute-name", "c", "--output-layer", "tout", taches, polygones)
         suivre("simplifier")

@@ -12,7 +12,7 @@ methode = """
 - Part de coupes de 6 à 20 ans et de champs dans un rayon de 1,5 km : jusqu'à 45 points sur 100.
 - Proies : notes du cerf ou du lièvre dans le même rayon, 20 points sur 100. Le reste, 35 points, est acquis partout.
 ## Ce qui corrige la note
-- Captures de trappeurs, de 2014 à 2024, par zone de piégeage et par km² : de 55 % de la note, là où elles sont nulles, à 100 %.
+- Captures de trappeurs, de 2014 à 2024, par km² et étalées sur 40 km : au plus 25 % de moins là où elles sont faibles, car elles dépendent aussi du nombre de trappeurs. Une zone presque sans trappeurs prend la valeur de ses voisines.
 - Maisons dans un rayon de 800 m : baisse à partir de 200 maisons au km², jusqu'à 70 % de moins à 1 500.
 ## Études
 Gaudry (2013), 14 coyotes suivis; Boisjoly et autres (2010); Tremblay et autres (1998) pour la campagne. Les poids entre ces éléments sont nos choix.

@@ -17,6 +17,17 @@ N'ajouter une entrée que si l'erreur peut se reproduire ou a été longue à r�
 - **Cause :** la colonne de géométrie garde son nom d'origine, par exemple `Shape` pour une source FGDB, même après une conversion en GPKG.
 - **Solution :** ajouter `-lco GEOMETRY_NAME=geom` à `ogr2ogr`, ou utiliser le vrai nom, donné par `ogrinfo -so`.
 
+### Faune : deux forêts pareilles n'ont pas la même couleur
+
+- **Symptôme :** sur la carte d'un animal, des carrés, des escaliers ou des limites droites, ou un secteur vide alors que la même forêt est colorée plus loin.
+- **Causes trouvées le 2026-12-27 :** l'hiver et le piégeage pesaient plus que l'habitat; une zone sans données de piégeage était lue comme une zone sans animaux; une trame de 1 km était lue sans interpolation; l'eau comptait comme un mauvais milieu; le seuil d'une classe tombait sur la note exacte d'une forêt très répandue.
+- **Vérification :** dessiner les notes de tout le Québec, puis comparer des points au hasard à leur « jumeau », de même composition, d'abord proche (2 à 40 km), puis lointain (100 à 400 km). Résultats dans `docs/DONNEES.md`, « Faune ».
+
+### Python « a quitté de façon imprévue », `crashed on child side of fork pre-exec`
+
+- **Cause :** un script lance des processus avec `fork` après avoir chargé GDAL, ce que macOS n'accepte pas.
+- **Solution :** `multiprocessing.get_context("spawn")`, comme dans `faune.py`, avec le code principal sous `if __name__ == "__main__":`.
+
 ## Terminal du Mac
 
 ### Une liste est traitée comme un seul mot

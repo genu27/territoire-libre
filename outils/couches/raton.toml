@@ -15,8 +15,8 @@ methode = """
 ## Ce qui corrige la note
 - Résineux autour : jusqu'à 60 % de moins.
 - Ni champs ni maisons dans le secteur : jusqu'à 65 % de moins.
-- Milieu d'un grand champ, loin de tout bois : 70 % de moins.
-- Captures de trappeurs, de 2014 à 2024, par zone de piégeage et par km² : de 50 % de la note, là où elles sont nulles, à 100 %.
+- Milieu d'un grand champ, loin de tout bois : jusqu'à 70 % de moins.
+- Captures de trappeurs, de 2014 à 2024, par km² et étalées sur 40 km : au plus 25 % de moins là où elles sont faibles, car elles dépendent aussi du nombre de trappeurs. Une zone presque sans trappeurs prend la valeur de ses voisines.
 ## Études
 Pedlar et autres (1997) et Tardy et autres (2014). Les poids sont nos choix.
 """

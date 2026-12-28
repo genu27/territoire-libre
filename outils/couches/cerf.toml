@@ -1,6 +1,6 @@
 # Recette de la couche « Cerf de Virginie ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/faune_modeles.py.
 nom = "Cerf de Virginie"
-description = "Nourriture et abri réunis, versants au soleil, près des ravages connus"
+description = "Nourriture toute l'année, abri l'hiver, près des ravages connus"
 geometrie = "surface"
 zooms = [8, 11]
 avertissement = "Habitat favorable selon un calcul : l'animal peut être absent."
@@ -13,17 +13,18 @@ L'hiver, pour 5 mois sur 12 :
 - Abri, dans un rayon de 300 m : résineux denses de 50 ans et plus, et de 12 m ou plus de hauteur. Il protège de la neige et du froid.
 - Les deux sont multipliés (55 % et 45 %) : l'un sans l'autre donne une note basse.
 Le reste de l'année, pour 7 mois sur 12, dans un rayon de 600 m :
-- Nourriture, 75 % : repousse, feuillus et champs près d'un couvert, puis forêts mélangées.
-- Lisières entre bois et milieux ouverts, 25 %.
+- Nourriture, 85 % : repousse, feuillus et champs près d'un couvert, puis forêts mélangées.
+- Lisières entre bois et milieux ouverts, 15 %.
 - Sans bois autour, la note tombe à 0.
 ## Ce qui corrige la note
-- Rigueur de l'hiver, la correction la plus forte : aucun effet jusqu'à 45 cm de neige au sol en moyenne de janvier à mars et à -9 °C ou plus de décembre à mars. La note baisse ensuite jusqu'à 5 %, à 90 cm ou à -11,5 °C.
-- Ravage officiel à moins de 5 km : il prouve la présence du cerf et remplace un hiver trop dur, jusqu'à 90 % de la note. Dans le ravage même : 20 % de plus.
-- Rivière importante à moins de 500 m : jusqu'à 10 % de plus.
-- Versant au soleil : jusqu'à 15 % de plus, et autant de moins à l'ombre.
+- Rigueur de l'hiver : elle ne touche que les 5 mois d'hiver, car beaucoup de cerfs passent l'été dans des secteurs enneigés, puis migrent. Aucun effet jusqu'à 45 cm de neige au sol en moyenne de janvier à mars et à -9 °C ou plus de décembre à mars. À 100 cm ou à -13 °C, la part de l'hiver est nulle. Le pire des deux compte.
+- Ravage officiel, dans un rayon de 1 km : il prouve que le cerf y passe l'hiver, même s'il est dur.
+- Rivière importante à moins de 500 m : jusqu'à 10 % de plus pour la part de l'hiver.
+- Versant au soleil : jusqu'à 15 % de plus pour la part de l'hiver, et autant de moins à l'ombre.
+- Limite nord de l'aire : la part de l'été baisse jusqu'à 60 % dans les régions les plus froides ou les plus enneigées, où le cerf est rare, sauf près des ravages connus. Moyenne sur une trentaine de kilomètres, donc sans effet d'une seule colline.
 - Maisons dans un rayon de 500 m : aucun effet à la campagne. Baisse à partir de 150 maisons au km², jusqu'à 90 % de moins à 1 000.
 ## Études
-Clé d'habitat du gouvernement du Québec (Hébert et autres, 2013), pour l'hiver. Lesage et autres (2000 et 2002) et Rouleau et autres (2002), au Québec, pour l'été. Plan de gestion du cerf 2020-2027 : la rigueur de l'hiver est le facteur qui le limite le plus ici, et il se regroupe quand la neige dépasse 40 cm. Les limites de froid viennent d'observations ouvertes de mammifères (GBIF). L'ampleur des corrections est notre choix.
+Clé d'habitat du gouvernement du Québec (Hébert et autres, 2013), pour l'hiver. Lesage et autres (2000 et 2002) et Rouleau et autres (2002), au Québec, pour l'été. Plan de gestion du cerf 2020-2027 : le cerf se regroupe quand la neige dépasse 40 à 50 cm. L'ampleur des corrections est notre choix.
 """
 
 source = "MRNF, MELCCFP et RNCan"

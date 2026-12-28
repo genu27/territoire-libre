@@ -100,8 +100,9 @@ METHODE_FAUNE = """## Données utilisées
 Chaque animal n'utilise que les données nommées plus haut, en plus de son aire de répartition.
 ## Du calcul à la carte
 - Le sud du Québec est découpé en carrés de 30 m. Chacun reçoit une note de 0 à 100, valable pour toute l'année. L'eau et les endroits hors de l'aire de l'animal ne sont pas colorés.
-- « Habitat excellent » : les 15 % les mieux notés de son aire, avec au moins 45 sur 100. « Bon habitat » : jusqu'à la moitié de son aire, avec au moins 25.
-- Une tache de moins de 14 ha prend la couleur de ses voisines, et les contours sont simplifiés à 120 m près.
+- Les moyennes « dans un rayon » comptent surtout ce qui est proche, et seulement la terre ferme : une forêt au bord d'un lac vaut la même forêt plus loin.
+- « Habitat excellent » : la partie la mieux notée de son aire, environ 15 % au plus, avec au moins 45 sur 100. « Bon habitat » : jusqu'à 60 % environ de son aire, avec au moins 25. La limite évite la note d'une forêt très répandue, pour que des forêts pareilles aient la même couleur.
+- Une petite tache prend la couleur de ses voisines : moins de 14 ha pour le lièvre, le lapin, la marmotte et le raton laveur, moins de 70 ha pour les animaux qui se déplacent davantage. Les contours sont simplifiés à 120 m près.
 ## Limites
 La note compare des endroits entre eux. Ce n'est ni une probabilité de voir l'animal, ni un nombre d'animaux. Rien n'a été vérifié sur le terrain. Les statistiques de piégeage dépendent aussi du nombre de trappeurs."""
 
