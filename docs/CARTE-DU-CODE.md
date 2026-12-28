@@ -311,6 +311,6 @@ Les raisons sont dans `AGENTS.md`, « Decisions recorded during development ».
 | `outils/paquets/test_paquets.py` | 75 tests du code Python |
 | `python3 -I outils/paquets/test_faune.py` | 22 tests des modèles de faune, avec le Python de Homebrew : demande GDAL et numpy, donc absent des vérifications de GitHub |
 
-`.github/workflows/verifications.yml` lance le tout à chaque demande de fusion. Les tests suivent les mêmes paquets que le code. `statut/TuileEssai.kt` fabrique des tuiles d'essai.
+`.github/workflows/verifications.yml` lance le tout à chaque demande de fusion, et après la fusion. L'application n'est vérifiée que si `outils/application-changee.sh` trouve un fichier qui peut la toucher. Les tests suivent les mêmes paquets que le code. `statut/TuileEssai.kt` fabrique des tuiles d'essai.
 
 **Sans test automatisé :** tout ce qui demande Android, soit les composables, `EcranCarte`, `VueCarte`, `MagasinTuiles`, l'exécution réelle des migrations Room, et la lecture par `org.json`. À vérifier avec le skill `tester-app`.
