@@ -300,6 +300,19 @@ def _dessiner_bassin(archive, bassin):
     return sortie
 
 
+def _verifier_bassins(trames):
+    """Déjà vu une fois : les rivières d'un bassin sous le nom d'un autre. Deux bassins n'ont jamais la même étendue."""
+    etendues = {}
+    for trame in trames:
+        with gdal.Open(str(trame)) as source:
+            etendue = source.GetGeoTransform(), source.RasterXSize, source.RasterYSize
+        autre = etendues.setdefault(etendue, trame)
+        if autre != trame:
+            trame.unlink()
+            autre.unlink()
+            raise ValueError(f"{trame.stem} et {autre.stem} ont la même étendue : relancer pour les redessiner")
+
+
 def preparer_ruisseaux(archives, processus=10):
     """Réseau hydrographique du Québec (GRHQ), un bassin par tâche."""
     if RUISSEAUX.exists():
@@ -314,6 +327,7 @@ def preparer_ruisseaux(archives, processus=10):
         for faits, tache in enumerate(as_completed(taches), 1):
             trames.append(tache.result())
             avancer(faits / len(taches))
+    _verifier_bassins([t for t in trames if t])
     ouest, nord, colonnes, rangees = _grille()
     with nouveau(RUISSEAUX) as partiel:
         gdal.BuildVRT(str(partiel), sorted(str(t) for t in trames if t), srcNodata=0, VRTNodata=0, resolution="user", xRes=PIXEL, yRes=PIXEL,

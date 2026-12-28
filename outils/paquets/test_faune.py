@@ -1,6 +1,7 @@
 #!/opt/homebrew/bin/python3 -I
 """Tests des modèles d'habitat, sur de petits milieux inventés."""
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -12,7 +13,7 @@ import faune_modeles as modeles  # noqa: E402
 np = faune.np
 np.seterr(all="raise", under="ignore")
 CHAMPS = ("type_couv", "gr_ess", "cl_dens", "cl_haut", "cl_age", "co_ter", "cl_drai", "dep_sur", "perturb", "type_eco")
-VIDE, FEUILLUS, JEUNE, RESINEUX, CHAMP, EAU, COUPE = range(7)
+VIDE, FEUILLUS, JEUNE, RESINEUX, CHAMP, EAU, COUPE, BATI = range(8)
 # type_couv, gr_ess, cl_dens, cl_haut, cl_age, co_ter, cl_drai, dep_sur, perturb, an_origine
 PEUPLEMENTS = [
     ("", "", "", "", "", "", "", "", "", "", 0),
@@ -22,6 +23,7 @@ PEUPLEMENTS = [
     ("", "", "", "", "", "A", "", "", "", "", 0),
     ("", "", "", "", "", "EAU", "", "", "", "", 0),
     ("", "", "", "", "", "", "20", "1A", "", "MS22", 2024),
+    ("", "", "", "", "", "HAB", "", "", "", "", 0),
 ]
 
 
@@ -169,6 +171,18 @@ class Animaux(unittest.TestCase):
         indice = faune._indice({**{n: 0 for n in range(200)}, 1: 100, 2: 400}, pixels, np.sqrt)
         self.assertAlmostEqual(2, float(indice[20, 75] / indice[20, 5]), delta=.1)
         self.assertTrue(indice[20, 5] < indice[20, 40] < indice[20, 75])  # sans marche à la limite
+
+    def test_deux_bassins_de_meme_etendue(self):
+        with tempfile.TemporaryDirectory() as dossier:
+            trames = [Path(dossier) / f"{nom}.tif" for nom in "ab"]
+            for decalage in (0, 30):
+                for i, trame in enumerate(trames):
+                    with faune.gdal.GetDriverByName("GTiff").Create(str(trame), 4, 4) as sortie:
+                        sortie.SetGeoTransform((i * decalage, 30, 0, 0, 0, -30))
+                if decalage:
+                    faune._verifier_bassins(trames)
+                else:
+                    self.assertRaises(ValueError, faune._verifier_bassins, trames)
 
     def test_cours_d_eau(self):
         numeros = damier(JEUNE, RESINEUX)

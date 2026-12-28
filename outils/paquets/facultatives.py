@@ -17,7 +17,8 @@ import foret
 import mvt
 import portes
 import sources
-from commun import (BRUT, PAQUETS, RACINE, REGIONS, TRAVAIL, decouper, ecrire_json, executer, fiche_paquet, lire_json,
+import zones
+from commun import (BRUT, PAQUETS, RACINE, REGIONS, TRAVAIL, contour, decouper, ecrire_json, executer, fiche_paquet, lire_json,
                     nettoyer, nouveau, ouvrir_tuiles, publier, valeurs)
 
 RECETTES = RACINE / "outils/couches"
@@ -257,6 +258,12 @@ def _paquet(nom, region, tuiles, version, zoom):
 def construire(nom, version):
     """Toujours pour les 17 régions, à partir des mêmes tuiles : celles que deux régions partagent sont identiques."""
     recette = lire_recette(nom)
+    # Les contours des régions, qui découpent chaque couche, manquent dans une copie neuve du projet.
+    if not all(contour(region).exists() for region in REGIONS):
+        for source, donnees in (("sda", sources.SDA), ("stf", sources.STF)):
+            if not donnees.exists():
+                sources.actualiser(source)
+        zones.construire(REGIONS)
     fichier = _telecharger(nom, dossier_source(nom, recette), recette, recette["licence"])
     if "seconde" in recette:
         autre = _telecharger(f"{nom} (seconde source)", BRUT / f"{nom}-seconde", recette["seconde"], recette["licence"])
