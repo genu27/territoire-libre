@@ -118,7 +118,8 @@ class TravailInstallation(contexte: Context, parametres: WorkerParameters) : Cor
         while (true) {
             val avant = fichier.length()
             try {
-                return telecharger(adressePaquet(paquet.fichier), fichier, paquet.taille, avancer)
+                val adresse = adressePaquet(paquet.recueil?.fichier ?: paquet.fichier)
+                return telecharger(adresse, fichier, paquet.taille, paquet.recueil?.debut, avancer)
             } catch (erreur: IOException) {
                 if (erreur is PaquetInvalide || erreur.manqueEspace()) throw erreur
                 if (fichier.length() > avant) echecs = 0

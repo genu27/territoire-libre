@@ -6,8 +6,10 @@ import json
 import math
 import operator
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -22,7 +24,7 @@ import satellite  # noqa: E402
 import sommets  # noqa: E402
 import sources  # noqa: E402
 import territoire  # noqa: E402
-from commun import RACINE, REGIONS, lire_json  # noqa: E402
+from commun import RACINE, REGIONS, lire_json, sha256  # noqa: E402
 
 
 def _script(nom):
@@ -267,17 +269,33 @@ class Publication(unittest.TestCase):
         self.assertEqual([], publier.a_supprimer(manifeste, gardes))
 
     def test_catalogue(self):
-        """Les couches facultatives suivent les mêmes règles que les cartes, sans jamais y toucher."""
-        def fiche(region, version):
-            return {"region": region, "version": version, "fichier": f"chemins-{region:02}-{version}.mbtiles.xz", "taille": 5,
-                    "sha256": "ab"}
+        """Une couche facultative est un seul fichier, qui suit les mêmes règles que les cartes, sans jamais y toucher."""
+        def recueil(version):
+            return {"fichier": f"chemins-{version}.recueil", "taille": 5, "sha256": "ab"}
 
-        catalogue = {"couches": [{"id": "chemins", "paquets": [fiche(4, "20260301"), fiche(14, "20260301")]}]}
-        liste = publier.en_manifeste(catalogue)
-        self.assertEqual([14], [f["region"] for f in publier.a_envoyer(liste, {fiche(4, "20260301")["fichier"]: (5, "sha256:ab")})])
-        noms = [fiche(4, v)["fichier"] for v in ("20260101", "20260201", "20260301")] + ["base-04-20200101.mbtiles.xz"]
-        self.assertEqual(["chemins-04-20260101.mbtiles.xz"], publier.a_supprimer(liste, noms))
-        self.assertEqual({"feux"}, publier.couches_perdues(catalogue, {"couches": [{"id": "chemins"}, {"id": "feux"}]}))
+        def catalogue(version):
+            fiches = [{"region": r, "version": version, "fichier": f"chemins-{r:02}-{version}.mbtiles.xz"} for r in (4, 14)]
+            return {"couches": [{"id": "chemins", "recueil": recueil(version), "paquets": fiches}]}
+
+        actuel = catalogue("20260301")
+        liste = publier.en_manifeste(actuel)
+        self.assertEqual(["chemins-20260301.recueil"], [f["fichier"] for f in publier.a_envoyer(liste, {})])
+        self.assertEqual([], publier.a_envoyer(liste, {"chemins-20260301.recueil": (5, "sha256:ab")}))
+        noms = [recueil(v)["fichier"] for v in ("20260101", "20260201", "20260301", "20260401")]
+        autres = ["base-04-20200101.mbtiles.xz", "base-04-20200201.mbtiles.xz", "feux-20200101.recueil", "feux-20200201.recueil",
+                  "chemins-04-20260101.mbtiles.xz", "chemins-04-20260201.mbtiles.xz"]
+        self.assertEqual(["chemins-20260101.recueil"], publier.a_supprimer(liste, noms + autres))
+        self.assertEqual({"feux"}, publier.couches_perdues(actuel, {"couches": [{"id": "chemins"}, {"id": "feux"}]}))
+
+    def test_paquets_par_region_remplaces(self):
+        """Seulement ceux d'une couche dont le recueil est vraiment en ligne. Les cartes restent publiées par région."""
+        catalogue = {"couches": [{"id": "chemins", "recueil": {"fichier": "chemins-20260301.recueil"}},
+                                 {"id": "feux", "recueil": {"fichier": "feux-20260301.recueil"}}, {"id": "baux"}]}
+        regions = ["chemins-04-20260301.mbtiles.xz", "chemins-14-20260201.mbtiles.xz"]
+        gardes = ["chemins-20260301.recueil", "feux-04-20260301.mbtiles.xz", "baux-04-20260301.mbtiles.xz",
+                  "base-04-20260301.mbtiles.xz", "satellite-04-20260301.pmtiles", "manifest.json", "catalogue.json"]
+        self.assertEqual(regions, publier.paquets_reunis(catalogue, {*regions, *gardes}))
+        self.assertEqual([], publier.paquets_reunis(catalogue, {*regions, *gardes} - {"chemins-20260301.recueil"}))
 
     def test_version_de_l_application(self):
         self.assertEqual("0.1.12", publier.numero_version("v0.1.12"))
@@ -303,6 +321,47 @@ class Publication(unittest.TestCase):
                                                                           "toponymes": "a"}))
         del publiees["role"]
         self.assertEqual(["role"], actualiser.changees(publiees, "etag", {nom: "1" for nom in actualiser.SUIVIES}))
+
+
+class Recueils(unittest.TestCase):
+    """L'application lit la tranche d'une région avec « debut » et « taille »."""
+    CONTENUS = {4: b"mauricie", 14: b"lanaudiere", 16: b"m"}
+
+    def setUp(self):
+        dossier = tempfile.TemporaryDirectory()
+        self.addCleanup(dossier.cleanup)
+        self.dossier = Path(dossier.name)
+        remplacement = mock.patch.object(facultatives, "PAQUETS", self.dossier)
+        remplacement.start()
+        self.addCleanup(remplacement.stop)
+        self.paquets = []
+        for region, contenu in self.CONTENUS.items():
+            fichier = self.dossier / f"chemins-{region:02}-20260301.mbtiles.xz"
+            fichier.write_bytes(contenu)
+            self.paquets.append({"region": region, "version": "20260301", "fichier": fichier.name, "taille": len(contenu),
+                                 "sha256": sha256(fichier)})
+
+    def test_chaque_tranche_est_le_paquet_de_sa_region(self):
+        recueil, places = facultatives.reunir("chemins", self.paquets)
+        self.assertEqual("chemins-20260301.recueil", recueil["fichier"])
+        octets = (self.dossier / recueil["fichier"]).read_bytes()
+        self.assertEqual((len(octets), sha256(self.dossier / recueil["fichier"])), (recueil["taille"], recueil["sha256"]))
+        self.assertEqual(self.CONTENUS, {p["region"]: octets[p["debut"]:p["debut"] + p["taille"]] for p in places})
+        self.assertEqual(self.paquets, [{cle: v for cle, v in p.items() if cle != "debut"} for p in places])
+        self.assertEqual((recueil, places), facultatives.reunir("chemins", self.paquets))
+
+    def test_paquet_absent_ou_modifie_refuse(self):
+        (self.dossier / self.paquets[1]["fichier"]).write_bytes(b"LANAUDIERE")
+        with self.assertRaises(ValueError):
+            facultatives.reunir("chemins", self.paquets)
+        (self.dossier / self.paquets[1]["fichier"]).unlink()
+        with self.assertRaises(ValueError):
+            facultatives.reunir("chemins", self.paquets)
+        self.assertEqual([], [f.name for f in self.dossier.iterdir() if "recueil" in f.name])
+
+    def test_versions_melangees_refusees(self):
+        with self.assertRaises(ValueError):
+            facultatives.reunir("chemins", [self.paquets[0], {**self.paquets[1], "version": "20260201"}])
 
 
 class Recettes(unittest.TestCase):

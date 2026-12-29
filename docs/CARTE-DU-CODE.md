@@ -122,11 +122,11 @@ Chaque fichier de couche suit la même convention, et chaque couche est inscrite
 
 | Fichier | Rôle |
 |---|---|
-| `Manifeste` | `Couche`, `ClePaquet`, `Paquet`, `Region`; validation; comparaison des versions |
+| `Manifeste` | `Couche`, `ClePaquet`, `Paquet`, `Recueil`, `Region`; validation; comparaison des versions |
 | `Catalogue` | Couches facultatives : `CoucheFacultative`, `GroupeCouches`, `Classe`, `Motif`, `Geometrie` |
 | `Installation` | Façade unique : listes, paquets installés, mises à jour, retrait, lancement du travail |
 | `TravailInstallation` | Travail WorkManager : un paquet à la fois, reprise après interruption |
-| `Telechargement` | HTTP avec reprise, SHA-256, décompression `xz` |
+| `Telechargement` | HTTP avec reprise, fichier complet ou tranche d'un recueil, SHA-256, décompression `xz` |
 | `MagasinTuiles` | Un MBTiles par couche vectorielle, régions en masque de bits |
 | `MagasinSatellite` | Un PMTiles par région |
 | `Apercu`, `Tuiles` | Tuiles incluses dans l'APK; rangées TMS, gzip |
@@ -237,7 +237,7 @@ Sur le téléphone : `cartes/*.mbtiles` (`base`, `territoire`, `facultative-<id>
 | `commun` | Chemins, régions, fichiers temporaires, MBTiles, `valeurs`, `publier` |
 | `sources` → `zones` → `territoire` → `base` → `noms` → `satellite` → `manifeste` → `verifier` | Étapes, dans cet ordre |
 | `adresses` | Numéros civiques d'OpenStreetMap et du rôle, ajoutés aux tuiles par `base` |
-| `facultatives` | Moteur des recettes de `outils/couches/*.toml` |
+| `facultatives` | Moteur des recettes de `outils/couches/*.toml`, recueils et `catalogue.json` |
 | `sommets` | Montagnes de la carte de base : OpenStreetMap et toponymes officiels réunis, altitude, premier zoom |
 | `courbes` | Courbes de niveau, calculées par carrés de 100 km, pour la recette `courbes` |
 | `foret` | Type de forêt : réduit la carte écoforestière à trois classes, pour la recette `foret` |

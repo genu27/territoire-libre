@@ -53,8 +53,16 @@ fun telechargerTexte(adresse: String): String {
 /**
  * Télécharge [taille] octets dans [destination], à la suite de ceux qui s'y trouvent déjà.
  * Après une erreur, la partie reçue est conservée. [avancer] reçoit le nombre d'octets présents.
+ *
+ * [debut] : premier octet à demander, si seule une tranche du fichier publié est voulue (voir [Recueil]).
  */
-suspend fun telecharger(adresse: String, destination: File, taille: Long, avancer: suspend (Long) -> Unit) {
+suspend fun telecharger(
+    adresse: String,
+    destination: File,
+    taille: Long,
+    debut: Long? = null,
+    avancer: suspend (Long) -> Unit,
+) {
     if (destination.length() > taille) destination.delete()
     var recu = destination.length()
     avancer(recu)
@@ -63,15 +71,20 @@ suspend fun telecharger(adresse: String, destination: File, taille: Long, avance
     val connexion = connecter(adresse)
     try {
         connexion.setRequestProperty("Accept-Encoding", "identity")
-        if (recu > 0) connexion.setRequestProperty("Range", "bytes=$recu-")
+        val position = (debut ?: 0) + recu
+        if (debut != null) {
+            connexion.setRequestProperty("Range", "bytes=$position-${debut + taille - 1}")
+        } else if (recu > 0) {
+            connexion.setRequestProperty("Range", "bytes=$position-")
+        }
         when (val code = connexion.responseCode) {
             HttpURLConnection.HTTP_PARTIAL ->
-                if (connexion.getHeaderField("Content-Range")?.startsWith("bytes $recu-") != true) {
+                if (connexion.getHeaderField("Content-Range")?.startsWith("bytes $position-") != true) {
                     destination.delete()
                     throw IOException("Reprise au mauvais endroit")
                 }
-            // Le serveur ne permet pas la reprise et renvoie tout le fichier.
-            HttpURLConnection.HTTP_OK -> recu = 0
+            // Le serveur ne permet pas la reprise et renvoie tout le fichier : trop gros si seule une tranche est voulue.
+            HttpURLConnection.HTTP_OK -> if (debut == null) recu = 0 else throw IOException("Tranche refusée")
             HttpURLConnection.HTTP_NOT_FOUND, HttpURLConnection.HTTP_GONE -> throw PaquetInvalide("Réponse $code")
             else -> throw IOException("Réponse $code")
         }

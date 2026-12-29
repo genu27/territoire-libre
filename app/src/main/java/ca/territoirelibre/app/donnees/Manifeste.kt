@@ -27,6 +27,9 @@ value class Couche(val id: String) {
 /** Désigne un paquet sans sa version : une région et une couche. */
 data class ClePaquet(val region: Int, val couche: Couche)
 
+/** Fichier publié qui met bout à bout les paquets des régions d'une couche. Celui d'une région commence à l'octet [debut]. */
+data class Recueil(val fichier: String, val debut: Long)
+
 /** Tailles en octets. Voir « Manifeste » dans `docs/DONNEES.md`. */
 data class Paquet(
     val cle: ClePaquet,
@@ -36,6 +39,8 @@ data class Paquet(
     val contenu: Long,
     val installe: Long,
     val sha256: String,
+    /** Nul si le paquet est publié seul, sous le nom [fichier]. Sinon, [fichier] ne sert que sur le téléphone. */
+    val recueil: Recueil? = null,
 ) {
     init {
         // Ces textes viennent du réseau et servent à former des chemins de fichiers.
@@ -44,6 +49,7 @@ data class Paquet(
         require(EMPREINTE.matches(sha256)) { "Empreinte invalide" }
         require(taille > 0 && contenu > 0 && installe > 0) { "Taille invalide" }
         require(cle.region in 1..17) { "Région inconnue" }
+        require(recueil == null || NOM_SUR.matches(recueil.fichier) && recueil.debut >= 0) { "Recueil invalide" }
     }
 
     val compresse: Boolean get() = fichier.endsWith(".xz")
@@ -92,7 +98,8 @@ data class Manifeste(val regions: List<Region>, val application: String? = null)
     }
 }
 
-internal fun lirePaquet(cle: ClePaquet, fiche: JSONObject) = Paquet(
+/** [recueil] : nom du fichier qui réunit les régions de la couche, s'il y en a un. */
+internal fun lirePaquet(cle: ClePaquet, fiche: JSONObject, recueil: String? = null) = Paquet(
     cle = cle,
     version = fiche.getString("version"),
     fichier = fiche.getString("fichier"),
@@ -100,6 +107,7 @@ internal fun lirePaquet(cle: ClePaquet, fiche: JSONObject) = Paquet(
     contenu = fiche.getLong("contenu"),
     installe = fiche.getLong("installe"),
     sha256 = fiche.getString("sha256"),
+    recueil = recueil?.let { Recueil(it, fiche.getLong("debut")) },
 )
 
 class ManifesteInvalide(cause: Throwable) : IOException(cause)

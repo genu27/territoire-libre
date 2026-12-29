@@ -4,6 +4,8 @@
     outils/publier-paquets.py --essai    montre ce qui serait envoyé et supprimé, sans rien changer
     outils/publier-paquets.py            publie
     outils/publier-paquets.py --couches  publie seulement les couches facultatives et catalogue.json
+    outils/publier-paquets.py --retirer-regions
+                                         supprime les paquets par région des couches facultatives déjà publiées en recueils
     outils/publier-paquets.py --version-application
                                          annonce seulement la dernière version de l'application
 
@@ -11,6 +13,7 @@ Demande d'être connecté : gh auth login. Les paquets sont envoyés d'abord et 
 ne voit donc jamais un paquet absent. Une publication interrompue se reprend avec la même commande.
 La version précédente de chaque paquet reste en ligne : un téléchargement commencé avant la publication peut finir.
 Les versions plus anciennes sont supprimées définitivement, une fois le manifeste publié.
+Une couche facultative est publiée en un seul fichier, son recueil, qui met bout à bout les paquets de ses régions.
 """
 import argparse
 import json
@@ -23,6 +26,7 @@ from pathlib import Path
 DEPOT = "genu27/territoire-libre"
 VERSION = "donnees"
 PAQUETS = Path(__file__).resolve().parents[1] / "donnees/paquets"
+LIMITE_FICHIERS = 1000  # Par version GitHub.
 NOTES = """Cartes téléchargées par l'application Territoire Libre. Il n'est pas utile de les télécharger vous-même.
 
 Données modifiées, chacune sous sa propre licence :
@@ -53,8 +57,8 @@ def gh(*arguments, **options):
     return subprocess.run(["gh", *map(str, arguments)], text=True, capture_output=True, **options)
 
 
-def publies():
-    """{nom: (taille, empreinte)} des fichiers déjà en ligne, ou None si la version n'existe pas encore."""
+def fichiers_en_ligne():
+    """[nom, taille, empreinte, identifiant] de chaque fichier en ligne, ou None si la version n'existe pas encore."""
     reponse = gh("api", f"repos/{DEPOT}/releases/tags/{VERSION}")
     if reponse.returncode:
         if "HTTP 404" in reponse.stderr:
@@ -62,12 +66,22 @@ def publies():
         sys.exit(f"Erreur : {reponse.stderr.strip()}")
     identifiant = json.loads(reponse.stdout)["id"]
     lignes = gh("api", "--paginate", f"repos/{DEPOT}/releases/{identifiant}/assets?per_page=100", "--jq",
-                '.[] | select(.state == "uploaded") | [.name, .size, .digest] | @json', check=True).stdout
-    return {nom: (taille, empreinte) for nom, taille, empreinte in map(json.loads, lignes.splitlines())}
+                '.[] | select(.state == "uploaded") | [.name, .size, .digest, .id] | @json', check=True).stdout
+    return [json.loads(ligne) for ligne in lignes.splitlines()]
+
+
+def publies():
+    """{nom: (taille, empreinte)} des fichiers déjà en ligne, ou None si la version n'existe pas encore."""
+    fichiers = fichiers_en_ligne()
+    return None if fichiers is None else {nom: (taille, empreinte) for nom, taille, empreinte, _ in fichiers}
+
+
+def telecharger_json(nom):
+    return json.loads(gh("release", "download", VERSION, "-R", DEPOT, "-p", nom, "-O", "-", check=True).stdout)
 
 
 def paquets(liste):
-    """(couche, région, fiche) de chaque paquet d'un manifeste, ou d'un catalogue ramené à la même forme."""
+    """(couche, région, fiche) de chaque fichier d'un manifeste, ou d'un catalogue ramené à la même forme, sans région."""
     for region in liste["regions"]:
         for couche, fiche in region.items():
             if isinstance(fiche, dict):
@@ -75,7 +89,8 @@ def paquets(liste):
 
 
 def en_manifeste(catalogue):
-    return {"regions": [{"region": p["region"], couche["id"]: p} for couche in catalogue["couches"] for p in couche["paquets"]]}
+    """Un seul fichier par couche : son recueil. Tous ses paquets ont la même version."""
+    return {"regions": [{c["id"]: {**c["recueil"], "version": c["paquets"][0]["version"]}} for c in catalogue["couches"]]}
 
 
 def couches_perdues(catalogue, en_ligne):
@@ -100,10 +115,34 @@ def a_supprimer(manifeste, noms):
     actuelles = {(couche, region): fiche["version"] for couche, region, fiche in paquets(manifeste)}
     anciens = {}
     for nom in noms:
-        trouve = re.fullmatch(r"([a-z]+)-(\d\d)-(\d{8})\.(?:mbtiles\.xz|pmtiles)", nom)
-        if trouve and trouve[3] < actuelles.get((trouve[1], int(trouve[2])), ""):
-            anciens.setdefault((trouve[1], trouve[2]), []).append((trouve[3], nom))
+        trouve = re.fullmatch(r"([a-z]+)-(?:(\d\d)-(\d{8})\.(?:mbtiles\.xz|pmtiles)|(\d{8})\.recueil)", nom)
+        if not trouve:
+            continue
+        cle, version = (trouve[1], trouve[2] and int(trouve[2])), trouve[3] or trouve[4]
+        if version < actuelles.get(cle, ""):
+            anciens.setdefault(cle, []).append((version, nom))
     return sorted(nom for versions in anciens.values() for _, nom in sorted(versions)[:-1])
+
+
+def paquets_reunis(catalogue, noms):
+    """Paquets par région des couches dont [catalogue], celui en ligne, offre un recueil présent parmi [noms]."""
+    reunies = {c["id"] for c in catalogue["couches"] if (c.get("recueil") or {}).get("fichier") in noms}
+    trouves = (re.fullmatch(r"([a-z]+)-\d\d-\d{8}\.mbtiles\.xz", nom) for nom in noms)
+    return sorted(t[0] for t in trouves if t and t[1] in reunies)
+
+
+def retirer_regions(essai):
+    """Ménage à faire une seule fois. L'application 0.1.40 ne lit que ces paquets : la mettre à jour d'abord."""
+    identifiants = {nom: identifiant for nom, _, _, identifiant in fichiers_en_ligne() or []}
+    noms = paquets_reunis(telecharger_json("catalogue.json"), set(identifiants))
+    print(f"{len(noms)} paquets par région à supprimer sur {len(identifiants)} fichiers en ligne", flush=True)
+    if essai:
+        return print(*noms, sep="\n")
+    for i, nom in enumerate(noms, 1):
+        suppression = gh("api", "-X", "DELETE", f"repos/{DEPOT}/releases/assets/{identifiants[nom]}")
+        if suppression.returncode:
+            sys.exit(f"Erreur : {nom} n'a pas été supprimé.\n{suppression.stderr.strip()}\nRelancer la même commande pour continuer.")
+        print(f"{i} sur {len(noms)} supprimé : {nom}", flush=True)
 
 
 def version_application():
@@ -136,7 +175,7 @@ def envoyer_manifeste(manifeste, nom="manifest.json"):
 
 def annoncer(essai):
     """Part du manifeste en ligne : celui de ce Mac peut être plus ancien que la mise à jour hebdomadaire."""
-    en_ligne = json.loads(gh("release", "download", VERSION, "-R", DEPOT, "-p", "manifest.json", "-O", "-", check=True).stdout)
+    en_ligne = telecharger_json("manifest.json")
     version = version_application()
     print(f"Version annoncée : {en_ligne.get('application')}. Dernière version publiée : {version}.")
     if not essai and version != en_ligne.get("application"):
@@ -149,15 +188,17 @@ def main():
     analyse.add_argument("--essai", action="store_true", help="ne rien publier")
     analyse.add_argument("--version-application", action="store_true", help="n'envoyer aucun paquet")
     analyse.add_argument("--couches", action="store_true", help="ne pas toucher aux cartes ni au manifeste")
+    analyse.add_argument("--retirer-regions", action="store_true", help="ne rien envoyer")
     options = analyse.parse_args()
+    if options.retirer_regions:
+        return retirer_regions(options.essai)
     if options.version_application:
         return annoncer(options.essai)
     en_ligne = publies()
     if options.couches:
         catalogue = json.loads((PAQUETS / "catalogue.json").read_text("utf-8"))
         if "catalogue.json" in (en_ligne or {}):
-            publie = gh("release", "download", VERSION, "-R", DEPOT, "-p", "catalogue.json", "-O", "-", check=True).stdout
-            if perdues := couches_perdues(catalogue, json.loads(publie)):
+            if perdues := couches_perdues(catalogue, telecharger_json("catalogue.json")):
                 sys.exit(f"Erreur : {', '.join(sorted(perdues))} disparaîtrait du catalogue. Construire d'abord cette couche ici.")
         manifeste = en_manifeste(catalogue)
     else:
@@ -172,8 +213,11 @@ def main():
             sys.exit(f"Erreur : {fichier.name} est absent de ce Mac ou n'a pas la taille prévue")
     total = sum(fiche["taille"] for fiche in fiches)
     print(f"{len(fiches)} paquets à envoyer sur {sum(1 for _ in paquets(manifeste))}, {total / 1e6:.0f} Mo", flush=True)
+    noms = {*(en_ligne or {}), *(fiche["fichier"] for fiche in fiches), "manifest.json", "catalogue.json"}
+    print(f"{len(noms)} fichiers en ligne après l'envoi, sur {LIMITE_FICHIERS} permis", flush=True)
+    if len(noms) > LIMITE_FICHIERS:
+        sys.exit("Erreur : GitHub refuserait les derniers. Rien n'a été envoyé.")
     if options.essai:
-        noms = {*(en_ligne or {}), *(fiche["fichier"] for fiche in fiches)}
         anciens = a_supprimer(manifeste, noms)
         print(f"{len(anciens)} anciens paquets à supprimer", *anciens, sep="\n")
         return
