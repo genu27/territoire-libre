@@ -1,0 +1,32 @@
+# Recette de la couche « Couverture cellulaire (9-1-1) ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md.
+nom = "Couverture cellulaire (9-1-1)"
+description = "Zones où un cellulaire peut être utilisé, selon les services d'urgence du Québec"
+geometrie = "surface"
+zooms = [6, 12]
+avertissement = "Couverture estimée : le relief, la forêt ou votre fournisseur peuvent vous laisser sans signal."
+
+source = "MSI"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "desserte-des-centres-durgences-9-1-1"
+# Le format GeoJSON du même service décrit mal les zones séparées : elles y sont des trous situés hors du contour.
+adresse = "https://geoegl.msp.gouv.qc.ca/apis/wss/911.fcgi?service=wfs&request=getfeature&version=1.1.0&typename=msp_v_couverture_cellulaire_s&outputformat=shp"
+fichier = "msp_v_couverture_cellulaire_s.shp"
+
+# La source coupe la couverture à chaque limite municipale. Tout est réuni, sinon ces limites se verraient sur la carte.
+# 1 398 morceaux en décembre 2026. Bien moins voudrait dire que le format a changé : aucun objet n'est alors donné.
+requete = """
+SELECT 'oui' AS classe, ST_Union(ST_MakeValid(geometry)) AS geom
+FROM msp_v_couverture_cellulaire_s HAVING count(*) >= 1200"""
+minimum = 1
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["oui"]
+nom = "Zone couverte"
+couleur = "#00838F"
+couleur_sombre = "#4DD0E1"
+motif = "plein"
+opacite = 30

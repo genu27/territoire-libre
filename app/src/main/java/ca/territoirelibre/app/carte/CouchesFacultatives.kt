@@ -298,16 +298,27 @@ fun Style.appliquerFacultatives(affichage: Affichage, couches: List<CoucheInstal
 }
 
 /** Du plus près au plus loin du doigt, pour choisir le bon chemin là où il y en a plusieurs. */
-private val MARGES_TOUCHER_DP = listOf(3, 8, 14)
+private val MARGES_TOUCHER_DP = listOf(0, 3, 8, 14)
+
+/**
+ * Une surface sans contour couvre de grandes étendues : seul compte l'endroit exact du doigt. De loin, une marge ferait dire à la fiche
+ * qu'un endroit sans couleur est couvert, à des kilomètres près.
+ */
+internal fun margesToucher(couche: CoucheFacultative): List<Int> =
+    if (couche.geometrie == Geometrie.SURFACE && couche.classes.all { it.opacite != null }) listOf(0) else MARGES_TOUCHER_DP
 
 /** Un objet au plus par couche visible, le plus proche de [touche]. */
 fun MapLibreMap.objetsTouches(touche: LatLng, densite: Float, couches: List<CoucheInstallee>): List<ObjetTouche> {
     val doigt = projection.toScreenLocation(touche)
     return couches.mapNotNull { (definition) ->
         val noms = definition.classes.map { identifiant(definition, it) }.toTypedArray()
-        val objet = MARGES_TOUCHER_DP.firstNotNullOfOrNull {
+        val objet = margesToucher(definition).firstNotNullOfOrNull {
             val marge = it * densite
-            queryRenderedFeatures(RectF(doigt.x - marge, doigt.y - marge, doigt.x + marge, doigt.y + marge), *noms).firstOrNull()
+            if (it == 0) {
+                queryRenderedFeatures(doigt, *noms).firstOrNull()
+            } else {
+                queryRenderedFeatures(RectF(doigt.x - marge, doigt.y - marge, doigt.x + marge, doigt.y + marge), *noms).firstOrNull()
+            }
         } ?: return@mapNotNull null
         val classe = definition.classes.find { it.valeur == objet.getNumberProperty("c")?.toInt() } ?: return@mapNotNull null
         ObjetTouche(

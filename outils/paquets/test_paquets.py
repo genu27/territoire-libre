@@ -287,6 +287,14 @@ class Publication(unittest.TestCase):
         self.assertEqual({"schema": 1, "application": "0.1.12"}, publier.avec_application(ancien, "0.1.12"))
         self.assertEqual({"schema": 1}, publier.avec_application(ancien, None))
 
+    def test_date_d_une_source(self):
+        connu = {"date": "2026-01-02", "sha256": "a"}
+        self.assertEqual("2026-03-24", sources.date_source("Tue, 24 Mar 2026 18:17:41 GMT", "a", connu))
+        self.assertEqual("2026-01-02", sources.date_source(None, "a", connu))
+        aujourdhui = sources.datetime.date.today().isoformat()
+        self.assertEqual(aujourdhui, sources.date_source(None, "b", connu))
+        self.assertEqual(aujourdhui, sources.date_source(None, "a", None))
+
     def test_sources_changees(self):
         publiees = {nom: {"etag": "1", "sha256": "a"} for nom in (*actualiser.SUIVIES, "sda")}
         self.assertEqual([], actualiser.changees(publiees, "etag", {"patp": "1", "trq": "1", "stf": "1", "role": "1",

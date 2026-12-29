@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## 0.1.38 (28 décembre 2026)
+
+### Ajouté
+
+- « Réseau cellulaire », dans « Cartes hors ligne » : où un cellulaire devrait capter, selon la carte des services 9-1-1 du Québec, et une seconde couche, moins précise, pour le LTE et la 5G. Ce sont des estimations.
+
+### Corrigé
+
+- La fiche d'un endroit touché n'annonce plus une couverture cellulaire ou un habitat d'animal qui se trouve seulement à côté. Seul compte l'endroit exact du doigt.
+
 ## 0.1.37 (27 décembre 2026)
 
 ### Ajouté

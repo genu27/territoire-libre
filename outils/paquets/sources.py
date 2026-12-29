@@ -1,4 +1,5 @@
 """Étape « sources » : télécharge les données du gouvernement et note leur date et leur empreinte."""
+import datetime
 import email.utils
 import shutil
 import urllib.request
@@ -31,11 +32,19 @@ TOPONYMES = BRUT / "toponymes/source.csv"
 MODELE_TERRAIN = "https://canelevation-dem.s3.ca-central-1.amazonaws.com/mrdem-30/mrdem-30-dtm.tif"
 
 
+def date_source(modifie, empreinte, connu):
+    """Un service qui produit son fichier à la demande n'en donne pas la date : c'est alors celle où ce contenu a été reçu d'abord."""
+    if modifie:
+        return email.utils.parsedate_to_datetime(modifie).date().isoformat()
+    return connu["date"] if connu and connu["sha256"] == empreinte else datetime.date.today().isoformat()
+
+
 def obtenir(nom, adresse, archive, connu):
     """Télécharge l'archive si elle a changé, puis l'extrait. Retourne sa date et ses empreintes."""
-    with urllib.request.urlopen(adresse, timeout=60) as reponse:
+    # Le service du 9-1-1 refuse le nom que Python donne par défaut.
+    with urllib.request.urlopen(urllib.request.Request(adresse, headers={"User-Agent": "outils-cartes/1.0"}), timeout=60) as reponse:
         etag = reponse.headers["ETag"]
-        if archive.exists() and connu and connu["etag"] == etag:
+        if etag and archive.exists() and connu and connu["etag"] == etag:
             print(f"{nom} : à jour ({connu['date']})")
             return connu
         with nouveau(archive) as partiel, open(partiel, "wb") as sortie:
@@ -43,7 +52,8 @@ def obtenir(nom, adresse, archive, connu):
             sortie.flush()
             if partiel.stat().st_size != int(reponse.headers["Content-Length"]):
                 raise OSError(f"Téléchargement incomplet : {nom}")
-        date = email.utils.parsedate_to_datetime(reponse.headers["Last-Modified"]).date().isoformat()
+        empreinte = sha256(archive)
+        date = date_source(reponse.headers["Last-Modified"], empreinte, connu)
     # Chaque archive a son propre dossier, vidé avant l'extraction.
     dossier = archive.parent / "x"
     shutil.rmtree(dossier, ignore_errors=True)
@@ -51,7 +61,7 @@ def obtenir(nom, adresse, archive, connu):
         with zipfile.ZipFile(archive) as contenu:
             contenu.extractall(dossier)
     print(f"{nom} : version du {date} téléchargée")
-    return {"date": date, "etag": etag, "sha256": sha256(archive)}
+    return {"date": date, "etag": etag, "sha256": empreinte}
 
 
 def actualiser(nom):

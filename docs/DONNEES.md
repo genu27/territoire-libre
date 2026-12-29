@@ -284,6 +284,13 @@ Dans les tuiles, tout est dans la couche `objets`. L'attribut `c` est la `valeur
 
 **Tourbières.** 13 605 polygones, dont 6 654 seulement « potentiels », jamais visités. La source ne dépasse guère le 51e parallèle : une absence ne veut rien dire.
 
+**Réseau cellulaire.** Deux couches, jamais fusionnées, car elles se contredisent. Mesuré sur une grille de 500 m, pour un Québec de 1 680 812 km² :
+
+- **[Desserte 9-1-1](https://www.donneesquebec.ca/recherche/dataset/desserte-des-centres-durgences-9-1-1)** (CC BY 4.0) : 238 880 km², 14 %. Les contours suivent le relief. 1 398 morceaux coupés aux limites municipales, réunis par la recette. 10,9 Mo pour tout le Québec. Le GeoJSON du service décrit les zones séparées comme des trous hors du contour : utiliser le SHP. Le service refuse le nom que Python donne par défaut, et ne donne ni date ni `ETag` : la date de la couche est celle où ce contenu a été reçu d'abord.
+- **[Atlas du Canada](https://open.canada.ca/data/en/dataset/16ec36d1-b320-4dcd-b71f-94670a59095a)** (Licence du gouvernement ouvert – Canada, données du CRTC de 2024) : LTE 322 563 km², 19 %, et 5G 158 931 km², presque toute à l'intérieur du LTE. En grands carrés. Il ajoute 84 909 km² à la carte du 9-1-1, qui n'en a que 1 226 de plus que lui. 0,3 Mo.
+- **Écartés :** la carte de l'Opération couverture cellulaire, seule à donner la force du signal, n'a pas de licence ouverte, et Québec exige une autorisation. Les antennes (ISDE) ont été laissées de côté par l'utilisateur.
+- Aucune des deux ne nomme les fournisseurs. Dans les tuiles, l'écart avec la source est de 0,3 % au plus.
+
 **Type de forêt** (`foret.py`). La carte écoforestière pèse 12,4 Go, 36 une fois extraite, et ses polygones décrivent chaque peuplement. Essais sur le feuillet 31P (La Tuque), 285 000 polygones, taille compressée et part de la forêt qui garde son type :
 
 | Étape | Taille | Accord |

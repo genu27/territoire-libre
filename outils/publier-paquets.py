@@ -37,6 +37,9 @@ Affaires municipales et de l'Habitation du Québec (CC BY 4.0)
 This product was in part produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH \
 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of \
 the Copernicus program by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
+- Couverture cellulaire (9-1-1) : © Gouvernement du Québec, ministère de la Sécurité intérieure (CC BY 4.0)
+- Couverture LTE et 5G : Atlas du Canada, Ressources naturelles Canada, d'après le CRTC, 2024. Contient de l'information visée par la \
+[Licence du gouvernement ouvert – Canada](https://ouvert.canada.ca/fr/licence-du-gouvernement-ouvert-canada).
 - Imagerie : © ESA WorldCover project 2021 (CC BY 4.0), contient des données Copernicus Sentinel modifiées (2021) \
 traitées par le consortium ESA WorldCover
 

@@ -1,0 +1,44 @@
+# Recette de la couche « Couverture LTE et 5G ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md.
+nom = "Couverture LTE et 5G"
+description = "Zones desservies en 2024, selon les données du CRTC"
+geometrie = "surface"
+zooms = [6, 12]
+avertissement = "Carte de 2024, en grands carrés : le signal peut manquer dans un carré coloré."
+# Cachée au départ : superposée à la couverture du 9-1-1, elle brouillerait les couleurs.
+masquee = true
+
+source = "RNCan et CRTC"
+licence = "Licence du gouvernement ouvert – Canada"
+# Fiche du portail du gouvernement du Canada : la licence y est vérifiée à chaque construction.
+jeu = "16ec36d1-b320-4dcd-b71f-94670a59095a"
+adresse = "https://ftp.maps.canada.ca/pub/nrcan_rncan/Geographical-maps_Carte-geographique/Wireless_Data_Network-Reseau_de_donnees_sans_fil/AtlasofCanada_Communications_AtlasduCanada.gdb.zip"
+fichier = "AtlasofCanada_Communications_AtlasduCanada.gdb"
+
+# Un seul objet par réseau, pour tout le Canada : seul le rectangle qui contient le Québec est gardé (EPSG:3978).
+# La 5G est presque partout à l'intérieur du LTE : la seconde teinte s'ajoute à la première.
+requete = """
+SELECT speed AS classe, ST_Intersection(ST_MakeValid(CastToXY(Shape)), BuildMbr(730000, -330000, 2890000, 2060000)) AS geom FROM LTE_2024
+UNION ALL
+SELECT speed, ST_Intersection(ST_MakeValid(CastToXY(Shape)), BuildMbr(730000, -330000, 2890000, 2060000)) FROM _5G_2024"""
+minimum = 2
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+# La 5G d'abord : la première classe passe par-dessus, et le LTE cacherait la 5G à la fiche d'un endroit touché.
+[[classes]]
+valeur = 2
+codes = ["5G"]
+nom = "5G"
+couleur = "#283593"
+couleur_sombre = "#7C8CF0"
+motif = "plein"
+opacite = 28
+
+[[classes]]
+valeur = 1
+codes = ["LTE"]
+nom = "LTE (4G)"
+couleur = "#3F51B5"
+couleur_sombre = "#9FA8DA"
+motif = "plein"
+opacite = 20
