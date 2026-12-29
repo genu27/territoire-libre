@@ -426,10 +426,8 @@ def _interpoler(points, valeurs, cibles, ecart, portee, bruit):
     return np.concatenate([base(c) @ tendance + covariance(c, points) @ reste for c in np.array_split(cibles, 1 + len(cibles) // 20_000)])
 
 
-def preparer_climat(normales, adresse_terrain):
-    """Neige, froid de l'hiver et présence du loup, sur la même trame d'environ 1 km que les captures."""
-    if CLIMAT.exists():
-        return
+def lire_stations(normales):
+    """{(x, y, altitude): {mois: (chute de neige en cm ou None, température moyenne)}}, en mètres."""
     stations = {}
     with open(normales, encoding="utf-8-sig") as fichier:
         for ligne in csv.DictReader(fichier):
@@ -442,28 +440,39 @@ def preparer_climat(normales, adresse_terrain):
     degres.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
     carte.SetFromUserInput(PROJECTION)
     vers = osr.CoordinateTransformation(degres, carte)
-    neige, froid = [], []
-    for (longitude, latitude, altitude), mois in stations.items():
-        point = (*vers.TransformPoint(longitude, latitude)[:2], altitude)
-        if all(m in mois for m in (12, 1, 2, 3)):
-            froid.append((*point, sum(mois[m][1] for m in (12, 1, 2, 3)) / 4))
-        if all(m in mois and mois[m][0] is not None for m in (10, 11, 12, 1, 2, 3)):
-            neige.append((*point, _neige(mois)))
-    if min(len(neige), len(froid)) < 150:
-        raise ValueError(f"Normales climatiques : {len(neige)} stations de neige et {len(froid)} de température, trop peu")
+    return {(*vers.TransformPoint(longitude, latitude)[:2], altitude): mois for (longitude, latitude, altitude), mois in stations.items()}
+
+
+def lire_altitudes(adresse_terrain):
+    """Points de la trame d'environ 1 km (x, y, altitude), en mètres, et ses dimensions."""
     ouest, nord, colonnes, rangees = _grille()
     pixel, l, h = PIXEL * GROSSIR, colonnes // GROSSIR + 1, rangees // GROSSIR + 1
     with gdal.Warp("", "/vsicurl/" + adresse_terrain, format="MEM", dstSRS=PROJECTION, width=l, height=h, resampleAlg="average",
                    outputBounds=(ouest, nord - h * pixel, ouest + l * pixel, nord), dstNodata=-9999) as terrain:
         altitude = np.maximum(terrain.ReadAsArray(), 0)
     y, x = np.indices((h, l)) + .5
-    cibles = np.c_[(ouest + x * pixel).ravel(), (nord - y * pixel).ravel(), altitude.ravel()]
+    return np.c_[(ouest + x * pixel).ravel(), (nord - y * pixel).ravel(), altitude.ravel()], (h, l)
+
+
+def preparer_climat(normales, adresse_terrain):
+    """Neige, froid de l'hiver et présence du loup, sur la même trame d'environ 1 km que les captures."""
+    if CLIMAT.exists():
+        return
+    neige, froid = [], []
+    for point, mois in lire_stations(normales).items():
+        if all(m in mois for m in (12, 1, 2, 3)):
+            froid.append((*point, sum(mois[m][1] for m in (12, 1, 2, 3)) / 4))
+        if all(m in mois and mois[m][0] is not None for m in (10, 11, 12, 1, 2, 3)):
+            neige.append((*point, _neige(mois)))
+    if min(len(neige), len(froid)) < 150:
+        raise ValueError(f"Normales climatiques : {len(neige)} stations de neige et {len(froid)} de température, trop peu")
+    cibles, (h, l) = lire_altitudes(adresse_terrain)
     neige, froid = np.array(neige), np.array(froid)
     # Une station cachée est retrouvée à 11 cm et à 0,6 °C près, en moyenne quadratique.
     trames = {"neige": _interpoler(neige[:, :3], neige[:, 3], cibles, 12, 200_000, 8).clip(0),
               "froid": _interpoler(froid[:, :3], froid[:, 3], cibles, .8, 150_000, .5)}
     with gdal.OpenEx(str(AIRES)) as source:
-        loups = _bruler(source, f"SELECT * FROM aires WHERE NOM_SCIENT = '{modeles.ESPECES['loup']}'", (ouest, nord), l, h, pixel) > 0
+        loups = _bruler(source, f"SELECT * FROM aires WHERE NOM_SCIENT = '{modeles.ESPECES['loup']}'", _grille()[:2], l, h, PIXEL * GROSSIR) > 0
     trames["loups"] = modeles.moyenne(loups, 15 * PIXEL)  # étalé sur 15 km : une limite n'arrête pas un animal
     with nouveau(CLIMAT) as partiel, open(partiel, "wb") as fichier:
         np.savez_compressed(fichier, **{nom: t.reshape(h, l).astype("f4") for nom, t in trames.items()})

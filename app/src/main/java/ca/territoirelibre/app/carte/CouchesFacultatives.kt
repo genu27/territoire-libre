@@ -332,6 +332,7 @@ fun MapLibreMap.objetsTouches(touche: LatLng, densite: Float, couches: List<Couc
                 nom to if (valeur.asJsonPrimitive.isNumber) texteNombre(valeur.asDouble) else valeur.asString
             },
             avertissement = definition.avertissement,
+            latin = definition.latin,
         )
     }
 }

@@ -1,0 +1,49 @@
+# Recette de la couche « Cèpe ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/mycologie_modeles.py.
+nom = "Cèpe"
+latin = "Boletus edulis"
+description = "De juillet à septembre. Épinettes blanches et de Norvège, surtout plantées, et parfois d'autres conifères ou des chênes"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
+
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+methode = """
+## Ce qui compte
+- Arbres : épinette de Norvège 100 %, épinette blanche 80 %, sapin 45 %, chênes 45 %, pin rouge 40 %, pruche 35 %, pin gris 35 %, hêtre 30 %, épinette rouge 30 %, pin blanc 20 %, épinette noire 20 %, bouleau blanc 20 %, bouleau jaune 15 %. Chaque arbre compte selon sa part de la forêt.
+- Âge de la forêt : 15 % de la note jusqu'à 20 ans, puis de plus en plus, jusqu'à 100 % à 110 ans.
+- Plantation de 20 ans ou plus : au moins 85 % pour l'âge.
+- Sol mal drainé (drainage imparfait, mauvais ou très mauvais) : 70 % de moins.
+- Zone colorée : 85 % des endroits où poussent ces arbres, sans les moins favorables.
+## Études
+Gévry (2010), en Gaspésie et au Bas-Saint-Laurent : présent dans toutes les plantations d'épinettes étudiées et dans 71 % des anciens pâturages à épinette blanche. Mont-Louis (2008), en Gaspésie : 35 kg à l'hectare sous les épinettes de Norvège, 23 sous les épinettes blanches, 6 en sapinière. Filière mycologique de la Mauricie : aussi sous le pin gris.
+## Vérification
+Sur 84 lieux de découverte connus, 63 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 66 % du temps. La carte écarte les forêts les moins favorables, mais elle n'aide pas encore à choisir entre les autres. Cherchez d'abord les plantations d'épinettes.
+"""
+
+source = "MRNF"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Zones calculées pour tous les champignons à la fois (outils/paquets/mycologie.py). La requête lit celles de celui-ci.
+preparation = "mycologie-cepe"
+detail = 10
+simplification = 1
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 20
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Milieu favorable"
+couleur = "#8A4B1F"
+couleur_sombre = "#E0A070"
+motif = "plein"
+opacite = 45

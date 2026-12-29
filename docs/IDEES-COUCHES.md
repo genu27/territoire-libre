@@ -119,7 +119,7 @@ Je commencerais par les ponts : petite couche, forte utilité, fichier déjà su
 | 47 | **Forêt attaquée par la tordeuse** | Arbres morts, risque de chute, paysage gris | [MRNF](https://www.donneesquebec.ca/recherche/dataset/donnees-sur-les-perturbations-naturelles-insecte-tordeuse-des-bourgeons-de-lepinette), chaque année. Fiche | Défoliation n'est pas mortalité | P |
 | 48 | **Type de forêt** : feuillus, mélangée, résineux | Couleurs d'automne, abri, bois sec, gibier | [Carte écoforestière](https://www.donneesquebec.ca/recherche/dataset/carte-ecoforestiere-avec-perturbations), 12,4 Go. *Fait le 27 décembre 2026.* | Réduite environ dix fois : voir « Type de forêt » dans [DONNEES.md](DONNEES.md) | M |
 | 49 | **Où voir les couleurs** : érablières et feuillus en hauteur | Sortie d'automne | Calcul à partir de 48 et du relief | Dépend de 48 | M |
-| 50 | **Cueillette** : milieux probables pour bleuets et champignons | Une vraie raison de sortir | Âge des feux, type de forêt et sol | **Jamais** dire qu'une espèce est présente ou comestible | M |
+| 50 | **Cueillette** : milieux probables pour bleuets et champignons. Champignons faits le 2026-12-29 (« Mycologie », améliorations à la section 28), bleuets à faire | Une vraie raison de sortir | Âge des feux, type de forêt et sol | **Jamais** dire qu'une espèce est présente ou comestible | M |
 | 51 | **Tourbières** | À éviter à pied, belles à voir | [Milieux tourbeux](https://www.donneesquebec.ca/recherche/dataset/tourbieres). *Fait le 27 décembre 2026.* | Sol instable. Presque rien au nord du 51e parallèle | P |
 
 **Correction à `REFLEXIONS.md` :** « Changement du couvert forestier » y est proposé pour les coupes récentes. Sa fiche précise qu'il contient **seulement** les changements absents des sources officielles. La vraie source est le n° 41.
@@ -516,3 +516,25 @@ Le moteur lit une seule source par recette : un ensemble demande donc de l'adapt
 - Wikidata pourrait fournir des positions pour l'histoire, mais son service limitait les requêtes le jour de la recherche.
 - Compter un mot dans les noms (« Fort », « Moulin ») donne un ordre de grandeur, pas un nombre de vrais forts ou moulins.
 - Les chiffres tirés des toponymes ne comptent que les lieux qui ont un nom officiel.
+
+## 28. Mycologie : améliorations possibles
+
+Écrit le 29 décembre 2026, après la première version. Rien n'est commencé. Méthode et résultats actuels : [DONNEES.md](DONNEES.md), « Mycologie ».
+
+**Ce qui bloque.** Les arbres, l'âge et le drainage viennent d'une carte qui décrit des peuplements entiers. Pour la chanterelle, le cèpe, les bolets, le pied-de-mouton, la chanterelle en tube et les lactaires, presque toute la forêt convient. Ce qui décide de l'endroit exact (mousse, bois mort, petit creux humide, pluie récente) n'y est pas. Un modèle qui apprenait directement des découvertes, jugé sur des lieux jamais vus, ne faisait pas mieux que le hasard pour la chanterelle et le pleurote.
+
+| Idée | Pour quels champignons | Pourquoi | Effort |
+|---|---|---|---|
+| **Humidité tirée du lidar** du Québec (creux, bas de pente, indice d'humidité) | Chanterelle en tube, lactaires, trompette, chanterelle | Montre les petits creux que la carte forestière ne voit pas. Très gros téléchargement, gain non garanti : l'essayer d'abord sur un seul feuillet | G |
+| **Trouées et hauteur de la forêt**, aussi tirées du lidar | Pleurote, hydne coralloïde, polypore soufré | Indice de vieux arbres et de bois mort | G |
+| **Plus de découvertes libres et précises** (CC0, CC BY) | Matsutake, maïtaké, pied-de-mouton, chanterelle en tube, morilles | De 8 à 37 lieux connus seulement : trop peu pour régler ou vérifier | M |
+| **Refaire le pied-de-mouton** à partir des études | Pied-de-mouton | Le modèle qui apprenait des découvertes faisait mieux (46 à 57 % contre 33 % au hasard), mais sur 23 lieux seulement | P |
+| **Conifères dispersés parmi les feuillus** | Lactaires orangés | La moyenne sur 1,5 km efface quelques conifères dans une forêt de feuillus, là où sont plus de la moitié des découvertes | P |
+| **Force des feux** de l'année, dès qu'elle est publiée | Morille de feu | Un feu intense, qui met le sol à nu, donne plus de morilles | P |
+| **Vergers et lisières** | Morille du printemps | Nommés par les sources, absents du calcul | M |
+| **Indice de pluie récente**, sans réseau impossible | Tous | La pluie des dernières semaines décide de la récolte. Contraire à la règle « hors ligne » : à discuter | G |
+
+**Vos propres points** restent le meilleur guide : une chanterelle, un cèpe ou un maïtaké revient souvent au même endroit.
+
+**Chaque automne :** refaire la morille de feu avec les feux de l'année. Voir `AGENTS.md`.
+

@@ -1,0 +1,48 @@
+# Recette de la couche « Bolets rudes et orangés ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/mycologie_modeles.py.
+nom = "Bolets rudes et orangés"
+latin = "Leccinum spp."
+description = "De la mi-juin au début d'octobre. Trembles, bouleaux, pins gris et épinettes"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
+
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+methode = """
+## Ce qui compte
+- Arbres : bouleau blanc 100 %, peuplier faux-tremble 90 %, autres peupliers 90 %, pin gris 75 %, épinette noire 50 %, bouleau jaune 50 %, épinette blanche 45 %, sapin 30 %, pin rouge 30 %, épinette rouge 25 %, mélèze 15 %. Chaque arbre compte selon sa part de la forêt.
+- Âge de la forêt : 15 % de la note jusqu'à 20 ans, puis de plus en plus, jusqu'à 100 % à 110 ans.
+- Sol mal drainé : 50 % de moins si le drainage est imparfait ou mauvais, 60 % s'il est très mauvais.
+- Zone colorée : 85 % des endroits où poussent ces arbres, sans les moins favorables.
+## Études
+Filière mycologique de la Mauricie : une quinzaine d'espèces, sous les peupliers, les bouleaux et les conifères de plus de 15 ans. Mont-Louis (2008), en Gaspésie : des espèces des peupliers et des épinettes. Gévry (2010) : présent dans toutes les plantations de pins gris étudiées, 86 % des sapinières à bouleau et 57 à 75 % des pessières.
+## Vérification
+Sur 73 lieux de découverte connus, 64 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 66 % du temps. Ils acceptent presque toutes les forêts : la carte écarte surtout celles qui leur conviennent le moins.
+"""
+
+source = "MRNF"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Zones calculées pour tous les champignons à la fois (outils/paquets/mycologie.py). La requête lit celles de celui-ci.
+preparation = "mycologie-bolet"
+detail = 10
+simplification = 1
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 20
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Milieu favorable"
+couleur = "#C0441A"
+couleur_sombre = "#FF9466"
+motif = "plein"
+opacite = 45

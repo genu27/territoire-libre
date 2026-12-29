@@ -22,5 +22,8 @@ class SectionsTest {
     }
 
     @Test
+    fun `le nom latin suit la couche`() = assertEquals("Inonotus obliquus", objet.copy(latin = "Inonotus obliquus").section("Type", false).latin)
+
+    @Test
     fun `la couleur suit le fond`() = assertEquals(2, objet.section("Type", fondFonce = true).champs.first().couleur)
 }

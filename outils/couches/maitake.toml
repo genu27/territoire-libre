@@ -1,0 +1,49 @@
+# Recette de la couche « Maïtaké ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/mycologie_modeles.py.
+nom = "Maïtaké"
+latin = "Grifola frondosa"
+description = "De septembre à octobre. Au pied de vieux chênes, souvent le même d'année en année"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
+
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+methode = """
+## Ce qui compte
+- Arbres : chênes 100 %, ormes 20 %, érable à sucre 10 %, hêtre 10 %. Chaque arbre compte selon sa part de la forêt.
+- Âge de la forêt : 15 % de la note jusqu'à 20 ans, puis de plus en plus, jusqu'à 100 % à 110 ans.
+- Sol mal drainé (drainage imparfait, mauvais ou très mauvais) : 70 % de moins.
+- Température moyenne de juin à septembre : jusqu'à 60 % de moins à 14,5 °C et moins, aucune baisse à 17 °C et plus. Ces températures sont notre choix.
+- Zone colorée : le meilleur tiers des endroits où poussent ces arbres.
+## Études
+Un cueilleur du Québec (Boileau) et le guide du Service des forêts des États-Unis (Ostry et autres, 2011) : au pied de feuillus, surtout de vieux chênes affaiblis, au même endroit d'année en année. Il est rare au Québec.
+## Vérification
+Sur 19 lieux de découverte connus, 37 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 29 % du temps. C'est trop peu pour conclure.
+"""
+
+source = "MRNF et MELCCFP"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Zones calculées pour tous les champignons à la fois (outils/paquets/mycologie.py). La requête lit celles de celui-ci.
+preparation = "mycologie-maitake"
+detail = 10
+simplification = 1
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 20
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Milieu favorable"
+couleur = "#6E4B8E"
+couleur_sombre = "#CBA6F0"
+motif = "plein"
+opacite = 45

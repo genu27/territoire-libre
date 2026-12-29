@@ -18,6 +18,8 @@ data class Section(
     val titre: String?,
     val champs: List<Renseignement>,
     val avertissement: String? = null,
+    /** Nom scientifique, écrit plus pâle après le titre. */
+    val latin: String = "",
 )
 
 /** [couleur] : celle de la légende. [copie] : ce qu'un toucher copie, s'il y a lieu. */
@@ -31,6 +33,7 @@ fun ObjetTouche.section(type: String, fondFonce: Boolean) = Section(
     champs = listOf(Renseignement(type, classe, if (fondFonce) couleurSombre else couleur)) +
         champs.map { (nom, valeur) -> Renseignement(nom, valeur) },
     avertissement = avertissement.ifEmpty { null },
+    latin = latin,
 )
 
 /** Ce que le rôle d'évaluation dit de la propriété. Elle n'a pas de limites, d'où l'avertissement. */

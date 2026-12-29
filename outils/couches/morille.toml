@@ -1,0 +1,48 @@
+# Recette de la couche « Morille du printemps ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/mycologie_modeles.py.
+nom = "Morille du printemps"
+latin = "Morchella spp."
+description = "En mai et au début de juin. Frênes, ormes et peupliers"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
+
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+methode = """
+## Ce qui compte
+- Arbres : ormes 100 %, frênes 95 %, peuplier faux-tremble 65 %, autres peupliers 65 %, tilleul 35 %, érable à sucre 20 %, thuya 15 %, bouleau blanc 15 %, pin blanc 10 %. Chaque arbre compte selon sa part de la forêt.
+- Âge de la forêt : 15 % de la note jusqu'à 20 ans, puis de plus en plus, jusqu'à 100 % à 110 ans.
+- Sol mal drainé (drainage imparfait, mauvais ou très mauvais) : 70 % de moins.
+- Zone colorée : le meilleur tiers des endroits où poussent ces arbres.
+## Études
+Cercle des mycologues amateurs de Québec : sur le sable sous les peupliers, sur l'argile sous les vieux ormes et les frênes, et parfois sous les pommiers. Filière mycologique de la Mauricie : aussi au bord des bois et des routes, la morille blonde au sud et la conique jusqu'au nord. Une lisière, un vieux verger ou un arbre isolé n'est pas sur la carte.
+## Vérification
+Sur 26 lieux de découverte connus, 50 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 37 % du temps. C'est trop peu pour conclure.
+"""
+
+source = "MRNF"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Zones calculées pour tous les champignons à la fois (outils/paquets/mycologie.py). La requête lit celles de celui-ci.
+preparation = "mycologie-morille"
+detail = 10
+simplification = 1
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 20
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Milieu favorable"
+couleur = "#6B6A1A"
+couleur_sombre = "#D2CF5E"
+motif = "plein"
+opacite = 45

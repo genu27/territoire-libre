@@ -1,0 +1,48 @@
+# Recette de la couche « Lactaires orangés ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/mycologie_modeles.py.
+nom = "Lactaires orangés"
+latin = "Lactarius thyinos, L. deterrimus"
+description = "De la fin de juillet au début d'octobre. Épinettes et sapins, souvent en forêt fraîche ou humide"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
+
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+methode = """
+## Ce qui compte
+- Arbres : épinette de Norvège 100 %, épinette blanche 80 %, sapin 60 %, thuya 45 %, épinette rouge 40 %, pruche 25 %, mélèze 20 %, épinette noire 20 %. Chaque arbre compte selon sa part de la forêt.
+- Âge de la forêt : 50 % de la note jusqu'à 10 ans, puis de plus en plus, jusqu'à 100 % à 60 ans. Une plantation de 20 ans ou plus vaut au moins 85 %.
+- Sol mal drainé : 35 % de moins si le drainage est imparfait ou mauvais, 50 % s'il est très mauvais.
+- Zone colorée : 85 % des endroits où poussent ces arbres, sans les moins favorables.
+## Études
+Filière mycologique de la Mauricie : le lactaire saumoné, aussi nommé « du thuya », pousse au frais sous les sapins et les épinettes, et ne dépend pas du thuya. Fallu, en Estrie : 1,3 kg à l'hectare en sapinière à épinette rouge, 0,9 en sapinière à thuya. Gévry (2010) : le lactaire des épinettes était dans toutes les plantations d'épinettes étudiées et dans 64 % des sapinières fraîches.
+## Vérification
+Sur 81 lieux de découverte connus, 41 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 57 % du temps. C'est la carte la moins sûre : plus de la moitié sont hors des zones, là où quelques conifères poussent parmi les feuillus.
+"""
+
+source = "MRNF"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Zones calculées pour tous les champignons à la fois (outils/paquets/mycologie.py). La requête lit celles de celui-ci.
+preparation = "mycologie-lactaire"
+detail = 10
+simplification = 1
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 20
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Milieu favorable"
+couleur = "#5E7F1E"
+couleur_sombre = "#B9D95A"
+motif = "plein"
+opacite = 45

@@ -1,0 +1,48 @@
+# Recette de la couche « Pied-de-mouton ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/mycologie_modeles.py.
+nom = "Pied-de-mouton"
+latin = "Hydnum spp."
+description = "De la mi-août à octobre. Épinettes, sapins et pruches"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
+
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+methode = """
+## Ce qui compte
+- Arbres : épinette blanche 100 %, pruche 90 %, sapin 85 %, épinette noire 65 %, pin blanc 50 %, hêtre 50 %, bouleau blanc 50 %, pin rouge 40 %, épinette rouge 40 %, épinette de Norvège 40 %, pin gris 30 %, mélèze 30 %, chênes 30 %, bouleau jaune 25 %. Chaque arbre compte selon sa part de la forêt.
+- Âge de la forêt : 15 % de la note jusqu'à 20 ans, puis de plus en plus, jusqu'à 100 % à 110 ans.
+- Sol mal drainé : 50 % de moins si le drainage est imparfait ou mauvais, 60 % s'il est très mauvais.
+- Zone colorée : 85 % des endroits où poussent ces arbres, sans les moins favorables.
+## Études
+Filière mycologique de la Mauricie : sous l'épinette blanche, l'épinette de Norvège, le sapin et les pins, peu présent sous les feuillus; une espèce voisine pousse dans la sphaigne. Gévry (2010) : présent dans 43 % des anciens pâturages à épinette blanche, 36 à 38 % des sapinières à bouleau et 25 % des pessières humides.
+## Vérification
+Sur 23 lieux de découverte connus, 70 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 60 % du temps. Il accepte beaucoup de forêts : la carte écarte surtout celles qui lui conviennent le moins.
+"""
+
+source = "MRNF"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Zones calculées pour tous les champignons à la fois (outils/paquets/mycologie.py). La requête lit celles de celui-ci.
+preparation = "mycologie-hydne"
+detail = 10
+simplification = 1
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 20
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Milieu favorable"
+couleur = "#B5651D"
+couleur_sombre = "#F2B27A"
+motif = "plein"
+opacite = 45

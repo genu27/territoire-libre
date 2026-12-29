@@ -1,0 +1,50 @@
+# Recette de la couche « Morille de feu ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/mycologie_modeles.py.
+nom = "Morille de feu"
+latin = "Morchella spp."
+description = "De la fin de mai au début de juillet 2027. Forêts brûlées récemment, surtout en 2026, et surtout les pinèdes grises"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Vaut pour le printemps 2027, selon un calcul : le champignon peut être absent."
+
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+methode = """
+## Ce qui compte
+- Arbres : pin gris 100 %, pin rouge 70 %, pin blanc 60 %, peuplier faux-tremble 50 %, épinette noire 45 %, épinette blanche 45 %, épinette rouge 40 %, autres peupliers 40 %, sapin 35 %, bouleau blanc 35 %. Chaque arbre compte selon sa part de la forêt.
+- Année du feu : 2026 compte en entier, 2025 pour 30 % et 2024 pour 12 %. Ailleurs, la note est de 0.
+- Mois du feu : juin et juillet comptent en entier, août pour 75 %, mai pour 55 %, septembre pour 40 %, avril pour 30 %, les autres pour 20 %. Mois inconnu : 60 %.
+- Drainage : bon ou rapide. Baisse de 20 % s'il est modéré, de 60 % s'il est imparfait, de 85 % s'il est mauvais. Note de 0 sur un sol organique.
+- Forêt brûlée dont la carte ne nomme plus les arbres : 70 % dans une station sèche à lichens ou à éricacées, 50 % ailleurs.
+- Zone colorée : les 60 % les mieux notés des endroits brûlés. Le feu garde ses propres limites, sans moyenne de 1,5 km.
+## Études
+Bourdon (Université Laval, entrevues de 2016 à 2024) : au Québec, elle pousse un an après un feu intense de juin ou de juillet qui met le sol à nu, surtout dans les pinèdes grises. Fondation Miron-Royer : sous les pins, sur un sol sableux. Guide des Territoires du Nord-Ouest : surtout la première année, puis de moins en moins. La force des feux de 2026 n'est pas encore publiée : une partie des endroits colorés a peu brûlé.
+## Vérification
+Aucune découverte connue ne se trouve dans un feu récent : la carte n'a pas pu être vérifiée.
+"""
+
+source = "MRNF, MELCCFP et RNCan"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Zones calculées pour tous les champignons à la fois (outils/paquets/mycologie.py). La requête lit celles de celui-ci.
+preparation = "mycologie-morillefeu"
+detail = 10
+simplification = 1
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 20
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Milieu favorable"
+couleur = "#B3246B"
+couleur_sombre = "#FF7FBE"
+motif = "plein"
+opacite = 45

@@ -1,0 +1,49 @@
+# Recette de la couche « Chanterelle commune ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/mycologie_modeles.py.
+nom = "Chanterelle commune"
+latin = "Cantharellus spp."
+description = "De juillet à septembre. Forêts de sapins, d'épinettes, de pins, de pruches et de bouleaux, sur sol bien drainé"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
+
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+methode = """
+## Ce qui compte
+- Arbres : épinette rouge 100 %, sapin 90 %, pruche 90 %, pin gris 70 %, épinette blanche 65 %, hêtre 55 %, pin blanc 50 %, frênes 45 %, bouleau jaune 45 %, bouleau blanc 45 %, pin rouge 40 %, épinette de Norvège 40 %, chênes 40 %, peuplier faux-tremble 25 %, autres peupliers 25 %, épinette noire 25 %, thuya 20 %. Chaque arbre compte selon sa part de la forêt.
+- Âge de la forêt : 15 % de la note jusqu'à 20 ans, puis de plus en plus, jusqu'à 100 % à 110 ans.
+- Plantation de 20 ans ou plus : au moins 85 % pour l'âge.
+- Sol mal drainé (drainage imparfait, mauvais ou très mauvais) : 70 % de moins.
+- Zone colorée : 85 % des endroits où poussent ces arbres, sans les moins favorables.
+## Études
+Filière mycologique de la Mauricie : dans quinze sortes de forêts, surtout avec des conifères, et dans les plantations dès 15 ans. Fondation Miron-Royer : là où il y a des bouleaux. Thorn et autres (2017) : l'espèce de l'Est vit avec le sapin, l'épinette et le pin blanc. Fallu, en Estrie : liée au sapin, mais elle pousse un peu partout. Gévry (2010) : pessière à mousses et pinède grise.
+## Vérification
+Sur 79 lieux de découverte connus, 77 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 72 % du temps. Elle accepte presque toutes les forêts : la carte écarte surtout celles qui lui conviennent le moins.
+"""
+
+source = "MRNF"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Zones calculées pour tous les champignons à la fois (outils/paquets/mycologie.py). La requête lit celles de celui-ci.
+preparation = "mycologie-chanterelle"
+detail = 10
+simplification = 1
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 20
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Milieu favorable"
+couleur = "#C77700"
+couleur_sombre = "#FFB52E"
+motif = "plein"
+opacite = 45

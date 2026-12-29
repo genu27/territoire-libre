@@ -271,13 +271,13 @@ Dans les tuiles, tout est dans la couche `objets`. L'attribut `c` est la `valeur
 
 `masquee`, facultatif : la couche reste cachée après son téléchargement, jusqu'au choix de l'utilisateur. `opacite`, facultatif dans une classe de surface : force de la couleur, de 10 à 100. Une surface qui en a une n'a pas de contour et passe sous l'eau, pour que plusieurs se superposent.
 
-`methode`, facultatif : texte du bouton « ? », pour une couche calculée. Une ligne « ## » est un titre, « - » une puce. À corriger en même temps que le calcul. La fin du texte des dix animaux est dans `METHODE_FAUNE` (`facultatives.py`).
+`methode`, facultatif : texte du bouton « ? », pour une couche calculée. Une ligne « ## » est un titre, « - » une puce. À corriger en même temps que le calcul. La fin du texte des animaux est dans `METHODE_FAUNE`, celle des champignons dans `METHODE_MYCOLOGIE` (`facultatives.py`). `latin`, facultatif : nom scientifique, montré plus pâle, entre parenthèses.
 
 `preparation`, facultatif : calcul à faire avant la requête, qui en lit le résultat. `dossier`, facultatif : recette dont la source est la même, pour ne la télécharger qu'une fois. Les motifs `balise` et `balise_creuse` demandent un attribut `cap`, de 0 à 15 : direction de la pointe, en seizièmes de tour depuis le nord.
 
 `distance`, facultatif : vrai si la source, trop grosse, est lue à son adresse par la préparation. Dans une classe, `zoom` retarde son apparition, et `etiquette` nomme le champ, en mètres, écrit le long des lignes.
 
-`seconde`, facultatif : autre jeu, dont les tables s'ajoutent à celles de la source pour la même requête. `detail`, facultatif : grille des tuiles en puissance de 2, 12 par défaut.
+`seconde`, facultatif : autre jeu, dont les tables s'ajoutent à celles de la source pour la même requête. `detail`, facultatif : grille des tuiles en puissance de 2, 12 par défaut. `simplification`, facultatif : force de la simplification avant le dernier zoom, 4 par défaut, 1 pour de grandes surfaces trouées.
 
 **Vieilles forêts et forêts rares.** Deux jeux : 3 668 polygones de refuges biologiques et 268 d'écosystèmes forestiers exceptionnels, dont 22 de type « refuge », qui protègent des plantes menacées. Ceux-ci sont montrés à la demande de l'utilisateur.
 
@@ -328,6 +328,40 @@ Seuil des petites taches, avec ces derniers réglages et les zooms 9 à 11 : auc
 - **Aucune vérification sur le terrain.** Renard, raton, marmotte et lapin reposent sur des études faites ailleurs.
 - **Refaire le calcul :** sur un Mac, `outils/installer-env.sh`, puis `outils/ajouter-couche.py cerf`. Toutes les sources sont libres et téléchargées au premier appel, environ 21 Go; la carte forestière de 36 Go est extraite deux fois : prévoir 100 Go libres. Les dix animaux sont calculés ensemble, puis chaque couche est construite à part.
 - **Durée :** environ 13 minutes avec 10 processus de 2,6 Go de mémoire, une fois les sources préparées. Changer un modèle refait les notes; changer une constante des zones demande d'effacer `donnees/travail/faune-<animal>.gpkg`.
+
+**Mycologie** (`mycologie.py`, `mycologie_modeles.py`). Une note de 0 à 1 par peuplement de la carte écoforestière et par champignon, sans tenir compte de la saison. La carte montre de grandes zones dont la forêt convient au champignon, jamais un endroit exact, à la demande de l'utilisateur. Les poids et les études de chacun sont dans le champ `methode` de sa recette.
+
+- **Note :** Σ (part de chaque arbre × son poids), multipliée par l'âge de la forêt (0,15 à 20 ans, 1 à 110 ans), le drainage et, pour certains, le sable ou la chaleur de juin à septembre, puis élevée à la puissance 0,6. Une somme et non le meilleur arbre présent : avec le meilleur arbre, une pessière noire pure passait pour une pinède.
+- **Zones :** moyenne de la forêt dans un carré de 1,5 km, divisée par au moins la moitié de ce carré, par carrés de 300 m. Un brûlis n'est pas étalé. Seuls comptent les endroits notés 0,05 ou plus : le meilleur tiers est coloré, ou 85 % pour les champignons de `LARGES`, qui acceptent presque toutes les forêts. Contours lissés à 60 m, simplifiés à 120 m; lacs, champs et villes de plus de 25 ha exclus; zones d'au moins 1 km².
+- **Poids des arbres :** moyenne géométrique des sources et de la fréquence de l'arbre sur des étiquettes de récoltes (Québec, Ontario, Maritimes, nord-est des États-Unis), comparée à celle des autres champignons : 23 601 étiquettes, dont 11 434 nomment un arbre. Un arbre absent des sources n'entre que si les étiquettes le nomment plus souvent. Les champignons comptés dans des placettes (Gévry 2010) passent avant les étiquettes.
+- **Étiquettes :** 86 jeux de GBIF, seulement les mentions CC0 et CC BY. Sous CC BY, surtout l'Herbier national mycologique du Canada, le Musée royal de l'Ontario, l'International Barcode of Life et des mentions d'iNaturalist publiées sous cette licence. Sous CC0, surtout le Fongarium du Cercle des mycologues de Montréal, les U.S. National Fungus Collections, le Bell Museum, le New York Botanical Garden et le Field Museum. Aucune étiquette n'est copiée ici.
+- **Autres sources :** normales climatiques 1991-2020 (244 stations, température de juin à septembre); [superficies brûlées du Canada](https://cwfis.cfs.nrcan.gc.ca/datamart/metadata/nbac) (NBAC, 2024 à 2026), Licence du gouvernement ouvert – Canada. En 2026, 2 436 km² ont brûlé dans l'étendue de la carte, dont 813 sans carte écoforestière, au nord, et 893 en tourbière ou en terrain ouvert.
+- **Essais sans gain, donc écartés :** ruisseaux, pente, orientation, pH et texture du sol (SIIGSOL), densité, lisières.
+- **Contrôle des zones finies :** découvertes connues à 250 m près, une par carré de 1,5 km, dans une zone colorée; puis forêt au hasard, et lieux où d'autres champignons ont été signalés, les deux à moins de 60 km. Les gens signalent là où ils marchent : la dernière colonne en tient compte. Mentions de GBIF sous toutes licences, CC BY-NC comprise, pour ce contrôle seulement. Le contrôle n'est pas neuf : 178 découvertes libres ont servi à régler l'effet de l'âge et du drainage, la moitié des autres avait été vue pendant la mise au point, et la liste `LARGES` a été choisie après les avoir regardées.
+
+| Champignon | Lieux | Dans une zone | Forêt au hasard | Autres champignons |
+|---|---|---|---|---|
+| Matsutake | 8 | 38 % | 2 % | 4 % |
+| Chaga | 157 | 38 % | 22 % | 22 % |
+| Homard | 258 | 41 % | 27 % | 30 % |
+| Trompette | 39 | 72 % | 50 % | 54 % |
+| Morille du printemps | 26 | 50 % | 37 % | 42 % |
+| Polypore soufré | 129 | 70 % | 52 % | 58 % |
+| Hydne coralloïde | 171 | 64 % | 50 % | 53 % |
+| Maïtaké | 19 | 37 % | 29 % | 35 % |
+| Chanterelle en tube | 37 | 49 % | 41 % | 28 % |
+| Pleurote | 92 | 66 % | 56 % | 58 % |
+| Pied-de-mouton | 23 | 70 % | 60 % | 54 % |
+| Chanterelle commune | 79 | 77 % | 72 % | 67 % |
+| Bolets rudes | 73 | 64 % | 66 % | 56 % |
+| Cèpe | 84 | 63 % | 66 % | 61 % |
+| Lactaires | 81 | 41 % | 57 % | 45 % |
+
+  Cèpe, bolets et chanterelle : à peu près le hasard, car leurs zones couvrent presque toute la forêt. **Lactaires : moins bien que le hasard.** Matsutake, maïtaké, pied-de-mouton et morille : trop peu de lieux pour conclure. Morille de feu : aucune mention dans un feu récent. L'utilisateur a choisi de toutes les offrir; le « ? » de chacune donne ces chiffres.
+- **Plafond :** une régression apprise sur les découvertes et jugée sur des carrés de 20 km jamais vus ne fait pas mieux que le hasard pour la chanterelle et le pleurote, un peu mieux pour le cèpe, nettement mieux pour le polypore soufré et l'hydne coralloïde. Ses poids ont été jetés : des mentions CC BY-NC ne servent jamais au calcul. Pistes : [IDEES-COUCHES.md](IDEES-COUCHES.md), section 28.
+- **Jamais utilisé :** Mycoquébec, par décision de l'utilisateur.
+- **Aucune vérification sur le terrain.**
+- **Durée :** environ une minute et demie pour tous les champignons, une fois la carte forestière préparée par `faune.py`. Changer un modèle refait tout. Chaque automne, mettre à jour ensemble les feux, `ANNEE_FEU`, `ANNEES_FEUX` et le texte de la morille de feu.
 
 **Portes d'entrée** (`portes.py`). Les voies praticables du RQTT sont coupées aux limites du STF et du TRQ. Le territoire libre : modes `modes_libres` de `codes.json`, hors de tout territoire du TRQ. Le réseau atteignable : les routes publiques, peu importe à qui sont les terrains voisins, et les chemins hors des terrains privés, des réserves indiennes, des terres de catégorie I et des terrains fédéraux. Une voie privée n'en fait jamais partie. Deux sortes de portes : un chemin qui part de ce réseau et entre dans le territoire libre, et une route publique qui franchit la limite. Un chemin qui part d'une route publique déjà dans le territoire libre n'en est pas une. Il faut au moins 2 km de routes publiques reliées en tout, 250 m de routes avant la limite, pour une porte de route, et 250 m de voies après. Une enclave privée dans le territoire libre a donc une porte de chaque côté. Vers le même réseau, deux portes à moins de 150 m (chemins) ou 300 m (routes) n'en font qu'une. Une autoroute n'en a pas. Résultat : 4 996 portes. Sur 600 portes comparées aux données d'origine, toutes mènent au territoire libre à 6 m près et aucune ne demande de traverser un terrain privé par un chemin. Pour refaire cette comparaison, suivre aussi les voies voisines : la porte est souvent à quelques mètres du bout d'une voie. La date affichée est celle du RQTT. À refaire à la main après une nouvelle version du STF ou du TRQ, avec l'étape `sources` : environ une minute.
 
@@ -391,6 +425,8 @@ Mesures du 26 décembre 2026, en Mo (millions d'octets) : téléchargement, puis
 **Couches du 27 décembre 2026**, en plus, si l'utilisateur les choisit, pour tout le Québec : vieilles forêts et forêts rares 5,8 / 10,0; chablis récents 7,6 / 10,8 (au plus 2,9 / 4,0, région 01); tourbières 6,7 / 11,1; type de forêt 115,9 / 140,9 (au plus 18,0 / 21,9, région 02).
 
 **Faune**, en plus, si l'utilisateur la choisit, pour tout le Québec : lièvre 25,8 / 34,7; orignal 6,9 / 9,7; coyote 5,2 / 7,6; marmotte 5,1 / 6,9; loup 4,7 / 6,8; cerf 4,5 / 6,3; raton 4,1 / 5,8; ours 3,8 / 5,7; renard 3,5 / 5,3; lapin 2,6 / 3,5. Les dix : 66,3 / 92,3.
+
+**Mycologie**, en plus, si l'utilisateur la choisit, pour tout le Québec : lactaires 6,1 / 8,5; chanterelle 6,0 / 8,4; cèpe 6,0 / 8,4; pied-de-mouton 5,7 / 8,0; chanterelle en tube 5,6 / 7,9; bolets 5,5 / 7,8; homard 4,5 / 6,5; pleurote 3,1 / 4,6; morille du printemps 3,0 / 4,5; matsutake 2,5 / 3,8; chaga 2,3 / 3,4; trompette 1,9 / 2,9; hydne coralloïde 1,8 / 2,7; polypore soufré 1,2 / 1,9; maïtaké 0,6 / 1,0; morille de feu 0,03 / 0,10. Total : 55,7 / 80,2.
 
 Les tuiles communes à deux régions voisines sont comptées deux fois : l'espace réel est un peu plus petit. Les régions 09 et 10 forment près de 70 % de l'imagerie.
 
