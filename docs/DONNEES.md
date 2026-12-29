@@ -383,7 +383,7 @@ Dans l'extrait du Nord-du-Québec, le nom principal de plusieurs lieux est en sy
 
 ## Publication
 
-`outils/publier-paquets.py` envoie les paquets absents dans la version `donnees` de GitHub, puis le manifeste. `--essai` montre ce qui serait envoyé. Une fois le manifeste publié, il supprime définitivement les paquets plus anciens que la version précédente. `--couches` fait la même chose pour les recueils des couches facultatives et leur catalogue. Le script s'arrête avant tout envoi si la version devait dépasser 1 000 fichiers. `--retirer-regions` sert une seule fois : il supprime les anciens paquets par région, une fois les recueils en ligne et l'application à jour, car la version 0.1.40 ne lit que ces paquets. La version précédente reste en ligne : un téléchargement commencé avant la publication peut finir, et un retour en arrière reste possible.
+`outils/publier-paquets.py` envoie les paquets absents dans la version `donnees` de GitHub, puis le manifeste. `--essai` montre ce qui serait envoyé. Une fois le manifeste publié, il supprime définitivement les paquets plus anciens que la version précédente. `--couches` fait la même chose pour les recueils des couches facultatives et leur catalogue. Le script s'arrête avant tout envoi si la version devait dépasser 1 000 fichiers. Les anciens paquets par région des couches facultatives ont été supprimés le 29 décembre 2026 : la version 0.1.40 et les précédentes ne peuvent plus télécharger ces couches. La version précédente reste en ligne : un téléchargement commencé avant la publication peut finir, et un retour en arrière reste possible.
 
 ### Mise à jour hebdomadaire
 

@@ -99,7 +99,6 @@ outils/publier-paquets.py --essai   # show which packs would be published and de
 outils/publier-paquets.py --version-application   # after an app release: announce it to installed apps
 outils/ajouter-couche.py chemins   # build an optional layer from outils/couches/chemins.toml; without a name, only rewrite catalogue.json
 outils/publier-paquets.py --couches --essai   # same check for the optional layers; without --essai, publish them
-outils/publier-paquets.py --retirer-regions --essai   # once, after 0.1.41 is on the phone: per-region packs that recueils replace; without --essai, delete them
 outils/actualiser-territoire.py  # weekly job: rebuild the territory packs if government data changed
 outils/creer-cle.sh              # create the APK signing key, once
 ./gradlew assembleRelease        # signed APKs, one per processor type
