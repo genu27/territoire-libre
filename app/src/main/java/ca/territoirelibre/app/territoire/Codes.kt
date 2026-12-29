@@ -177,4 +177,6 @@ data class ObjetTouche(
     val couleurSombre: Int,
     val champs: List<Pair<String, String>>,
     val avertissement: String,
+    /** Nom scientifique, vide si la couche n'en a pas. */
+    val latin: String = "",
 ) : Serializable

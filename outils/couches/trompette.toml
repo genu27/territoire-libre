@@ -1,0 +1,49 @@
+# Recette de la couche « Trompette des morts ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/mycologie_modeles.py.
+nom = "Trompette des morts"
+latin = "Craterellus fallax"
+description = "De la fin de juillet à septembre. Vieilles forêts de hêtres, de chênes et de pruches"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
+
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+methode = """
+## Ce qui compte
+- Arbres : hêtre 100 %, chênes 95 %, pruche 75 %, bouleau jaune 45 %, tilleul 30 %, bouleau blanc 25 %. Chaque arbre compte selon sa part de la forêt.
+- Âge de la forêt : 15 % de la note jusqu'à 20 ans, puis de plus en plus, jusqu'à 100 % à 110 ans.
+- Sol mal drainé (drainage imparfait, mauvais ou très mauvais) : 70 % de moins.
+- Température moyenne de juin à septembre : jusqu'à 50 % de moins à 14 °C et moins, aucune baisse à 16,5 °C et plus. Ces températures sont notre choix.
+- Zone colorée : le meilleur tiers des endroits où poussent ces arbres.
+## Études
+Filière mycologique de la Mauricie : surtout sous les chênes rouges, et dans beaucoup d'autres forêts de feuillus ou de transition. Fondation Miron-Royer : forêts de feuillus ou mélangées.
+## Vérification
+Sur 39 lieux de découverte connus, 72 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 50 % du temps. Ces lieux sont peu nombreux, et tous dans le sud du Québec.
+"""
+
+source = "MRNF et MELCCFP"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Zones calculées pour tous les champignons à la fois (outils/paquets/mycologie.py). La requête lit celles de celui-ci.
+preparation = "mycologie-trompette"
+detail = 10
+simplification = 1
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 20
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Milieu favorable"
+couleur = "#4A4453"
+couleur_sombre = "#C9C0D6"
+motif = "plein"
+opacite = 45

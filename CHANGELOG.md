@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## 0.1.40 (29 décembre 2026)
+
+### Ajouté
+
+- « Mycologie (expérimental) », dans « Cartes hors ligne » : pour chaque champignon comestible, les grandes zones du sud du Québec dont la forêt lui convient. Chanterelles, cèpe, bolets, morilles, matsutake, homard, trompette des morts, lactaires, chaga, pleurote et d'autres. La saison est écrite dans la description de chaque couche.
+- Le bouton « ? » de chaque champignon explique le calcul : les arbres, l'âge de la forêt, le sol, les études, les limites et la comparaison avec de vraies découvertes. La carte n'identifie aucun champignon.
+- Des icônes de champignons pour vos points, dans la nouvelle catégorie « Mycologie », pour retrouver vos talles. L'icône « Champignons » y est maintenant rangée.
+- Le nom latin d'un champignon s'affiche en plus pâle après son nom courant, et la recherche d'icônes le connaît.
+
 ## 0.1.39 (28 décembre 2026)
 
 ### Ajouté

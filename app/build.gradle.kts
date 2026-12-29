@@ -20,8 +20,8 @@ android {
         applicationId = "ca.territoirelibre.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 40
-        versionName = "0.1.39"
+        versionCode = 41
+        versionName = "0.1.40"
     }
 
     signingConfigs {

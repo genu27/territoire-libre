@@ -13,9 +13,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 
 internal val LocalAlignementTexte = staticCompositionLocalOf { TextAlign.Start }
 
@@ -44,9 +50,28 @@ fun Annonce(alignement: Alignment.Horizontal = Alignment.Start, contenu: @Compos
     ) { contenu() }
 }
 
+/** « Chaga (Inonotus obliquus) », le nom scientifique plus pâle et plus petit que le nom courant. */
+@Composable
+fun nomEtLatin(nom: String, latin: String?): AnnotatedString = if (latin.isNullOrEmpty()) {
+    AnnotatedString(nom)
+} else {
+    buildAnnotatedString {
+        append(nom)
+        val pale = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+        withStyle(SpanStyle(pale, fontSize = 0.82.em, fontWeight = FontWeight.Normal)) {
+            append(" (")
+            withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(latin) }
+            append(")")
+        }
+    }
+}
+
 /** Surtitre qui dit de quel endroit on donne le statut. */
 @Composable
-fun Titre(texte: String) {
+fun Titre(texte: String) = Titre(AnnotatedString(texte))
+
+@Composable
+fun Titre(texte: AnnotatedString) {
     Text(
         texte,
         textAlign = LocalAlignementTexte.current,

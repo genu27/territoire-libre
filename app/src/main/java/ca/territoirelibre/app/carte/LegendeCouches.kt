@@ -62,6 +62,8 @@ class CoucheMenu(
     val notes: List<String> = emptyList(),
     /** Texte du bouton « ? », pour une couche que nous calculons. */
     val methode: String? = null,
+    /** Nom scientifique, écrit plus pâle après le titre. */
+    val latin: String = "",
 )
 
 /** Construit les couches du menu avec les couleurs et les motifs que la carte dessine en ce moment. */
@@ -218,6 +220,7 @@ class LegendeCouches(
                 },
             ),
             methode = definition.methode.ifEmpty { null },
+            latin = definition.latin,
         )
     }
 

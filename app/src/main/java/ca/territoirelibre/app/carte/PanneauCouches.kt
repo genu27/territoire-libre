@@ -67,6 +67,7 @@ import ca.territoirelibre.app.parametres.Affichage
 import ca.territoirelibre.app.ui.Choix
 import ca.territoirelibre.app.ui.Detail
 import ca.territoirelibre.app.ui.DialogueMethode
+import ca.territoirelibre.app.ui.nomEtLatin
 
 /** Au-delà, les choix côte à côte n'ont plus la place d'écrire leur nom. */
 private const val POLICE_LARGE = 1.3f
@@ -315,7 +316,7 @@ internal fun NomCouche(
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(couche.titre, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge)
+            Text(nomEtLatin(couche.titre, couche.latin), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge)
             if (expliquer != null && couche.methode != null) Aide(couche, expliquer)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -351,7 +352,7 @@ private fun PageCouche(couche: CoucheMenu, actions: @Composable () -> Unit, expl
         Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = retour) { Icon(painterResource(R.drawable.ic_retour), stringResource(R.string.retour)) }
             Text(
-                couche.titre,
+                nomEtLatin(couche.titre, couche.latin),
                 Modifier.weight(1f).semantics { heading() },
                 style = MaterialTheme.typography.titleMedium,
             )

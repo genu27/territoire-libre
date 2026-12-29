@@ -28,6 +28,13 @@ N'ajouter une entrée que si l'erreur peut se reproduire ou a été longue à r�
 - **Cause :** un script lance des processus avec `fork` après avoir chargé GDAL, ce que macOS n'accepte pas.
 - **Solution :** `multiprocessing.get_context("spawn")`, comme dans `faune.py`, avec le code principal sous `if __name__ == "__main__":`.
 
+### De longs triangles d'une autre teinte traversent une couche de surfaces
+
+- **Symptôme :** de loin, des pointes droites et plus foncées dans une grande zone colorée. Elles restent au même endroit quand on déplace la carte.
+- **Cause :** MapLibre 13.8 découpe les surfaces en triangles avec une vieille version d'`earcut` (0.12), qui se trompe quand les trous d'un polygone se touchent. La simplification `-S4` de tippecanoe crée ces contacts. Mesuré avec la même version sur la chanterelle en tube : jusqu'à 63 % d'une tuile au zoom 10.
+- **Solution :** `simplification = 1` dans la recette. Pour les champignons, la pire tuile passe de 63 à 4 % (bolets, zoom 9), et presque toutes les autres sont sous 1 %, pour environ 40 % de plus à télécharger. Une grille plus fine (`detail = 12`) coûte plus et ne suffit pas.
+- **Non corrigé :** les couches plus anciennes gardent `-S4`. Mesuré le 29 décembre 2026 : orignal, une tuile fausse à 7 % au zoom 10; réseau cellulaire, une à 48 % au zoom 10 et une à 23 % au zoom 11. Ajouter l'option à leur recette à leur prochaine reconstruction.
+
 ## Terminal du Mac
 
 ### Une liste est traitée comme un seul mot

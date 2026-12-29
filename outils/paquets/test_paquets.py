@@ -398,6 +398,12 @@ class Recettes(unittest.TestCase):
         self.refuse("détail", detail=13)
         self.assertEqual(10, facultatives.lire_recette("foret")["detail"])
 
+    def test_simplification(self):
+        self.refuse("simplification", simplification=0)
+        # À 4, de grandes zones trouées se remplissent de faux triangles sur le téléphone.
+        for nom in facultatives.GROUPES["mycologie"]["couches"]:
+            self.assertEqual(1, facultatives.lire_recette(nom)["simplification"], nom)
+
     def test_contraste(self):
         self.assertAlmostEqual(21, facultatives.contraste("#000000", "#FFFFFF"))
         self.assertAlmostEqual(1, facultatives.contraste("#5B2A0C", "#5B2A0C"))

@@ -46,6 +46,10 @@ enum class FamilleIcones(
         R.string.famille_foret, 0xFF55751A.toInt(), 24f, 24f, 1.16f,
         "M5,5H27Q43,5 43,21V43H21Q5,43 5,27Z",
     ),
+    MYCOLOGIE(
+        R.string.famille_mycologie, 0xFFA68B71.toInt(), 24f, 23.5f, 1.27f,
+        "M24,1.5C38,1.5 46.5,11 46.5,23.5Q46.5,32 39,32.5H38V41Q38,46.5 32.5,46.5H15.5Q10,46.5 10,41V32.5H9Q1.5,32 1.5,23.5C1.5,11 10,1.5 24,1.5Z",
+    ),
     RELIEF(
         R.string.famille_relief, 0xFF5C5680.toInt(), 24f, 26.5f, 1.08f,
         "M17.5,4.5H30.5Q33,4.5 34,7L46,39.5Q47.2,43.5 43,43.5H5Q0.8,43.5 2,39.5L14,7Q15,4.5 17.5,4.5Z",
@@ -82,6 +86,8 @@ enum class IconePoint(
     /** Autres mots qui la font trouver. */
     @StringRes val mots: Int,
     val dessin: String,
+    /** Nom scientifique, le même dans toutes les langues, montré plus pâle après le nom. */
+    val latin: String? = null,
 ) {
     FAVORI(
         FamilleIcones.REPERES, R.string.icone_favori, R.string.icone_favori_mots,
@@ -445,10 +451,6 @@ enum class IconePoint(
         FamilleIcones.FORET, R.string.icone_framboises, R.string.icone_framboises_mots,
         "P M4.65,10a1.75,1.75 0 1,0 3.5,0a1.75,1.75 0 1,0 -3.5,0ZM8.45,10a1.75,1.75 0 1,0 3.5,0a1.75,1.75 0 1,0 -3.5,0ZM12.15,10a1.75,1.75 0 1,0 3.5,0a1.75,1.75 0 1,0 -3.5,0ZM15.850000000000001,10a1.75,1.75 0 1,0 3.5,0a1.75,1.75 0 1,0 -3.5,0ZM6.449999999999999,13.6a1.75,1.75 0 1,0 3.5,0a1.75,1.75 0 1,0 -3.5,0ZM10.25,13.6a1.75,1.75 0 1,0 3.5,0a1.75,1.75 0 1,0 -3.5,0ZM14.05,13.6a1.75,1.75 0 1,0 3.5,0a1.75,1.75 0 1,0 -3.5,0ZM8.25,17.1a1.75,1.75 0 1,0 3.5,0a1.75,1.75 0 1,0 -3.5,0ZM12.25,17.1a1.75,1.75 0 1,0 3.5,0a1.75,1.75 0 1,0 -3.5,0ZM10.25,20.4a1.75,1.75 0 1,0 3.5,0a1.75,1.75 0 1,0 -3.5,0Z|P M12,7.8L5,7L8.8,5.2L7.4,2L12,4.4L16.6,2L15.2,5.2L19,7Z",
     ),
-    CHAMPIGNONS(
-        FamilleIcones.FORET, R.string.icone_champignons, R.string.icone_champignons_mots,
-        "P M1.8,12Q2.2,2.8 12,2.8T22.2,12Q22.2,13.6 20.6,13.6H3.4Q1.8,13.6 1.8,12Z|V M6.4,8.6a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0Z|V M12.299999999999999,6.4a1.3,1.3 0 1,0 2.6,0a1.3,1.3 0 1,0 -2.6,0Z|V M15.3,10.2a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0Z|P M9,14.8H15L15.9,19.6Q15.9,21.4 12,21.4T8.1,19.6Z",
-    ),
     TETES_DE_VIOLON(
         FamilleIcones.FORET, R.string.icone_tetes_de_violon, R.string.icone_tetes_de_violon_mots,
         "T2.7 M8,22Q17.5,18.5 18.4,10.4A6.6,6.6 0 1 0 6,12.2A4.4,4.4 0 0 0 14,10.6A2.4,2.4 0 0 0 10.2,9.4|P M12.6,19.4Q17.4,17.6 20.6,20.8Q16.4,23 12.6,19.4Z",
@@ -476,6 +478,110 @@ enum class IconePoint(
     CLAIRIERE(
         FamilleIcones.FORET, R.string.icone_clairiere, R.string.icone_clairiere_mots,
         "P M5,6L8,11H6.8L9,15.5H6V18H4V15.5H1L3.2,11H2Z|P M19,6L22,11H20.8L23,15.5H20V18H18V15.5H15L17.2,11H16Z|P M9.4,5.8a2.6,2.6 0 1,0 5.2,0a2.6,2.6 0 1,0 -5.2,0Z|T2.1 M2,20.8H22",
+    ),
+    CHAMPIGNONS(
+        FamilleIcones.MYCOLOGIE, R.string.icone_champignons, R.string.icone_champignons_mots,
+        "P M1.8,12Q2.2,2.8 12,2.8T22.2,12Q22.2,13.6 20.6,13.6H3.4Q1.8,13.6 1.8,12Z|V M6.4,8.6a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0Z|V M12.299999999999999,6.4a1.3,1.3 0 1,0 2.6,0a1.3,1.3 0 1,0 -2.6,0Z|V M15.3,10.2a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0Z|P M9,14.8H15L15.9,19.6Q15.9,21.4 12,21.4T8.1,19.6Z",
+    ),
+    CHANTERELLE(
+        FamilleIcones.MYCOLOGIE, R.string.icone_chanterelle, R.string.icone_chanterelle_mots,
+        "P M1.8,6.4Q4.4,2.8 7.4,4.8Q9.6,2.6 12,4.6Q14.4,2.6 16.6,4.8Q19.6,2.8 22.2,6.4Q19.8,11 16.2,13.4Q14.6,15.8 14.8,20.4Q14.8,22.2 12,22.2T9.2,20.4Q9.4,15.8 7.8,13.4Q4.2,11 1.8,6.4Z|U1.2 M6.4,8Q9.8,12 10.4,18M12,7.6V18M17.6,8Q14.2,12 13.6,18",
+        latin = "Cantharellus spp.",
+    ),
+    CHANTERELLE_EN_TUBE(
+        FamilleIcones.MYCOLOGIE, R.string.icone_chanterelle_en_tube, R.string.icone_chanterelle_en_tube_mots,
+        "P M1.4,4.8Q3.2,2.2 5.6,3.8Q7.5,5.2 9.4,3.8Q11.8,2.2 13.6,4.8Q12.4,8.6 9.2,10.2Q8.6,15 9.4,22.2H5.6Q6.4,15 5.8,10.2Q2.6,8.6 1.4,4.8Z|P M12.6,11.8Q14,9.8 15.8,11Q17.4,12.2 19,11Q20.8,9.8 22.4,11.8Q21.4,14.8 18.9,16Q18.4,18.8 19,22.2H15.8Q16.4,18.8 16.1,16Q13.6,14.8 12.6,11.8Z",
+        latin = "Craterellus tubaeformis",
+    ),
+    TROMPETTE_DES_MORTS(
+        FamilleIcones.MYCOLOGIE, R.string.icone_trompette_des_morts, R.string.icone_trompette_des_morts_mots,
+        "P M2,6Q3,1.6 12,1.6T22,6Q21,9.2 16.8,11Q14.2,15 13.8,22.4H10.2Q9.8,15 7.2,11Q3,9.2 2,6Z|V M5.6,5.4a6.4,2 0 1,0 12.8,0a6.4,2 0 1,0 -12.8,0Z",
+        latin = "Craterellus fallax",
+    ),
+    CEPE(
+        FamilleIcones.MYCOLOGIE, R.string.icone_cepe, R.string.icone_cepe_mots,
+        "P M1.8,11.2Q2.2,2.6 12,2.6T22.2,11.2Q22.2,13.2 20,13.2H4Q1.8,13.2 1.8,11.2Z|P M8.2,14.4H15.8Q18.4,18.2 17.4,20.6Q16.2,22.2 12,22.2T6.6,20.6Q5.6,18.2 8.2,14.4Z",
+        latin = "Boletus edulis",
+    ),
+    BOLET_RUDE(
+        FamilleIcones.MYCOLOGIE, R.string.icone_bolet_rude, R.string.icone_bolet_rude_mots,
+        "P M4,8.6Q4.4,1.6 12,1.6T20,8.6Q20,10.2 18.2,10.2H5.8Q4,10.2 4,8.6Z|P M9.4,11.4H14.6L16.2,20.6Q16,22.4 12,22.4T7.8,20.6Z|V M10.25,13.6a0.75,0.75 0 1,0 1.5,0a0.75,0.75 0 1,0 -1.5,0ZM12.55,15.2a0.75,0.75 0 1,0 1.5,0a0.75,0.75 0 1,0 -1.5,0ZM9.65,16.6a0.75,0.75 0 1,0 1.5,0a0.75,0.75 0 1,0 -1.5,0ZM12.85,18.4a0.75,0.75 0 1,0 1.5,0a0.75,0.75 0 1,0 -1.5,0ZM9.85,19.8a0.75,0.75 0 1,0 1.5,0a0.75,0.75 0 1,0 -1.5,0Z",
+        latin = "Leccinum spp.",
+    ),
+    MATSUTAKE(
+        FamilleIcones.MYCOLOGIE, R.string.icone_matsutake, R.string.icone_matsutake_mots,
+        "P M3,8.6Q3.8,1.8 12,1.8T21,8.6Q21,10 19.4,10H4.6Q3,10 3,8.6Z|P M8.2,11.2H15.8L14,22.6H10Z|V M4.2,12.6Q12,10.2 19.8,12.6L18.8,18.4Q12,16.2 5.2,18.4Z|P M5.8,13.8Q12,11.8 18.2,13.8L17.4,17Q12,15.2 6.6,17Z",
+        latin = "Tricholoma magnivelare",
+    ),
+    CHAMPIGNON_HOMARD(
+        FamilleIcones.MYCOLOGIE, R.string.icone_champignon_homard, R.string.icone_champignon_homard_mots,
+        "P M1.6,8.2Q2,3.8 6.4,5.2Q8.6,2 12.2,4.4Q15.6,1.6 18,4.8Q22.8,4.2 22.4,8.8Q21,12.8 17.2,14.2L16.6,20.2Q15.6,22.4 12,22.4T7.6,20.2L7,14.2Q2.8,12.4 1.6,8.2Z|V M5,8.6a1,1 0 1,0 2,0a1,1 0 1,0 -2,0ZM9,7.4a1,1 0 1,0 2,0a1,1 0 1,0 -2,0ZM13.2,7.8a1,1 0 1,0 2,0a1,1 0 1,0 -2,0ZM17.2,8.4a1,1 0 1,0 2,0a1,1 0 1,0 -2,0ZM7.6,11.6a1,1 0 1,0 2,0a1,1 0 1,0 -2,0ZM11.4,11.4a1,1 0 1,0 2,0a1,1 0 1,0 -2,0ZM15,11.8a1,1 0 1,0 2,0a1,1 0 1,0 -2,0ZM9.5,15.6a0.9,0.9 0 1,0 1.8,0a0.9,0.9 0 1,0 -1.8,0ZM12.9,15.8a0.9,0.9 0 1,0 1.8,0a0.9,0.9 0 1,0 -1.8,0ZM11.1,19a0.9,0.9 0 1,0 1.8,0a0.9,0.9 0 1,0 -1.8,0Z",
+        latin = "Hypomyces lactifluorum",
+    ),
+    PIED_DE_MOUTON(
+        FamilleIcones.MYCOLOGIE, R.string.icone_pied_de_mouton, R.string.icone_pied_de_mouton_mots,
+        "P M1.6,8.4Q3.4,2.6 9.6,3.8Q15.4,1.8 20,4.6Q23.2,7 22,9.2Q21,10.2 19.2,10.2H4Q1.8,10.2 1.6,8.4Z|P M2.8,11.2H4.8L3.8,15.8ZM5.2,11.2H7.2L6.2,15.8ZM7.5,11.2H9.5L8.5,15.8ZM14.6,11.2H16.6L15.6,15.8ZM17,11.2H19L18,15.8ZM19.3,11.2H21.3L20.3,15.8Z|P M10,11.2H14.1L15,20.8Q14.8,22.4 12,22.4T9,20.8Z",
+        latin = "Hydnum spp.",
+    ),
+    LACTAIRE(
+        FamilleIcones.MYCOLOGIE, R.string.icone_lactaire, R.string.icone_lactaire_mots,
+        "P M1.8,4.8Q12,9.4 22.2,4.8Q22,11.4 15.4,12.8H8.6Q2,11.4 1.8,4.8Z|P M9.4,14H14.6V20.4Q14.6,22.4 12,22.4T9.4,20.4Z|P M5,14.6Q7.4,18 7.1,19.4Q6.6,21 5,21T2.9,19.4Q2.6,18 5,14.6Z|P M19,14.6Q21.4,18 21.1,19.4Q20.6,21 19,21T16.9,19.4Q16.6,18 19,14.6Z",
+        latin = "Lactarius spp.",
+    ),
+    MORILLE(
+        FamilleIcones.MYCOLOGIE, R.string.icone_morille, R.string.icone_morille_mots,
+        "P M12,1.6Q18.6,5 18.4,11.2Q18.2,15.2 14.8,15.6H9.2Q5.8,15.2 5.6,11.2Q5.4,5 12,1.6Z|V M10.8,5.4a1.2,1.6 0 1,0 2.4,0a1.2,1.6 0 1,0 -2.4,0ZM7.9,8.3a1.1,1.5 0 1,0 2.2,0a1.1,1.5 0 1,0 -2.2,0ZM13.9,8.3a1.1,1.5 0 1,0 2.2,0a1.1,1.5 0 1,0 -2.2,0ZM10.8,10a1.2,1.6 0 1,0 2.4,0a1.2,1.6 0 1,0 -2.4,0ZM7.6,12.3a1,1.3 0 1,0 2,0a1,1.3 0 1,0 -2,0ZM14.4,12.3a1,1.3 0 1,0 2,0a1,1.3 0 1,0 -2,0Z|P M9.6,16.6H14.4L15.2,21Q15,22.4 12,22.4T8.8,21Z",
+        latin = "Morchella spp.",
+    ),
+    MORILLE_DE_FEU(
+        FamilleIcones.MYCOLOGIE, R.string.icone_morille_de_feu, R.string.icone_morille_de_feu_mots,
+        "P M6.48,1.74Q12.02,4.6 11.86,9.81Q11.69,13.17 8.83,13.5H4.13Q1.27,13.17 1.1,9.81Q0.94,4.6 6.48,1.74Z|V M5.47,4.94a1.01,1.34 0 1,0 2.02,0a1.01,1.34 0 1,0 -2.02,0ZM3.04,7.37a0.92,1.26 0 1,0 1.85,0a0.92,1.26 0 1,0 -1.85,0ZM8.08,7.37a0.92,1.26 0 1,0 1.85,0a0.92,1.26 0 1,0 -1.85,0ZM5.47,8.8a1.01,1.34 0 1,0 2.02,0a1.01,1.34 0 1,0 -2.02,0ZM2.78,10.73a0.84,1.09 0 1,0 1.68,0a0.84,1.09 0 1,0 -1.68,0ZM8.5,10.73a0.84,1.09 0 1,0 1.68,0a0.84,1.09 0 1,0 -1.68,0Z|P M4.46,16.94H8.5L9.17,20.64Q9,21.82 6.48,21.82T3.79,20.64Z|V M17.6,5Q24.8,11.6 24,17.2Q23.2,23.8 17.8,23.8T11.9,17.4Q12,13.6 14.6,11.2Z|P M17.8,7.4Q23,12.6 22.6,17.2Q22,22.4 17.8,22.4T13.2,17.6Q13.4,14.8 15.2,13Q15.6,15 16.8,15.2Q18.6,12 17.8,7.4Z",
+        latin = "Morchella spp.",
+    ),
+    CHAGA(
+        FamilleIcones.MYCOLOGIE, R.string.icone_chaga, R.string.icone_chaga_mots,
+        "P M9.4,1.4H19V22.6H9.4Z|U1.4 M15.4,4.6H19M13.6,8.4H16.6M15.8,13.4H19M13.4,18.6H16.8|V M.6,12L3.4,7.6L6.6,8L8.4,5.6L12.8,7.8L12.6,11.4L14.4,14.2L11.4,17L10,20.6L6.2,19.4L2.4,19.6L2.4,15.6Z|P M2.2,12.2L4.2,9L7.2,9.4L8.8,7.4L11.4,8.8L11.2,11.8L12.6,14L10.2,16.2L9,18.8L6.4,18L3.8,18.2L3.8,15Z|U1 M6.2,11.4L8,13.4L6.4,15.4M8,13.4L10,12.4",
+        latin = "Inonotus obliquus",
+    ),
+    PLEUROTE(
+        FamilleIcones.MYCOLOGIE, R.string.icone_pleurote, R.string.icone_pleurote_mots,
+        "P M1.6,1.4H6.4V22.6H1.6Z|P M7.6,3.2Q15.6,.8 20.6,4.8Q19.8,8.8 7.6,9Z|P M7.6,10.2Q17.8,7.8 22.6,12Q21.8,16 7.6,16Z|P M7.6,17.2Q14.8,15.6 18.8,18.6Q17.8,22 7.6,22Z",
+        latin = "Pleurotus spp.",
+    ),
+    HYDNE_CORALLOIDE(
+        FamilleIcones.MYCOLOGIE, R.string.icone_hydne_coralloide, R.string.icone_hydne_coralloide_mots,
+        "P M1.4,1.4H6V22.6H1.4Z|P M7.2,9Q7.6,2.6 15,2.6T22.8,9Z|P M7.2,10H9.9L8.55,16ZM10.4,10H13.1L11.75,19.6ZM13.65,10H16.35L15,22ZM16.9,10H19.6L18.25,19.6ZM20.1,10H22.8L21.45,16Z",
+        latin = "Hericium spp.",
+    ),
+    POLYPORE_SOUFRE(
+        FamilleIcones.MYCOLOGIE, R.string.icone_polypore_soufre, R.string.icone_polypore_soufre_mots,
+        "P M5,6.4Q5.84,1.4 12,1.4T19,6.4Q16.67,9 14.33,6.4Q12,9 9.67,6.4Q7.33,9 5,6.4Z|V M0.6,13.8Q1.97,6.6 12,6.6T23.4,13.8Q19.6,16.4 15.8,13.8Q12,16.4 8.2,13.8Q4.4,16.4 0.6,13.8Z|P M1.6,13.6Q2.85,7.8 12,7.8T22.4,13.6Q18.93,16.2 15.47,13.6Q12,16.2 8.53,13.6Q5.07,16.2 1.6,13.6Z|V M2.8,21Q3.9,14 12,14T21.2,21Q18.13,23.6 15.07,21Q12,23.6 8.93,21Q5.87,23.6 2.8,21Z|P M3.8,20.8Q4.78,15.2 12,15.2T20.2,20.8Q17.47,23.4 14.73,20.8Q12,23.4 9.27,20.8Q6.53,23.4 3.8,20.8Z",
+        latin = "Laetiporus sulphureus",
+    ),
+    MAITAKE(
+        FamilleIcones.MYCOLOGIE, R.string.icone_maitake, R.string.icone_maitake_mots,
+        "V M2.2,6.4a4.8,4.8 0 1,0 9.6,0a4.8,4.8 0 1,0 -9.6,0Z|P M3,6.4a4,4 0 1,0 8,0a4,4 0 1,0 -8,0Z|V M12.2,6.4a4.8,4.8 0 1,0 9.6,0a4.8,4.8 0 1,0 -9.6,0Z|P M13,6.4a4,4 0 1,0 8,0a4,4 0 1,0 -8,0Z|V M7,5a5,5 0 1,0 10,0a5,5 0 1,0 -10,0Z|P M7.8,5a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0Z|V M0.2,11.6a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0Z|P M1,11.6a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0Z|V M15.4,11.6a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0Z|P M16.2,11.6a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0Z|V M4.4,10.6a4.6,4.6 0 1,0 9.2,0a4.6,4.6 0 1,0 -9.2,0Z|P M5.2,10.6a3.8,3.8 0 1,0 7.6,0a3.8,3.8 0 1,0 -7.6,0Z|V M10.4,10.6a4.6,4.6 0 1,0 9.2,0a4.6,4.6 0 1,0 -9.2,0Z|P M11.2,10.6a3.8,3.8 0 1,0 7.6,0a3.8,3.8 0 1,0 -7.6,0Z|V M2.8,15.6a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0Z|P M3.6,15.6a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0Z|V M12.8,15.6a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0Z|P M13.6,15.6a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0Z|V M7.4,15a4.6,4.6 0 1,0 9.2,0a4.6,4.6 0 1,0 -9.2,0Z|P M8.2,15a3.8,3.8 0 1,0 7.6,0a3.8,3.8 0 1,0 -7.6,0Z|P M8.6,18.4Q12,20.4 15.4,18.4L14,22.6H10Z",
+        latin = "Grifola frondosa",
+    ),
+    COPRIN_CHEVELU(
+        FamilleIcones.MYCOLOGIE, R.string.icone_coprin_chevelu, R.string.icone_coprin_chevelu_mots,
+        "P M12,1.4Q17,2 17.4,9V16H6.6V9Q7,2 12,1.4Z|U1.2 M8.6,7.6L10.6,9.4M13.2,5.4L15.2,7.2M12.2,9.8L14.2,11.6M8.4,12L10.4,13.8M14,13L15.8,14.6|P M10.4,17.2H13.6V22.6H10.4Z",
+        latin = "Coprinus comatus",
+    ),
+    VESSE_DE_LOUP(
+        FamilleIcones.MYCOLOGIE, R.string.icone_vesse_de_loup, R.string.icone_vesse_de_loup_mots,
+        "P M2.6,11a9.4,9.4 0 1,0 18.8,0a9.4,9.4 0 1,0 -18.8,0Z|U1.4 M6,8.4Q8,4.8 11.6,4.4|P M8,20.6Q12,22 16,20.6L15.2,22.8H8.8Z",
+        latin = "Calvatia gigantea",
+    ),
+    ARMILLAIRE(
+        FamilleIcones.MYCOLOGIE, R.string.icone_armillaire, R.string.icone_armillaire_mots,
+        "T2.2 M6,9Q7,16 10.4,21.4M18,9Q17,16 13.6,21.4|T2.6 M12,7V21.4|V M.4,11.8Q.4,4.4 6.2,4.4T12,11.8ZM12,11.8Q12,4.4 17.8,4.4T23.6,11.8Z|P M1.4,10.6Q1.6,5.6 6,5.6T10.8,10.6ZM13.2,10.6Q13.4,5.6 18,5.6T22.6,10.6Z|V M5.6,8.6Q5.8,.6 12,.6T18.4,8.6Z|P M6.8,7.4Q7,1.8 12,1.8T17.2,7.4Z",
+        latin = "Armillaria spp.",
+    ),
+    PHOLIOTE_RIDEE(
+        FamilleIcones.MYCOLOGIE, R.string.icone_pholiote_ridee, R.string.icone_pholiote_ridee_mots,
+        "P M2,11.2Q3.6,2.4 12,2.4T22,11.2Q21.8,12.8 20,12.8H4Q2.2,12.8 2,11.2Z|U1.1 M6.6,11.4Q7,7.4 9,5.2M10.4,11.4Q10.4,7.6 11,5M13.6,11.4Q13.6,7.6 13,5M17.4,11.4Q17,7.4 15,5.2|P M10,14H14V15.4H10Z|P M7,16.2H17V18H7Z|P M10,18.8H14V20.8Q14,22.4 12,22.4T10,20.8Z",
+        latin = "Cortinarius caperatus",
     ),
 
     SOMMET(
@@ -675,7 +781,7 @@ enum class IconePoint(
     }
 }
 
-/** Icône et les textes où la chercher. */
+/** Icône et les textes où la chercher, en plus de son nom scientifique. */
 data class IconeCherchable(val icone: IconePoint, val nom: String, val mots: String, val famille: String)
 
 private val SEPARATEUR = Regex("[^a-z0-9]+")
@@ -697,7 +803,7 @@ fun filtrerIcones(texte: String, icones: List<IconeCherchable>): List<IconePoint
         any { it.startsWith(mot) || (mot.length > 4 && mot[0] in "ld" && it.startsWith(mot.drop(1))) }
     return icones.mapNotNull { (icone, nom, mots, famille) ->
         val duNom = decouper(nom)
-        val desMots = duNom + decouper(mots)
+        val desMots = duNom + decouper(mots) + decouper(icone.latin.orEmpty())
         val tousLesMots = desMots + decouper(famille)
         val rang = when {
             cherches.all(duNom::contient) -> 0

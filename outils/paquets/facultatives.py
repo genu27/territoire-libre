@@ -31,9 +31,12 @@ ZOOM_MAX = 13
 GROUPES = {
     "forets": {"nom": "Forêts et tourbières", "description": "Type de forêt, vieilles forêts, chablis et tourbières",
                "couches": ["foret", "vieillesforets", "chablis", "tourbieres"]},
-    "faune": {"nom": "Faune (expérimental)", "description": "Habitat favorable à dix mammifères, dans le sud du Québec",
+    "faune": {"nom": "Faune (expérimental)", "description": "Habitat favorable à des mammifères, dans le sud du Québec",
               "couches": ["orignal", "cerf", "lievre", "ours", "renard", "raton", "marmotte", "lapin", "coyote", "loup"]},
-    "reseau": {"nom": "Réseau cellulaire", "description": "Où un cellulaire devrait capter, selon deux cartes officielles",
+    "mycologie": {"nom": "Mycologie (expérimental)", "description": "Milieu favorable à des champignons comestibles, dans le sud du Québec",
+                  "couches": ["chanterelle", "cepe", "bolet", "morille", "morillefeu", "homard", "matsutake", "tubulaire", "trompette", "hydne",
+                              "lactaire", "chaga", "pleurote", "herisson", "soufre", "maitake"]},
+    "reseau": {"nom": "Réseau cellulaire", "description": "Où un cellulaire devrait capter, selon des cartes officielles",
                "couches": ["cellulaire", "lte"]},
 }
 
@@ -55,12 +58,15 @@ CHAMPS = {"nom", "description", "geometrie", "zooms", "avertissement", "source",
 # distance : vrai si la préparation lit la source à son adresse, trop grosse pour être téléchargée.
 # seconde : autre jeu, dont les tables s'ajoutent à celles de la source pour la même requête.
 # detail : finesse de la grille des tuiles, en puissance de 2 (12 par défaut). 10 suffit à une source généralisée.
+# simplification : force de la simplification avant le dernier zoom, 4 par défaut. 1 pour de grandes surfaces trouées : voir docs/DEPANNAGE.md.
 # classes_commutables : faux pour un seul interrupteur, la légende montrant les classes sans le leur.
 # masquee : vrai si la couche reste cachée après son téléchargement, jusqu'au choix de l'utilisateur.
 # methode : texte du bouton « ? » de la couche. « ## » commence un titre, « - » une puce.
 # famille : titre du menu des couches sous lequel la couche est rangée, avec les autres du même titre.
-CHAMPS_LIBRES = {"incluse", "dossier", "preparation", "seconde", "detail", "classes_commutables", "famille", "distance", "masquee", "methode"}
+# latin : nom scientifique, montré plus pâle après le nom.
+CHAMPS_LIBRES = {"latin", "incluse", "dossier", "preparation", "seconde", "detail", "simplification", "classes_commutables", "famille", "distance", "masquee", "methode"}
 FAUNE = ("orignal", "cerf", "lievre", "ours", "renard", "raton", "marmotte", "lapin", "coyote", "loup")
+MYCOLOGIE = tuple(GROUPES["mycologie"]["couches"])
 
 
 def _faune(animal, _source):
@@ -69,8 +75,14 @@ def _faune(animal, _source):
     return faune.preparer(animal)
 
 
+def _mycologie(champignon, _source):
+    import mycologie
+    return mycologie.preparer(champignon)
+
+
 PREPARATIONS = {"courbes": courbes.preparer, "foret": foret.preparer, "portes": portes.preparer,
-                **{f"faune-{animal}": functools.partial(_faune, animal) for animal in FAUNE}}
+                **{f"faune-{animal}": functools.partial(_faune, animal) for animal in FAUNE},
+                **{f"mycologie-{champignon}": functools.partial(_mycologie, champignon) for champignon in MYCOLOGIE}}
 CHAMPS_CLASSE = {"valeur", "codes", "nom", "couleur", "couleur_sombre", "motif", "masquee"}
 # zoom : premier zoom de la classe, si elle paraît plus tard que la couche.
 # etiquette : champ de la fiche écrit le long des lignes, en mètres.
@@ -91,7 +103,7 @@ OPTIONS = {
 }
 
 
-# Suite du texte « ? » des dix animaux, calculés ensemble par faune.py.
+# Suite du texte « ? » des animaux, calculés ensemble par faune.py.
 METHODE_FAUNE = """## Données utilisées
 - Carte écoforestière du Québec : type, âge, hauteur et densité de chaque peuplement, coupes, champs, milieux humides.
 - Inventaire annuel des cultures du Canada, 2025 : foin, céréales, maïs, soya et vergers.
@@ -108,6 +120,21 @@ Chaque animal n'utilise que les données nommées plus haut, en plus de son aire
 - Une petite tache prend la couleur de ses voisines : moins de 14 ha pour le lièvre, le lapin, la marmotte et le raton laveur, moins de 70 ha pour les animaux qui se déplacent davantage. Les contours sont simplifiés à 120 m près.
 ## Limites
 La note compare des endroits entre eux. Ce n'est ni une probabilité de voir l'animal, ni un nombre d'animaux. Rien n'a été vérifié sur le terrain. Les statistiques de piégeage dépendent aussi du nombre de trappeurs."""
+
+# Suite du texte « ? » des champignons, calculés ensemble par mycologie.py.
+METHODE_MYCOLOGIE = """## Données utilisées
+- Carte écoforestière du Québec : arbres, âge, drainage et sol de chaque forêt. Si elle dit seulement « résineux » ou « feuillus », les arbres sont ceux des forêts mieux connues du même type écologique.
+- Normales climatiques du Québec, de 1991 à 2020 : température de juin à septembre, estimée entre 244 stations, seulement si elle est nommée plus haut.
+- Superficies brûlées du Canada, de 2024 à 2026, pour la morille de feu seulement.
+- Étiquettes d'herbiers de licence libre, du Québec, de l'Ontario, des Maritimes et du nord-est des États-Unis : 11 434 récoltes de champignons qui nomment des arbres. Le pourcentage de chaque arbre combine ces étiquettes et les études.
+## Du calcul à la carte
+- Chaque forêt reçoit une note de 0 à 100 : les pourcentages décrits plus haut sont multipliés, puis adoucis pour que plusieurs petites baisses n'effacent pas un bon endroit.
+- La note d'un endroit est la moyenne de la forêt dans un carré de 1,5 km. Elle baisse si la forêt couvre moins de la moitié de ce carré.
+- « Milieu favorable » : les mieux notés des endroits où poussent les arbres du champignon, soit ceux qui ont une note de 5 ou plus. La part gardée est donnée plus haut, et la note minimale est la même partout au Québec.
+- Un lac, un champ ou une ville de plus de 25 ha n'est pas coloré. Une zone couvre au moins 1 km². Les contours sont simplifiés à 120 m près.
+- La saison n'entre pas dans le calcul : elle est écrite dans la description.
+## Limites
+Une zone colorée a la forêt qui convient au champignon. Ce n'est pas une preuve qu'il y pousse, et il peut aussi pousser ailleurs. La pluie des dernières semaines, la mousse et le bois mort ne sont pas sur la carte. Une partie des lieux de découverte connus a servi à régler l'effet de l'âge et du drainage. Rien n'a été vérifié sur le terrain. La carte n'identifie aucun champignon, et plusieurs espèces comestibles ont un sosie toxique."""
 
 
 def _luminance(couleur):
@@ -132,7 +159,8 @@ def verifier_recette(nom, recette):
     exiger(not ecart, f"champs manquants ou inconnus {sorted(ecart)}")
     for champ in ("incluse", "classes_commutables", "distance", "masquee"):
         exiger(isinstance(recette.get(champ, False), bool), f"« {champ} » doit être vrai ou faux")
-    exiger(isinstance(recette.get("methode", ""), str), "« methode » doit être un texte")
+    for champ in ("methode", "latin"):
+        exiger(isinstance(recette.get(champ, ""), str), f"« {champ} » doit être un texte")
     exiger(recette.get("preparation", "portes") in PREPARATIONS, "préparation inconnue")
     exiger(not recette.get("distance") or "preparation" in recette, "une source lue à distance demande une préparation")
     exiger(recette["geometrie"] in MOTIFS, "géométrie inconnue")
@@ -142,6 +170,7 @@ def verifier_recette(nom, recette):
         exiger(set(seconde) == {"jeu", "adresse", "fichier"}, "champs de la seconde source")
         exiger(seconde["adresse"].startswith("https://"), "adresse non sécurisée")
     exiger(recette.get("detail", 12) in range(9, 13), "détail hors de 9 à 12")
+    exiger(recette.get("simplification", 4) in range(1, 11), "simplification hors de 1 à 10")
     minimum, maximum = recette["zooms"]
     exiger(4 <= minimum <= maximum <= ZOOM_MAX, f"zooms hors de 4 à {ZOOM_MAX}")
     classes = recette["classes"]
@@ -229,7 +258,7 @@ def _exporter(recette, source, sortie):
 
 def _tuiler(recette, entree, sortie):
     minimum, maximum = recette["zooms"]
-    options = list(OPTIONS[recette["geometrie"]])
+    options = [f"-S{recette.get('simplification', 4)}" if o == "-S4" else o for o in OPTIONS[recette["geometrie"]]]
     if detail := recette.get("detail"):
         # Réunir les objets empêcherait de simplifier leurs limites communes de la même façon. Et sur une grille moins fine,
         # tippecanoe remplacerait les petites surfaces par des carrés sans rapport avec leur forme.
@@ -308,7 +337,10 @@ def entree_catalogue(nom, recette, date, paquets):
     if famille := recette.get("famille"):
         groupe["famille"] = famille
     if methode := recette.get("methode", "").strip():
-        groupe["methode"] = f"{methode}\n{METHODE_FAUNE}" if nom in FAUNE else methode
+        suite = METHODE_FAUNE if nom in FAUNE else METHODE_MYCOLOGIE if nom in MYCOLOGIE else ""
+        groupe["methode"] = f"{methode}\n{suite}".strip()
+    if latin := recette.get("latin"):
+        groupe["latin"] = latin
     return {"id": nom, **groupe, **{cle: recette[cle] for cle in repris}, "incluse": recette.get("incluse", False),
             "classesCommutables": recette.get("classes_commutables", True), "masquee": recette.get("masquee", False),
             "date": date, "classes": classes, "paquets": paquets}

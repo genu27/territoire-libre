@@ -1,0 +1,49 @@
+# Recette de la couche « Champignon homard ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/mycologie_modeles.py.
+nom = "Champignon homard"
+latin = "Hypomyces lactifluorum"
+description = "De juillet à septembre. Pins, sapins, pruches et peupliers, surtout sur un sol sableux"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
+
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+methode = """
+## Ce qui compte
+- Arbres : pin blanc 100 %, peuplier faux-tremble 85 %, pin gris 85 %, autres peupliers 85 %, épinette rouge 85 %, sapin 80 %, pruche 80 %, bouleau blanc 65 %, tilleul 55 %, pin rouge 55 %, frênes 45 %, chênes 45 %, épinette de Norvège 35 %, épinette blanche 35 %, hêtre 30 %, épinette noire 30 %, bouleau jaune 30 %. Chaque arbre compte selon sa part de la forêt.
+- Âge de la forêt : 15 % de la note jusqu'à 20 ans, puis de plus en plus, jusqu'à 100 % à 110 ans.
+- Sol mal drainé (drainage imparfait, mauvais ou très mauvais) : 70 % de moins.
+- Sol : jusqu'à 50 % de moins sans dépôt de sable.
+- Zone colorée : le meilleur tiers des endroits où poussent ces arbres.
+## Études
+Filière mycologique de la Mauricie et Fondation Miron-Royer : sur un terrain sableux, avec des pins ou d'autres conifères. Mont-Louis (2008), en Gaspésie : forêts mêlées de bouleaux, de peupliers et de conifères. Université du Québec à Chicoutimi (2013), plus au nord : toujours sur du sable, sous des pins gris ou des peupliers 7 fois sur 8. Il pousse sur des russules, liées aux mêmes arbres.
+## Vérification
+Sur 258 lieux de découverte connus, 41 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 27 % du temps. Au nord du 48e parallèle et demi, peu de découvertes sont connues : la carte y est moins sûre.
+"""
+
+source = "MRNF"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Zones calculées pour tous les champignons à la fois (outils/paquets/mycologie.py). La requête lit celles de celui-ci.
+preparation = "mycologie-homard"
+detail = 10
+simplification = 1
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 20
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Milieu favorable"
+couleur = "#D03A5B"
+couleur_sombre = "#FF8FA3"
+motif = "plein"
+opacite = 45

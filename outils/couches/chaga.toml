@@ -1,0 +1,48 @@
+# Recette de la couche « Chaga ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/mycologie_modeles.py.
+nom = "Chaga"
+latin = "Inonotus obliquus"
+description = "Toute l'année, plus facile à voir sans les feuilles. Vieux bouleaux jaunes et blancs"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
+
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+methode = """
+## Ce qui compte
+- Arbres : bouleau jaune 100 %, bouleau blanc 55 %. Chaque arbre compte selon sa part de la forêt.
+- Âge de la forêt : 15 % de la note jusqu'à 20 ans, puis de plus en plus, jusqu'à 100 % à 110 ans.
+- Sol mal drainé (drainage imparfait, mauvais ou très mauvais) : 70 % de moins.
+- Zone colorée : le meilleur tiers des endroits où poussent ces arbres.
+## Études
+Filière mycologique de la Mauricie et Fondation Miron-Royer : sur les bouleaux blancs et jaunes vivants, rarement sur un autre arbre. Brydon-Williams (2019), au New Hampshire : sur 2 % des bouleaux, mais dans 56 % des forêts, surtout sur les vieux et gros bouleaux jaunes. Slowik (2020), dans les Grands Lacs : davantage en forêt mûre.
+## Vérification
+Sur 157 lieux de découverte connus, 38 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 22 % du temps. Presque tous ces lieux sont dans le sud du Québec.
+"""
+
+source = "MRNF"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Zones calculées pour tous les champignons à la fois (outils/paquets/mycologie.py). La requête lit celles de celui-ci.
+preparation = "mycologie-chaga"
+detail = 10
+simplification = 1
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 20
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Milieu favorable"
+couleur = "#3A2A22"
+couleur_sombre = "#D9B8A0"
+motif = "plein"
+opacite = 45

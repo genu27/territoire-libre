@@ -1,0 +1,48 @@
+# Recette de la couche « Hydne coralloïde ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/mycologie_modeles.py.
+nom = "Hydne coralloïde"
+latin = "Hericium spp."
+description = "D'août à octobre. Vieux hêtres et érables, morts ou affaiblis"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
+
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+methode = """
+## Ce qui compte
+- Arbres : hêtre 100 %, érable à sucre 40 %, tilleul 35 %, érable rouge 25 %, chênes 20 %, bouleau jaune 20 %, frênes 15 %, peuplier faux-tremble 10 %, pruche 10 %, autres peupliers 10 %. Chaque arbre compte selon sa part de la forêt.
+- Âge de la forêt : 15 % de la note jusqu'à 20 ans, puis de plus en plus, jusqu'à 100 % à 110 ans.
+- Sol mal drainé (drainage imparfait, mauvais ou très mauvais) : 70 % de moins.
+- Zone colorée : le meilleur tiers des endroits où poussent ces arbres.
+## Études
+Guide du Service des forêts des États-Unis (Ostry et autres, 2011) et ministère des Ressources naturelles du Minnesota : sur les troncs de feuillus morts ou mourants, souvent des hêtres, des érables et des chênes. La couche réunit les espèces proches, dont l'hydne hérisson.
+## Vérification
+Sur 171 lieux de découverte connus, 64 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 50 % du temps. Presque tous ces lieux sont dans le sud du Québec.
+"""
+
+source = "MRNF"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Zones calculées pour tous les champignons à la fois (outils/paquets/mycologie.py). La requête lit celles de celui-ci.
+preparation = "mycologie-herisson"
+detail = 10
+simplification = 1
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 20
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Milieu favorable"
+couleur = "#0B7F6F"
+couleur_sombre = "#5FDCC4"
+motif = "plein"
+opacite = 45

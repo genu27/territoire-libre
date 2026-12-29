@@ -74,6 +74,8 @@ data class CoucheFacultative(
     val masquee: Boolean = false,
     /** Comment la couche est calculée, montré par le bouton « ? ». Vide pour des données reprises telles quelles. */
     val methode: String = "",
+    /** Nom scientifique, montré plus pâle après [nom]. Vide si la couche n'en a pas. */
+    val latin: String = "",
 ) {
     init {
         require(couche !in Couche.ESSENTIELLES) { "Nom réservé" }
@@ -194,6 +196,7 @@ data class Catalogue(val couches: List<CoucheFacultative>) {
                 classesCommutables = fiche.optBoolean("classesCommutables", true),
                 masquee = fiche.optBoolean("masquee", false),
                 methode = fiche.optString("methode"),
+                latin = fiche.optString("latin"),
                 groupe = groupe,
                 famille = fiche.optString("famille").ifEmpty { groupe?.nom },
             )

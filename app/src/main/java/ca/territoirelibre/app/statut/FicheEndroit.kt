@@ -30,6 +30,7 @@ import ca.territoirelibre.app.ui.Detail
 import ca.territoirelibre.app.ui.Ligne
 import ca.territoirelibre.app.ui.Principal
 import ca.territoirelibre.app.ui.Titre
+import ca.territoirelibre.app.ui.nomEtLatin
 
 /**
  * Tout ce que les données disent de l'endroit touché sur la carte ou d'un point d'intérêt, avec la même icône que le
@@ -123,7 +124,7 @@ fun FicheEndroit(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Annonce {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            section.titre?.let { Titre(it) }
+                            section.titre?.let { Titre(nomEtLatin(it, section.latin)) }
                             Champs { for (champ in section.champs) Champ(champ) }
                             section.avertissement?.let { Detail(it) }
                         }
