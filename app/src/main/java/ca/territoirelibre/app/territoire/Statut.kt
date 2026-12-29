@@ -80,6 +80,8 @@ data class Lieu(
     val nomEau: String? = null,
     /** Ruisseau dessiné d'un simple trait. Le statut du terrain reste affiché. */
     val ruisseau: String? = null,
+    /** Nom du sentier à cet endroit. Il peut traverser un terrain privé : le statut reste affiché. */
+    val sentier: String? = null,
 ) {
     /**
      * Dans une zec ou un autre territoire, « libre » induirait en erreur : des règles d'accès s'y appliquent.
@@ -95,6 +97,13 @@ fun Lieu.avecEau(eau: Eau?, etendue: String, riviere: String): Lieu = when (eau?
     GenreEau.ETENDUE -> copy(nomEau = eau.nom ?: etendue.takeIf { statut == Statut.PRIVE })
     GenreEau.RIVIERE -> copy(nomEau = eau.nom ?: riviere.takeIf { statut == Statut.PRIVE })
 }
+
+/**
+ * À appeler après [avecEau]. Le long d'une rivière étroite, c'est le sentier qui est sous les pieds : l'eau garde son nom,
+ * mais ne remplace plus le statut. Sur un lac, le lac l'emporte.
+ */
+fun Lieu.avecSentier(nom: String?, eau: Eau?): Lieu =
+    if (nom == null || eau?.genre == GenreEau.ETENDUE) this else copy(sentier = nom, nomEau = null, ruisseau = eau?.nom)
 
 /** Un lac ou une rivière garde les autres statuts, par exemple une réserve indienne ou un territoire protégé. */
 internal val STATUTS_REMPLACES_PAR_L_EAU =

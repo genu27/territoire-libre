@@ -31,6 +31,11 @@ class StyleCarteTest {
     }
 
     @Test
+    fun `les sentiers se placent sous des couches qui existent`() {
+        for (repere in listOf(COUCHE_CHEMINS, PREMIER_NOM)) assertTrue(repere, modele.contains("\"id\": \"$repere\""))
+    }
+
+    @Test
     fun `le statut des terres se place sous toute l'eau`() {
         val couches = Regex("\"id\": \"([^\"]+)\".*?\"type\": \"([^\"]+)\".*").findAll(modele).toList()
         val eau = couches.indexOfFirst { it.groupValues[1] == COUCHE_EAU }

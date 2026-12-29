@@ -96,6 +96,9 @@ Composants intégrés à l'application
 
 - XZ for Java, licence 0BSD. https://tukaani.org/xz/java.html
 
+- Icône du randonneur : Material Icons, © Google, licence Apache 2.0, déplacée
+  dans son cadre. https://github.com/google/material-design-icons
+
 - Police Noto Sans, © The Noto Project Authors. SIL Open Font License 1.1, dont
   le texte se trouve dans app/src/main/assets/polices/OFL.txt. Glyphes préparés
   par Protomaps : https://github.com/protomaps/basemaps-assets

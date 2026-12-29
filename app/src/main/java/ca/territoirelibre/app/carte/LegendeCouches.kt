@@ -170,6 +170,23 @@ class LegendeCouches(
         methode = stringResource(R.string.municipal_methode),
     )
 
+    @Composable
+    fun sentiers() = CoucheMenu(
+        "sentiers", stringResource(R.string.sentiers_titre), stringResource(R.string.sentiers_detail), affichage.sentiers,
+        basculer = { choix -> changer { it.copy(sentiers = choix) } },
+        types = listOf(
+            TypeCouche(stringResource(R.string.sentiers_trait), {
+                val largeur = 3.dp.toPx()
+                val tirets = PathEffect.dashPathEffect(FloatArray(TIRETS_SENTIER.size) { TIRETS_SENTIER[it] * largeur })
+                val fin = Offset(size.width, center.y)
+                drawRect(fond)
+                drawLine(Color(bordSentier(fondFonce)), Offset(0f, center.y), fin, largeur + 2.dp.toPx())
+                drawLine(Color(couleurSentier(fondFonce)), Offset(0f, center.y), fin, largeur, pathEffect = tirets)
+            }),
+        ),
+        notes = listOf(stringResource(R.string.sentiers_zoom), stringResource(R.string.sentiers_avertissement)),
+    )
+
     /** Tout vient du catalogue, y compris les textes. */
     @Composable
     fun facultative(couche: CoucheInstallee): CoucheMenu {

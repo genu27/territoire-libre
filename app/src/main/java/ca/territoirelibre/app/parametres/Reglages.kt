@@ -45,6 +45,8 @@ data class Affichage(
     val territoires: Boolean = true,
     /** Propriétés municipales, qui ne font pas partie du territoire public. */
     val municipal: Boolean = false,
+    /** Sentiers mis en évidence. La carte de base les montre toujours, en plus discret et sans nom. */
+    val sentiers: Boolean = false,
     /** Types que l'utilisateur ne veut pas voir sur la carte. Le statut du lieu, lui, les donne toujours. */
     val statutsMasques: Set<GroupeStatuts> = emptySet(),
     val vocationsMasquees: Set<Vocation> = emptySet(),
@@ -99,6 +101,7 @@ private val STATUT = booleanPreferencesKey("statut")
 private val AFFECTATION = booleanPreferencesKey("affectation")
 private val TERRITOIRES = booleanPreferencesKey("territoires")
 private val MUNICIPAL = booleanPreferencesKey("municipal")
+private val SENTIERS = booleanPreferencesKey("sentiers")
 // Noms de `GroupeStatuts`, de `Vocation`, de `GroupeTerritoires` et de `TypeMunicipal` : ne pas les renommer.
 private val STATUTS_MASQUES = stringSetPreferencesKey("statuts_masques")
 private val VOCATIONS_MASQUEES = stringSetPreferencesKey("vocations_masquees")
@@ -137,6 +140,7 @@ internal fun Preferences.affichage(): Affichage {
         affectation = this[AFFECTATION] ?: defaut.affectation,
         territoires = this[TERRITOIRES] ?: defaut.territoires,
         municipal = this[MUNICIPAL] ?: defaut.municipal,
+        sentiers = this[SENTIERS] ?: defaut.sentiers,
         statutsMasques = types(STATUTS_MASQUES, defaut.statutsMasques),
         vocationsMasquees = types(VOCATIONS_MASQUEES, defaut.vocationsMasquees),
         territoiresMasques = types(TERRITOIRES_MASQUES, defaut.territoiresMasques),
@@ -218,6 +222,7 @@ internal fun MutablePreferences.retenir(affichage: Affichage) {
     this[AFFECTATION] = affichage.affectation
     this[TERRITOIRES] = affichage.territoires
     this[MUNICIPAL] = affichage.municipal
+    this[SENTIERS] = affichage.sentiers
     retenir(STATUTS_MASQUES, affichage.statutsMasques)
     retenir(VOCATIONS_MASQUEES, affichage.vocationsMasquees)
     retenir(TERRITOIRES_MASQUES, affichage.territoiresMasques)

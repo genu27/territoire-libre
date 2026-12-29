@@ -337,7 +337,7 @@ private fun aire(anneau: IntArray): Long {
 }
 
 /** Distance de l'endroit à la [ligne], dans l'unité de la tuile. */
-private fun ecart(ligne: IntArray, u: Double, v: Double): Double = (2 until ligne.size step 2).minOfOrNull { i ->
+internal fun ecart(ligne: IntArray, u: Double, v: Double): Double = (2 until ligne.size step 2).minOfOrNull { i ->
     val x = ligne[i - 2].toDouble()
     val y = ligne[i - 1].toDouble()
     val dx = ligne[i] - x

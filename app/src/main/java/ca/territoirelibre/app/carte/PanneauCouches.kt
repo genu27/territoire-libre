@@ -104,9 +104,11 @@ fun PanneauCouches(
         )
         val autres = stringResource(R.string.couches_famille_autres)
         // Celles sans famille viennent en dernier.
-        for ((famille, couches) in choisies.sortedBy { it.definition.famille == null }.groupBy { it.definition.famille ?: autres }) {
-            put(famille, couches.map { legende.facultative(it) })
-        }
+        val parFamille = choisies.sortedBy { it.definition.famille == null }.groupBy { it.definition.famille ?: autres }
+        // Même titre que dans le catalogue : les chemins et les sentiers facultatifs suivent.
+        val chemins = stringResource(R.string.couches_famille_chemins)
+        put(chemins, listOf(legende.sentiers()) + parFamille[chemins].orEmpty().map { legende.facultative(it) })
+        for ((famille, couches) in parFamille - chemins) put(famille, couches.map { legende.facultative(it) })
     }
     val parId = toutes.values.flatten().associateBy { it.id }
     val epinglees = favoris.mapNotNull { parId[it] }

@@ -38,7 +38,7 @@ import ca.territoirelibre.app.ui.fondPourBlanc
 
 /**
  * À gauche, l'arbre dit par sa [couleur] sur quel terrain on est, gris si elle est nulle. Une autre [icone] le remplace
- * sur l'eau ou pour une montagne. À droite, le GPS dit si on peut s'y fier. [deplie] est nul s'il n'y a rien à déplier.
+ * sur l'eau, sur un sentier ou pour une montagne. À droite, le GPS dit si on peut s'y fier. [deplie] est nul s'il n'y a rien à déplier.
  */
 @Composable
 internal fun Entete(
@@ -81,7 +81,11 @@ internal fun Entete(
 }
 
 @DrawableRes
-internal fun iconeLieu(lieu: Lieu) = if (surEau(lieu)) R.drawable.ic_poisson else R.drawable.ic_arbre
+internal fun iconeLieu(lieu: Lieu) = when {
+    lieu.sentier != null -> R.drawable.ic_randonneur
+    surEau(lieu) -> R.drawable.ic_poisson
+    else -> R.drawable.ic_arbre
+}
 
 /**
  * L'endroit, et seulement les avertissements sans lesquels il pourrait être mal compris. [sousUnNom] : vrai si un nom
@@ -91,10 +95,11 @@ internal fun iconeLieu(lieu: Lieu) = if (surEau(lieu)) R.drawable.ic_poisson els
 internal fun Resume(lieu: Lieu, deplie: Boolean, nomEau: String? = lieu.nomEau, sousUnNom: Boolean = false) {
     // Dans une zec, c'est d'abord le terrain privé qui compte pour la personne qui s'y trouve.
     val prive = lieu.statut == Statut.PRIVE && lieu.nomEau == null
+    if (lieu.sentier != null) Nom(lieu.sentier, sousUnNom)
     if (nomEau != null) Principal(nomEau)
     // Un ruisseau peut traverser un terrain privé : il n'en cache pas le statut.
-    if (lieu.ruisseau != null) Principal(lieu.ruisseau)
-    val secondaire = sousUnNom || lieu.nomEau != null || lieu.ruisseau != null
+    if (lieu.ruisseau != null) Nom(lieu.ruisseau, lieu.sentier != null)
+    val secondaire = sousUnNom || lieu.nomEau != null || lieu.ruisseau != null || lieu.sentier != null
     if (prive) Nom(stringResource(Statut.PRIVE.libelle), secondaire)
     for (territoire in lieu.territoires) {
         Nom(nomComplet(territoire), prive || secondaire)

@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 0.1.39 (28 décembre 2026)
+
+### Ajouté
+
+- « Sentiers », dans « Couches et légende » : les sentiers de la carte de base ressortent mieux, avec leur nom de près s'il est connu.
+- Sur un sentier qui a un nom, ou quand vous en touchez un, son nom s'affiche en haut avec un randonneur. Le statut du terrain reste juste dessous.
+
 ## 0.1.38 (28 décembre 2026)
 
 ### Ajouté

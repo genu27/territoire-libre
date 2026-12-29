@@ -180,6 +180,7 @@
     <string name="couches_couleurs_affectation">Affectation</string>
     <string name="couches_couleurs_aucune">Aucune</string>
     <string name="couches_famille_territoire">Territoire</string>
+    <string name="couches_famille_chemins">Chemins et sentiers</string>
     <string name="couches_famille_autres">Autres couches</string>
     <string name="couches_ouvrir">Voir la légende et les types</string>
     <string name="couches_termine">Terminé</string>
@@ -219,6 +220,11 @@
     <string name="territoires_parc">Parc national, régional ou marin</string>
     <string name="territoires_conservation">Réserve écologique, réserve nationale de faune ou refuge</string>
     <string name="territoires_autre">Autre territoire</string>
+    <string name="sentiers_titre">Sentiers</string>
+    <string name="sentiers_detail">Sentiers de la carte de base, avec leur nom s\'il est connu</string>
+    <string name="sentiers_trait">Sentier</string>
+    <string name="sentiers_zoom">Agrandissez la carte pour voir les sentiers, puis leurs noms.</string>
+    <string name="sentiers_avertissement">Un sentier peut servir au quad ou au ski, ou passer sur un terrain privé.</string>
     <string name="municipal_titre">Propriétés municipales</string>
     <string name="municipal_detail">Parcs et terrains des municipalités, un point par propriété</string>
     <string name="municipal_parcs">Parcs et terrains de jeux</string>
