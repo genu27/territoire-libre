@@ -69,6 +69,19 @@ class IconePointTest {
     }
 
     @Test
+    fun `un champignon se trouve par son nom courant, un surnom ou son nom latin`() {
+        assertEquals(IconePoint.CHAGA, chercher("inonotus").first())
+        assertEquals(IconePoint.CEPE, chercher("Boletus edulis").first())
+        assertTrue(IconePoint.TROMPETTE_DES_MORTS in chercher("corne d'abondance"))
+        assertTrue(chercher("champignon").containsAll(IconePoint.entries.filter { it.famille == FamilleIcones.MYCOLOGIE }))
+        // Seule l'icône de tous les champignons n'a pas de nom latin.
+        assertEquals(
+            listOf(IconePoint.CHAMPIGNONS),
+            IconePoint.entries.filter { it.famille == FamilleIcones.MYCOLOGIE && it.latin == null },
+        )
+    }
+
+    @Test
     fun `une icône inconnue devient une épingle simple`() {
         assertNull(IconePoint.deNom("ANCIENNE_ICONE_RETIREE"))
         assertNull(IconePoint.deNom(null))

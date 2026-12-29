@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.ui.PageGrille
+import ca.territoirelibre.app.ui.nomEtLatin
 
 /** Ligne du formulaire : l'icône choisie, à toucher pour en changer. */
 @Composable
@@ -73,7 +74,7 @@ internal fun LigneIcone(icone: IconePoint?, argb: Int, ouvrir: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.icone_titre), style = MaterialTheme.typography.titleMedium)
             Text(
-                stringResource(icone?.libelle ?: R.string.icone_aucune),
+                nomEtLatin(stringResource(icone?.libelle ?: R.string.icone_aucune), icone?.latin),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -227,7 +228,7 @@ internal fun CaseIcone(
     ) {
         ImageIcone(icone, argb, null)
         Text(
-            stringResource(icone?.libelle ?: R.string.icone_aucune),
+            nomEtLatin(stringResource(icone?.libelle ?: R.string.icone_aucune), icone?.latin),
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodySmall,
         )
