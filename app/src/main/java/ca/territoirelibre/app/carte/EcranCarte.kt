@@ -74,10 +74,13 @@ import ca.territoirelibre.app.recherche.Resultat
 import ca.territoirelibre.app.recherche.retenirRecherche
 import ca.territoirelibre.app.statut.RechercheStatut
 import ca.territoirelibre.app.statut.SuiviEau
+import ca.territoirelibre.app.statut.SuiviSentier
 import ca.territoirelibre.app.statut.contours
 import ca.territoirelibre.app.statut.eauIci
+import ca.territoirelibre.app.statut.sentierIci
 import ca.territoirelibre.app.territoire.Lieu
 import ca.territoirelibre.app.territoire.avecEau
+import ca.territoirelibre.app.territoire.avecSentier
 import kotlinx.coroutines.launch
 
 /** Hauteur des quatre boutons et de leurs marges, à ne pas couvrir sur un écran étroit. */
@@ -172,18 +175,21 @@ fun EcranCarte(
         regionsTerritoire?.let { RechercheStatut(contexte, territoire, it.keys) }
     }
     val suiviEau = remember(regions) { SuiviEau({ IndexNoms.instance(contexte).lacs(it) }, base::lire) }
+    val suiviSentier = remember(regions) { SuiviSentier(base::lire) }
     val planEau = stringResource(R.string.eau_etendue)
     val coursEau = stringResource(R.string.eau_riviere)
     val lieuPosition by produceState<Lieu?>(
-        null, recherche, suiviEau, position.connue?.position, position.connue?.deplacement, position.imprecise,
+        null, recherche, suiviEau, suiviSentier, position.connue?.position, position.connue?.deplacement, position.imprecise,
     ) {
         val ici = position.connue?.position
         val deplacement = position.connue?.deplacement ?: 0.0
         value = if (recherche == null || ici == null || position.imprecise) {
             null
         } else {
+            val eau = suiviEau.eau(ici.latitude, ici.longitude)
             recherche.chercher(ici.latitude, ici.longitude, ici.precision?.let { it + deplacement })
-                .avecEau(suiviEau.eau(ici.latitude, ici.longitude), planEau, coursEau)
+                .avecEau(eau, planEau, coursEau)
+                .avecSentier(suiviSentier.sentier(ici.latitude, ici.longitude), eau)
         }
     }
     var vueCarte by remember { mutableStateOf<VueActuelle?>(null) }
@@ -237,8 +243,9 @@ fun EcranCarte(
     val trouve by produceState<Pair<Endroit, Lieu>?>(null, recherche, endroit, tolerance) {
         value = endroit?.let {
             val eau = eauIci(it.latitude, it.longitude, tolerance, { cadre -> IndexNoms.instance(contexte).lacs(cadre) }, base::lire)
+            val sentier = sentierIci(it.latitude, it.longitude, tolerance, base::lire)
             recherche?.chercher(it.latitude, it.longitude, toleranceSite = tolerance)
-                ?.let { lieu -> it to lieu.avecEau(eau, planEau, coursEau) }
+                ?.let { lieu -> it to lieu.avecEau(eau, planEau, coursEau).avecSentier(sentier, eau) }
         }
     }
     val lieuTouche = trouve?.takeIf { it.first == endroit }?.second

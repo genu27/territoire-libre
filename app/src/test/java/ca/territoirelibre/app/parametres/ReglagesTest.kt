@@ -18,6 +18,7 @@ class ReglagesTest {
         affectation = true,
         territoires = false,
         municipal = true,
+        sentiers = true,
         statutsMasques = setOf(GroupeStatuts.entries.last()),
         vocationsMasquees = setOf(Vocation.entries.last()),
         territoiresMasques = setOf(GroupeTerritoires.entries.last()),

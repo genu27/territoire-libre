@@ -36,6 +36,11 @@ internal val COUCHES_CARTE = listOf(
         actualiser = { contenu, c -> appliquerFacultatives(contenu.affichage, c.facultatives) },
     ),
     CoucheCarte(
+        ajouter = { avecSentiers(it.source, it.fondFonce) },
+        donnees = { it.affichage },
+        actualiser = { contenu, _ -> appliquerSentiers(contenu.affichage) },
+    ),
+    CoucheCarte(
         ajouter = { avecContours(it.sourceTerritoire) },
         donnees = { it.contours },
         actualiser = { contenu, _ -> montrerContours(contenu.contours) },

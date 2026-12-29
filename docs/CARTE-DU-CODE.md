@@ -86,6 +86,7 @@ Ne dépendent d'aucun autre paquet : `ArchitectureTest` le vérifie, et refuse t
 | `CouchesStatut` | Terres publiques et privées. L'eau se dessine par-dessus. L'expression MapLibre est tirée de `statutTenure` |
 | `CouchesTerritoire` | PATP et TRQ |
 | `CouchesMunicipal` | Propriétés municipales |
+| `CouchesSentiers` | Sentiers de la carte de base mis en évidence, avec leur nom |
 | `CoucheSommets` | Montagne touchée. La couche elle-même est dans `style.json` |
 | `CouchesFacultatives` | **Moteur générique** : dessine n'importe quelle couche du catalogue |
 | `CouchesContour` | Contour bleu du territoire actuel; de loin, d'après `patp_zones` |
@@ -100,7 +101,7 @@ Chaque fichier de couche suit la même convention, et chaque couche est inscrite
 | `Style.appliquerX(affichage)` ou `Style.montrerX(donnees)` | À chaque changement, sans recharger la carte |
 | `MapLibreMap.xTouche(...)` | Au toucher |
 
-**Ordre du dessin**, du bas vers le haut : carte standard, imagerie, statut, PATP, TRQ, facultatives (surfaces, lignes, points), contour, zones, municipal, points, dessin, endroit, position : c'est l'ordre de `COUCHES_CARTE`. Les couches du territoire et l'imagerie se glissent sous la couche `limites` (`COUCHE_AU_DESSUS`).
+**Ordre du dessin**, du bas vers le haut : carte standard, imagerie, statut, PATP, TRQ, facultatives (surfaces, lignes, points), sentiers (sous les chemins de la carte standard), contour, zones, municipal, points, dessin, endroit, position : c'est l'ordre de `COUCHES_CARTE`. Les couches du territoire et l'imagerie se glissent sous la couche `limites` (`COUCHE_AU_DESSUS`).
 
 **Ordre des touchers :** dessin en cours, point, propriété municipale, contour de zone, puis l'endroit lui-même avec les objets facultatifs : `selectionSous`, dans `Touches`.
 
@@ -111,6 +112,7 @@ Chaque fichier de couche suit la même convention, et chaque couche est inscrite
 | `RechercheStatut` | Coordonnées → `Lieu`, à partir des tuiles de zoom 13. Une nouvelle instance quand les régions changent |
 | `Contours` | Contours du territoire où l'on se trouve |
 | `PlanEau` | Nom du lac ou de la rivière : `eauIci` pour un toucher, `SuiviEau` pour la position |
+| `Sentiers` | Nom du sentier : `sentierIci` pour un toucher, `SuiviSentier` pour la position |
 | `Municipalites` | Municipalité d'un endroit, d'après `municipalites.mvt` |
 | `BandeauPosition`, `IndicateurGps` | Bandeau de la position et qualité du GPS |
 | `FicheEndroit`, `Sections` | Fiche d'un endroit : le statut en tête, puis des `Section` qui ne le changent jamais |
@@ -172,6 +174,7 @@ Chaque fichier de couche suit la même convention, et chaque couche est inscrite
 GPS → suivrePosition() → PositionCarte → EcranCarte.lieuPosition
   → RechercheStatut.chercher()  tuiles de zoom 13 : tenure, trq, patp, patp_points, regions
   → Lieu.avecEau(SuiviEau.eau())  nom du lac ou de la rivière
+  → Lieu.avecSentier(SuiviSentier.sentier())  nom du sentier, tuiles de zoom 15
   → BandeauPosition
 ```
 
@@ -179,7 +182,7 @@ GPS → suivrePosition() → PositionCarte → EcranCarte.lieuPosition
 
 ```
 MapLibre → selectionSous : point ? propriété ? zone ? sinon Selection.Place(endroit, rayon, objets)
-  → EtatCarte.choisir → EcranCarte.lieuTouche (RechercheStatut + eauIci)
+  → EtatCarte.choisir → EcranCarte.lieuTouche (RechercheStatut + eauIci + sentierIci)
   → PanneauHaut → FicheEndroit
 ```
 
@@ -306,7 +309,7 @@ Les raisons sont dans `AGENTS.md`, « Decisions recorded during development ».
 
 | Commande | Contenu |
 |---|---|
-| `./gradlew testDebugUnitTest` | 272 tests JVM : architecture, codes partagés, état de la carte, réglages, plan de téléchargement, règles du statut, décodeur, eau, étendue, GPX, KML, GeoJSON, géométrie, dessin, copie de secours, manifeste, catalogue, téléchargement, recherche |
+| `./gradlew testDebugUnitTest` | 282 tests JVM : architecture, codes partagés, état de la carte, réglages, plan de téléchargement, règles du statut, décodeur, eau, étendue, GPX, KML, GeoJSON, géométrie, dessin, copie de secours, manifeste, catalogue, téléchargement, recherche |
 | `./gradlew lintDebug` | Analyse statique |
 | `outils/paquets/test_paquets.py` | 75 tests du code Python |
 | `python3 -I outils/paquets/test_faune.py` | 41 tests des modèles de faune, avec le Python de Homebrew : demande GDAL et numpy, donc absent des vérifications de GitHub |

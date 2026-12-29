@@ -97,7 +97,7 @@ fun Affichage.avecClasses(couche: CoucheFacultative, classes: Collection<Classe>
 
 private const val PREFIXE = "facultative-"
 /** Première couche de noms de `style.json`. Un point passe par-dessus les routes : une porte d'entrée est toujours sur l'une d'elles. */
-private const val PREMIER_NOM = "nom-cours-eau"
+internal const val PREMIER_NOM = "nom-cours-eau"
 /** De plus loin, les altitudes couvriraient les lignes. */
 private const val ZOOM_ETIQUETTES = 11.5f
 private const val OPACITE_SURFACE = 0.45f
