@@ -166,6 +166,7 @@ data class Catalogue(val couches: List<CoucheFacultative>) {
             val groupe = fiche.optJSONObject("groupe")?.let {
                 GroupeCouches(it.getString("id"), it.getString("nom"), it.getString("description"))
             }
+            val recueil = fiche.optJSONObject("recueil")?.getString("fichier")
             CoucheFacultative(
                 couche = couche,
                 nom = fiche.getString("nom"),
@@ -190,7 +191,7 @@ data class Catalogue(val couches: List<CoucheFacultative>) {
                     )
                 },
                 fiche = fiche.getJSONArray("fiche").objets().map { ChampFiche(it.getString("champ"), it.getString("nom")) },
-                paquets = fiche.getJSONArray("paquets").objets().map { lirePaquet(ClePaquet(it.getInt("region"), couche), it) },
+                paquets = fiche.getJSONArray("paquets").objets().map { lirePaquet(ClePaquet(it.getInt("region"), couche), it, recueil) },
                 offerte = fiche.optBoolean("offerte", true),
                 incluse = fiche.optBoolean("incluse"),
                 classesCommutables = fiche.optBoolean("classesCommutables", true),

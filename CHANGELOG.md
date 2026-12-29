@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 0.1.41 (29 décembre 2026)
+
+### Modifié
+
+- Les couches facultatives sont rangées autrement en ligne, pour pouvoir en ajouter d'autres. Vos cartes restent en place et la taille des téléchargements ne change pas.
+- Cette version sera bientôt nécessaire pour télécharger ou mettre à jour les couches facultatives.
+
 ## 0.1.40 (29 décembre 2026)
 
 ### Ajouté

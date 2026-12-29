@@ -7,6 +7,7 @@ import email.utils
 import functools
 import json
 import re
+import shutil
 import subprocess
 import tomllib
 import urllib.request
@@ -19,7 +20,7 @@ import portes
 import sources
 import zones
 from commun import (BRUT, PAQUETS, RACINE, REGIONS, TRAVAIL, contour, decouper, ecrire_json, executer, fiche_paquet, lire_json,
-                    nettoyer, nouveau, ouvrir_tuiles, publier, valeurs)
+                    nettoyer, nouveau, ouvrir_tuiles, publier, sha256, valeurs)
 
 RECETTES = RACINE / "outils/couches"
 CATALOGUE = PAQUETS / "catalogue.json"
@@ -92,7 +93,8 @@ CHAMPS_CLASSE_LIBRES = {"zoom", "etiquette", "opacite"}
 # Fonds de la carte : terre du thème clair, puis terre du thème sombre et forêt de l'imagerie.
 FONDS = {"couleur": ["#F4F2EC"], "couleur_sombre": ["#1C1F21", "#3B4A3A"]}
 CONTRASTE = 3
-TAILLE_MAX = 100_000_000  # Par région. Plus gros : revoir les zooms ou les champs.
+# Par région. Plus gros : revoir les zooms ou les champs. Les 17 régions réunies restent ainsi sous les 2 Gio permis par GitHub.
+TAILLE_MAX = 100_000_000
 ACCENTS_BRISES = re.compile("\ufffd|Ã.|â€")
 
 OPTIONS = {
@@ -326,7 +328,33 @@ def ordre_catalogue(noms):
     return [nom for nom in groupees if nom in noms] + [nom for nom in noms if nom not in groupees]
 
 
-def entree_catalogue(nom, recette, date, paquets):
+def reunir(nom, paquets):
+    """Met bout à bout les paquets des régions, dans un seul fichier à publier : GitHub en accepte 1 000 au plus.
+
+    Retourne la fiche de ce recueil, et celles des paquets avec leur premier octet. L'application ne télécharge que la tranche
+    de chaque région voulue. Les mêmes paquets donnent toujours le même recueil.
+    """
+    versions = {p["version"] for p in paquets}
+    if len(versions) != 1:
+        raise ValueError(f"{nom} : versions différentes selon la région {sorted(versions)}. Reconstruire la couche.")
+    recueil = PAQUETS / f"{nom}-{versions.pop()}.recueil"
+    places, debut = [], 0
+    with nouveau(recueil) as partiel:
+        with open(partiel, "wb") as sortie:
+            for paquet in paquets:
+                source = PAQUETS / paquet["fichier"]
+                if not source.exists() or sha256(source) != paquet["sha256"]:
+                    raise ValueError(f"{source.name} est absent de ce Mac ou a changé. Reconstruire la couche.")
+                with open(source, "rb") as entree:
+                    shutil.copyfileobj(entree, sortie, 1 << 20)
+                places.append({**paquet, "debut": debut})
+                debut += paquet["taille"]
+                if sortie.tell() != debut:
+                    raise ValueError(f"{source.name} n'a pas la taille prévue")
+    return {"fichier": recueil.name, "taille": debut, "sha256": sha256(recueil)}, places
+
+
+def entree_catalogue(nom, recette, date, paquets, recueil=None):
     """Ce que lit l'application. Rien sur la façon de construire la couche."""
     repris = ("nom", "description", "geometrie", "zooms", "avertissement", "source", "licence", "fiche")
     classes = [{"valeur": c["valeur"], "nom": c["nom"], "couleur": c["couleur"], "couleurSombre": c["couleur_sombre"],
@@ -343,7 +371,7 @@ def entree_catalogue(nom, recette, date, paquets):
         groupe["latin"] = latin
     return {"id": nom, **groupe, **{cle: recette[cle] for cle in repris}, "incluse": recette.get("incluse", False),
             "classesCommutables": recette.get("classes_commutables", True), "masquee": recette.get("masquee", False),
-            "date": date, "classes": classes, "paquets": paquets}
+            "date": date, "classes": classes, "recueil": recueil, "paquets": paquets}
 
 
 def ecrire_catalogue():
@@ -353,7 +381,8 @@ def ecrire_catalogue():
         if paquets:
             recette = lire_recette(nom)
             date = lire_json(dossier_source(nom, recette) / "source.json")["date"]
-            couches.append(entree_catalogue(nom, recette, date, paquets))
+            recueil, paquets = reunir(nom, paquets)
+            couches.append(entree_catalogue(nom, recette, date, paquets, recueil))
         else:
             print(f"{nom} : jamais construite sur ce Mac, omise du catalogue")
     contenu = {"schema": SCHEMA, "date": datetime.date.today().isoformat(), "couches": couches}

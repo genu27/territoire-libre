@@ -16,7 +16,7 @@ A layer is one recipe, `outils/couches/<id>.toml`. The single engine, `outils/aj
    A computed layer also needs `methode`, the text of its "?" button: data, method, limits, exactly as the code does it.
 5. **Build:** `outils/ajouter-couche.py <id>`. It stops on an unknown class, a missing object, broken accents, weak contrast or an oversized pack. Fix the recipe, never the check.
 6. **Look at it** with the `tester-app` skill: light, dark and satellite, from the first zoom to 14, over coloured territory, and a tap on an object. Show the screenshots and sizes to the user, who approves them.
-7. **Publish only when the user asks:** `outils/publier-paquets.py --couches --essai`, then without `--essai`. The layer then appears in installed apps without a new version.
+7. **Publish only when the user asks:** `outils/publier-paquets.py --couches --essai`, then without `--essai`. The layer then appears in installed apps without a new version. It is one file on GitHub, its recueil, whatever the number of regions.
 8. Add the source to `docs/DONNEES.md`, `NOTICE` and `README.md`.
 
 ## Rules
@@ -25,4 +25,4 @@ A layer is one recipe, `outils/couches/<id>.toml`. The single engine, `outils/aj
 - Never gatekeep public data: do not drop a class or objects because they seem sensitive. See rule 7 in `AGENTS.md`.
 - Never renumber or reuse a class `valeur`, and never rename an `id`: installed packs and saved switches depend on them. Add new values at the end.
 - The app knows a closed vocabulary (line, area or point, and a few patterns). It ignores a layer that uses anything else. A new pattern needs an app version.
-- Without an argument, `outils/ajouter-couche.py` only rewrites `catalogue.json`: enough for a change of text or colour.
+- Without an argument, `outils/ajouter-couche.py` only rewrites `catalogue.json` and the recueils, identical if no pack changed: enough for a change of text or colour. The region packs must still be in `donnees/paquets`.

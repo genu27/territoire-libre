@@ -46,7 +46,7 @@ class TelechargementTest {
                         val lignes = client.getInputStream().bufferedReader().lineSequence().takeWhile { it.isNotEmpty() }
                         val entetes = lignes.drop(1).associate { it.substringBefore(": ") to it.substringAfter(": ") }
                         synchronized(demandes) { demandes += entetes }
-                        val (entete, corps) = reponse(entetes["Range"]?.removePrefix("bytes=")?.removeSuffix("-")?.toInt())
+                        val (entete, corps) = reponse(entetes["Range"]?.removePrefix("bytes=")?.substringBefore("-")?.toInt())
                         client.getOutputStream().apply {
                             write("HTTP/1.1 $entete\r\nConnection: close\r\n\r\n".toByteArray())
                             write(corps)
@@ -63,8 +63,13 @@ class TelechargementTest {
     @After
     fun arreter() = serveur.close()
 
-    private fun recuperer(fichier: File, taille: Int = contenu.size) =
-        runBlocking { telecharger(adresse, fichier, taille.toLong()) {} }
+    private fun recuperer(fichier: File, taille: Int = contenu.size, debut: Long? = null) =
+        runBlocking { telecharger(adresse, fichier, taille.toLong(), debut) {} }
+
+    /** Comme GitHub : seulement les octets demandés, de [debut] à [fin] compris. */
+    private fun tranche(debut: Int, fin: Int) =
+        "206 Partial Content\r\nContent-Range: bytes $debut-$fin/${contenu.size}\r\nContent-Length: ${fin - debut + 1}" to
+            contenu.copyOfRange(debut, fin + 1)
 
     @Test
     fun `telecharge le fichier au complet sans reveler l'appareil`() {
@@ -88,6 +93,41 @@ class TelechargementTest {
         val fichier = File(dossier.root, "a").apply { writeBytes(ByteArray(70_000)) }
         recuperer(fichier)
         assertArrayEquals(contenu, fichier.readBytes())
+    }
+
+    @Test
+    fun `ne demande que la tranche de la region dans un recueil`() {
+        reponse = { tranche(it!!, 89_999) }
+        val fichier = File(dossier.root, "a")
+        recuperer(fichier, taille = 30_000, debut = 60_000)
+        assertEquals("bytes=60000-89999", demandes.single()["Range"])
+        assertArrayEquals(contenu.copyOfRange(60_000, 90_000), fichier.readBytes())
+    }
+
+    @Test
+    fun `la premiere region d'un recueil est aussi une tranche`() {
+        reponse = { tranche(it!!, 29_999) }
+        val fichier = File(dossier.root, "a")
+        recuperer(fichier, taille = 30_000, debut = 0)
+        assertEquals("bytes=0-29999", demandes.single()["Range"])
+        assertArrayEquals(contenu.copyOf(30_000), fichier.readBytes())
+    }
+
+    @Test
+    fun `reprend au milieu d'une tranche`() {
+        reponse = { tranche(it!!, 89_999) }
+        val fichier = File(dossier.root, "a").apply { writeBytes(contenu.copyOfRange(60_000, 72_000)) }
+        recuperer(fichier, taille = 30_000, debut = 60_000)
+        assertEquals("bytes=72000-89999", demandes.single()["Range"])
+        assertArrayEquals(contenu.copyOfRange(60_000, 90_000), fichier.readBytes())
+    }
+
+    @Test
+    fun `refuse un recueil envoye au complet, sans perdre la partie recue`() {
+        reponse = { "200 OK\r\nContent-Length: ${contenu.size}" to contenu }
+        val fichier = File(dossier.root, "a").apply { writeBytes(contenu.copyOfRange(60_000, 72_000)) }
+        assertThrows(IOException::class.java) { recuperer(fichier, taille = 30_000, debut = 60_000) }
+        assertArrayEquals(contenu.copyOfRange(60_000, 72_000), fichier.readBytes())
     }
 
     @Test

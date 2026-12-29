@@ -257,7 +257,9 @@ Les tuiles de territoire sont agrandies jusqu'au zoom 9 seulement : leurs limite
 
 Une recette par couche dans `outils/couches/`, un seul moteur : `outils/ajouter-couche.py`. Il vérifie la licence auprès de Données Québec ou du portail du gouvernement du Canada, puis s'arrête si une classe est inconnue, si des objets manquent, si des accents sont brisés, si une couleur se voit mal ou si un paquet dépasse 100 Mo.
 
-`catalogue.json`, à côté du manifeste, décrit chaque couche : textes, source, licence, date, `geometrie` (`ligne`, `surface` ou `point`), `zooms`, `classes`, `fiche` (champs montrés au toucher) et `paquets`, dans le même format que ceux du manifeste. Une région sans donnée n'a pas de paquet. L'application ignore une couche dont elle ne connaît pas un motif ou une géométrie, et garde les autres.
+`catalogue.json`, à côté du manifeste, décrit chaque couche : textes, source, licence, date, `geometrie` (`ligne`, `surface` ou `point`), `zooms`, `classes`, `fiche` (champs montrés au toucher), `recueil` et `paquets`. Les paquets ont le même format que ceux du manifeste, avec `debut` en plus. Une région sans donnée n'a pas de paquet. L'application ignore une couche dont elle ne connaît pas un motif ou une géométrie, et garde les autres.
+
+**Recueil :** GitHub accepte 1 000 fichiers par version. Les paquets d'une couche sont donc publiés bout à bout dans un seul fichier, `<id>-<version>.recueil`, décrit par `recueil` (`fichier`, `taille`, `sha256`). Le paquet d'une région y occupe `taille` octets à partir de l'octet `debut`. L'application ne demande que cette tranche (en-tête HTTP `Range`), puis la vérifie avec le `sha256` du paquet. Le `fichier` du paquet n'est plus en ligne : il nomme le paquet sur le Mac et le fichier temporaire sur le téléphone. Le plus gros recueil, celui des courbes de niveau, fait 163 Mo; les 38 ensemble, 533 Mo (29 décembre 2026).
 
 `incluse`, facultatif dans la recette : la couche accompagne chaque région, sans être choisie. Une région déjà installée la reçoit par une mise à jour.
 
@@ -381,7 +383,7 @@ Dans l'extrait du Nord-du-Québec, le nom principal de plusieurs lieux est en sy
 
 ## Publication
 
-`outils/publier-paquets.py` envoie les paquets absents dans la version `donnees` de GitHub, puis le manifeste. `--essai` montre ce qui serait envoyé. Une fois le manifeste publié, il supprime définitivement les paquets plus anciens que la version précédente. `--couches` fait la même chose pour les couches facultatives et leur catalogue. La version précédente reste en ligne : un téléchargement commencé avant la publication peut finir, et un retour en arrière reste possible.
+`outils/publier-paquets.py` envoie les paquets absents dans la version `donnees` de GitHub, puis le manifeste. `--essai` montre ce qui serait envoyé. Une fois le manifeste publié, il supprime définitivement les paquets plus anciens que la version précédente. `--couches` fait la même chose pour les recueils des couches facultatives et leur catalogue. Le script s'arrête avant tout envoi si la version devait dépasser 1 000 fichiers. `--retirer-regions` sert une seule fois : il supprime les anciens paquets par région, une fois les recueils en ligne et l'application à jour, car la version 0.1.40 ne lit que ces paquets. La version précédente reste en ligne : un téléchargement commencé avant la publication peut finir, et un retour en arrière reste possible.
 
 ### Mise à jour hebdomadaire
 

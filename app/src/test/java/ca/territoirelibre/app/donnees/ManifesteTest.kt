@@ -17,7 +17,8 @@ private fun paquet(
     contenu: Long = 30,
     installe: Long = 20,
     sha256: String = SHA,
-) = Paquet(ClePaquet(region, couche), version, fichier, taille, contenu, installe, sha256)
+    recueil: Recueil? = null,
+) = Paquet(ClePaquet(region, couche), version, fichier, taille, contenu, installe, sha256, recueil)
 
 class ManifesteTest {
     private val base = paquet(Couche.BASE)
@@ -30,6 +31,7 @@ class ManifesteTest {
         for (nom in listOf("../a", "a/b", ".cache", "", "a\\b", "a b")) {
             assertThrows(IllegalArgumentException::class.java) { paquet(Couche.BASE, fichier = nom) }
             assertThrows(IllegalArgumentException::class.java) { paquet(Couche.BASE, version = nom) }
+            assertThrows(IllegalArgumentException::class.java) { paquet(Couche.BASE, recueil = Recueil(nom, 0)) }
         }
     }
 
@@ -50,6 +52,7 @@ class ManifesteTest {
         assertThrows(IllegalArgumentException::class.java) { paquet(Couche.BASE, taille = 0) }
         assertThrows(IllegalArgumentException::class.java) { paquet(Couche.BASE, region = 18) }
         assertThrows(IllegalArgumentException::class.java) { paquet(Couche.BASE, sha256 = "abc") }
+        assertThrows(IllegalArgumentException::class.java) { paquet(Couche.BASE, recueil = Recueil("a.recueil", -1)) }
     }
 
     @Test
