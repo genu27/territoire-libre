@@ -28,6 +28,7 @@ detail = 10
 simplification = 1
 requete = "SELECT geom, c AS classe FROM zones"
 minimum = 20
+classes_commutables = false
 masquee = true
 fiche = []
 

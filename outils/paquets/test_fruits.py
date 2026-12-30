@@ -229,6 +229,7 @@ class Textes(unittest.TestCase):
                               "## Du calcul à la carte", "## Limites"], titres, nom)
             self.assertEqual("fruits", entree["groupe"]["id"])
             self.assertEqual((f"fruits-{nom}", 1, True), (recette["preparation"], recette["simplification"], recette["masquee"]), nom)
+            self.assertFalse(entree["classesCommutables"], f"{nom} : un seul interrupteur par fruit")
             genres, zones = modeles.ENDROITS.get(nom, ()), [] if nom in modeles.SANS_ZONES else [(2, 62), (1, 32)]
             self.assertEqual([(endroits.CLASSES[g], 75) for g in genres] + zones, [(c["valeur"], c["opacite"]) for c in recette["classes"]], nom)
             self.assertEqual([textes.ENDROITS[g][0] for g in genres], [c["nom"] for c in recette["classes"][:len(genres)]], nom)
