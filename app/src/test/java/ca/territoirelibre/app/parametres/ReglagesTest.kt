@@ -35,6 +35,7 @@ class ReglagesTest {
         wifiSeulement = true,
         verifierMisesAJour = false,
         favoris = listOf(":chemins", "municipal", ":courbes"),
+        sectionsOuvertes = setOf("territoire", ":Relief"),
         derniereVerification = 5,
         versionVue = 34,
     )

@@ -81,6 +81,7 @@ Ne dépendent d'aucun autre paquet : `ArchitectureTest` le vérifie, et refuse t
 | `StyleCarte` | Palettes, et transformation du modèle `assets/style.json` |
 | `TransitionCarte` | `FondCarte` : couvre le temps qu'une nouvelle carte se dessine |
 | `PanneauCouches` | Menu des couches : une ligne et une page par couche |
+| `SectionsCouches` | Sections du menu qui s'ouvrent et se ferment : titre, icône, nombre de couches affichées |
 | `FavorisCouches` | Couches épinglées en haut du menu : étoiles, poignées et ordre |
 | `LegendeCouches` | Ce que le menu montre de chaque couche : `CoucheMenu`, `TypeCouche` |
 | `CouchesStatut` | Terres publiques et privées. L'eau se dessine par-dessus. L'expression MapLibre est tirée de `statutTenure` |
@@ -284,7 +285,7 @@ Les deux côtés doivent changer ensemble. **« Vérifié » veut dire qu'un tes
 2. Nouveau `carte/CouchesX.kt` : `avecX`, `appliquerX`, et `xTouche` au besoin.
 3. `carte/CouchesCarte.kt` : une ligne dans `COUCHES_CARTE`, à sa place. Si elle se touche, `selectionSous` et `Selection`.
 4. `parametres/Reglages.kt` : champ d'`Affichage`, clé, lecture, écriture. `ReglagesTest` échoue si l'une manque.
-5. `carte/LegendeCouches.kt` : une fonction qui donne sa `CoucheMenu`, à ajouter à sa famille dans `PanneauCouches.kt`. `BoutonsCarte.kt` : `MentionSource`, et l'avis si les vieux paquets n'ont pas la couche.
+5. `carte/LegendeCouches.kt` : une fonction qui donne sa `CoucheMenu`, à ajouter à sa section dans `PanneauCouches.kt`. `BoutonsCarte.kt` : `MentionSource`, et l'avis si les vieux paquets n'ont pas la couche.
 6. `strings.xml`, tests.
 
 **Un réglage.** `Reglages.kt` (champ, clé, lecture, écriture), `EcranParametres.kt`, `strings.xml`. Le lire par `LocalReglages.current`.

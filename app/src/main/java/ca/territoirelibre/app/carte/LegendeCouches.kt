@@ -43,6 +43,8 @@ class TypeCouche(
     val libelle: String,
     val dessin: DrawScope.() -> Unit,
     val visible: Boolean = true,
+    /** Faux pour un contour, qui ne se lirait pas dans la pastille du menu. */
+    val enPastille: Boolean = true,
     val changer: ((Boolean) -> Unit)? = null,
 )
 
@@ -64,6 +66,8 @@ class CoucheMenu(
     val methode: String? = null,
     /** Nom scientifique, écrit plus pâle après le titre. */
     val latin: String = "",
+    /** Vrai pour des lignes : leurs types se montrent l'un sous l'autre, sinon leurs tirets ne se verraient pas. */
+    val enLignes: Boolean = false,
 )
 
 /** Construit les couches du menu avec les couleurs et les motifs que la carte dessine en ce moment. */
@@ -108,9 +112,9 @@ class LegendeCouches(
             } + TypeCouche(stringResource(R.string.affectation_projetee), {
                 val tirets = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 3.dp.toPx()))
                 drawRect(trait, style = Stroke(1.5.dp.toPx(), pathEffect = tirets))
-            }) + TypeCouche(stringResource(R.string.affectation_point), {
+            }, enPastille = false) + TypeCouche(stringResource(R.string.affectation_point), {
                 drawCircle(trait, radius = 5.dp.toPx(), style = Stroke(1.5.dp.toPx()))
-            }),
+            }, enPastille = false),
             masques = affichage.vocationsMasquees.size,
             toutAfficher = { changer { it.copy(vocationsMasquees = emptySet()) } },
             notes = listOf(stringResource(R.string.affectation_avertissement)),
@@ -187,6 +191,7 @@ class LegendeCouches(
             }),
         ),
         notes = listOf(stringResource(R.string.sentiers_zoom), stringResource(R.string.sentiers_avertissement)),
+        enLignes = true,
     )
 
     /** Tout vient du catalogue, y compris les textes. */
@@ -200,7 +205,7 @@ class LegendeCouches(
             types = definition.classes.map { classe ->
                 TypeCouche(
                     classe.nom, dessin(definition, classe), affichage.montre(definition, classe),
-                    if (definition.classesCommutables) {
+                    changer = if (definition.classesCommutables) {
                         { choix -> changer { it.avecClasses(definition, listOf(classe), choix) } }
                     } else {
                         null
@@ -221,6 +226,7 @@ class LegendeCouches(
             ),
             methode = definition.methode.ifEmpty { null },
             latin = definition.latin,
+            enLignes = definition.geometrie == Geometrie.LIGNE,
         )
     }
 

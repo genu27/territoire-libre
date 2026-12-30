@@ -167,6 +167,11 @@
     <string name="couches_type">Type de carte</string>
     <string name="couches_standard">Carte standard</string>
     <string name="couches_satellite">Imagerie satellite</string>
+    <plurals name="couches_affichees">
+        <item quantity="one">%1$d couche affichée</item>
+        <item quantity="many">%1$d couches affichées</item>
+        <item quantity="other">%1$d couches affichées</item>
+    </plurals>
     <plurals name="couches_masquees">
         <item quantity="one">%1$d type masqué</item>
         <item quantity="many">%1$d types masqués</item>

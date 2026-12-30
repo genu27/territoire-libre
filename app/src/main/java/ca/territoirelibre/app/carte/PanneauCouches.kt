@@ -7,8 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -19,10 +19,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -42,15 +45,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -59,11 +65,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ca.territoirelibre.app.R
 import ca.territoirelibre.app.donnees.CoucheInstallee
 import ca.territoirelibre.app.parametres.Affichage
+import ca.territoirelibre.app.parametres.SECTION_FAVORIS
 import ca.territoirelibre.app.ui.Choix
 import ca.territoirelibre.app.ui.Detail
 import ca.territoirelibre.app.ui.DialogueMethode
@@ -72,8 +80,10 @@ import ca.territoirelibre.app.ui.nomEtLatin
 /** Au-delà, les choix côte à côte n'ont plus la place d'écrire leur nom. */
 private const val POLICE_LARGE = 1.3f
 
+internal val MARGES_MENU = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)
+
 /**
- * Menu des couches : une ligne par couche, rangée par famille. Toucher une ligne ouvre la page de la couche, avec sa légende.
+ * Menu des couches : une ligne par couche, dans des sections qui s'ouvrent et se ferment. Toucher une ligne ouvre la page de la couche, avec sa légende.
  * La carte reste visible derrière, pour voir l'effet de chaque choix.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,8 +97,11 @@ fun PanneauCouches(
     sombre: Boolean,
     /** Couches épinglées, dans l'ordre choisi. Celles qui ne sont plus installées sont ignorées. */
     favoris: List<String>,
+    /** Lues à l'ouverture du menu, puis tenues ici : une section s'ouvre sans attendre l'enregistrement. */
+    sectionsOuvertes: Set<String>,
     changer: ((Affichage) -> Affichage) -> Unit,
     changerFavoris: ((List<String>) -> List<String>) -> Unit,
+    retenirSections: (Set<String>) -> Unit,
     ouvrirInstallation: () -> Unit,
     ouvrirFacultatives: () -> Unit,
     fermer: () -> Unit,
@@ -98,28 +111,51 @@ fun PanneauCouches(
     val couleurs = listOf(legende.statut(apercuManquant), legende.affectation())
     // Les couches incluses suivent celles du territoire. Les autres se rangent sous le titre donné par le catalogue.
     val (incluses, choisies) = facultatives.partition { it.definition.incluse }
-    val toutes = buildMap {
-        put(
-            stringResource(R.string.couches_famille_territoire),
-            listOf(legende.territoires(), legende.municipal(municipalManquant)) + incluses.map { legende.facultative(it) },
+    val toutes = buildList {
+        add(
+            SectionMenu(
+                "territoire",
+                stringResource(R.string.couches_famille_territoire),
+                listOf(legende.territoires(), legende.municipal(municipalManquant)) + incluses.map { legende.facultative(it) },
+                embleme = EMBLEME_TERRITOIRE,
+            ),
         )
         val autres = stringResource(R.string.couches_famille_autres)
         // Celles sans famille viennent en dernier.
         val parFamille = choisies.sortedBy { it.definition.famille == null }.groupBy { it.definition.famille ?: autres }
         // Même titre que dans le catalogue : les chemins et les sentiers facultatifs suivent.
         val chemins = stringResource(R.string.couches_famille_chemins)
-        put(chemins, listOf(legende.sentiers()) + parFamille[chemins].orEmpty().map { legende.facultative(it) })
-        for ((famille, couches) in parFamille - chemins) put(famille, couches.map { legende.facultative(it) })
+        add(
+            SectionMenu(
+                "chemins",
+                chemins,
+                listOf(legende.sentiers()) + parFamille[chemins].orEmpty().map { legende.facultative(it) },
+                embleme = EMBLEME_CHEMINS,
+            ),
+        )
+        for ((famille, couches) in parFamille - chemins) {
+            val icone = iconeFamille(couches.first().definition.groupe?.id, famille)
+            // Le deux-points évite toute confusion avec les sections intégrées.
+            add(SectionMenu(":$famille", famille, couches.map { legende.facultative(it) }, icone))
+        }
     }
-    val parId = toutes.values.flatten().associateBy { it.id }
+    val parId = toutes.flatMap { it.couches }.associateBy { it.id }
     val epinglees = favoris.mapNotNull { parId[it] }
     // Une seule ligne par couche : un favori quitte sa famille.
-    val familles = toutes.mapValues { (_, couches) -> couches - epinglees.toSet() }.filterValues { it.isNotEmpty() }
+    val familles = toutes
+        .map { SectionMenu(it.cle, it.titre, it.couches - epinglees.toSet(), it.icone, it.embleme) }
+        .filter { it.couches.isNotEmpty() }
+    var ouvertes by remember { mutableStateOf(sectionsOuvertes) }
+    val basculer = { cle: String ->
+        ouvertes = if (cle in ouvertes) ouvertes - cle else ouvertes + cle
+        retenirSections(ouvertes)
+    }
     var ouverte by rememberSaveable { mutableStateOf<String?>(null) }
     var expliquee by rememberSaveable { mutableStateOf<String?>(null) }
     var modification by rememberSaveable { mutableStateOf(false) }
+    val titreFavoris = stringResource(R.string.favoris_titre)
     // Hors de la page du menu, pour y revenir au même endroit.
-    val defilement = rememberScrollState()
+    val defilement = rememberLazyListState()
     ModalBottomSheet(
         onDismissRequest = fermer,
         containerColor = MaterialTheme.colorScheme.surface,
@@ -142,47 +178,48 @@ fun PanneauCouches(
         } else if (modification) {
             BackHandler { modification = false }
             Entete(R.string.couches_termine) { modification = false }
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-                ModifierFavoris(epinglees, familles, changerFavoris)
-            }
+            ModifierFavoris(epinglees, familles, ouvertes, basculer, changerFavoris)
         } else {
             Entete(R.string.modifier) { modification = true }
-            Column(Modifier.verticalScroll(defilement).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-                TitreFamille(stringResource(R.string.couches_type))
-                ChoixCompact(
-                    listOf(
-                        Option(R.string.couches_standard, !satellite) { changer { it.copy(satellite = false) } },
-                        Option(R.string.couches_satellite, satellite, satelliteInstalle) { changer { it.copy(satellite = true) } },
-                    ),
-                )
-                if (!satelliteInstalle) {
-                    Detail(stringResource(R.string.couches_satellite_absent))
-                    TextButton(onClick = ouvrirInstallation) { Text(stringResource(R.string.carte_choisir)) }
+            LazyColumn(state = defilement, contentPadding = MARGES_MENU) {
+                item("carte") {
+                    TitreFamille(stringResource(R.string.couches_type))
+                    ChoixCompact(
+                        listOf(
+                            Option(R.string.couches_standard, !satellite) { changer { it.copy(satellite = false) } },
+                            Option(R.string.couches_satellite, satellite, satelliteInstalle) { changer { it.copy(satellite = true) } },
+                        ),
+                    )
+                    if (!satelliteInstalle) {
+                        Detail(stringResource(R.string.couches_satellite_absent))
+                        TextButton(onClick = ouvrirInstallation) { Text(stringResource(R.string.carte_choisir)) }
+                    }
                 }
-                TitreFamille(stringResource(R.string.couches_couleurs))
-                ChoixCompact(
-                    listOf(
-                        Option(R.string.couches_couleurs_statut, affichage.statut) { changer { it.avecStatut(true) } },
-                        Option(R.string.couches_couleurs_affectation, affichage.affectation) { changer { it.avecAffectation(true) } },
-                        Option(R.string.couches_couleurs_aucune, !affichage.statut && !affichage.affectation) {
-                            changer { it.avecStatut(false).avecAffectation(false) }
-                        },
-                    ),
-                )
-                couleurs.find { it.active }?.let { couche ->
+                item("couleurs") {
+                    TitreFamille(stringResource(R.string.couches_couleurs))
+                    ChoixCompact(
+                        listOf(
+                            Option(R.string.couches_couleurs_statut, affichage.statut) { changer { it.avecStatut(true) } },
+                            Option(R.string.couches_couleurs_affectation, affichage.affectation) { changer { it.avecAffectation(true) } },
+                            Option(R.string.couches_couleurs_aucune, !affichage.statut && !affichage.affectation) {
+                                changer { it.avecStatut(false).avecAffectation(false) }
+                            },
+                        ),
+                    )
+                    couleurs.find { it.active }?.let { couche ->
+                        Spacer(Modifier.height(8.dp))
+                        Carte(listOf(couche), avecInterrupteur = false, expliquer = { expliquee = it }) { ouverte = it }
+                    }
                     Spacer(Modifier.height(8.dp))
-                    Carte(listOf(couche), avecInterrupteur = false, expliquer = { expliquee = it }) { ouverte = it }
                 }
-                if (epinglees.isNotEmpty()) {
-                    TitreFamille(stringResource(R.string.favoris_titre))
-                    Carte(epinglees, avecInterrupteur = true, expliquer = { expliquee = it }) { ouverte = it }
+                val favorites = SectionMenu(SECTION_FAVORIS, titreFavoris, epinglees, embleme = EMBLEME_FAVORIS)
+                sections(listOf(favorites).filter { it.couches.isNotEmpty() } + familles, ouvertes, defilement, basculer) { section ->
+                    Carte(section.couches, avecInterrupteur = true, expliquer = { expliquee = it }) { ouverte = it }
                 }
-                for ((famille, couches) in familles) {
-                    TitreFamille(famille)
-                    Carte(couches, avecInterrupteur = true, expliquer = { expliquee = it }) { ouverte = it }
-                }
-                TextButton(onClick = ouvrirFacultatives, Modifier.padding(top = 8.dp)) {
-                    Text(stringResource(R.string.couches_ajouter))
+                item("ajouter") {
+                    TextButton(onClick = ouvrirFacultatives, Modifier.padding(top = 8.dp)) {
+                        Text(stringResource(R.string.couches_ajouter))
+                    }
                 }
             }
         }
@@ -281,8 +318,8 @@ private fun LigneCouche(couche: CoucheMenu, avecInterrupteur: Boolean, expliquer
             Modifier
                 .weight(1f)
                 .clickable(onClickLabel = stringResource(R.string.couches_ouvrir), role = Role.Button, onClick = ouvrir)
-                .heightIn(min = 60.dp)
-                .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                .heightIn(min = 52.dp)
+                .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             NomCouche(couche, Modifier.weight(1f), expliquer) {
@@ -295,7 +332,7 @@ private fun LigneCouche(couche: CoucheMenu, avecInterrupteur: Boolean, expliquer
             Icon(
                 painterResource(R.drawable.ic_deplier),
                 contentDescription = null,
-                Modifier.size(24.dp).rotate(-90f),
+                Modifier.size(20.dp).rotate(-90f),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -306,7 +343,7 @@ private fun LigneCouche(couche: CoucheMenu, avecInterrupteur: Boolean, expliquer
     }
 }
 
-/** Nom de la couche et sa légende réduite, suivis de [suite]. [expliquer] : ce que fait le « ? », absent si les données sont reprises telles quelles. */
+/** Couleurs et nom de la couche, suivis de [suite]. [expliquer] : ce que fait le « ? », absent si les données sont reprises telles quelles. */
 @Composable
 internal fun NomCouche(
     couche: CoucheMenu,
@@ -314,15 +351,23 @@ internal fun NomCouche(
     expliquer: (() -> Unit)? = null,
     suite: @Composable () -> Unit = {},
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(nomEtLatin(couche.titre, couche.latin), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge)
-            if (expliquer != null && couche.methode != null) Aide(couche, expliquer)
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Pastille(couche)
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(couche.titre, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge)
+                if (expliquer != null && couche.methode != null) Aide(couche, expliquer)
+            }
+            if (couche.latin.isNotEmpty()) {
+                Text(
+                    "(${couche.latin})",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontStyle = FontStyle.Italic,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            suite()
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (type in couche.types) Vignette(type, couche.active)
-        }
-        suite()
     }
 }
 
@@ -338,11 +383,23 @@ private fun Interrupteur(couche: CoucheMenu, modifier: Modifier) {
     ) { PetitInterrupteur(couche.active) }
 }
 
-/** Le dessin de la légende, réduit. TalkBack l'ignore : la page de la couche nomme chaque type. */
+/** La légende réduite à un petit carré, où chaque type a sa bande. TalkBack l'ignore : la page de la couche nomme chaque type. */
 @Composable
-private fun Vignette(type: TypeCouche, active: Boolean) {
-    Box(Modifier.size(24.dp, 15.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.requiredSize(36.dp, 22.dp).scale(0.66f).alpha(if (active && type.visible) 1f else 0.35f), type.dessin)
+private fun Pastille(couche: CoucheMenu) {
+    val types = couche.types.filter { it.enPastille }
+    val cadre = Modifier.size(26.dp).clip(RoundedCornerShape(7.dp))
+    if (couche.enLignes) {
+        Column(cadre) { for (type in types) Bande(type, couche.active, Modifier.weight(1f).fillMaxWidth()) }
+    } else {
+        Row(cadre) { for (type in types) Bande(type, couche.active, Modifier.weight(1f).fillMaxHeight()) }
+    }
+}
+
+/** Le milieu du dessin de la légende, sans le réduire. */
+@Composable
+private fun Bande(type: TypeCouche, active: Boolean, modifier: Modifier) {
+    Canvas(modifier.clipToBounds().alpha(if (active && type.visible) 1f else 0.35f)) {
+        inset((size.width - 36.dp.toPx()) / 2, (size.height - 26.dp.toPx()) / 2) { type.dessin(this) }
     }
 }
 

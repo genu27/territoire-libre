@@ -9,6 +9,11 @@
 - Le bouton « ? » de chaque fruit explique le calcul : les milieux, les arbres, le sol, la chaleur et la lumière où le ministère a trouvé la plante, les études, les limites et la vérification. La carte n'identifie aucune plante.
 - Des icônes de fruits pour vos points, dans la nouvelle catégorie « Fruits sauvages », pour retrouver vos talles. « Bleuets » et « Framboises » y sont maintenant rangées, et vos points les gardent.
 
+### Modifié
+
+- « Couches et légende » : chaque section s'ouvre et se ferme en touchant son titre, et reste comme vous l'avez laissée. Seuls les favoris sont ouverts au départ. Chaque section a son icône, avec le nombre de couches affichées en bleu.
+- Les lignes du menu sont plus minces : les couleurs de la couche sont dans un petit carré à gauche, et le nom latin est sous le nom courant.
+
 ## 0.1.41 (29 décembre 2026)
 
 ### Modifié

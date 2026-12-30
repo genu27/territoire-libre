@@ -10,10 +10,14 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
@@ -80,21 +84,29 @@ internal fun List<String>.ranger(ordre: List<String>): List<String> {
 @Composable
 internal fun ModifierFavoris(
     favoris: List<CoucheMenu>,
-    familles: Map<String, List<CoucheMenu>>,
+    familles: List<SectionMenu>,
+    ouvertes: Set<String>,
+    basculer: (String) -> Unit,
     changer: ((List<String>) -> List<String>) -> Unit,
 ) {
-    if (favoris.isEmpty()) {
-        Detail(stringResource(R.string.favoris_aide))
-    } else {
-        TitreFamille(stringResource(R.string.favoris_titre))
-        FavorisARanger(favoris, changer)
-    }
-    for ((famille, couches) in familles) {
-        TitreFamille(famille)
-        CadreCouches {
-            couches.forEachIndexed { rang, couche ->
-                if (rang > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
-                key(couche.id) { LigneAEpingler(couche, favori = false, changer) }
+    val defilement = rememberLazyListState()
+    LazyColumn(state = defilement, contentPadding = MARGES_MENU) {
+        // Toujours ouverts ici : c'est pour les ranger qu'on ouvre cette page.
+        item("favoris") {
+            if (favoris.isEmpty()) {
+                Detail(stringResource(R.string.favoris_aide))
+            } else {
+                TitreFamille(stringResource(R.string.favoris_titre))
+                FavorisARanger(favoris, changer)
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+        sections(familles, ouvertes, defilement, basculer) { section ->
+            CadreCouches {
+                section.couches.forEachIndexed { rang, couche ->
+                    if (rang > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
+                    key(couche.id) { LigneAEpingler(couche, favori = false, changer) }
+                }
             }
         }
     }
@@ -210,10 +222,10 @@ private fun LigneAEpingler(
     poignee: @Composable () -> Unit = {},
 ) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 12.dp, end = 4.dp),
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        NomCouche(couche, Modifier.weight(1f).padding(vertical = 8.dp))
+        NomCouche(couche, Modifier.weight(1f).padding(vertical = 6.dp))
         Etoile(couche, favori, changer)
         poignee()
     }
