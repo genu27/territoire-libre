@@ -72,7 +72,8 @@ class CatalogueTest {
         assertThrows(IllegalArgumentException::class.java) { COUCHE.copy(geometrie = Geometrie.SURFACE) }
         assertThrows(IllegalArgumentException::class.java) { COUCHE.copy(classes = listOf(classe(1, motif = Motif.TRIANGLE))) }
         assertThrows(IllegalArgumentException::class.java) { COUCHE.copy(classes = listOf(classe(1, motif = Motif.BALISE))) }
-        COUCHE.copy(geometrie = Geometrie.POINT, classes = listOf(classe(1, motif = Motif.TRIANGLE_CREUX), classe(2, motif = Motif.BALISE)))
+        assertThrows(IllegalArgumentException::class.java) { COUCHE.copy(classes = listOf(classe(1, motif = Motif.ARBRE))) }
+        COUCHE.copy(geometrie = Geometrie.POINT, classes = listOf(classe(1, motif = Motif.TRIANGLE_CREUX), classe(2, motif = Motif.BALISE), classe(3, motif = Motif.ARBRE)))
         assertThrows(IllegalArgumentException::class.java) { COUCHE.copy(paquets = listOf(paquet(4, couche = Couche.BASE))) }
     }
 

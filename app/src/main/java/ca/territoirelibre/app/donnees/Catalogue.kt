@@ -7,14 +7,14 @@ import org.json.JSONObject
 
 /**
  * [PLEIN] convient à toutes les géométries : pour un point, c'est un rond. [BALISE] est un sapin dans un rond dont la pointe
- * suit l'attribut `cap` des tuiles. [FIN] et [FILET] sont des traits pleins plus minces, pour des lignes nombreuses.
+ * suit l'attribut `cap` des tuiles. [ARBRE] est un vieil arbre avec une médaille. [FIN] et [FILET] sont des traits pleins plus minces, pour des lignes nombreuses.
  */
-enum class Motif { PLEIN, TIRETS, POINTILLES, FIN, FILET, TRIANGLE, TRIANGLE_CREUX, BALISE, BALISE_CREUSE }
+enum class Motif { PLEIN, TIRETS, POINTILLES, FIN, FILET, TRIANGLE, TRIANGLE_CREUX, BALISE, BALISE_CREUSE, ARBRE }
 
 enum class Geometrie(val motifs: Set<Motif>) {
     SURFACE(setOf(Motif.PLEIN)),
     LIGNE(setOf(Motif.PLEIN, Motif.TIRETS, Motif.POINTILLES, Motif.FIN, Motif.FILET)),
-    POINT(setOf(Motif.PLEIN, Motif.TRIANGLE, Motif.TRIANGLE_CREUX, Motif.BALISE, Motif.BALISE_CREUSE)),
+    POINT(setOf(Motif.PLEIN, Motif.TRIANGLE, Motif.TRIANGLE_CREUX, Motif.BALISE, Motif.BALISE_CREUSE, Motif.ARBRE)),
 }
 
 /** [valeur] : attribut `c` des tuiles. [masquee] : cachée tant que l'utilisateur ne l'affiche pas. */

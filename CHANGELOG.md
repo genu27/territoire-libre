@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 0.1.44 (30 décembre 2026)
+
+### Ajouté
+
+- « Arbres remarquables », avec « Forêts et tourbières » : de gros et de vieux arbres mesurés en forêt par le ministère, avec leur essence, leur diamètre, leur âge s'il est connu et l'année de la mesure. Téléchargez cette couche dans « Cartes hors ligne ».
+- Une nouvelle icône les montre sur la carte quand vous l'agrandissez : un vieil arbre avec une médaille étoilée.
+
 ## 0.1.43 (30 décembre 2026)
 
 ### Modifié

@@ -54,11 +54,15 @@ import org.maplibre.android.style.layers.PropertyFactory.textHaloWidth
 import org.maplibre.android.style.layers.PropertyFactory.textSize
 import org.maplibre.android.style.layers.PropertyFactory.visibility
 import org.maplibre.android.style.layers.SymbolLayer
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** Longueurs du trait et de l'espace, en largeurs de ligne. Nul pour un trait plein. */
 val Motif.tirets: FloatArray?
     get() = when (this) {
-        Motif.PLEIN, Motif.FIN, Motif.FILET, Motif.TRIANGLE, Motif.TRIANGLE_CREUX, Motif.BALISE, Motif.BALISE_CREUSE -> null
+        Motif.PLEIN, Motif.FIN, Motif.FILET, Motif.TRIANGLE, Motif.TRIANGLE_CREUX, Motif.BALISE, Motif.BALISE_CREUSE,
+        Motif.ARBRE -> null
         Motif.TIRETS -> floatArrayOf(3f, 1.5f)
         Motif.POINTILLES -> floatArrayOf(1f, 1.5f)
     }
@@ -202,8 +206,11 @@ fun Style.Builder.avecFacultative(
 private const val CAPS = 16
 
 /** Forme d'un point, sauf le rond. [cap] : direction de la pointe d'une balise. */
-fun dessinerForme(classe: Classe, fondFonce: Boolean, ecran: DisplayMetrics, cap: Int = 0): Bitmap =
-    if (classe.motif.oriente) dessinerBalise(classe, fondFonce, ecran, cap) else dessinerTriangle(classe, fondFonce, ecran)
+fun dessinerForme(classe: Classe, fondFonce: Boolean, ecran: DisplayMetrics, cap: Int = 0): Bitmap = when {
+    classe.motif.oriente -> dessinerBalise(classe, fondFonce, ecran, cap)
+    classe.motif == Motif.ARBRE -> dessinerArbre(classe, fondFonce, ecran)
+    else -> dessinerTriangle(classe, fondFonce, ecran)
+}
 
 /** Le sapin du bandeau, toujours droit. Une image par direction : une seule couche les dessine donc sans mêler deux balises. */
 private fun dessinerBalise(classe: Classe, fondFonce: Boolean, ecran: DisplayMetrics, cap: Int): Bitmap {
@@ -251,6 +258,90 @@ private val SAPIN by lazy {
             -1.4f to 9.75f, -1.4f to 4.75f, -7.5f to 4.75f, -2.9f to -2.25f, -5.2f to -2.25f,
         )
         points.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x, y) else lineTo(x, y) }
+        close()
+    }
+}
+
+/** Vieil arbre aux branches visibles, avec une médaille étoilée. Seul le feuillage prend la couleur de la classe. */
+private fun dessinerArbre(classe: Classe, fondFonce: Boolean, ecran: DisplayMetrics): Bitmap {
+    val cote = (32 * ecran.density).toInt()
+    val image = Bitmap.createBitmap(ecran, cote, cote, Bitmap.Config.ARGB_8888)
+    val toile = Canvas(image)
+    // Centre en (0, 0), une unité par point d'écran.
+    toile.translate(cote / 2f, cote / 2f)
+    toile.scale(ecran.density, ecran.density)
+    val halo = couleurHalo(fondFonce)
+    val pinceau = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        strokeJoin = Paint.Join.ROUND
+        strokeWidth = 4.2f
+    }
+    fun tracer(forme: Path, teinte: Int, bordure: Boolean = false) {
+        pinceau.color = teinte
+        pinceau.style = if (bordure) Paint.Style.FILL_AND_STROKE else Paint.Style.FILL
+        toile.drawPath(forme, pinceau)
+    }
+    toile.save()
+    toile.translate(-1.4f, -0.4f)
+    toile.scale(0.94f, 0.94f)
+    tracer(FEUILLAGE, halo, bordure = true)
+    tracer(TRONC, halo, bordure = true)
+    tracer(FEUILLAGE, classe.couleur(fondFonce))
+    tracer(TRONC, if (fondFonce) BOIS_CLAIR else BOIS)
+    toile.restore()
+    pinceau.color = halo
+    toile.drawCircle(MEDAILLE_X, MEDAILLE_Y, 7f, pinceau)
+    pinceau.color = if (fondFonce) OR_CLAIR else OR
+    toile.drawCircle(MEDAILLE_X, MEDAILLE_Y, 5.7f, pinceau)
+    tracer(ETOILE, halo)
+    return image
+}
+
+private const val BOIS = 0xFF4E342E.toInt()
+private const val BOIS_CLAIR = 0xFF5D4037.toInt()
+private const val OR = 0xFFB86E00.toInt()
+private const val OR_CLAIR = 0xFFFFD166.toInt()
+private const val MEDAILLE_X = 8.8f
+private const val MEDAILLE_Y = 8.4f
+
+private val FEUILLAGE by lazy {
+    Path().apply {
+        addCircle(-8.6f, -2.2f, 4.4f, Path.Direction.CW)
+        addCircle(-6.2f, -7.2f, 4.6f, Path.Direction.CW)
+        addCircle(-0.8f, -9.6f, 4.6f, Path.Direction.CW)
+        addCircle(4.6f, -7.4f, 4.6f, Path.Direction.CW)
+        addCircle(8.2f, -2.6f, 4.4f, Path.Direction.CW)
+        addCircle(-3f, -3.4f, 5f, Path.Direction.CW)
+        addCircle(3f, -3f, 5f, Path.Direction.CW)
+        addCircle(0f, -1.6f, 4.2f, Path.Direction.CW)
+    }
+}
+
+private val TRONC by lazy {
+    Path().apply {
+        moveTo(-2.6f, 13.4f)
+        cubicTo(-1.9f, 10.2f, -1.9f, 7.4f, -2.2f, 4.8f)
+        lineTo(-7.6f, -1.2f)
+        lineTo(-6.4f, -2.2f)
+        lineTo(-1.4f, 1.8f)
+        lineTo(-1f, -6.4f)
+        lineTo(0.6f, -6.4f)
+        lineTo(1f, 0.6f)
+        lineTo(5.4f, -3.8f)
+        lineTo(6.6f, -2.8f)
+        lineTo(2.2f, 3.6f)
+        cubicTo(2f, 7.2f, 2.2f, 10.4f, 3.2f, 13.4f)
+        close()
+    }
+}
+
+private val ETOILE by lazy {
+    Path().apply {
+        for (i in 0 until 10) {
+            val rayon = if (i % 2 == 0) 4.5 else 2.0
+            val x = MEDAILLE_X + (rayon * sin(i * PI / 5)).toFloat()
+            val y = MEDAILLE_Y + 0.2f - (rayon * cos(i * PI / 5)).toFloat()
+            if (i == 0) moveTo(x, y) else lineTo(x, y)
+        }
         close()
     }
 }
