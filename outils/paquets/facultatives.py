@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import courbes
 import foret
+import fruits_textes
 import mvt
 import portes
 import sources
@@ -37,6 +38,10 @@ GROUPES = {
     "mycologie": {"nom": "Mycologie (expérimental)", "description": "Milieu favorable à des champignons comestibles, dans le sud du Québec",
                   "couches": ["chanterelle", "cepe", "bolet", "morille", "morillefeu", "homard", "matsutake", "tubulaire", "trompette", "hydne",
                               "lactaire", "chaga", "pleurote", "herisson", "soufre", "maitake"]},
+    "fruits": {"nom": "Fruits sauvages (expérimental)", "description": "Milieu favorable à des fruits sauvages comestibles, dans le sud du Québec",
+               "couches": ["bleuet", "framboise", "mure", "amelanche", "cerise", "merise", "cerisetardive", "chicoutai", "canneberge",
+                           "airellebleue", "camarine", "petitthe", "thedesbois", "catherinette", "gadelle", "pimbina", "aronie", "camerise",
+                           "noisette"]},
     "reseau": {"nom": "Réseau cellulaire", "description": "Où un cellulaire devrait capter, selon des cartes officielles",
                "couches": ["cellulaire", "lte"]},
 }
@@ -68,6 +73,7 @@ CHAMPS = {"nom", "description", "geometrie", "zooms", "avertissement", "source",
 CHAMPS_LIBRES = {"latin", "incluse", "dossier", "preparation", "seconde", "detail", "simplification", "classes_commutables", "famille", "distance", "masquee", "methode"}
 FAUNE = ("orignal", "cerf", "lievre", "ours", "renard", "raton", "marmotte", "lapin", "coyote", "loup")
 MYCOLOGIE = tuple(GROUPES["mycologie"]["couches"])
+FRUITS = tuple(GROUPES["fruits"]["couches"])
 
 
 def _faune(animal, _source):
@@ -81,9 +87,18 @@ def _mycologie(champignon, _source):
     return mycologie.preparer(champignon)
 
 
+def _fruits(fruit, _source):
+    import fruits
+    if not fruits.endroits.ROUTES.exists():
+        chemins = lire_recette("chemins")
+        _telecharger("chemins", dossier_source("chemins", chemins), chemins, chemins["licence"])
+    return fruits.preparer(fruit)
+
+
 PREPARATIONS = {"courbes": courbes.preparer, "foret": foret.preparer, "portes": portes.preparer,
                 **{f"faune-{animal}": functools.partial(_faune, animal) for animal in FAUNE},
-                **{f"mycologie-{champignon}": functools.partial(_mycologie, champignon) for champignon in MYCOLOGIE}}
+                **{f"mycologie-{champignon}": functools.partial(_mycologie, champignon) for champignon in MYCOLOGIE},
+                **{f"fruits-{fruit}": functools.partial(_fruits, fruit) for fruit in FRUITS}}
 CHAMPS_CLASSE = {"valeur", "codes", "nom", "couleur", "couleur_sombre", "motif", "masquee"}
 # zoom : premier zoom de la classe, si elle paraît plus tard que la couche.
 # etiquette : champ de la fiche écrit le long des lignes, en mètres.
@@ -366,7 +381,7 @@ def entree_catalogue(nom, recette, date, paquets, recueil=None):
         groupe["famille"] = famille
     if methode := recette.get("methode", "").strip():
         suite = METHODE_FAUNE if nom in FAUNE else METHODE_MYCOLOGIE if nom in MYCOLOGIE else ""
-        groupe["methode"] = f"{methode}\n{suite}".strip()
+        groupe["methode"] = fruits_textes.methode(nom, methode) if nom in FRUITS else f"{methode}\n{suite}".strip()
     if latin := recette.get("latin"):
         groupe["latin"] = latin
     return {"id": nom, **groupe, **{cle: recette[cle] for cle in repris}, "incluse": recette.get("incluse", False),

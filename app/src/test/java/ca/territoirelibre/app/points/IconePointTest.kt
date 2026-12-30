@@ -82,6 +82,18 @@ class IconePointTest {
     }
 
     @Test
+    fun `un fruit sauvage se trouve par son nom courant, un surnom ou son nom latin`() {
+        assertEquals(IconePoint.CHICOUTAI, chercher("plaquebière").first())
+        assertEquals(IconePoint.CANNEBERGES, chercher("atoca").first())
+        assertEquals(IconePoint.CERISES_A_GRAPPES, chercher("Prunus virginiana").first())
+        assertTrue(IconePoint.NOISETTES in chercher("noix"))
+        assertTrue(chercher("fruit").containsAll(IconePoint.entries.filter { it.famille == FamilleIcones.FRUITS }))
+        // Les points déjà enregistrés avec ces deux noms gardent leur icône.
+        assertEquals(FamilleIcones.FRUITS, IconePoint.deNom("BLEUETS")?.famille)
+        assertEquals(FamilleIcones.FRUITS, IconePoint.deNom("FRAMBOISES")?.famille)
+    }
+
+    @Test
     fun `une icône inconnue devient une épingle simple`() {
         assertNull(IconePoint.deNom("ANCIENNE_ICONE_RETIREE"))
         assertNull(IconePoint.deNom(null))

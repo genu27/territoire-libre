@@ -4,8 +4,6 @@
     outils/publier-paquets.py --essai    montre ce qui serait envoyé et supprimé, sans rien changer
     outils/publier-paquets.py            publie
     outils/publier-paquets.py --couches  publie seulement les couches facultatives et catalogue.json
-    outils/publier-paquets.py --retirer-regions
-                                         supprime les paquets par région des couches facultatives déjà publiées en recueils
     outils/publier-paquets.py --version-application
                                          annonce seulement la dernière version de l'application
 
@@ -41,8 +39,10 @@ Affaires municipales et de l'Habitation du Québec (CC BY 4.0)
 This product was in part produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH \
 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of \
 the Copernicus program by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
-- Milieux favorables aux champignons : calcul à partir de données du ministère des Ressources naturelles et des Forêts et du ministère de \
-l'Environnement du Québec (CC BY 4.0), et des superficies brûlées de Ressources naturelles Canada, sous la Licence du gouvernement ouvert – Canada
+- Milieux favorables aux mammifères, aux champignons et aux fruits sauvages : calcul à partir de données du ministère des Ressources naturelles et \
+des Forêts et du ministère de l'Environnement du Québec (CC BY 4.0). Superficies brûlées : Ressources naturelles Canada. Cultures : Agriculture et \
+Agroalimentaire Canada. Contient de l'information visée par la \
+[Licence du gouvernement ouvert – Canada](https://ouvert.canada.ca/fr/licence-du-gouvernement-ouvert-canada).
 - Couverture cellulaire (9-1-1) : © Gouvernement du Québec, ministère de la Sécurité intérieure (CC BY 4.0)
 - Couverture LTE et 5G : Atlas du Canada, Ressources naturelles Canada, d'après le CRTC, 2024. Contient de l'information visée par la \
 [Licence du gouvernement ouvert – Canada](https://ouvert.canada.ca/fr/licence-du-gouvernement-ouvert-canada).
@@ -57,8 +57,8 @@ def gh(*arguments, **options):
     return subprocess.run(["gh", *map(str, arguments)], text=True, capture_output=True, **options)
 
 
-def fichiers_en_ligne():
-    """[nom, taille, empreinte, identifiant] de chaque fichier en ligne, ou None si la version n'existe pas encore."""
+def publies():
+    """{nom: (taille, empreinte)} des fichiers déjà en ligne, ou None si la version n'existe pas encore."""
     reponse = gh("api", f"repos/{DEPOT}/releases/tags/{VERSION}")
     if reponse.returncode:
         if "HTTP 404" in reponse.stderr:
@@ -66,14 +66,8 @@ def fichiers_en_ligne():
         sys.exit(f"Erreur : {reponse.stderr.strip()}")
     identifiant = json.loads(reponse.stdout)["id"]
     lignes = gh("api", "--paginate", f"repos/{DEPOT}/releases/{identifiant}/assets?per_page=100", "--jq",
-                '.[] | select(.state == "uploaded") | [.name, .size, .digest, .id] | @json', check=True).stdout
-    return [json.loads(ligne) for ligne in lignes.splitlines()]
-
-
-def publies():
-    """{nom: (taille, empreinte)} des fichiers déjà en ligne, ou None si la version n'existe pas encore."""
-    fichiers = fichiers_en_ligne()
-    return None if fichiers is None else {nom: (taille, empreinte) for nom, taille, empreinte, _ in fichiers}
+                '.[] | select(.state == "uploaded") | [.name, .size, .digest] | @json', check=True).stdout
+    return {nom: (taille, empreinte) for nom, taille, empreinte in map(json.loads, lignes.splitlines())}
 
 
 def telecharger_json(nom):
@@ -124,27 +118,6 @@ def a_supprimer(manifeste, noms):
     return sorted(nom for versions in anciens.values() for _, nom in sorted(versions)[:-1])
 
 
-def paquets_reunis(catalogue, noms):
-    """Paquets par région des couches dont [catalogue], celui en ligne, offre un recueil présent parmi [noms]."""
-    reunies = {c["id"] for c in catalogue["couches"] if (c.get("recueil") or {}).get("fichier") in noms}
-    trouves = (re.fullmatch(r"([a-z]+)-\d\d-\d{8}\.mbtiles\.xz", nom) for nom in noms)
-    return sorted(t[0] for t in trouves if t and t[1] in reunies)
-
-
-def retirer_regions(essai):
-    """Ménage à faire une seule fois. L'application 0.1.40 ne lit que ces paquets : la mettre à jour d'abord."""
-    identifiants = {nom: identifiant for nom, _, _, identifiant in fichiers_en_ligne() or []}
-    noms = paquets_reunis(telecharger_json("catalogue.json"), set(identifiants))
-    print(f"{len(noms)} paquets par région à supprimer sur {len(identifiants)} fichiers en ligne", flush=True)
-    if essai:
-        return print(*noms, sep="\n")
-    for i, nom in enumerate(noms, 1):
-        suppression = gh("api", "-X", "DELETE", f"repos/{DEPOT}/releases/assets/{identifiants[nom]}")
-        if suppression.returncode:
-            sys.exit(f"Erreur : {nom} n'a pas été supprimé.\n{suppression.stderr.strip()}\nRelancer la même commande pour continuer.")
-        print(f"{i} sur {len(noms)} supprimé : {nom}", flush=True)
-
-
 def version_application():
     """Dernière version publiée de l'application, comme « 0.1.12 », ou None. Jamais une version encore en préparation."""
     reponse = gh("api", f"repos/{DEPOT}/releases/latest", "--jq", ".tag_name")
@@ -188,10 +161,7 @@ def main():
     analyse.add_argument("--essai", action="store_true", help="ne rien publier")
     analyse.add_argument("--version-application", action="store_true", help="n'envoyer aucun paquet")
     analyse.add_argument("--couches", action="store_true", help="ne pas toucher aux cartes ni au manifeste")
-    analyse.add_argument("--retirer-regions", action="store_true", help="ne rien envoyer")
     options = analyse.parse_args()
-    if options.retirer_regions:
-        return retirer_regions(options.essai)
     if options.version_application:
         return annoncer(options.essai)
     en_ligne = publies()

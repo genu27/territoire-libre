@@ -75,6 +75,9 @@ enum class FormatCoordonnees(@param:StringRes val libelle: Int) {
     SECONDES(R.string.coordonnees_secondes),
 }
 
+/** Seule partie du menu des couches ouverte au départ. */
+const val SECTION_FAVORIS = "favoris"
+
 /** Choix qui ne dépendent pas de la carte. */
 data class Reglages(
     val theme: Theme = Theme.SYSTEME,
@@ -85,6 +88,8 @@ data class Reglages(
     val verifierMisesAJour: Boolean = true,
     /** Couches épinglées en haut du menu, dans l'ordre : les `id` de `CoucheMenu`. */
     val favoris: List<String> = emptyList(),
+    /** Parties du menu des couches laissées ouvertes : les `cle` de `SectionMenu`. */
+    val sectionsOuvertes: Set<String> = setOf(SECTION_FAVORIS),
     /** Moment de la dernière vérification terminée, en millisecondes, ou 0. */
     val derniereVerification: Long = 0,
     /** `versionCode` dont les nouveautés ont été vues, ou 0. */
@@ -117,6 +122,7 @@ private val PERFORMANCE = stringPreferencesKey("performance")
 private val WIFI_SEULEMENT = booleanPreferencesKey("wifi_seulement")
 private val VERIFIER = booleanPreferencesKey("verifier_mises_a_jour")
 private val FAVORIS = stringPreferencesKey("favoris")
+private val SECTIONS_OUVERTES = stringSetPreferencesKey("sections_ouvertes")
 private val DERNIERE_VERIFICATION = longPreferencesKey("derniere_verification")
 private val VERSION_VUE = intPreferencesKey("version_vue")
 private val CONDITIONS = stringPreferencesKey("conditions")
@@ -162,6 +168,7 @@ internal fun Preferences.reglages(): Reglages {
         verifierMisesAJour = this[VERIFIER] ?: defaut.verifierMisesAJour,
         // Aucun identifiant ne contient de virgule.
         favoris = this[FAVORIS]?.split(',')?.filter { it.isNotEmpty() }?.distinct() ?: defaut.favoris,
+        sectionsOuvertes = this[SECTIONS_OUVERTES] ?: defaut.sectionsOuvertes,
         derniereVerification = this[DERNIERE_VERIFICATION] ?: defaut.derniereVerification,
         versionVue = this[VERSION_VUE] ?: defaut.versionVue,
         conditions = reponseEnregistree(this[CONDITIONS], this[CONDITIONS_VERSION]),
@@ -241,6 +248,7 @@ internal fun MutablePreferences.retenir(reglages: Reglages) {
     this[WIFI_SEULEMENT] = reglages.wifiSeulement
     this[VERIFIER] = reglages.verifierMisesAJour
     this[FAVORIS] = reglages.favoris.joinToString(",")
+    this[SECTIONS_OUVERTES] = reglages.sectionsOuvertes
     this[DERNIERE_VERIFICATION] = reglages.derniereVerification
     this[VERSION_VUE] = reglages.versionVue
 }

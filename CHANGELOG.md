@@ -1,5 +1,19 @@
 # Journal des modifications
 
+## 0.1.42 (29 décembre 2026)
+
+### Ajouté
+
+- « Fruits sauvages (expérimental) », dans « Cartes hors ligne » : pour chaque fruit, les endroits du sud du Québec dont le milieu lui convient. Bleuets, framboises, mûres, chicoutai, canneberges, amélanches, cerises, pimbina, noisettes et d'autres. La saison est écrite dans la description de chaque couche.
+- Selon le fruit, la carte montre de grandes zones, de petits endroits ou les deux : coupes et brûlis récents, roc et landes, tourbières, bords de champs, de routes et de chemins. Chaque genre de petit endroit a sa couleur dans la légende.
+- Le bouton « ? » de chaque fruit explique le calcul : les milieux, les arbres, le sol, la chaleur et la lumière où le ministère a trouvé la plante, les études, les limites et la vérification. La carte n'identifie aucune plante.
+- Des icônes de fruits pour vos points, dans la nouvelle catégorie « Fruits sauvages », pour retrouver vos talles. « Bleuets » et « Framboises » y sont maintenant rangées, et vos points les gardent.
+
+### Modifié
+
+- « Couches et légende » : chaque section s'ouvre et se ferme en touchant son titre, et reste comme vous l'avez laissée. Seuls les favoris sont ouverts au départ. Chaque section a son icône, avec le nombre de couches affichées en bleu.
+- Les lignes du menu sont plus minces : les couleurs de la couche sont dans un petit carré à gauche, et le nom latin est sous le nom courant.
+
 ## 0.1.41 (29 décembre 2026)
 
 ### Modifié

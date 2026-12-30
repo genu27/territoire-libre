@@ -1,0 +1,62 @@
+# Recette de la couche « Framboise ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/fruits_modeles.py.
+nom = "Framboise"
+latin = "Rubus idaeus"
+description = "De la mi-juillet à la fin d'août. Coupes et brûlis récents, bords de champs, de routes et de chemins"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Milieu favorable selon un calcul : la plante ou ses fruits peuvent être absents."
+
+# Milieu du texte « ? ». Les mesures, avant et après, viennent de fruits_textes.py, et la partie commune de facultatives.py.
+methode = """
+## Espèces
+Framboisier rouge sauvage.
+## Études
+Ricard et Messier (1996), près de Québec : aucun framboisier sous 7 % de la lumière du ciel, et partout au-dessus de 25 %. Brodeur (2007), réserve faunique des Laurentides : la masse de fruits sauvages est la plus grande de 6 à 20 ans après une coupe, et presque nulle dans une jeune forêt fermée.
+"""
+
+source = "MRNF"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Zones calculées pour tous les fruits à la fois (outils/paquets/fruits.py). La requête lit celles de celui-ci.
+preparation = "fruits-framboise"
+detail = 10
+simplification = 1
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 20
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Petits endroits d'abord : la première classe est dessinée sur les autres.
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 4
+codes = ["4"]
+nom = "Coupe ou brûlis récent"
+couleur = "#C2185B"
+couleur_sombre = "#FF8DB4"
+motif = "plein"
+opacite = 75
+
+[[classes]]
+valeur = 6
+codes = ["6"]
+nom = "Bord de champ"
+couleur = "#8A5A00"
+couleur_sombre = "#FFD873"
+motif = "plein"
+opacite = 75
+
+[[classes]]
+valeur = 3
+codes = ["3"]
+nom = "Bord de route ou de chemin"
+couleur = "#5E1FA8"
+couleur_sombre = "#D2A8FF"
+motif = "plein"
+opacite = 75

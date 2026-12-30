@@ -81,6 +81,7 @@ Ne dépendent d'aucun autre paquet : `ArchitectureTest` le vérifie, et refuse t
 | `StyleCarte` | Palettes, et transformation du modèle `assets/style.json` |
 | `TransitionCarte` | `FondCarte` : couvre le temps qu'une nouvelle carte se dessine |
 | `PanneauCouches` | Menu des couches : une ligne et une page par couche |
+| `SectionsCouches` | Sections du menu qui s'ouvrent et se ferment : titre, icône, nombre de couches affichées |
 | `FavorisCouches` | Couches épinglées en haut du menu : étoiles, poignées et ordre |
 | `LegendeCouches` | Ce que le menu montre de chaque couche : `CoucheMenu`, `TypeCouche` |
 | `CouchesStatut` | Terres publiques et privées. L'eau se dessine par-dessus. L'expression MapLibre est tirée de `statutTenure` |
@@ -245,6 +246,11 @@ Sur le téléphone : `cartes/*.mbtiles` (`base`, `territoire`, `facultative-<id>
 | `faune_modeles` | Un modèle par animal, sans lire de fichier |
 | `mycologie` | Grandes zones favorables aux champignons : feux, chaleur, notes par carré de 300 m, contours, pour les recettes `mycologie-<nom>`. Reprend les peuplements de `faune` |
 | `mycologie_modeles` | Un modèle par champignon, sans lire de fichier |
+| `fruits` | Grandes zones favorables aux fruits sauvages : placettes du ministère, notes par carré de 300 m, contours, pour les recettes `fruits-<nom>`. Reprend les peuplements de `faune` et les contours de `mycologie` |
+| `fruits_modeles` | Modèle appris des placettes, part des fruits selon la lumière, et choix des petits endroits de chaque fruit, sans lire de fichier |
+| `fruits_endroits` | Petits endroits, à 30 m : coupes et brûlis récents, roc, tourbières, aulnaies, bords de champs et de routes |
+| `fruits_verification` | Mesures, et contrôle avec les mentions de toutes les plantes, écrits dans `fruits_mesures.json` |
+| `fruits_textes` | Tout le texte du bouton « ? » des fruits, avec les nombres de `fruits_mesures.json` |
 | `avancement` | Avancement d'un long calcul, écrit dans des fichiers |
 | `portes` | Calcul des portes d'entrée, appelé par la recette `portes` (`preparation`) |
 | `mvt` | Lecture et écriture de tuiles, projection (`monde`, `degres`) |
@@ -279,7 +285,7 @@ Les deux côtés doivent changer ensemble. **« Vérifié » veut dire qu'un tes
 2. Nouveau `carte/CouchesX.kt` : `avecX`, `appliquerX`, et `xTouche` au besoin.
 3. `carte/CouchesCarte.kt` : une ligne dans `COUCHES_CARTE`, à sa place. Si elle se touche, `selectionSous` et `Selection`.
 4. `parametres/Reglages.kt` : champ d'`Affichage`, clé, lecture, écriture. `ReglagesTest` échoue si l'une manque.
-5. `carte/LegendeCouches.kt` : une fonction qui donne sa `CoucheMenu`, à ajouter à sa famille dans `PanneauCouches.kt`. `BoutonsCarte.kt` : `MentionSource`, et l'avis si les vieux paquets n'ont pas la couche.
+5. `carte/LegendeCouches.kt` : une fonction qui donne sa `CoucheMenu`, à ajouter à sa section dans `PanneauCouches.kt`. `BoutonsCarte.kt` : `MentionSource`, et l'avis si les vieux paquets n'ont pas la couche.
 6. `strings.xml`, tests.
 
 **Un réglage.** `Reglages.kt` (champ, clé, lecture, écriture), `EcranParametres.kt`, `strings.xml`. Le lire par `LocalReglages.current`.
@@ -311,11 +317,12 @@ Les raisons sont dans `AGENTS.md`, « Decisions recorded during development ».
 
 | Commande | Contenu |
 |---|---|
-| `./gradlew testDebugUnitTest` | 284 tests JVM : architecture, codes partagés, état de la carte, réglages, plan de téléchargement, règles du statut, décodeur, eau, étendue, GPX, KML, GeoJSON, géométrie, dessin, copie de secours, manifeste, catalogue, téléchargement, recherche |
+| `./gradlew testDebugUnitTest` | 289 tests JVM : architecture, codes partagés, état de la carte, réglages, plan de téléchargement, règles du statut, décodeur, eau, étendue, GPX, KML, GeoJSON, géométrie, dessin, copie de secours, manifeste, catalogue, téléchargement, recherche |
 | `./gradlew lintDebug` | Analyse statique |
-| `outils/paquets/test_paquets.py` | 75 tests du code Python |
+| `outils/paquets/test_paquets.py` | 80 tests du code Python |
 | `python3 -I outils/paquets/test_faune.py` | 41 tests des modèles de faune, avec le Python de Homebrew : demande GDAL et numpy, donc absent des vérifications de GitHub |
 | `python3 -I outils/paquets/test_mycologie.py` | 16 tests des modèles de champignons, avec le même Python |
+| `python3 -I outils/paquets/test_fruits.py` | 28 tests du modèle des fruits sauvages, de ses petits endroits et de ses textes, avec le même Python |
 
 `.github/workflows/verifications.yml` lance le tout à chaque demande de fusion, et après la fusion. L'application n'est vérifiée que si `outils/application-changee.sh` trouve un fichier qui peut la toucher. Les tests suivent les mêmes paquets que le code. `statut/TuileEssai.kt` fabrique des tuiles d'essai.
 

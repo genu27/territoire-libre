@@ -1,0 +1,62 @@
+# Recette de la couche « Bleuet ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/fruits_modeles.py.
+nom = "Bleuet"
+latin = "Vaccinium spp."
+description = "De la mi-juillet à la mi-septembre. Sommets rocheux, landes, brûlis, tourbières et forêts claires de pins gris ou d'épinettes noires"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Milieu favorable selon un calcul : la plante ou ses fruits peuvent être absents."
+
+# Milieu du texte « ? ». Les mesures, avant et après, viennent de fruits_textes.py, et la partie commune de facultatives.py.
+methode = """
+## Espèces
+Bleuet à feuilles étroites, bleuet fausse-myrtille et bleuet en corymbe, réunis.
+## Études
+Moola et Mallik (1998), en Ontario : le bleuet fausse-myrtille donne le plus de fruits avec 25 à 32 % de la lumière du ciel, et presque aucun à 4 %. Une étude de 2023 du nord-ouest de l'Ontario, dans la revue Plants : la récolte des deux principaux bleuets baisse quand l'ombre augmente. Brodeur (2007), réserve faunique des Laurentides : la masse de fruits sauvages est la plus grande de 6 à 20 ans après une coupe, et presque nulle dans une jeune forêt fermée.
+"""
+
+source = "MRNF"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Zones calculées pour tous les fruits à la fois (outils/paquets/fruits.py). La requête lit celles de celui-ci.
+preparation = "fruits-bleuet"
+detail = 10
+simplification = 1
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 20
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Petits endroits d'abord : la première classe est dessinée sur les autres.
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 5
+codes = ["5"]
+nom = "Roc et lande"
+couleur = "#7A3B00"
+couleur_sombre = "#FFC08A"
+motif = "plein"
+opacite = 75
+
+[[classes]]
+valeur = 2
+codes = ["2"]
+nom = "Milieu excellent"
+couleur = "#2F55C8"
+couleur_sombre = "#8FB2FF"
+motif = "plein"
+opacite = 62
+
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Bon milieu"
+couleur = "#2F55C8"
+couleur_sombre = "#8FB2FF"
+motif = "plein"
+opacite = 32

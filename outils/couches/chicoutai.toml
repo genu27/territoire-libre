@@ -1,0 +1,62 @@
+# Recette de la couche « Chicoutai ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/fruits_modeles.py.
+nom = "Chicoutai"
+latin = "Rubus chamaemorus"
+description = "De la mi-juillet à la mi-août. Tourbières du nord et de la Côte-Nord"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Milieu favorable selon un calcul : la plante ou ses fruits peuvent être absents."
+
+# Milieu du texte « ? ». Les mesures, avant et après, viennent de fruits_textes.py, et la partie commune de facultatives.py.
+methode = """
+## Espèces
+Aussi appelée chicouté ou plaquebière.
+## Études
+Bellemare et autres (2005), Université Laval : surtout dans les tourbières à sphaignes nourries par la pluie. La récolte va de 10 à 1 500 kg par hectare selon l'endroit et l'année : le gel et la pluie au moment des fleurs comptent beaucoup. Li et autres (2016), au sud du Labrador : une récolte plus forte que celle notée en Finlande, en Norvège et aux États-Unis.
+"""
+
+source = "MRNF"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Zones calculées pour tous les fruits à la fois (outils/paquets/fruits.py). La requête lit celles de celui-ci.
+preparation = "fruits-chicoutai"
+detail = 10
+simplification = 1
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 20
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Petits endroits d'abord : la première classe est dessinée sur les autres.
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 7
+codes = ["7"]
+nom = "Tourbière"
+couleur = "#00695C"
+couleur_sombre = "#7FE0D0"
+motif = "plein"
+opacite = 75
+
+[[classes]]
+valeur = 2
+codes = ["2"]
+nom = "Milieu excellent"
+couleur = "#C25E00"
+couleur_sombre = "#FFB45C"
+motif = "plein"
+opacite = 62
+
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Bon milieu"
+couleur = "#C25E00"
+couleur_sombre = "#FFB45C"
+motif = "plein"
+opacite = 32

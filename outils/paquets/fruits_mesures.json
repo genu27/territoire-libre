@@ -1,0 +1,1253 @@
+{
+ "placettes": 28398,
+ "debut": 30,
+ "fruits": {
+  "bleuet": {
+   "minimum": 1,
+   "presence": 43.5,
+   "auc": 0.91,
+   "milieux": {
+    "coupe": 46.5,
+    "feu": 84.2,
+    "jeune": 51.6,
+    "resineux": 63.3,
+    "melange": 33.8,
+    "feuillu": 15.8,
+    "tourbiere": 73.3,
+    "lande": 93.0,
+    "aulnaie": 20.6
+   },
+   "sols": {
+    "sec": 48.0,
+    "frais": 40.2,
+    "mouille": 48.3
+   },
+   "chaleurs": {
+    "1": 63.1,
+    "2": 60.4,
+    "3": 36.7,
+    "4": 19.2
+   },
+   "arbres": {
+    "epinette_noire": 77.2,
+    "epinette_blanche": 19.3,
+    "epinette_rouge": 41.2,
+    "sapin": 28.7,
+    "pin_gris": 90.7,
+    "pin_blanc": 55.8,
+    "thuya": 13.0,
+    "pruche": 2.0,
+    "meleze": 53.2,
+    "bouleau_blanc": 38.3,
+    "bouleau_jaune": 2.6,
+    "tremble": 43.7,
+    "peuplier": 14.3,
+    "erable_sucre": 1.3,
+    "erable_rouge": 22.8,
+    "hetre": 0.0,
+    "chene": 31.5,
+    "frene": 0.3
+   },
+   "lumiere": [
+    100,
+    10,
+    30,
+    80,
+    100
+   ],
+   "jeune": 50,
+   "reprise": 6,
+   "endroits": [
+    "roche"
+   ],
+   "avec": 56.5,
+   "sans": 10.7,
+   "territoire": 43.6,
+   "mentions": {
+    "lieux": 284,
+    "zone": 15.1,
+    "temoin": 8.3
+   }
+  },
+  "framboise": {
+   "minimum": 1,
+   "presence": 14.3,
+   "auc": 0.872,
+   "milieux": {
+    "coupe": 47.4,
+    "feu": 10.7,
+    "jeune": 22.2,
+    "resineux": 5.4,
+    "melange": 13.7,
+    "feuillu": 16.3,
+    "tourbiere": 2.6,
+    "lande": 0.7,
+    "aulnaie": 58.8
+   },
+   "sols": {
+    "sec": 10.0,
+    "frais": 16.7,
+    "mouille": 13.7
+   },
+   "chaleurs": {
+    "1": 1.6,
+    "2": 13.4,
+    "3": 19.9,
+    "4": 15.2
+   },
+   "arbres": {
+    "epinette_noire": 3.2,
+    "epinette_blanche": 25.2,
+    "epinette_rouge": 16.9,
+    "sapin": 14.7,
+    "pin_gris": 3.7,
+    "pin_blanc": 9.2,
+    "thuya": 18.7,
+    "pruche": 9.3,
+    "meleze": 15.4,
+    "bouleau_blanc": 18.5,
+    "bouleau_jaune": 24.0,
+    "tremble": 20.3,
+    "peuplier": 31.9,
+    "erable_sucre": 16.1,
+    "erable_rouge": 16.6,
+    "hetre": 5.0,
+    "chene": 3.9,
+    "frene": 27.4
+   },
+   "lumiere": [
+    100,
+    10,
+    25,
+    55,
+    85
+   ],
+   "jeune": 50,
+   "reprise": 3,
+   "endroits": [
+    "coupe",
+    "champ",
+    "route"
+   ],
+   "territoire": 7.7,
+   "mentions": {
+    "lieux": 376,
+    "zone": 16.8,
+    "temoin": 12.1
+   }
+  },
+  "mure": {
+   "minimum": 0.1,
+   "presence": 1.9,
+   "auc": 0.961,
+   "milieux": {
+    "coupe": 3.1,
+    "feu": 0.0,
+    "jeune": 2.3,
+    "resineux": 0.4,
+    "melange": 2.0,
+    "feuillu": 4.2,
+    "tourbiere": 0.0,
+    "lande": 0.7,
+    "aulnaie": 1.0
+   },
+   "sols": {
+    "sec": 1.6,
+    "frais": 2.2,
+    "mouille": 1.3
+   },
+   "chaleurs": {
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.1,
+    "4": 8.8
+   },
+   "arbres": {
+    "epinette_noire": 0.0,
+    "epinette_blanche": 1.5,
+    "epinette_rouge": 0.7,
+    "sapin": 0.9,
+    "pin_gris": 0.3,
+    "pin_blanc": 8.4,
+    "thuya": 2.1,
+    "pruche": 8.5,
+    "meleze": 2.1,
+    "bouleau_blanc": 0.5,
+    "bouleau_jaune": 1.6,
+    "tremble": 3.1,
+    "peuplier": 5.6,
+    "erable_sucre": 4.7,
+    "erable_rouge": 8.9,
+    "hetre": 3.7,
+    "chene": 5.5,
+    "frene": 7.9
+   },
+   "lumiere": [
+    100,
+    10,
+    25,
+    55,
+    85
+   ],
+   "jeune": 50,
+   "reprise": 3,
+   "avec": 79.5,
+   "sans": 8.8,
+   "territoire": 9.0,
+   "mentions": {
+    "lieux": 258,
+    "zone": 80.6,
+    "temoin": 63.4
+   }
+  },
+  "chicoutai": {
+   "minimum": 1,
+   "presence": 5.2,
+   "auc": 0.967,
+   "milieux": {
+    "coupe": 4.1,
+    "feu": 12.5,
+    "jeune": 5.3,
+    "resineux": 10.4,
+    "melange": 0.2,
+    "feuillu": 0.0,
+    "tourbiere": 60.7,
+    "lande": 9.2,
+    "aulnaie": 2.1
+   },
+   "sols": {
+    "sec": 0.6,
+    "frais": 4.0,
+    "mouille": 23.0
+   },
+   "chaleurs": {
+    "1": 16.0,
+    "2": 9.8,
+    "3": 0.1,
+    "4": 0.0
+   },
+   "arbres": {
+    "epinette_noire": 12.3,
+    "epinette_blanche": 0.6,
+    "epinette_rouge": 0.0,
+    "sapin": 4.3,
+    "pin_gris": 0.7,
+    "pin_blanc": 0.0,
+    "thuya": 0.1,
+    "pruche": 0.0,
+    "meleze": 5.4,
+    "bouleau_blanc": 0.3,
+    "bouleau_jaune": 0.1,
+    "tremble": 0.2,
+    "peuplier": 0.0,
+    "erable_sucre": 0.0,
+    "erable_rouge": 0.0,
+    "hetre": 0.0,
+    "chene": 0.0,
+    "frene": 0.0
+   },
+   "lumiere": [
+    100,
+    10,
+    25,
+    55,
+    85
+   ],
+   "jeune": 50,
+   "reprise": 6,
+   "endroits": [
+    "tourbiere"
+   ],
+   "avec": 66.5,
+   "sans": 11.2,
+   "territoire": 25.9,
+   "mentions": {
+    "lieux": 35,
+    "zone": 40.0,
+    "temoin": 11.4
+   }
+  },
+  "canneberge": {
+   "minimum": 1,
+   "presence": 1.8,
+   "auc": 0.976,
+   "milieux": {
+    "coupe": 2.9,
+    "feu": 8.7,
+    "jeune": 3.1,
+    "resineux": 2.8,
+    "melange": 0.0,
+    "feuillu": 0.0,
+    "tourbiere": 40.3,
+    "lande": 2.8,
+    "aulnaie": 1.0
+   },
+   "sols": {
+    "sec": 0.1,
+    "frais": 0.7,
+    "mouille": 11.7
+   },
+   "chaleurs": {
+    "1": 1.2,
+    "2": 5.4,
+    "3": 0.4,
+    "4": 0.1
+   },
+   "arbres": {
+    "epinette_noire": 3.9,
+    "epinette_blanche": 0.1,
+    "epinette_rouge": 0.0,
+    "sapin": 0.3,
+    "pin_gris": 0.6,
+    "pin_blanc": 0.0,
+    "thuya": 0.1,
+    "pruche": 0.0,
+    "meleze": 8.2,
+    "bouleau_blanc": 0.0,
+    "bouleau_jaune": 0.0,
+    "tremble": 0.0,
+    "peuplier": 0.0,
+    "erable_sucre": 0.0,
+    "erable_rouge": 0.0,
+    "hetre": 0.0,
+    "chene": 0.0,
+    "frene": 0.0
+   },
+   "lumiere": [
+    100,
+    10,
+    25,
+    55,
+    85
+   ],
+   "jeune": 50,
+   "reprise": 6,
+   "endroits": [
+    "tourbiere"
+   ],
+   "avec": 76.3,
+   "sans": 7.6,
+   "territoire": 15.6,
+   "mentions": {
+    "lieux": 76,
+    "zone": 15.8,
+    "temoin": 5.7
+   }
+  },
+  "amelanche": {
+   "minimum": 1,
+   "presence": 17.0,
+   "auc": 0.732,
+   "milieux": {
+    "coupe": 19.2,
+    "feu": 14.5,
+    "jeune": 19.5,
+    "resineux": 16.7,
+    "melange": 19.6,
+    "feuillu": 14.6,
+    "tourbiere": 5.2,
+    "lande": 17.6,
+    "aulnaie": 12.4
+   },
+   "sols": {
+    "sec": 18.9,
+    "frais": 17.8,
+    "mouille": 8.3
+   },
+   "chaleurs": {
+    "1": 19.2,
+    "2": 22.8,
+    "3": 15.2,
+    "4": 11.0
+   },
+   "arbres": {
+    "epinette_noire": 19.2,
+    "epinette_blanche": 17.2,
+    "epinette_rouge": 15.2,
+    "sapin": 19.4,
+    "pin_gris": 17.1,
+    "pin_blanc": 20.3,
+    "thuya": 8.1,
+    "pruche": 4.4,
+    "meleze": 10.7,
+    "bouleau_blanc": 23.6,
+    "bouleau_jaune": 4.6,
+    "tremble": 25.2,
+    "peuplier": 14.7,
+    "erable_sucre": 3.9,
+    "erable_rouge": 18.7,
+    "hetre": 2.6,
+    "chene": 38.6,
+    "frene": 8.2
+   },
+   "lumiere": [
+    100,
+    10,
+    30,
+    80,
+    100
+   ],
+   "jeune": 50,
+   "reprise": 6,
+   "avec": 60.8,
+   "sans": 34.0,
+   "territoire": 47.4,
+   "mentions": {
+    "lieux": 414,
+    "zone": 27.8,
+    "temoin": 21.2
+   }
+  },
+  "cerise": {
+   "minimum": 1,
+   "presence": 2.1,
+   "auc": 0.888,
+   "milieux": {
+    "coupe": 3.2,
+    "feu": 0.3,
+    "jeune": 2.5,
+    "resineux": 0.4,
+    "melange": 1.9,
+    "feuillu": 4.9,
+    "tourbiere": 0.0,
+    "lande": 0.0,
+    "aulnaie": 4.1
+   },
+   "sols": {
+    "sec": 1.3,
+    "frais": 2.5,
+    "mouille": 2.1
+   },
+   "chaleurs": {
+    "1": 0.1,
+    "2": 0.1,
+    "3": 1.7,
+    "4": 6.7
+   },
+   "arbres": {
+    "epinette_noire": 0.1,
+    "epinette_blanche": 2.2,
+    "epinette_rouge": 1.2,
+    "sapin": 1.3,
+    "pin_gris": 0.3,
+    "pin_blanc": 3.2,
+    "thuya": 2.2,
+    "pruche": 2.8,
+    "meleze": 2.5,
+    "bouleau_blanc": 1.2,
+    "bouleau_jaune": 1.9,
+    "tremble": 5.2,
+    "peuplier": 10.4,
+    "erable_sucre": 4.9,
+    "erable_rouge": 5.4,
+    "hetre": 0.9,
+    "chene": 7.1,
+    "frene": 13.4
+   },
+   "lumiere": [
+    100,
+    10,
+    25,
+    55,
+    85
+   ],
+   "jeune": 50,
+   "reprise": 6,
+   "endroits": [
+    "champ",
+    "route"
+   ],
+   "territoire": 3.7,
+   "mentions": {
+    "lieux": 401,
+    "zone": 18.0,
+    "temoin": 12.9
+   }
+  },
+  "merise": {
+   "minimum": 1,
+   "presence": 14.5,
+   "auc": 0.856,
+   "milieux": {
+    "coupe": 32.9,
+    "feu": 18.1,
+    "jeune": 25.0,
+    "resineux": 3.2,
+    "melange": 19.6,
+    "feuillu": 22.4,
+    "tourbiere": 0.5,
+    "lande": 2.8,
+    "aulnaie": 14.4
+   },
+   "sols": {
+    "sec": 17.3,
+    "frais": 15.4,
+    "mouille": 2.9
+   },
+   "chaleurs": {
+    "1": 0.8,
+    "2": 9.2,
+    "3": 24.3,
+    "4": 14.7
+   },
+   "arbres": {
+    "epinette_noire": 3.5,
+    "epinette_blanche": 13.3,
+    "epinette_rouge": 11.8,
+    "sapin": 14.0,
+    "pin_gris": 12.0,
+    "pin_blanc": 10.4,
+    "thuya": 6.3,
+    "pruche": 8.5,
+    "meleze": 5.0,
+    "bouleau_blanc": 29.2,
+    "bouleau_jaune": 22.4,
+    "tremble": 30.7,
+    "peuplier": 12.7,
+    "erable_sucre": 12.6,
+    "erable_rouge": 18.3,
+    "hetre": 9.4,
+    "chene": 3.9,
+    "frene": 12.7
+   },
+   "lumiere": [
+    100,
+    30,
+    50,
+    80,
+    100
+   ],
+   "jeune": 75,
+   "reprise": 6,
+   "avec": 77.2,
+   "sans": 47.4,
+   "territoire": 40.4,
+   "mentions": {
+    "lieux": 428,
+    "zone": 38.6,
+    "temoin": 31.5
+   }
+  },
+  "cerisetardive": {
+   "minimum": 1,
+   "presence": 2.1,
+   "auc": 0.971,
+   "milieux": {
+    "coupe": 1.7,
+    "feu": 0.0,
+    "jeune": 1.7,
+    "resineux": 0.3,
+    "melange": 2.1,
+    "feuillu": 5.6,
+    "tourbiere": 0.0,
+    "lande": 0.0,
+    "aulnaie": 1.0
+   },
+   "sols": {
+    "sec": 2.1,
+    "frais": 2.4,
+    "mouille": 0.6
+   },
+   "chaleurs": {
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.1,
+    "4": 9.6
+   },
+   "arbres": {
+    "epinette_noire": 0.0,
+    "epinette_blanche": 1.9,
+    "epinette_rouge": 1.5,
+    "sapin": 1.1,
+    "pin_gris": 0.1,
+    "pin_blanc": 6.8,
+    "thuya": 1.5,
+    "pruche": 6.5,
+    "meleze": 0.7,
+    "bouleau_blanc": 0.3,
+    "bouleau_jaune": 1.4,
+    "tremble": 3.3,
+    "peuplier": 6.8,
+    "erable_sucre": 7.1,
+    "erable_rouge": 9.4,
+    "hetre": 5.9,
+    "chene": 14.2,
+    "frene": 10.3
+   },
+   "lumiere": [
+    100,
+    30,
+    50,
+    80,
+    100
+   ],
+   "jeune": 75,
+   "reprise": 6,
+   "avec": 86.8,
+   "sans": 10.0,
+   "territoire": 9.4,
+   "mentions": {
+    "lieux": 482,
+    "zone": 79.7,
+    "temoin": 65.6
+   }
+  },
+  "pimbina": {
+   "minimum": 1,
+   "presence": 3.0,
+   "auc": 0.861,
+   "milieux": {
+    "coupe": 3.0,
+    "feu": 1.3,
+    "jeune": 3.0,
+    "resineux": 2.0,
+    "melange": 4.5,
+    "feuillu": 3.0,
+    "tourbiere": 0.5,
+    "lande": 0.0,
+    "aulnaie": 11.3
+   },
+   "sols": {
+    "sec": 1.7,
+    "frais": 3.6,
+    "mouille": 3.1
+   },
+   "chaleurs": {
+    "1": 2.9,
+    "2": 6.3,
+    "3": 1.8,
+    "4": 0.8
+   },
+   "arbres": {
+    "epinette_noire": 1.7,
+    "epinette_blanche": 7.0,
+    "epinette_rouge": 0.2,
+    "sapin": 5.0,
+    "pin_gris": 0.7,
+    "pin_blanc": 0.0,
+    "thuya": 3.1,
+    "pruche": 0.0,
+    "meleze": 3.2,
+    "bouleau_blanc": 5.2,
+    "bouleau_jaune": 0.5,
+    "tremble": 8.3,
+    "peuplier": 8.4,
+    "erable_sucre": 0.2,
+    "erable_rouge": 0.6,
+    "hetre": 0.0,
+    "chene": 1.6,
+    "frene": 5.5
+   },
+   "lumiere": [
+    100,
+    30,
+    50,
+    80,
+    100
+   ],
+   "jeune": 75,
+   "reprise": 6,
+   "avec": 80.2,
+   "sans": 38.0,
+   "territoire": 43.5,
+   "mentions": {
+    "lieux": 837,
+    "zone": 15.8,
+    "temoin": 12.2
+   }
+  },
+  "noisette": {
+   "minimum": 1,
+   "presence": 22.0,
+   "auc": 0.915,
+   "milieux": {
+    "coupe": 15.0,
+    "feu": 1.3,
+    "jeune": 13.3,
+    "resineux": 3.6,
+    "melange": 33.2,
+    "feuillu": 49.2,
+    "tourbiere": 0.0,
+    "lande": 0.7,
+    "aulnaie": 13.4
+   },
+   "sols": {
+    "sec": 26.1,
+    "frais": 23.1,
+    "mouille": 6.0
+   },
+   "chaleurs": {
+    "1": 0.0,
+    "2": 3.4,
+    "3": 36.9,
+    "4": 36.9
+   },
+   "arbres": {
+    "epinette_noire": 1.3,
+    "epinette_blanche": 25.1,
+    "epinette_rouge": 17.2,
+    "sapin": 17.5,
+    "pin_gris": 3.7,
+    "pin_blanc": 47.0,
+    "thuya": 25.4,
+    "pruche": 19.8,
+    "meleze": 1.8,
+    "bouleau_blanc": 30.2,
+    "bouleau_jaune": 60.1,
+    "tremble": 39.7,
+    "peuplier": 47.8,
+    "erable_sucre": 50.4,
+    "erable_rouge": 51.7,
+    "hetre": 21.0,
+    "chene": 44.1,
+    "frene": 38.0
+   },
+   "lumiere": [
+    100,
+    30,
+    50,
+    80,
+    100
+   ],
+   "jeune": 75,
+   "reprise": 6,
+   "endroits": [
+    "champ"
+   ],
+   "avec": 83.1,
+   "sans": 28.7,
+   "territoire": 29.3,
+   "mentions": {
+    "lieux": 351,
+    "zone": 67.2,
+    "temoin": 49.6
+   }
+  },
+  "camerise": {
+   "minimum": 0.1,
+   "presence": 0.9,
+   "auc": 0.874,
+   "milieux": {
+    "coupe": 1.6,
+    "feu": 3.1,
+    "jeune": 1.5,
+    "resineux": 1.3,
+    "melange": 0.3,
+    "feuillu": 0.2,
+    "tourbiere": 3.7,
+    "lande": 3.5,
+    "aulnaie": 3.1
+   },
+   "sols": {
+    "sec": 0.3,
+    "frais": 0.9,
+    "mouille": 2.2
+   },
+   "chaleurs": {
+    "1": 1.9,
+    "2": 1.7,
+    "3": 0.3,
+    "4": 0.0
+   },
+   "arbres": {
+    "epinette_noire": 1.5,
+    "epinette_blanche": 0.4,
+    "epinette_rouge": 0.0,
+    "sapin": 0.5,
+    "pin_gris": 1.6,
+    "pin_blanc": 0.0,
+    "thuya": 0.6,
+    "pruche": 0.0,
+    "meleze": 5.7,
+    "bouleau_blanc": 0.3,
+    "bouleau_jaune": 0.0,
+    "tremble": 1.0,
+    "peuplier": 1.6,
+    "erable_sucre": 0.0,
+    "erable_rouge": 0.0,
+    "hetre": 0.0,
+    "chene": 0.0,
+    "frene": 0.0
+   },
+   "lumiere": [
+    100,
+    10,
+    25,
+    55,
+    85
+   ],
+   "jeune": 50,
+   "reprise": 6,
+   "endroits": [
+    "tourbiere",
+    "aulnaie"
+   ],
+   "avec": 63.8,
+   "sans": 14.6,
+   "territoire": 28.1,
+   "mentions": {
+    "lieux": 14,
+    "zone": 42.9,
+    "temoin": 36.6
+   }
+  },
+  "aronie": {
+   "minimum": 0.1,
+   "presence": 0.8,
+   "auc": 0.801,
+   "milieux": {
+    "coupe": 1.7,
+    "feu": 0.0,
+    "jeune": 0.6,
+    "resineux": 0.5,
+    "melange": 0.9,
+    "feuillu": 0.9,
+    "tourbiere": 1.0,
+    "lande": 2.1,
+    "aulnaie": 2.1
+   },
+   "sols": {
+    "sec": 0.5,
+    "frais": 0.8,
+    "mouille": 1.5
+   },
+   "chaleurs": {
+    "1": 0.0,
+    "2": 0.1,
+    "3": 1.2,
+    "4": 1.5
+   },
+   "arbres": {
+    "epinette_noire": 0.4,
+    "epinette_blanche": 0.5,
+    "epinette_rouge": 2.7,
+    "sapin": 0.7,
+    "pin_gris": 0.1,
+    "pin_blanc": 2.0,
+    "thuya": 1.7,
+    "pruche": 2.0,
+    "meleze": 2.1,
+    "bouleau_blanc": 0.6,
+    "bouleau_jaune": 0.2,
+    "tremble": 1.3,
+    "peuplier": 2.4,
+    "erable_sucre": 0.3,
+    "erable_rouge": 2.4,
+    "hetre": 0.0,
+    "chene": 0.0,
+    "frene": 2.1
+   },
+   "lumiere": [
+    100,
+    10,
+    25,
+    55,
+    85
+   ],
+   "jeune": 50,
+   "reprise": 6,
+   "endroits": [
+    "roche",
+    "tourbiere"
+   ],
+   "avec": 95.4,
+   "sans": 37.3,
+   "territoire": 30.2,
+   "mentions": {
+    "lieux": 134,
+    "zone": 82.1,
+    "temoin": 66.8
+   }
+  },
+  "gadelle": {
+   "minimum": 1,
+   "presence": 11.6,
+   "auc": 0.832,
+   "milieux": {
+    "coupe": 22.6,
+    "feu": 8.4,
+    "jeune": 19.3,
+    "resineux": 5.7,
+    "melange": 14.3,
+    "feuillu": 12.9,
+    "tourbiere": 4.2,
+    "lande": 0.0,
+    "aulnaie": 50.5
+   },
+   "sols": {
+    "sec": 6.7,
+    "frais": 13.4,
+    "mouille": 15.2
+   },
+   "chaleurs": {
+    "1": 3.2,
+    "2": 13.9,
+    "3": 15.7,
+    "4": 7.7
+   },
+   "arbres": {
+    "epinette_noire": 4.5,
+    "epinette_blanche": 26.9,
+    "epinette_rouge": 7.1,
+    "sapin": 14.1,
+    "pin_gris": 4.4,
+    "pin_blanc": 2.8,
+    "thuya": 19.9,
+    "pruche": 2.0,
+    "meleze": 18.9,
+    "bouleau_blanc": 19.3,
+    "bouleau_jaune": 13.0,
+    "tremble": 22.1,
+    "peuplier": 30.7,
+    "erable_sucre": 5.5,
+    "erable_rouge": 6.3,
+    "hetre": 2.4,
+    "chene": 3.9,
+    "frene": 27.7
+   },
+   "lumiere": [
+    100,
+    30,
+    50,
+    80,
+    100
+   ],
+   "jeune": 75,
+   "reprise": 6,
+   "avec": 82.9,
+   "sans": 53.0,
+   "territoire": 46.6,
+   "mentions": {
+    "lieux": 684,
+    "zone": 38.7,
+    "temoin": 31.9
+   }
+  },
+  "catherinette": {
+   "minimum": 1,
+   "presence": 13.7,
+   "auc": 0.87,
+   "milieux": {
+    "coupe": 19.2,
+    "feu": 4.6,
+    "jeune": 12.1,
+    "resineux": 8.1,
+    "melange": 17.1,
+    "feuillu": 19.5,
+    "tourbiere": 3.1,
+    "lande": 0.7,
+    "aulnaie": 51.5
+   },
+   "sols": {
+    "sec": 4.8,
+    "frais": 15.7,
+    "mouille": 27.6
+   },
+   "chaleurs": {
+    "1": 0.8,
+    "2": 10.3,
+    "3": 18.6,
+    "4": 19.4
+   },
+   "arbres": {
+    "epinette_noire": 4.3,
+    "epinette_blanche": 29.2,
+    "epinette_rouge": 9.3,
+    "sapin": 14.9,
+    "pin_gris": 3.2,
+    "pin_blanc": 6.4,
+    "thuya": 46.2,
+    "pruche": 6.9,
+    "meleze": 31.1,
+    "bouleau_blanc": 12.6,
+    "bouleau_jaune": 26.2,
+    "tremble": 27.2,
+    "peuplier": 51.4,
+    "erable_sucre": 15.3,
+    "erable_rouge": 16.8,
+    "hetre": 2.6,
+    "chene": 1.6,
+    "frene": 61.0
+   },
+   "lumiere": [
+    100,
+    70,
+    85,
+    100,
+    100
+   ],
+   "jeune": 100,
+   "reprise": 6,
+   "avec": 88.2,
+   "sans": 45.7,
+   "territoire": 37.7,
+   "mentions": {
+    "lieux": 586,
+    "zone": 82.1,
+    "temoin": 63.7
+   }
+  },
+  "petitthe": {
+   "minimum": 1,
+   "presence": 32.1,
+   "auc": 0.912,
+   "milieux": {
+    "coupe": 31.3,
+    "feu": 24.7,
+    "jeune": 35.3,
+    "resineux": 60.0,
+    "melange": 14.7,
+    "feuillu": 2.5,
+    "tourbiere": 66.5,
+    "lande": 28.9,
+    "aulnaie": 12.4
+   },
+   "sols": {
+    "sec": 23.2,
+    "frais": 32.2,
+    "mouille": 55.2
+   },
+   "chaleurs": {
+    "1": 65.4,
+    "2": 51.5,
+    "3": 19.0,
+    "4": 5.3
+   },
+   "arbres": {
+    "epinette_noire": 68.6,
+    "epinette_blanche": 18.0,
+    "epinette_rouge": 19.4,
+    "sapin": 36.6,
+    "pin_gris": 33.3,
+    "pin_blanc": 12.0,
+    "thuya": 20.6,
+    "pruche": 0.8,
+    "meleze": 44.6,
+    "bouleau_blanc": 20.1,
+    "bouleau_jaune": 1.2,
+    "tremble": 9.5,
+    "peuplier": 2.4,
+    "erable_sucre": 0.0,
+    "erable_rouge": 2.6,
+    "hetre": 0.0,
+    "chene": 0.0,
+    "frene": 1.0
+   },
+   "lumiere": [
+    100,
+    70,
+    85,
+    100,
+    100
+   ],
+   "jeune": 100,
+   "reprise": 6,
+   "avec": 70.8,
+   "sans": 18.0,
+   "territoire": 45.9,
+   "mentions": {
+    "lieux": 419,
+    "zone": 13.8,
+    "temoin": 6.9
+   }
+  },
+  "thedesbois": {
+   "minimum": 1,
+   "presence": 1.5,
+   "auc": 0.936,
+   "milieux": {
+    "coupe": 0.9,
+    "feu": 0.5,
+    "jeune": 0.7,
+    "resineux": 1.2,
+    "melange": 2.2,
+    "feuillu": 1.7,
+    "tourbiere": 0.5,
+    "lande": 1.4,
+    "aulnaie": 0.0
+   },
+   "sols": {
+    "sec": 3.1,
+    "frais": 0.8,
+    "mouille": 0.5
+   },
+   "chaleurs": {
+    "1": 0.0,
+    "2": 0.1,
+    "3": 1.2,
+    "4": 4.8
+   },
+   "arbres": {
+    "epinette_noire": 0.9,
+    "epinette_blanche": 0.5,
+    "epinette_rouge": 1.7,
+    "sapin": 0.3,
+    "pin_gris": 4.0,
+    "pin_blanc": 15.5,
+    "thuya": 1.3,
+    "pruche": 2.4,
+    "meleze": 1.1,
+    "bouleau_blanc": 1.1,
+    "bouleau_jaune": 0.4,
+    "tremble": 1.6,
+    "peuplier": 6.4,
+    "erable_sucre": 0.8,
+    "erable_rouge": 3.8,
+    "hetre": 3.5,
+    "chene": 27.6,
+    "frene": 0.0
+   },
+   "lumiere": [
+    100,
+    30,
+    50,
+    80,
+    100
+   ],
+   "jeune": 75,
+   "reprise": 6,
+   "avec": 88.9,
+   "sans": 22.1,
+   "territoire": 18.0,
+   "mentions": {
+    "lieux": 665,
+    "zone": 84.5,
+    "temoin": 57.8
+   }
+  },
+  "camarine": {
+   "minimum": 1,
+   "presence": 1.8,
+   "auc": 0.982,
+   "milieux": {
+    "coupe": 0.0,
+    "feu": 1.5,
+    "jeune": 1.4,
+    "resineux": 3.7,
+    "melange": 0.1,
+    "feuillu": 0.0,
+    "tourbiere": 18.3,
+    "lande": 20.4,
+    "aulnaie": 0.0
+   },
+   "sols": {
+    "sec": 1.2,
+    "frais": 2.0,
+    "mouille": 2.2
+   },
+   "chaleurs": {
+    "1": 10.9,
+    "2": 0.3,
+    "3": 0.0,
+    "4": 0.0
+   },
+   "arbres": {
+    "epinette_noire": 4.2,
+    "epinette_blanche": 0.3,
+    "epinette_rouge": 0.0,
+    "sapin": 1.8,
+    "pin_gris": 0.1,
+    "pin_blanc": 0.0,
+    "thuya": 0.0,
+    "pruche": 0.0,
+    "meleze": 0.7,
+    "bouleau_blanc": 0.1,
+    "bouleau_jaune": 0.0,
+    "tremble": 0.1,
+    "peuplier": 0.0,
+    "erable_sucre": 0.0,
+    "erable_rouge": 0.0,
+    "hetre": 0.0,
+    "chene": 0.0,
+    "frene": 0.0
+   },
+   "lumiere": [
+    100,
+    10,
+    25,
+    55,
+    85
+   ],
+   "jeune": 50,
+   "reprise": 6,
+   "endroits": [
+    "roche"
+   ],
+   "avec": 78.6,
+   "sans": 2.8,
+   "territoire": 9.5,
+   "mentions": {
+    "lieux": 58,
+    "zone": 5.2,
+    "temoin": 4.5
+   }
+  },
+  "airellebleue": {
+   "minimum": 0.1,
+   "presence": 2.1,
+   "auc": 0.933,
+   "milieux": {
+    "coupe": 0.6,
+    "feu": 4.8,
+    "jeune": 1.4,
+    "resineux": 4.2,
+    "melange": 0.3,
+    "feuillu": 0.1,
+    "tourbiere": 14.7,
+    "lande": 14.1,
+    "aulnaie": 2.1
+   },
+   "sols": {
+    "sec": 1.5,
+    "frais": 2.3,
+    "mouille": 2.3
+   },
+   "chaleurs": {
+    "1": 11.5,
+    "2": 0.9,
+    "3": 0.0,
+    "4": 0.1
+   },
+   "arbres": {
+    "epinette_noire": 4.4,
+    "epinette_blanche": 1.7,
+    "epinette_rouge": 0.0,
+    "sapin": 2.2,
+    "pin_gris": 0.5,
+    "pin_blanc": 0.4,
+    "thuya": 0.0,
+    "pruche": 0.0,
+    "meleze": 5.4,
+    "bouleau_blanc": 0.5,
+    "bouleau_jaune": 0.0,
+    "tremble": 0.0,
+    "peuplier": 0.0,
+    "erable_sucre": 0.0,
+    "erable_rouge": 0.1,
+    "hetre": 0.0,
+    "chene": 0.0,
+    "frene": 0.0
+   },
+   "lumiere": [
+    100,
+    10,
+    25,
+    55,
+    85
+   ],
+   "jeune": 50,
+   "reprise": 6,
+   "endroits": [
+    "roche"
+   ],
+   "avec": 55.1,
+   "sans": 3.6,
+   "territoire": 11.3,
+   "mentions": {
+    "lieux": 31,
+    "zone": 6.5,
+    "temoin": 5.3
+   }
+  }
+ }
+}

@@ -508,8 +508,10 @@ fun EcranCarte(
             satelliteInstalle = !regionsSatellite.isNullOrEmpty(),
             sombre = sombre,
             favoris = LocalReglages.current.favoris,
+            sectionsOuvertes = LocalReglages.current.sectionsOuvertes,
             changer = { portee.launch { contexte.changerAffichage(it) } },
             changerFavoris = { choix -> portee.launch { contexte.changerReglages { it.copy(favoris = choix(it.favoris)) } } },
+            retenirSections = { ouvertes -> portee.launch { contexte.changerReglages { it.copy(sectionsOuvertes = ouvertes) } } },
             // Au retour, la carte est visible, et non le panneau.
             ouvrirInstallation = {
                 panneauOuvert = false

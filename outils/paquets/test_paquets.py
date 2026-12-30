@@ -287,16 +287,6 @@ class Publication(unittest.TestCase):
         self.assertEqual(["chemins-20260101.recueil"], publier.a_supprimer(liste, noms + autres))
         self.assertEqual({"feux"}, publier.couches_perdues(actuel, {"couches": [{"id": "chemins"}, {"id": "feux"}]}))
 
-    def test_paquets_par_region_remplaces(self):
-        """Seulement ceux d'une couche dont le recueil est vraiment en ligne. Les cartes restent publiées par région."""
-        catalogue = {"couches": [{"id": "chemins", "recueil": {"fichier": "chemins-20260301.recueil"}},
-                                 {"id": "feux", "recueil": {"fichier": "feux-20260301.recueil"}}, {"id": "baux"}]}
-        regions = ["chemins-04-20260301.mbtiles.xz", "chemins-14-20260201.mbtiles.xz"]
-        gardes = ["chemins-20260301.recueil", "feux-04-20260301.mbtiles.xz", "baux-04-20260301.mbtiles.xz",
-                  "base-04-20260301.mbtiles.xz", "satellite-04-20260301.pmtiles", "manifest.json", "catalogue.json"]
-        self.assertEqual(regions, publier.paquets_reunis(catalogue, {*regions, *gardes}))
-        self.assertEqual([], publier.paquets_reunis(catalogue, {*regions, *gardes} - {"chemins-20260301.recueil"}))
-
     def test_version_de_l_application(self):
         self.assertEqual("0.1.12", publier.numero_version("v0.1.12"))
         for etiquette in ("donnees", "v0.1", "v0.1.12-essai", ""):
