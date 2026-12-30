@@ -1,0 +1,52 @@
+# Recette de la couche « Mûre ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/fruits_modeles.py.
+nom = "Mûre"
+latin = "Rubus spp."
+description = "D'août à la mi-septembre. Forêts de feuillus et coupes du sud, avec des érables rouges, des pins blancs ou des pruches"
+geometrie = "surface"
+zooms = [8, 11]
+avertissement = "Milieu favorable selon un calcul : la plante ou ses fruits peuvent être absents."
+
+# Milieu du texte « ? ». Les mesures, avant et après, viennent de fruits_textes.py, et la partie commune de facultatives.py.
+methode = """
+## Espèces
+Ronce des Alléghanys et ronce du Canada, réunies.
+## Études
+Greenberg et autres (2007), dans les Appalaches : de 5 à 20 fois plus de fruits de 3 à 5 ans après une coupe que dans une forêt mûre, et un sommet de 3 à 6 ans pour les mûres.
+"""
+
+source = "MRNF"
+licence = "CC BY 4.0"
+# Fiche de Données Québec : la licence y est vérifiée à chaque construction.
+jeu = "carte-ecoforestiere-avec-perturbations"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Cartes_ecoforestieres_perturbations/02-Donnees/PROV/CARTE_ECO_MAJ_PROV_GPKG.zip"
+fichier = "CARTE_ECO_MAJ_PROV.gpkg"
+dossier = "foret"
+
+# Zones calculées pour tous les fruits à la fois (outils/paquets/fruits.py). La requête lit celles de celui-ci.
+preparation = "fruits-mure"
+detail = 10
+simplification = 1
+requete = "SELECT geom, c AS classe FROM zones"
+minimum = 20
+classes_commutables = false
+masquee = true
+fiche = []
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 2
+codes = ["2"]
+nom = "Milieu excellent"
+couleur = "#5E2A84"
+couleur_sombre = "#CFA6F2"
+motif = "plein"
+opacite = 62
+
+[[classes]]
+valeur = 1
+codes = ["1"]
+nom = "Bon milieu"
+couleur = "#5E2A84"
+couleur_sombre = "#CFA6F2"
+motif = "plein"
+opacite = 32

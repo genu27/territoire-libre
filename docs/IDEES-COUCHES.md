@@ -119,7 +119,7 @@ Je commencerais par les ponts : petite couche, forte utilité, fichier déjà su
 | 47 | **Forêt attaquée par la tordeuse** | Arbres morts, risque de chute, paysage gris | [MRNF](https://www.donneesquebec.ca/recherche/dataset/donnees-sur-les-perturbations-naturelles-insecte-tordeuse-des-bourgeons-de-lepinette), chaque année. Fiche | Défoliation n'est pas mortalité | P |
 | 48 | **Type de forêt** : feuillus, mélangée, résineux | Couleurs d'automne, abri, bois sec, gibier | [Carte écoforestière](https://www.donneesquebec.ca/recherche/dataset/carte-ecoforestiere-avec-perturbations), 12,4 Go. *Fait le 27 décembre 2026.* | Réduite environ dix fois : voir « Type de forêt » dans [DONNEES.md](DONNEES.md) | M |
 | 49 | **Où voir les couleurs** : érablières et feuillus en hauteur | Sortie d'automne | Calcul à partir de 48 et du relief | Dépend de 48 | M |
-| 50 | **Cueillette** : milieux probables pour bleuets et champignons. Champignons faits le 2026-12-29 (« Mycologie », améliorations à la section 28), bleuets à faire | Une vraie raison de sortir | Âge des feux, type de forêt et sol | **Jamais** dire qu'une espèce est présente ou comestible | M |
+| 50 | **Cueillette** : milieux probables pour bleuets et champignons. Champignons faits le 2026-12-29 (« Mycologie », améliorations à la section 28). Bleuets et autres fruits faits le 2026-12-29 (« Fruits sauvages », section 29) | Une vraie raison de sortir | Âge des feux, type de forêt et sol | **Jamais** dire qu'une espèce est présente ou comestible | M |
 | 51 | **Tourbières** | À éviter à pied, belles à voir | [Milieux tourbeux](https://www.donneesquebec.ca/recherche/dataset/tourbieres). *Fait le 27 décembre 2026.* | Sol instable. Presque rien au nord du 51e parallèle | P |
 
 **Correction à `REFLEXIONS.md` :** « Changement du couvert forestier » y est proposé pour les coupes récentes. Sa fiche précise qu'il contient **seulement** les changements absents des sources officielles. La vraie source est le n° 41.
@@ -538,3 +538,20 @@ Le moteur lit une seule source par recette : un ensemble demande donc de l'adapt
 
 **Chaque automne :** refaire la morille de feu avec les feux de l'année. Voir `AGENTS.md`.
 
+## 29. Fruits sauvages : améliorations possibles
+
+Écrit le 29 décembre 2026, après la première version. Rien n'est commencé. Méthode et résultats actuels : [DONNEES.md](DONNEES.md), « Fruits sauvages ».
+
+**Ce qui manque.** Les relevés décrivent la forêt, les coupes, les brûlis et les tourbières. Les champs, les bords de route, les lignes électriques et les rivages n'y sont pas, alors que la fraise, la framboise, la mûre, le raisin et le sureau y abondent.
+
+| Idée | Pour quels fruits | Pourquoi | Effort |
+|---|---|---|---|
+| **Lignes électriques, friches et bords de champ** | Fraise, framboise, mûre, bleuet, sureau, raisin | Milieux ouverts en permanence. Demande une source qui dit ce qui y pousse : aucune trouvée | M |
+| **Placettes récentes du ministère** (4e inventaire, 2004 à 2018) | Framboise, bleuet | Vérifier le modèle sur des relevés plus jeunes. Elles nomment moins de plantes | M |
+| **Couche « brûlis et coupes de 3 à 15 ans »** | Bleuet, framboise | Le meilleur moment après une perturbation, lisible d'un coup d'œil | P |
+| **Lumière mesurée au lidar** | Tous | Trouées et lisières que la carte forestière ne voit pas. Très gros téléchargement | G |
+| **Études sur les fruits des autres plantes** | Tous, sauf bleuet, framboise, mûre et chicoutai | Leur besoin de lumière est un choix, pas une mesure | M |
+| **Noix** : noyer cendré, caryer, chêne | Nouvelles couches | Arbres présents dans les mêmes placettes | P |
+| **Quatre-temps** | Quatre-temps | Il pousse presque partout : seulement utile si on ne garde que les endroits où il couvre beaucoup de sol | P |
+
+**Une fois par an :** refaire les fruits avec la nouvelle carte écoforestière, pour les coupes et les feux de l'année.

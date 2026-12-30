@@ -245,6 +245,10 @@ Sur le téléphone : `cartes/*.mbtiles` (`base`, `territoire`, `facultative-<id>
 | `faune_modeles` | Un modèle par animal, sans lire de fichier |
 | `mycologie` | Grandes zones favorables aux champignons : feux, chaleur, notes par carré de 300 m, contours, pour les recettes `mycologie-<nom>`. Reprend les peuplements de `faune` |
 | `mycologie_modeles` | Un modèle par champignon, sans lire de fichier |
+| `fruits` | Grandes zones favorables aux fruits sauvages : placettes du ministère, notes par carré de 300 m, contours, pour les recettes `fruits-<nom>`. Reprend les peuplements de `faune` et les contours de `mycologie` |
+| `fruits_modeles` | Modèle appris des placettes, et part des fruits selon la lumière, sans lire de fichier |
+| `fruits_verification` | Mesures et contrôles, écrits dans `fruits_mesures.json` |
+| `fruits_textes` | Phrases du bouton « ? » tirées de `fruits_mesures.json` |
 | `avancement` | Avancement d'un long calcul, écrit dans des fichiers |
 | `portes` | Calcul des portes d'entrée, appelé par la recette `portes` (`preparation`) |
 | `mvt` | Lecture et écriture de tuiles, projection (`monde`, `degres`) |
@@ -311,11 +315,12 @@ Les raisons sont dans `AGENTS.md`, « Decisions recorded during development ».
 
 | Commande | Contenu |
 |---|---|
-| `./gradlew testDebugUnitTest` | 284 tests JVM : architecture, codes partagés, état de la carte, réglages, plan de téléchargement, règles du statut, décodeur, eau, étendue, GPX, KML, GeoJSON, géométrie, dessin, copie de secours, manifeste, catalogue, téléchargement, recherche |
+| `./gradlew testDebugUnitTest` | 289 tests JVM : architecture, codes partagés, état de la carte, réglages, plan de téléchargement, règles du statut, décodeur, eau, étendue, GPX, KML, GeoJSON, géométrie, dessin, copie de secours, manifeste, catalogue, téléchargement, recherche |
 | `./gradlew lintDebug` | Analyse statique |
-| `outils/paquets/test_paquets.py` | 75 tests du code Python |
+| `outils/paquets/test_paquets.py` | 80 tests du code Python |
 | `python3 -I outils/paquets/test_faune.py` | 41 tests des modèles de faune, avec le Python de Homebrew : demande GDAL et numpy, donc absent des vérifications de GitHub |
 | `python3 -I outils/paquets/test_mycologie.py` | 16 tests des modèles de champignons, avec le même Python |
+| `python3 -I outils/paquets/test_fruits.py` | 20 tests du modèle des fruits sauvages et de ses textes, avec le même Python |
 
 `.github/workflows/verifications.yml` lance le tout à chaque demande de fusion, et après la fusion. L'application n'est vérifiée que si `outils/application-changee.sh` trouve un fichier qui peut la toucher. Les tests suivent les mêmes paquets que le code. `statut/TuileEssai.kt` fabrique des tuiles d'essai.
 

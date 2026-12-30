@@ -186,26 +186,40 @@ def seuil(notes, part=PART):
     return int(np.quantile(notes[notes >= PRESENT * ECHELLE], 1 - part))
 
 
-def _delimiter(numero, nom, sortie):
-    """Zones d'un champignon : { c: 1 }."""
-    with tempfile.TemporaryDirectory(dir=DOSSIER) as dossier:
+def dessiner_zones(notes, numero, minimums, ouvert, dossier, sortie, lissage=0, zone_min=ZONE_MIN):
+    """Zones { c: nombre de [minimums] atteints } de la bande [numero] de [notes], sans les pixels de [ouvert].
+
+    [lissage] : pixels de 60 m sous lesquels une tache prend la classe de ses voisines, avant que les lacs et les champs soient retirés."""
+    with tempfile.TemporaryDirectory(dir=dossier) as dossier:
         fines, classes, taches, polygones = (Path(dossier) / f for f in ("fines.tif", "classes.tif", "taches.tif", "polygones.gpkg"))
-        with gdal.Open(str(NOTES)) as source:
-            minimum = seuil(source.GetRasterBand(numero).ReadAsArray(), LARGES.get(nom, PART))
-        with gdal.Open(str(OUVERT)) as source:
-            ouvert = source.ReadAsArray()
+        with gdal.Open(str(ouvert)) as source:
+            exclus = source.ReadAsArray()
             # De 300 à 60 m, de proche en proche : sans cela, les contours seraient en escalier.
-            executer("gdal_translate", "-q", "-b", numero, "-r", "bilinear", "-outsize", source.RasterXSize, source.RasterYSize, NOTES, fines)
-            with gdal.Open(str(fines)) as notes:
-                dedans = ((notes.ReadAsArray() >= minimum) & (ouvert == 0)).astype("u1")
+            executer("gdal_translate", "-q", "-b", numero, "-r", "bilinear", "-outsize", source.RasterXSize, source.RasterYSize, notes, fines)
+            with gdal.Open(str(fines)) as valeurs_fines:
+                valeurs_fines = valeurs_fines.ReadAsArray()
+            dedans = sum((valeurs_fines >= minimum).astype("u1") for minimum in minimums)
+            if lissage:
+                with gdal.GetDriverByName("GTiff").CreateCopy(str(classes), source, options=["COMPRESS=ZSTD", "TILED=YES"]) as copie:
+                    copie.GetRasterBand(1).WriteArray(dedans)
+                executer("gdal", "raster", "sieve", "-q", "--overwrite", "-s", lissage, classes, taches)
+                with gdal.Open(str(taches)) as lisses:
+                    dedans = lisses.ReadAsArray()
             with gdal.GetDriverByName("GTiff").CreateCopy(str(classes), source, options=["COMPRESS=ZSTD", "TILED=YES"]) as copie:
-                copie.GetRasterBand(1).WriteArray(dedans)
+                copie.GetRasterBand(1).WriteArray(dedans * (exclus == 0))
         executer("gdal", "raster", "sieve", "-q", "--overwrite", "-s", TACHE_MIN, classes, taches)
         executer("gdal", "raster", "polygonize", "-q", "--overwrite", "--attribute-name", "c", "--output-layer", "tout", taches, polygones)
         with nouveau(sortie) as partiel:
             executer("gdal", "vector", "pipeline", "-q", "read", polygones, "!", "simplify-coverage", "--tolerance", TOLERANCE, "!",
-                     "sql", "--dialect", "SQLITE", "--sql", f"SELECT geom, c FROM tout WHERE c = 1 AND ST_Area(geom) >= {ZONE_MIN}", "!",
+                     "sql", "--dialect", "SQLITE", "--sql", f"SELECT geom, c FROM tout WHERE c > 0 AND ST_Area(geom) >= {zone_min}", "!",
                      "write", "--output-layer", "zones", partiel)
+
+
+def _delimiter(numero, nom, sortie):
+    """Zones d'un champignon."""
+    with gdal.Open(str(NOTES)) as source:
+        minimum = seuil(source.GetRasterBand(numero).ReadAsArray(), LARGES.get(nom, PART))
+    dessiner_zones(NOTES, numero, [minimum], OUVERT, DOSSIER, sortie)
     return nom, minimum / ECHELLE
 
 

@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import courbes
 import foret
+import fruits_textes
 import mvt
 import portes
 import sources
@@ -37,6 +38,10 @@ GROUPES = {
     "mycologie": {"nom": "Mycologie (expérimental)", "description": "Milieu favorable à des champignons comestibles, dans le sud du Québec",
                   "couches": ["chanterelle", "cepe", "bolet", "morille", "morillefeu", "homard", "matsutake", "tubulaire", "trompette", "hydne",
                               "lactaire", "chaga", "pleurote", "herisson", "soufre", "maitake"]},
+    "fruits": {"nom": "Fruits sauvages (expérimental)", "description": "Milieu favorable à des fruits sauvages comestibles, dans le sud du Québec",
+               "couches": ["bleuet", "framboise", "fraise", "mure", "amelanche", "cerise", "merise", "cerisetardive", "chicoutai", "airelle",
+                           "canneberge", "airellebleue", "camarine", "petitthe", "thedesbois", "catherinette", "gadelle", "pimbina", "sureau",
+                           "aronie", "camerise", "raisin", "noisette"]},
     "reseau": {"nom": "Réseau cellulaire", "description": "Où un cellulaire devrait capter, selon des cartes officielles",
                "couches": ["cellulaire", "lte"]},
 }
@@ -68,6 +73,7 @@ CHAMPS = {"nom", "description", "geometrie", "zooms", "avertissement", "source",
 CHAMPS_LIBRES = {"latin", "incluse", "dossier", "preparation", "seconde", "detail", "simplification", "classes_commutables", "famille", "distance", "masquee", "methode"}
 FAUNE = ("orignal", "cerf", "lievre", "ours", "renard", "raton", "marmotte", "lapin", "coyote", "loup")
 MYCOLOGIE = tuple(GROUPES["mycologie"]["couches"])
+FRUITS = tuple(GROUPES["fruits"]["couches"])
 
 
 def _faune(animal, _source):
@@ -81,9 +87,15 @@ def _mycologie(champignon, _source):
     return mycologie.preparer(champignon)
 
 
+def _fruits(fruit, _source):
+    import fruits
+    return fruits.preparer(fruit)
+
+
 PREPARATIONS = {"courbes": courbes.preparer, "foret": foret.preparer, "portes": portes.preparer,
                 **{f"faune-{animal}": functools.partial(_faune, animal) for animal in FAUNE},
-                **{f"mycologie-{champignon}": functools.partial(_mycologie, champignon) for champignon in MYCOLOGIE}}
+                **{f"mycologie-{champignon}": functools.partial(_mycologie, champignon) for champignon in MYCOLOGIE},
+                **{f"fruits-{fruit}": functools.partial(_fruits, fruit) for fruit in FRUITS}}
 CHAMPS_CLASSE = {"valeur", "codes", "nom", "couleur", "couleur_sombre", "motif", "masquee"}
 # zoom : premier zoom de la classe, si elle paraît plus tard que la couche.
 # etiquette : champ de la fiche écrit le long des lignes, en mètres.
@@ -137,6 +149,23 @@ METHODE_MYCOLOGIE = """## Données utilisées
 - La saison n'entre pas dans le calcul : elle est écrite dans la description.
 ## Limites
 Une zone colorée a la forêt qui convient au champignon. Ce n'est pas une preuve qu'il y pousse, et il peut aussi pousser ailleurs. La pluie des dernières semaines, la mousse et le bois mort ne sont pas sur la carte. Une partie des lieux de découverte connus a servi à régler l'effet de l'âge et du drainage. Rien n'a été vérifié sur le terrain. La carte n'identifie aucun champignon, et plusieurs espèces comestibles ont un sosie toxique."""
+
+
+# Suite du texte « ? » des fruits sauvages, calculés ensemble par fruits.py. Le début vient de leurs mesures (fruits_textes.py).
+METHODE_FRUITS = """## Données utilisées
+- Points d'observation écologique du Québec : les placettes décrites plus haut, avec leurs plantes, leurs arbres et leur sol.
+- Carte écoforestière du Québec : arbres, hauteur, densité, drainage et sol de chaque forêt, coupes, feux, tourbières et landes.
+- Normales climatiques du Québec, de 1991 à 2020 : température de juin à septembre, estimée entre 244 stations.
+- Mentions de plantes réunies par GBIF, seulement pour vérifier : elles n'ont rien réglé.
+## Du calcul à la carte
+- Un modèle statistique, une régression logistique, compare les placettes avec la plante et celles sans elle. Il en tire le poids de chaque arbre, de la hauteur, de la densité, du drainage, du sol, du type de forêt, des coupes, des feux, de la température et de la région. Personne n'a choisi ces poids.
+- Il donne ensuite une note à chaque forêt de la carte d'aujourd'hui. Cette note est multipliée par la part des fruits selon la lumière et selon les années depuis la coupe ou le feu.
+- La note d'un endroit est la moyenne d'un carré de 1,5 km. Elle baisse si la forêt, les coupes et les milieux humides couvrent moins de la moitié de ce carré.
+- « Milieu excellent » : les endroits les mieux notés, jusqu'à réunir la moitié du total des notes du Québec. « Bon milieu » : les suivants, jusqu'à 80 %. La note minimale est la même partout.
+- Une tache de moins de 150 ha prend la couleur de ses voisines. Un lac, un champ ou une ville de plus de 25 ha n'est pas coloré. Les contours sont simplifiés à 120 m près.
+- La saison n'entre pas dans le calcul : elle est écrite dans la description.
+## Limites
+Une zone colorée a le milieu qui convient à la plante. Ce n'est pas une preuve qu'elle y pousse, ni qu'elle porte des fruits cette année : un gel au moment des fleurs ou une sécheresse peut tout changer. Les placettes ont entre 25 et 40 ans. Elles ne décrivent ni les champs, ni les bords de route, ni les lignes électriques, ni les rivages, où plusieurs de ces fruits abondent et où se font beaucoup de mentions. Rien n'a été vérifié sur le terrain. La carte n'identifie aucune plante, et plusieurs fruits sauvages sont toxiques."""
 
 
 def _luminance(couleur):
@@ -366,6 +395,8 @@ def entree_catalogue(nom, recette, date, paquets, recueil=None):
         groupe["famille"] = famille
     if methode := recette.get("methode", "").strip():
         suite = METHODE_FAUNE if nom in FAUNE else METHODE_MYCOLOGIE if nom in MYCOLOGIE else ""
+        if nom in FRUITS:
+            methode, suite = f"{fruits_textes.ce_qui_compte(nom)}\n{methode}", f"{fruits_textes.verification(nom)}\n{METHODE_FRUITS}"
         groupe["methode"] = f"{methode}\n{suite}".strip()
     if latin := recette.get("latin"):
         groupe["latin"] = latin
