@@ -542,15 +542,18 @@ Le moteur lit une seule source par recette : un ensemble demande donc de l'adapt
 
 Écrit le 29 décembre 2026, après la première version. Rien n'est commencé. Méthode et résultats actuels : [DONNEES.md](DONNEES.md), « Fruits sauvages ».
 
-**Ce qui manque.** Les relevés décrivent la forêt, les coupes, les brûlis et les tourbières. Les champs, les bords de route, les lignes électriques et les rivages n'y sont pas, alors que la fraise, la framboise, la mûre, le raisin et le sureau y abondent.
+**Ce qui manque.** Les relevés décrivent la forêt, les coupes, les brûlis et les tourbières. L'intérieur des champs, les villes, les lignes électriques et les rivages n'y sont pas. Depuis la deuxième version, les bords de champs et de routes sont ajoutés par une règle choisie, du côté de la forêt seulement.
+
+**Retirés, parce qu'ils ne faisaient pas mieux que le hasard :** fraise des champs, sureau blanc, airelle rouge et raisin des rivages.
 
 | Idée | Pour quels fruits | Pourquoi | Effort |
 |---|---|---|---|
-| **Lignes électriques, friches et bords de champ** | Fraise, framboise, mûre, bleuet, sureau, raisin | Milieux ouverts en permanence. Demande une source qui dit ce qui y pousse : aucune trouvée | M |
+| **Lignes électriques, friches et intérieur des champs** | Fraise, sureau et raisin, retirés; framboise, mûre, bleuet | Milieux ouverts en permanence. Demande une source qui dit ce qui y pousse : aucune trouvée | M |
 | **Placettes récentes du ministère** (4e inventaire, 2004 à 2018) | Framboise, bleuet | Vérifier le modèle sur des relevés plus jeunes. Elles nomment moins de plantes | M |
-| **Couche « brûlis et coupes de 3 à 15 ans »** | Bleuet, framboise | Le meilleur moment après une perturbation, lisible d'un coup d'œil | P |
+| **Lits et bords de rivières** | Raisin et sureau, retirés; pimbina | Leur vrai milieu, selon les flores. Un bord de rivière de 45 m n'a pas suffi : il faudrait les plaines inondables | M |
+| **Landes de la Côte-Nord et du Nord** | Airelle rouge, retirée; camarine, airelle des marécages | Trop peu de mentions pour vérifier la carte | M |
 | **Lumière mesurée au lidar** | Tous | Trouées et lisières que la carte forestière ne voit pas. Très gros téléchargement | G |
-| **Études sur les fruits des autres plantes** | Tous, sauf bleuet, framboise, mûre et chicoutai | Leur besoin de lumière est un choix, pas une mesure | M |
+| **Études sur les fruits des autres plantes** | Surtout camarine, petit thé, catherinette, aronie et camerise : rien trouvé au Québec, dans l'est du Canada ni dans le nord-est des États-Unis | Leur besoin de lumière est un choix, pas une mesure | M |
 | **Noix** : noyer cendré, caryer, chêne | Nouvelles couches | Arbres présents dans les mêmes placettes | P |
 | **Quatre-temps** | Quatre-temps | Il pousse presque partout : seulement utile si on ne garde que les endroits où il couvre beaucoup de sol | P |
 

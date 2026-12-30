@@ -274,7 +274,7 @@ Dans les tuiles, tout est dans la couche `objets`. L'attribut `c` est la `valeur
 
 `masquee`, facultatif : la couche reste cachée après son téléchargement, jusqu'au choix de l'utilisateur. `opacite`, facultatif dans une classe de surface : force de la couleur, de 10 à 100. Une surface qui en a une n'a pas de contour et passe sous l'eau, pour que plusieurs se superposent.
 
-`methode`, facultatif : texte du bouton « ? », pour une couche calculée. Une ligne « ## » est un titre, « - » une puce. À corriger en même temps que le calcul. La fin du texte des animaux est dans `METHODE_FAUNE`, celle des champignons dans `METHODE_MYCOLOGIE`, celle des fruits dans `METHODE_FRUITS` (`facultatives.py`). Les mesures d'un fruit sont ajoutées par `fruits_textes.py`. `latin`, facultatif : nom scientifique, montré plus pâle, entre parenthèses.
+`methode`, facultatif : texte du bouton « ? », pour une couche calculée. Une ligne « ## » est un titre, « - » une puce. À corriger en même temps que le calcul. La fin du texte des animaux est dans `METHODE_FAUNE`, celle des champignons dans `METHODE_MYCOLOGIE` (`facultatives.py`). Le texte des fruits est composé par `fruits_textes.py`. `latin`, facultatif : nom scientifique, montré plus pâle, entre parenthèses.
 
 `preparation`, facultatif : calcul à faire avant la requête, qui en lit le résultat. `dossier`, facultatif : recette dont la source est la même, pour ne la télécharger qu'une fois. Les motifs `balise` et `balise_creuse` demandent un attribut `cap`, de 0 à 15 : direction de la pointe, en seizièmes de tour depuis le nord.
 
@@ -366,46 +366,46 @@ Seuil des petites taches, avec ces derniers réglages et les zooms 9 à 11 : auc
 - **Aucune vérification sur le terrain.**
 - **Durée :** environ une minute et demie pour tous les champignons, une fois la carte forestière préparée par `faune.py`. Changer un modèle refait tout. Chaque automne, mettre à jour ensemble les feux, `ANNEE_FEU`, `ANNEES_FEUX` et le texte de la morille de feu.
 
-**Fruits sauvages** (`fruits.py`, `fruits_modeles.py`, `fruits_verification.py`, `fruits_textes.py`). Une note par peuplement de la carte écoforestière et par fruit : la plante, apprise de vrais relevés, multipliée par ses fruits, corrigés selon des études. La saison n'entre pas dans le calcul.
+**Fruits sauvages** (`fruits.py`, `fruits_modeles.py`, `fruits_endroits.py`, `fruits_verification.py`, `fruits_textes.py`). Une note par peuplement de la carte écoforestière et par fruit : la plante, apprise de vrais relevés, multipliée par ses fruits, corrigés selon des études. La saison n'entre pas dans le calcul.
 
 - **Relevés :** [points d'observation écologique](https://www.donneesquebec.ca/recherche/dataset/points-observation-ecologique) du MRNF, CC BY 4.0, 22 Mo. 28 398 placettes de 400 m², de 1986 à 2000, avec le couvert de toutes les plantes et les mêmes codes de peuplement que la carte. Elles disent aussi où la plante **n'est pas**, ce que des mentions ne disent jamais. Elles ne couvrent ni les champs, ni les bords de route, ni les lignes électriques, ni les rivages.
 - **La plante :** régression logistique sur les arbres, la hauteur, la densité, le drainage, le sol, le sable, le type écologique, la coupe ou le feu, la chaleur de juin à septembre et la région (bosses de 150 km, donc jamais de saut). Présence : au moins 1 % du sol, ou toute présence pour une plante rare. Aucun poids choisi à la main.
-- **Le fruit :** `LUMIERE`, `JEUNE` et `DEBUT` de `fruits_modeles.py` sont des choix, tirés de Ricard et Messier (1996), Moola et Mallik (1998), Brodeur (2007), Greenberg et autres (2007) et Bellemare et autres (2005). Seuls le bleuet, la framboise, la mûre et le chicoutai ont leur propre étude; le « ? » des autres le dit.
+- **Le fruit :** `LUMIERE`, `JEUNE` et `DEBUT` de `fruits_modeles.py` sont des choix, tirés de Ricard et Messier (1996), Moola et Mallik (1998), Brodeur (2007), Greenberg et autres (2007) et Bellemare et autres (2005). Les autres études, surtout de l'Ontario, des Maritimes, de Terre-Neuve, du Labrador et du nord-est des États-Unis, disent rarement combien de fruits donne chaque lumière : le « ? » le dit pour chaque fruit.
 - **Zones :** moyenne sur 1,5 km, par carrés de 300 m. « Excellent » : les meilleurs endroits qui réunissent la moitié du total des notes. « Bon » : jusqu'à 80 %. Une tache de moins de 150 ha prend la classe de ses voisines, puis les lacs, champs et villes de plus de 25 ha sont retirés. À 900 m, la carte était un semis de petites taches.
+- **Petits endroits :** la moyenne sur 1,5 km cache une coupe, un sommet rocheux ou un bord de chemin. `ENDROITS` donne à certains fruits des genres d'endroits notés pixel par pixel, à 30 m : coupes et brûlis de 2 à 20 ans aux arbres de moins de 4 m, roc et landes, tourbières, aulnaies, forêt à moins de 50 m environ d'un champ ou d'une voie du [RQTT](https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-du-transport-terrestre). Toutes les voies comptent, sans exception. Dans chaque genre, seuls les meilleurs endroits restent, jusqu'à réunir 80 % du total des notes, et une tache de moins de 2 ha est effacée. Au bord d'un champ ou d'une route, la forêt voisine est notée comme si ses arbres étaient coupés : c'est un choix, car les placettes sont toutes en forêt.
+- **Choix des genres :** une flore doit nommer le milieu pour la plante ([Go Botany](https://gobotany.nativeplanttrust.org), Nouvelle-Angleterre, surtout), et la plante doit y être notée au moins 1,5 fois plus que l'ensemble des plantes, ou nettement plus, dans une moitié du Québec (carrés de 50 km). L'autre moitié ne sert qu'à vérifier; elle a fait écarter les coupes et le roc de l'amélanche, et les coupes de la petite merise. Les placettes disent la même chose, sans aucune mention : bleuet dans 93 % des landes sèches contre 44 % partout, canneberge dans 40 % des tourbières contre 2 %, chicoutai 61 % contre 5 %, framboise 47 % des coupes contre 14 %. Seuls les bords de champs et de routes n'ont pas cet appui. L'altitude seule n'ajoute rien au modèle du bleuet.
+- **Sans grandes zones :** framboise et cerise à grappes (`SANS_ZONES`), dont les moyennes ne faisaient pas mieux que le hasard.
+- **Retirés :** fraise des champs, sureau blanc, airelle rouge et raisin des rivages, même avec de petits endroits. La règle, fixée avant de voir les résultats : au moins 1,15 fois mieux que l'ensemble des plantes, et un intervalle de 95 % au-dessus de 1.
 - **Piège :** une même tourbière est « RE39 » sur un feuillet et « TOB9 » sur l'autre. Son type écologique dessinait un faux rectangle : il est ignoré sans arbres. Les autres lignes droites vues sur la carte sont de vrais bords de feux de 2023 ou de coupes.
 - **Écarté :** le quatre-temps, présent dans plus de la moitié des placettes : toute la carte serait colorée.
 - **Saisons des descriptions :** environ 2 500 mentions datées « avec fruits » au Québec (iNaturalist, nombre par semaine), décalées pour les fruits encore verts.
-- **Contrôle :** la première colonne est l'aire sous la courbe, jugée sur des carrés de 100 km jamais vus par le modèle (0,5 : le hasard). Les suivantes comparent les zones d'aujourd'hui aux placettes d'il y a 25 à 40 ans. Les dernières, aux lieux notés sur GBIF depuis 2005, à 250 m près, un par carré de 900 m, et à la forêt des environs (60 km). Toutes les licences, pour ce contrôle seulement.
+- **Contrôle :** la première colonne est l'aire sous la courbe, jugée sur des carrés de 100 km jamais vus par le modèle (0,5 : le hasard). Les deux suivantes comparent les grandes zones d'aujourd'hui aux placettes d'il y a 25 à 40 ans. Les dernières viennent des lieux notés sur GBIF depuis 2005, comparés à 15 000 mentions de plantes de toutes les espèces, à moins de 60 km. Les gens notent surtout au bord des chemins : comparer avec la forêt au hasard trompait. L'astérisque marque les fruits qui ont de petits endroits : seulement l'autre moitié du Québec, à 60 m près. Toutes les licences, même non commerciales, pour ce contrôle et ce choix seulement : aucune mention n'est copiée ni ne règle un poids. Les seules mentions CC0 et CC BY, de 24 à 60 par fruit, sont trop peu nombreuses pour décider.
 
-| Fruit | Régions jamais vues | Placettes avec, dans une zone | Placettes sans | Mentions | Dans une zone | Au hasard |
-|---|---|---|---|---|---|---|
-| Raisin des rivages | 0,99 | 83 % | 2 % | 382 | 39 % | 24 % |
-| Camarine noire | 0,98 | 79 % | 3 % | 148 | 20 % | 14 % |
-| Canneberge | 0,98 | 76 % | 8 % | 156 | 23 % | 8 % |
-| Cerise tardive | 0,97 | 87 % | 10 % | 395 | 81 % | 66 % |
-| Chicoutai | 0,97 | 66 % | 11 % | 130 | 41 % | 24 % |
-| Mûre | 0,96 | 80 % | 9 % | 227 | 80 % | 58 % |
-| Airelle rouge | 0,94 | 63 % | 7 % | 261 | 14 % | 16 % |
-| Thé des bois | 0,94 | 89 % | 22 % | 389 | 84 % | 47 % |
-| Airelle des marécages | 0,93 | 55 % | 4 % | 91 | 30 % | 17 % |
-| Fraise des champs | 0,92 | 80 % | 26 % | 462 | 53 % | 45 % |
-| Noisette | 0,92 | 83 % | 29 % | 444 | 55 % | 47 % |
-| Petit thé | 0,91 | 71 % | 18 % | 441 | 21 % | 24 % |
-| Bleuet | 0,91 | 56 % | 11 % | 646 | 20 % | 16 % |
-| Cerise à grappes | 0,89 | 81 % | 28 % | 406 | 77 % | 68 % |
-| Camerise | 0,87 | 64 % | 15 % | 42 | 43 % | 22 % |
-| Framboise | 0,87 | 59 % | 44 % | 448 | 48 % | 46 % |
-| Catherinette | 0,87 | 88 % | 46 % | 480 | 83 % | 67 % |
-| Pimbina | 0,86 | 80 % | 38 % | 583 | 20 % | 18 % |
-| Petite merise | 0,86 | 77 % | 47 % | 423 | 40 % | 43 % |
-| Gadelle | 0,83 | 83 % | 53 % | 426 | 39 % | 38 % |
-| Sureau blanc | 0,83 | 84 % | 44 % | 313 | 85 % | 84 % |
-| Aronie noire | 0,80 | 95 % | 37 % | 194 | 87 % | 68 % |
-| Amélanche | 0,73 | 61 % | 34 % | 371 | 32 % | 24 % |
+| Fruit | Régions jamais vues | Placettes avec, dans une grande zone | Placettes sans | Territoire coloré | Mentions | Dans un endroit coloré | Toutes les plantes des environs |
+|---|---|---|---|---|---|---|---|
+| Camarine noire * | 0,98 | 79 % | 2,8 % | 9,5 % | 58 | 5,2 % | 4,5 % |
+| Canneberge * | 0,98 | 76 % | 7,6 % | 16 % | 76 | 16 % | 5,7 % |
+| Cerise tardive | 0,97 | 87 % | 10 % | 9,4 % | 482 | 80 % | 66 % |
+| Chicoutai * | 0,97 | 66 % | 11 % | 26 % | 35 | 40 % | 11 % |
+| Mûre | 0,96 | 80 % | 8,8 % | 9,0 % | 258 | 81 % | 63 % |
+| Thé des bois | 0,94 | 89 % | 22 % | 18 % | 665 | 84 % | 58 % |
+| Airelle des marécages * | 0,93 | 55 % | 3,6 % | 11 % | 31 | 6,5 % | 5,3 % |
+| Noisette * | 0,92 | 83 % | 29 % | 29 % | 351 | 67 % | 50 % |
+| Petit thé | 0,91 | 71 % | 18 % | 46 % | 419 | 14 % | 6,9 % |
+| Bleuet * | 0,91 | 56 % | 11 % | 44 % | 284 | 15 % | 8,3 % |
+| Cerise à grappes * | 0,89 | – | – | 3,7 % | 401 | 18 % | 13 % |
+| Camerise * | 0,87 | 64 % | 15 % | 28 % | 14 | 43 % | 37 % |
+| Framboise * | 0,87 | – | – | 7,7 % | 376 | 17 % | 12 % |
+| Catherinette | 0,87 | 88 % | 46 % | 38 % | 586 | 82 % | 64 % |
+| Pimbina | 0,86 | 80 % | 38 % | 44 % | 837 | 16 % | 12 % |
+| Petite merise | 0,86 | 77 % | 47 % | 40 % | 428 | 39 % | 32 % |
+| Gadelle | 0,83 | 83 % | 53 % | 47 % | 684 | 39 % | 32 % |
+| Aronie noire * | 0,80 | 95 % | 37 % | 30 % | 134 | 82 % | 67 % |
+| Amélanche | 0,73 | 61 % | 34 % | 47 % | 414 | 28 % | 21 % |
 
-  À peu près le hasard selon les mentions : framboise, airelle rouge, petite merise, sureau blanc, gadelle, petit thé. Les gens notent ces plantes au bord des routes et des sentiers, que les placettes ne décrivent pas. Le « ? » de chaque fruit donne ses chiffres, repris de `outils/paquets/fruits_mesures.json`.
+  Trop peu de mentions pour en être sûr : airelle des marécages, camarine noire et camerise. Le « ? » de chaque fruit donne ses chiffres, repris de `outils/paquets/fruits_mesures.json`.
 - **Aucune vérification sur le terrain.**
-- **Durée :** environ deux minutes pour tous les fruits, une fois la carte forestière préparée par `faune.py`. Changer un modèle refait tout, et récrit `fruits_mesures.json` : l'enregistrer dans le même commit.
+- **Durée :** environ dix minutes pour tous les fruits, surtout pour dessiner les petits endroits, une fois la carte forestière préparée par `faune.py`. Changer un modèle refait tout, et récrit `fruits_mesures.json` : l'enregistrer dans le même commit.
 
 **Portes d'entrée** (`portes.py`). Les voies praticables du RQTT sont coupées aux limites du STF et du TRQ. Le territoire libre : modes `modes_libres` de `codes.json`, hors de tout territoire du TRQ. Le réseau atteignable : les routes publiques, peu importe à qui sont les terrains voisins, et les chemins hors des terrains privés, des réserves indiennes, des terres de catégorie I et des terrains fédéraux. Une voie privée n'en fait jamais partie. Deux sortes de portes : un chemin qui part de ce réseau et entre dans le territoire libre, et une route publique qui franchit la limite. Un chemin qui part d'une route publique déjà dans le territoire libre n'en est pas une. Il faut au moins 2 km de routes publiques reliées en tout, 250 m de routes avant la limite, pour une porte de route, et 250 m de voies après. Une enclave privée dans le territoire libre a donc une porte de chaque côté. Vers le même réseau, deux portes à moins de 150 m (chemins) ou 300 m (routes) n'en font qu'une. Une autoroute n'en a pas. Résultat : 4 996 portes. Sur 600 portes comparées aux données d'origine, toutes mènent au territoire libre à 6 m près et aucune ne demande de traverser un terrain privé par un chemin. Pour refaire cette comparaison, suivre aussi les voies voisines : la porte est souvent à quelques mètres du bout d'une voie. La date affichée est celle du RQTT. À refaire à la main après une nouvelle version du STF ou du TRQ, avec l'étape `sources` : environ une minute.
 
@@ -472,7 +472,7 @@ Mesures du 26 décembre 2026, en Mo (millions d'octets) : téléchargement, puis
 
 **Mycologie**, en plus, si l'utilisateur la choisit, pour tout le Québec : lactaires 6,1 / 8,5; chanterelle 6,0 / 8,4; cèpe 6,0 / 8,4; pied-de-mouton 5,7 / 8,0; chanterelle en tube 5,6 / 7,9; bolets 5,5 / 7,8; homard 4,5 / 6,5; pleurote 3,1 / 4,6; morille du printemps 3,0 / 4,5; matsutake 2,5 / 3,8; chaga 2,3 / 3,4; trompette 1,9 / 2,9; hydne coralloïde 1,8 / 2,7; polypore soufré 1,2 / 1,9; maïtaké 0,6 / 1,0; morille de feu 0,03 / 0,10. Total : 55,7 / 80,2.
 
-**Fruits sauvages**, en plus, si l'utilisateur les choisit, pour tout le Québec : framboise 9,2 / 12,7; petite merise 8,5 / 11,5; gadelle 8,0 / 11,1; catherinette 7,1 / 9,7; sureau blanc 6,5 / 8,9; aronie noire 6,4 / 8,8; pimbina 6,2 / 8,7; noisette 6,1 / 8,3; fraise des champs 6,1 / 8,7; amélanche 5,9 / 8,4; bleuet 5,6 / 8,0; petit thé 5,6 / 7,8; cerise à grappes 5,2 / 7,3; thé des bois 3,7 / 5,3; chicoutai 3,5 / 4,9; camerise 3,5 / 4,9; mûre 2,9 / 4,1; cerise tardive 2,5 / 3,4; canneberge 2,3 / 3,3; airelle rouge 1,5 / 2,2; airelle des marécages 1,1 / 1,7; camarine noire 0,9 / 1,3; raisin des rivages 0,5 / 0,8. Total : 108,5 / 151,9.
+**Fruits sauvages**, en plus, si l'utilisateur les choisit, pour tout le Québec : framboise 45,0 / 58,3; cerise à grappes 23,5 / 30,8; aronie noire 19,9 / 27,6; bleuet 17,2 / 23,7; camerise 16,4 / 22,6; chicoutai 15,8 / 21,5; canneberge 14,0 / 18,7; noisette 11,8 / 15,5; petite merise 8,5 / 11,5; gadelle 8,0 / 11,1; catherinette 7,1 / 9,7; pimbina 6,2 / 8,7; amélanche 5,9 / 8,4; petit thé 5,6 / 7,8; airelle des marécages 4,0 / 5,6; camarine noire 3,7 / 5,2; thé des bois 3,7 / 5,3; mûre 2,9 / 4,1; cerise tardive 2,5 / 3,4. Total : 221,4 / 299,5.
 
 Les tuiles communes à deux régions voisines sont comptées deux fois : l'espace réel est un peu plus petit. Les régions 09 et 10 forment près de 70 % de l'imagerie.
 

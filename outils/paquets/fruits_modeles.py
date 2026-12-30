@@ -14,16 +14,25 @@ from mycologie_modeles import ARBRES, _sable
 # Codes de l'espèce dans les placettes, et besoin de lumière (voir LUMIERE).
 FRUITS = {
     "bleuet": (("VAA", "VAM", "VAY"), "lisiere"), "framboise": (("RUI",), "soleil"), "mure": (("RUA", "RUN"), "soleil"),
-    "fraise": (("FRG",), "soleil"), "chicoutai": (("RUC",), "soleil"), "airelle": (("VAV",), "soleil"),
+    "chicoutai": (("RUC",), "soleil"),
     "canneberge": (("VAO",), "soleil"), "amelanche": (("AME",), "lisiere"), "cerise": (("PRV",), "soleil"),
     "merise": (("PRP",), "miombre"), "cerisetardive": (("CET",), "miombre"), "pimbina": (("VIT", "VIE"), "miombre"),
-    "sureau": (("SAC",), "soleil"), "noisette": (("COC",), "miombre"), "raisin": (("VIR",), "soleil"),
+    "noisette": (("COC",), "miombre"),
     "camerise": (("LOV",), "soleil"), "aronie": (("ARM",), "soleil"),
     "gadelle": (("RIG", "RIL", "RIT", "RIC", "RIH", "RIA"), "miombre"), "catherinette": (("RUP",), "ombre"),
     "petitthe": (("CHH",), "ombre"), "thedesbois": (("GAP",), "miombre"), "camarine": (("EMN", "EMA"), "soleil"),
     "airellebleue": (("VAU",), "soleil"),
 }
-RAPIDES = {"framboise", "mure", "fraise"}  # fruits dès la troisième année après une coupe ou un feu; les autres, la sixième
+# Petits endroits de chaque fruit, du premier dessiné au dernier (fruits_endroits.py). Un genre est retenu si une flore du nord-est des États-Unis ou
+# de l'est du Canada le nomme pour cette plante, si elle y est notée au moins 1,5 fois plus que l'ensemble des plantes, ou nettement plus, dans une
+# moitié du Québec, et si l'autre moitié ne le contredit pas.
+ENDROITS = {
+    "framboise": ("coupe", "champ", "route"), "cerise": ("champ", "route"), "bleuet": ("roche",), "camarine": ("roche",), "airellebleue": ("roche",),
+    "canneberge": ("tourbiere",), "chicoutai": ("tourbiere",), "noisette": ("champ",), "aronie": ("roche", "tourbiere"),
+    "camerise": ("tourbiere", "aulnaie"),
+}
+SANS_ZONES = {"framboise", "cerise"}  # leurs grandes zones ne faisaient pas mieux que le hasard
+RAPIDES = {"framboise", "mure"}  # fruits dès la troisième année après une coupe ou un feu; les autres, la sixième
 
 # Part des fruits selon la densité du couvert : sans classe (ouvert), A (plus de 80 %), B (60 à 80), C (40 à 60), D (25 à 40).
 # Ricard et Messier (1996), près de Québec : aucun framboisier sous 7 % de lumière, partout à plus de 25 %. Moola et Mallik (1998) : le bleuet

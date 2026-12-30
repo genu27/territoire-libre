@@ -28,11 +28,29 @@ detail = 10
 simplification = 1
 requete = "SELECT geom, c AS classe FROM zones"
 minimum = 20
-classes_commutables = false
 masquee = true
 fiche = []
 
+# Petits endroits d'abord : la première classe est dessinée sur les autres.
 # Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 5
+codes = ["5"]
+nom = "Roc et lande"
+couleur = "#7A3B00"
+couleur_sombre = "#FFC08A"
+motif = "plein"
+opacite = 75
+
+[[classes]]
+valeur = 7
+codes = ["7"]
+nom = "Tourbière"
+couleur = "#00695C"
+couleur_sombre = "#7FE0D0"
+motif = "plein"
+opacite = 75
+
 [[classes]]
 valeur = 2
 codes = ["2"]

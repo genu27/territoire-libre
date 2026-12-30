@@ -11,7 +11,7 @@ methode = """
 ## Espèces
 Canneberge commune, aussi appelée atoca. La grosse canneberge, celle des cultures, n'est pas comptée.
 ## Études
-Nous n'avons trouvé aucune étude qui mesure ses fruits selon la lumière. Les pourcentages de lumière sont donc un choix, d'après les milieux où la plante est abondante.
+Vogl (1964), au Wisconsin : les canneberges donnent beaucoup de fruits de 1 à 3 ans après un feu, et poussent mal à l'ombre. Les pourcentages de lumière sont un choix, d'après cette source et les milieux où la plante est abondante.
 """
 
 source = "MRNF"
@@ -28,11 +28,20 @@ detail = 10
 simplification = 1
 requete = "SELECT geom, c AS classe FROM zones"
 minimum = 20
-classes_commutables = false
 masquee = true
 fiche = []
 
+# Petits endroits d'abord : la première classe est dessinée sur les autres.
 # Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 7
+codes = ["7"]
+nom = "Tourbière"
+couleur = "#00695C"
+couleur_sombre = "#7FE0D0"
+motif = "plein"
+opacite = 75
+
 [[classes]]
 valeur = 2
 codes = ["2"]

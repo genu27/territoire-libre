@@ -11,7 +11,7 @@ methode = """
 ## Espèces
 Noisetier à long bec.
 ## Études
-Nous n'avons trouvé aucune étude qui mesure ses fruits selon la lumière. Les pourcentages de lumière sont donc un choix, d'après les milieux où la plante est abondante.
+Dans 232 placettes du nord du Minnesota, de 1965 à 1984 : les noisetiers étaient plus nombreux sous les pins, les trembles et les bouleaux. Sous les érables et les tilleuls, plus sombres, leur nombre a baissé de 61 %. Les pourcentages de lumière sont un choix, d'après cette source et les milieux où la plante est abondante.
 """
 
 source = "MRNF"
@@ -28,11 +28,20 @@ detail = 10
 simplification = 1
 requete = "SELECT geom, c AS classe FROM zones"
 minimum = 20
-classes_commutables = false
 masquee = true
 fiche = []
 
+# Petits endroits d'abord : la première classe est dessinée sur les autres.
 # Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 6
+codes = ["6"]
+nom = "Bord de champ"
+couleur = "#8A5A00"
+couleur_sombre = "#FFD873"
+motif = "plein"
+opacite = 75
+
 [[classes]]
 valeur = 2
 codes = ["2"]

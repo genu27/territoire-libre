@@ -13,9 +13,12 @@ from faune import gdal, np, osr
 from mycologie import MAILLE
 
 SORTIE = Path(__file__).with_name("fruits_mesures.json")
-# Lieux où quelqu'un a noté la plante depuis 2005, à 250 m près : {fruit: [[longitude, latitude], …]}. Absents, leur ligne manque au texte.
+# Lieux notés sur GBIF depuis 2005, à 250 m près : {fruit: [[longitude, latitude, précision en mètres], …]}. « _temoin » : des plantes vasculaires
+# de toutes les espèces, tirées au hasard. Les gens notent surtout au bord des chemins : seul ce témoin dit ce que vaut une carte.
 MENTIONS = fruits.DOSSIER / "mentions.json"
-ENVIRONS = 200  # carrés de 300 m de chaque côté : 60 km
+ENVIRONS = 60_000  # mètres : le témoin de chaque mention
+MINIMUM_TEMOIN = 20  # plantes autour d'une mention; sinon, elle n'est pas comptée
+MOITIES = 50_000  # mètres : carrés des deux moitiés du Québec, l'une pour choisir les genres d'endroits, l'autre pour les vérifier
 ARBRE_PRESENT, ARBRE_MINIMUM = .25, 80  # part de la forêt, et nombre de placettes sous lequel un pourcentage ne veut rien dire
 CHALEURS = 13, 14.5, 16  # °C, de juin à septembre
 
@@ -42,55 +45,77 @@ def _pourcent(valeurs):
     return round(100 * float(valeurs.mean()), 1)
 
 
-def _autour(valeurs, n=ENVIRONS):
-    cumul = np.pad(valeurs.astype("f8"), ((n + 1, n), (n + 1, n))).cumsum(0).cumsum(1)
-    c = 2 * n + 1
-    return cumul[c:, c:] - cumul[:-c, c:] - cumul[c:, :-c] + cumul[:-c, :-c]
-
-
-def _carres(x, y, forme):
-    """Rangée et colonne des lieux, sur la grille des notes. Ceux du dehors sont ramenés au bord, où rien n'est calculé."""
+def _lire(tableau, x, y, pas):
+    """Valeur du tableau à chaque lieu. Ceux du dehors sont ramenés au bord, où rien n'est calculé."""
     ouest, nord, *_ = fruits.faune._grille()
-    pas = fruits.PIXEL * MAILLE
-    return ((nord - y) // pas).astype(int).clip(0, forme[0] - 1), ((x - ouest) // pas).astype(int).clip(0, forme[1] - 1)
+    return tableau[((nord - y) // pas).astype(int).clip(0, tableau.shape[0] - 1), ((x - ouest) // pas).astype(int).clip(0, tableau.shape[1] - 1)]
 
 
-def _mentions(lieux):
+def _lieux(mentions, precision, maille):
+    """Colonnes x et y, en mètres. Dix photos du même arbuste sont un seul lieu."""
     degres, metres = osr.SpatialReference(), osr.SpatialReference()
     degres.ImportFromEPSG(4326)
     metres.SetFromUserInput(fruits.faune.PROJECTION)
     for systeme in (degres, metres):
         systeme.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-    points = np.array(osr.CoordinateTransformation(degres, metres).TransformPoints([lieu[:2] for lieu in lieux]))[:, :2]
-    # Dix photos du même arbuste sont un seul lieu.
-    return points[np.unique((points // 900).astype(int), axis=0, return_index=True)[1]].T
+    points = [m[:2] for m in mentions if m[2] is not None and m[2] <= precision]
+    points = np.array(osr.CoordinateTransformation(degres, metres).TransformPoints(points))[:, :2]
+    return points[np.unique((points // maille).astype(int), axis=0, return_index=True)[1]]
+
+
+def reservee(points):
+    """La moitié du Québec qui n'a pas servi à choisir les genres d'endroits."""
+    return np.array([(a * 73856093 ^ b * 19349663) % 2 == 1 for a, b in (points // MOITIES).astype(int).tolist()], bool)
+
+
+def comparer(points, dedans, temoins, temoins_dedans, rayon=ENVIRONS):
+    """(lieux comptés, part dans la carte, même part pour les autres plantes des environs)."""
+    proches = ((points[:, None] - temoins[None]) ** 2).sum(2) < rayon ** 2
+    nombre = proches.sum(1)
+    comptes = nombre >= MINIMUM_TEMOIN
+    return int(comptes.sum()), _pourcent(dedans[comptes]), _pourcent((proches[comptes] @ temoins_dedans.astype("f4")) / nombre[comptes])
 
 
 def mesurer():
     """Écrit les mesures, si les notes ont changé depuis."""
-    if SORTIE.exists() and SORTIE.stat().st_mtime > fruits.NOTES.stat().st_mtime:
+    if SORTIE.exists() and SORTIE.stat().st_mtime > fruits.ENDROITS.stat().st_mtime:
         return
     with np.load(fruits.PLACETTES) as fichier:
         donnees = {nom: fichier[nom] for nom in fichier.files}
     table, ajustement = modeles.Table(donnees, carte=False), json.loads(fruits.MESURES.read_text("utf-8"))
-    groupes = milieux(donnees, table, fruits._chaleur(donnees["x"], donnees["y"]))
+    x, y = donnees["x"], donnees["y"]
+    groupes = milieux(donnees, table, fruits._chaleur(x, y))
     mentions = json.loads(MENTIONS.read_text("utf-8")) if MENTIONS.exists() else {}
-    resultat = {}
-    with gdal.Open(str(fruits.NOTES)) as source:
+    resultat, cote = {}, fruits.PIXEL * MAILLE
+    with gdal.Open(str(fruits.NOTES)) as source, gdal.Open(str(fruits.ENDROITS)) as petits:
         for i, (nom, (_, besoin)) in enumerate(modeles.FRUITS.items()):
             notes, minimum = source.GetRasterBand(i + 1).ReadAsArray(), ajustement[nom]["minimum"]
             carte, zone = notes > 0, notes >= fruits.seuil(notes, max(fruits.PARTS))
-            presence, places = donnees["fruits"][:, i] >= minimum, _carres(donnees["x"], donnees["y"], notes.shape)
-            connues = carte[places]
+            presence, connues = donnees["fruits"][:, i] >= minimum, _lire(carte, x, y, cote)
             mesure = {"minimum": minimum, "presence": _pourcent(presence), "auc": ajustement[nom]["auc"],
                       **{groupe: {cle: _pourcent(presence[dans]) for cle, dans in choix.items()} for groupe, choix in groupes.items()},
                       "lumiere": [round(100 * part) for part in modeles.LUMIERE[besoin]], "jeune": round(100 * modeles.JEUNE[besoin]),
-                      "reprise": 3 if nom in modeles.RAPIDES else 6, "territoire": _pourcent(zone[carte]),
-                      "avec": _pourcent(zone[places][connues & presence]), "sans": _pourcent(zone[places][connues & ~presence])}
+                      "reprise": 3 if nom in modeles.RAPIDES else 6}
+            if nom in modeles.ENDROITS:
+                mesure["endroits"] = modeles.ENDROITS[nom]
+            if nom in modeles.SANS_ZONES:
+                zone = np.zeros_like(zone)
+            else:
+                # Les placettes ont de 25 à 40 ans : une coupe d'aujourd'hui n'y était pas. Elles ne jugent que les grandes zones.
+                dans = _lire(zone, x, y, cote)
+                mesure |= {"avec": _pourcent(dans[connues & presence]), "sans": _pourcent(dans[connues & ~presence])}
+            endroits = petits.GetRasterBand(list(modeles.ENDROITS).index(nom) + 1).ReadAsArray() > 0 if nom in modeles.ENDROITS else None
+            couverte = zone.astype("f4")
+            if endroits is not None:
+                h, l = zone.shape
+                couverte = np.maximum(couverte, endroits[:h * MAILLE, :l * MAILLE].reshape(h, MAILLE, l, MAILLE).mean((1, 3), dtype="f4"))
+            mesure["territoire"] = _pourcent(couverte[carte])
             if nom in mentions:
-                places = _carres(*_mentions(mentions[nom]), notes.shape)
-                places = tuple(p[carte[places]] for p in places)
-                hasard = _autour(zone & carte)[places] / _autour(carte)[places]
-                mesure["mentions"] = {"lieux": len(places[0]), "zone": _pourcent(zone[places]), "hasard": _pourcent(hasard)}
+                precision, maille = (60, 100) if nom in modeles.ENDROITS else (250, 300)
+                lieux, temoins = (_lieux(mentions[cle], precision, maille) for cle in (nom, "_temoin"))
+                if nom in modeles.ENDROITS:
+                    lieux, temoins = lieux[reservee(lieux)], temoins[reservee(temoins)]
+                dedans = [_lire(zone, *p.T, cote) | (_lire(endroits, *p.T, fruits.PIXEL) if endroits is not None else False) for p in (lieux, temoins)]
+                mesure["mentions"] = dict(zip(("lieux", "zone", "temoin"), comparer(lieux, dedans[0], temoins, dedans[1])))
             resultat[nom] = mesure
-    ecrire_json(SORTIE, {"placettes": len(donnees["x"]), "debut": round(100 * modeles.DEBUT), "fruits": resultat})
+    ecrire_json(SORTIE, {"placettes": len(x), "debut": round(100 * modeles.DEBUT), "fruits": resultat})

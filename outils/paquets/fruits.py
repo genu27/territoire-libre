@@ -2,11 +2,13 @@
 
 Les placettes du ministère apprennent où pousse chaque plante (fruits_modeles.py). Le modèle note ensuite chaque peuplement de la carte
 écoforestière de faune.py, par carrés de 300 m, et les endroits qui réunissent ensemble l'essentiel des fruits attendus deviennent des zones.
+Ces moyennes cachent les petits endroits, comme un bord de route ou un sommet rocheux : fruits_endroits.py les ajoute.
 """
 import contextlib
 import hashlib
 import json
 import multiprocessing
+import shutil
 import sqlite3
 import tempfile
 import urllib.request
@@ -16,6 +18,7 @@ from pathlib import Path
 
 import faune
 import faune_modeles
+import fruits_endroits as endroits
 import fruits_modeles as modeles
 import mycologie
 import mycologie_modeles
@@ -26,7 +29,7 @@ from mycologie import FIN, MAILLE, _ecrire, _sommes, des_environs
 
 DOSSIER = TRAVAIL / "fruits"
 PLACETTES, MODELE, MESURES = DOSSIER / "placettes.npz", DOSSIER / "modele.npz", DOSSIER / "mesures.json"
-NOTES, OUVERT = DOSSIER / "notes.tif", DOSSIER / "ouvert.tif"
+NOTES, OUVERT, ENDROITS = DOSSIER / "notes.tif", DOSSIER / "ouvert.tif", DOSSIER / "endroits.tif"
 PLANTE, FRUCTIFICATION, LIEUX = DOSSIER / "plante.npy", DOSSIER / "fructification.npy", DOSSIER / "lieux.npy"
 SOURCE = ("https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Points_observation_ecologique/"
           "02-Donnees/PROV/Poe_prov_gpkg.zip")
@@ -258,28 +261,39 @@ def _delimiter(numero, nom, sortie):
 
 
 def delimiter(processus=8):
-    """Zones de chaque fruit, plusieurs à la fois."""
+    """Zones de chaque fruit, plusieurs à la fois, puis ses petits endroits."""
     sorties = {nom: TRAVAIL / f"fruits-{nom}.gpkg" for nom in modeles.FRUITS}
-    contexte = multiprocessing.get_context("spawn")
-    with Avancement(DOSSIER / "avancement.json").etape("fruits:zones") as avancer, ProcessPoolExecutor(processus, contexte) as calculs:
-        taches = [calculs.submit(_delimiter, i, nom, sortie) for i, (nom, sortie) in enumerate(sorties.items(), 1) if not sortie.exists()]
+    grandes = {nom: DOSSIER / f"zones-{nom}.gpkg" for nom in modeles.FRUITS if nom not in modeles.SANS_ZONES}
+    avancement, contexte = Avancement(DOSSIER / "avancement.json"), multiprocessing.get_context("spawn")
+    with avancement.etape("fruits:zones") as avancer, ProcessPoolExecutor(processus, contexte) as calculs:
+        taches = [calculs.submit(_delimiter, i, nom, grandes[nom]) for i, nom in enumerate(modeles.FRUITS, 1)
+                  if nom in grandes and not grandes[nom].exists()]
         for rang, tache in enumerate(taches, 1):
             print("Zones de {} : {:.0%} du territoire, dont {:.0%} excellent".format(*tache.result()), flush=True)
             avancer(rang / len(taches))
+    if not ENDROITS.exists():
+        with avancement.etape("fruits:endroits"):
+            print("Notes minimales des petits endroits :", endroits.classer(MODELE, _chaleur_ligne, ENDROITS), flush=True)
+    with avancement.etape("fruits:dessin"):
+        endroits.dessiner(ENDROITS, grandes, sorties)
+    for nom in grandes.keys() - modeles.ENDROITS.keys():
+        if not sorties[nom].exists():
+            with nouveau(sorties[nom]) as partiel:
+                shutil.copyfile(grandes[nom], partiel)
 
 
 def _ecarter_perimees():
     """Efface les notes et les zones calculées avec d'autres modèles ou d'autres données."""
     empreinte = hashlib.sha256()
-    for module in (modeles, faune_modeles, mycologie, mycologie_modeles):
+    for module in (modeles, endroits, faune_modeles, mycologie, mycologie_modeles):
         empreinte.update(Path(module.__file__).read_bytes())
     empreinte.update(Path(__file__).read_bytes())
-    for fichier in (ATTRIBUTS, TRAME, mycologie.CLIMAT):
+    for fichier in (ATTRIBUTS, TRAME, mycologie.CLIMAT, endroits.ROUTES):
         empreinte.update(f"{fichier.name} {fichier.stat().st_mtime_ns}".encode())
     temoin = DOSSIER / "empreinte.txt"
     if temoin.exists() and temoin.read_text() == empreinte.hexdigest():
         return
-    for fichier in (PLACETTES, MODELE, MESURES, NOTES, OUVERT, *TRAVAIL.glob("fruits-*.gpkg")):
+    for fichier in (PLACETTES, MODELE, MESURES, NOTES, OUVERT, ENDROITS, *DOSSIER.glob("zones-*.gpkg"), *TRAVAIL.glob("fruits-*.gpkg")):
         fichier.unlink(missing_ok=True)
     temoin.write_text(empreinte.hexdigest())
 

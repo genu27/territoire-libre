@@ -1,7 +1,7 @@
 # Recette de la couche « Cerise à grappes ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/fruits_modeles.py.
 nom = "Cerise à grappes"
 latin = "Prunus virginiana"
-description = "D'août à la mi-septembre. Forêts de feuillus, aulnaies et coupes, surtout avec des frênes ou des peupliers"
+description = "D'août à la mi-septembre. Bords de champs, de routes et de chemins, sur sol assez riche"
 geometrie = "surface"
 zooms = [8, 11]
 avertissement = "Milieu favorable selon un calcul : la plante ou ses fruits peuvent être absents."
@@ -11,7 +11,7 @@ methode = """
 ## Espèces
 Cerisier de Virginie.
 ## Études
-Nous n'avons trouvé aucune étude qui mesure ses fruits selon la lumière. Les pourcentages de lumière sont donc un choix, d'après les milieux où la plante est abondante.
+Université du Maine : souvent le long des clôtures, dans les champs ouverts et au bord des bois. L'arbuste supporte un peu mieux l'ombre que les autres cerisiers indigènes. Les pourcentages de lumière sont un choix, d'après cette source et les milieux où la plante est abondante.
 """
 
 source = "MRNF"
@@ -28,25 +28,25 @@ detail = 10
 simplification = 1
 requete = "SELECT geom, c AS classe FROM zones"
 minimum = 20
-classes_commutables = false
 masquee = true
 fiche = []
 
+# Petits endroits d'abord : la première classe est dessinée sur les autres.
 # Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
 [[classes]]
-valeur = 2
-codes = ["2"]
-nom = "Milieu excellent"
+valeur = 6
+codes = ["6"]
+nom = "Bord de champ"
 couleur = "#8E1B1B"
 couleur_sombre = "#F2908C"
 motif = "plein"
-opacite = 62
+opacite = 75
 
 [[classes]]
-valeur = 1
-codes = ["1"]
-nom = "Bon milieu"
-couleur = "#8E1B1B"
-couleur_sombre = "#F2908C"
+valeur = 3
+codes = ["3"]
+nom = "Bord de route ou de chemin"
+couleur = "#5E1FA8"
+couleur_sombre = "#D2A8FF"
 motif = "plein"
-opacite = 32
+opacite = 75

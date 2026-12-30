@@ -8,7 +8,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import facultatives  # noqa: E402
 import faune  # noqa: E402  (rend numpy accessible)
+import faune_modeles  # noqa: E402
 import fruits  # noqa: E402
+import fruits_endroits as endroits  # noqa: E402
 import fruits_modeles as modeles  # noqa: E402
 import fruits_textes as textes  # noqa: E402
 import fruits_verification as verification  # noqa: E402
@@ -93,6 +95,62 @@ class Fructification(unittest.TestCase):
         self.assertEqual(part("bleuet", "mure", 0), part("bleuet", "mure", 100))
 
 
+class Endroits(unittest.TestCase):
+    def test_etendre(self):
+        point = np.zeros((7, 7), bool)
+        point[3, 3] = True
+        self.assertEqual((9, 25), (endroits.etendre(point, 1).sum(), endroits.etendre(point, 2).sum()))
+        self.assertFalse(endroits.etendre(point, 1)[0].any())
+
+    def test_coupes_recentes(self):
+        """Une coupe compte de la 2e à la 20e année, tant que ses arbres sont bas."""
+        def choisies(depuis):
+            dans = endroits.recentes(TABLE, np.full(len(FORETS), faune_modeles.ANNEE - depuis))
+            return {nom for nom, i in NUMEROS.items() if dans[i]}
+        self.assertEqual([set(), {"coupe", "brulis"}, {"coupe", "brulis"}, set()], [choisies(n) for n in (1, 2, 20, 21)])
+
+    def test_note_minimale(self):
+        """10 pixels notés 9 et 90 pixels notés 1 : les premiers font la moitié du total."""
+        comptes = np.zeros(11)
+        comptes[9], comptes[1] = 10, 90
+        self.assertEqual((9, 1), (endroits.note_minimale(comptes, .4), endroits.note_minimale(comptes, .8)))
+
+    def test_ouvrir_un_peuplement(self):
+        """Au bord d'une route, une forêt dense et une claire du même sol ont la même note."""
+        noms = {f: [c for c in TABLE.categories[f] if c] for f in modeles.FACTEURS}
+        n = sum(map(len, noms.values()))
+        poids = np.random.default_rng(1).normal(size=1 + 2 + n + 1).astype("f4")
+        parts = np.eye(2, dtype="f4")
+        telles, ouvertes = endroits.notes_peuplements(TABLE, parts, np.zeros(len(FORETS), int), poids, noms)
+        dense, claire = NUMEROS["dense"], NUMEROS["claire"]
+        self.assertAlmostEqual(float(ouvertes[dense]), float(ouvertes[claire]), 5)
+        self.assertNotAlmostEqual(float(telles[dense]), float(telles[claire]), 3)
+
+    def test_choix(self):
+        for fruit, genres in modeles.ENDROITS.items():
+            self.assertIn(fruit, modeles.FRUITS)
+            self.assertLessEqual(set(genres), set(endroits.CLASSES), fruit)
+        self.assertLessEqual(modeles.SANS_ZONES, set(modeles.ENDROITS))
+        self.assertEqual(len(endroits.CLASSES), len(set(endroits.CLASSES.values()) - {1, 2}))
+
+
+class Verification(unittest.TestCase):
+    def test_comparer(self):
+        """Une mention compte si au moins 20 autres plantes sont notées autour."""
+        temoins = np.stack([np.arange(40) * 100., np.zeros(40)], 1)
+        points = np.array([[2000., 0], [900_000., 0]])
+        nombre, part, temoin = verification.comparer(points, np.array([True, True]), temoins, np.arange(40) < 10)
+        self.assertEqual((1, 100, 25), (nombre, part, temoin))
+
+    def test_moities(self):
+        """Tout un carré de 50 km est du même côté, et chaque côté a sa part."""
+        x, y = np.meshgrid(np.arange(40) * 50_000. + 1, np.arange(40) * 50_000. + 1)
+        carres = np.stack([x.ravel(), y.ravel()], 1)
+        moitie = verification.reservee(carres)
+        self.assertTrue((moitie == verification.reservee(carres + 49_000)).all())
+        self.assertAlmostEqual(.5, moitie.mean(), delta=.1)
+
+
 class Calcul(unittest.TestCase):
     def test_ajuster(self):
         """Retrouve les poids d'une plante inventée, et reste sage quand une catégorie n'a aucune présence."""
@@ -129,13 +187,6 @@ class Calcul(unittest.TestCase):
         self.assertEqual((50, 5), (fruits.seuil(notes, .5), fruits.seuil(notes, .8)))
         self.assertGreater(*fruits.PARTS)
 
-    def test_autour(self):
-        valeurs = np.zeros((50, 60))
-        valeurs[20, 30] = 1
-        somme = verification._autour(valeurs, 4)
-        self.assertEqual((valeurs.shape, 81), (somme.shape, round(somme.sum())))
-        self.assertEqual((1, 0), (round(somme[24, 34]), round(somme[25, 30])))
-
 
 class Textes(unittest.TestCase):
     def test_une_couche_par_modele(self):
@@ -150,8 +201,14 @@ class Textes(unittest.TestCase):
             m = textes.mesures()["fruits"][nom]
             self.assertEqual([round(100 * p) for p in modeles.LUMIERE[besoin]], m["lumiere"], nom)
             self.assertEqual((round(100 * modeles.JEUNE[besoin]), 3 if nom in modeles.RAPIDES else 6), (m["jeune"], m["reprise"]), nom)
-            self.assertGreater(m["avec"], m["sans"], nom)
-            self.assertIn("mentions", m, nom)
+            self.assertEqual(list(modeles.ENDROITS.get(nom, ())), m.get("endroits", []), nom)
+            self.assertEqual(nom in modeles.SANS_ZONES, "avec" not in m, nom)
+            self.assertGreater(m.get("avec", 1), m.get("sans", 0), nom)
+
+    def test_mieux_que_le_hasard(self):
+        """Un fruit reste sur la carte s'il est noté plus souvent dans ses endroits que l'ensemble des plantes des environs."""
+        for nom, m in textes.mesures()["fruits"].items():
+            self.assertGreater(m["mentions"]["zone"], m["mentions"]["temoin"], nom)
 
     def test_noms(self):
         """Chaque milieu et chaque arbre des mesures a un nom français."""
@@ -167,16 +224,21 @@ class Textes(unittest.TestCase):
             recette = facultatives.lire_recette(nom)
             entree = facultatives.entree_catalogue(nom, recette, "2026-06-12", [])
             titres = [ligne for ligne in entree["methode"].splitlines() if ligne.startswith("## ")]
-            self.assertEqual(["## Ce qui compte", "## Espèces", "## Études", "## Vérification", "## Données utilisées",
+            petits = ["## Petits endroits"] if nom in modeles.ENDROITS else []
+            self.assertEqual(["## Ce qui compte", *petits, "## Espèces", "## Études", "## Vérification", "## Données utilisées",
                               "## Du calcul à la carte", "## Limites"], titres, nom)
             self.assertEqual("fruits", entree["groupe"]["id"])
-            self.assertEqual((f"fruits-{nom}", 1, True, [62, 32]), (recette["preparation"], recette["simplification"], recette["masquee"],
-                                                                [c["opacite"] for c in recette["classes"]]), nom)
+            self.assertEqual((f"fruits-{nom}", 1, True), (recette["preparation"], recette["simplification"], recette["masquee"]), nom)
+            genres, zones = modeles.ENDROITS.get(nom, ()), [] if nom in modeles.SANS_ZONES else [(2, 62), (1, 32)]
+            self.assertEqual([(endroits.CLASSES[g], 75) for g in genres] + zones, [(c["valeur"], c["opacite"]) for c in recette["classes"]], nom)
+            self.assertEqual([textes.ENDROITS[g][0] for g in genres], [c["nom"] for c in recette["classes"][:len(genres)]], nom)
+            self.assertEqual("route" in genres, "transport terrestre" in entree["methode"], nom)
+            self.assertNotIn("{", entree["methode"], nom)
             self.assertNotRegex(entree["methode"], r" [:%»]|« |\d (?:m|km|ha|ans)\b", nom)
 
     def test_du_calcul_a_la_carte(self):
         """La partie commune du texte donne les vrais réglages."""
-        texte, hectares = facultatives.METHODE_FRUITS.replace("\u00a0", " "), (mycologie.FIN * faune.PIXEL) ** 2 / 10_000
+        texte, hectares = textes.ZONES.replace("\u00a0", " "), (mycologie.FIN * faune.PIXEL) ** 2 / 10_000
         cote = f"{(2 * fruits.VOISINES + 1) * mycologie.MAILLE * faune.PIXEL / 1000:g} km".replace(".", ",")
         self.assertIn(f"la moyenne d'un carré de {cote}", texte)
         self.assertIn(f"Une tache de moins de {round(fruits.LISSAGE * hectares, -1):.0f} ha", texte)
@@ -186,9 +248,21 @@ class Textes(unittest.TestCase):
         self.assertIn("la moitié du total des notes du Québec", texte)
         self.assertIn("jusqu'à 80 %", texte)
 
+    def test_petits_endroits(self):
+        """Le texte des petits endroits donne les vrais réglages."""
+        texte = textes.petits_endroits("framboise").replace("\u00a0", " ")
+        self.assertIn("de {} à {} ans après".format(*endroits.ANS), texte)
+        self.assertIn(f"{100 * endroits.PART:.0f} % du total", texte)
+        self.assertIn(f"moins de {endroits.TACHE_MIN * faune.PIXEL ** 2 / 10_000:.0f} ha", texte)
+        self.assertEqual("", textes.petits_endroits("mure"))
+        self.assertIn("est un choix", texte)
+        self.assertNotIn("est un choix", textes.petits_endroits("bleuet"))
+
     def test_couleurs(self):
+        """Chaque fruit a sa couleur : celle de ses zones, ou de ses premiers endroits s'il n'a pas de zones."""
         for champ in ("couleur", "couleur_sombre"):
-            self.assertEqual(len(facultatives.FRUITS), len({facultatives.lire_recette(nom)["classes"][0][champ] for nom in facultatives.FRUITS}))
+            couleurs = {facultatives.lire_recette(nom)["classes"][0 if nom in modeles.SANS_ZONES else -1][champ] for nom in facultatives.FRUITS}
+            self.assertEqual(len(facultatives.FRUITS), len(couleurs))
 
 
 if __name__ == "__main__":
