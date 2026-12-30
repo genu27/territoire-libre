@@ -1,23 +1,15 @@
 # Recette de la couche « Matsutake ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/mycologie_modeles.py.
 nom = "Matsutake"
 latin = "Tricholoma magnivelare"
-description = "De la mi-août à octobre. Vieilles pinèdes sèches, sur le sable"
+description = "De la mi-août à octobre. Vieilles pinèdes sèches, sur le sable, et parfois des pruches"
 geometrie = "surface"
 zooms = [8, 11]
 avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
 
-# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+# Milieu du texte « ? ». Le reste vient de mycologie_textes.py, avec les réglages et les mesures de mycologie_mesures.json.
 methode = """
-## Ce qui compte
-- Arbres : pin gris 100 %, pin rouge 55 %, pin blanc 30 %, pruche 30 %, épinette noire 15 %. Chaque arbre compte selon sa part de la forêt.
-- Âge de la forêt : 8 % de la note jusqu'à 25 ans, puis de plus en plus, jusqu'à 100 % à 60 ans.
-- Sol : jusqu'à 80 % de moins sans dépôt de sable. Note de 0 sur un sol organique ou mal drainé.
-- Station sèche à lichens ou à éricacées : 25 % de moins ailleurs.
-- Zone colorée : le meilleur tiers des endroits où poussent ces arbres.
 ## Études
-Université du Québec à Chicoutimi (2013) : du pin gris dans toutes les parcelles, un sol à lichens ou à éricacées dans 97 % des cas, une forêt de 50 ans et plus dans au moins 88 % des cas. Fondation Miron-Royer : pins gris de plus de 60 ans; plus au sud, à l'occasion sous d'autres pins, et moins souvent sous la pruche.
-## Vérification
-Sur 8 lieux de découverte connus, 38 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 2 % du temps. C'est trop peu pour conclure.
+Université du Québec à Chicoutimi (2013) : du pin gris dans toutes les parcelles, un sol à lichens ou à éricacées dans 97 % des cas, une forêt de 50 ans et plus dans au moins 88 % des cas. Fondation Miron-Royer : pins gris de plus de 60 ans; plus au sud, à l'occasion sous d'autres pins, et moins souvent sous la pruche. Kuo, dans les Grands Lacs et l'Est : avec les pins gris, rouges et rigides, et avec la pruche.
 """
 
 source = "MRNF"
@@ -38,7 +30,26 @@ classes_commutables = false
 masquee = true
 fiche = []
 
+# Petits endroits d'abord : la première classe est dessinée sur les autres.
 # Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 3
+codes = ["3"]
+nom = "Forêt avec des pruches"
+couleur = "#1F5C2E"
+couleur_sombre = "#8FE0A0"
+motif = "plein"
+opacite = 75
+
+[[classes]]
+valeur = 11
+codes = ["11"]
+nom = "Pinède sur sable"
+couleur = "#B34700"
+couleur_sombre = "#FFB066"
+motif = "plein"
+opacite = 75
+
 [[classes]]
 valeur = 1
 codes = ["1"]

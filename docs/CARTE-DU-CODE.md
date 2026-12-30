@@ -245,7 +245,11 @@ Sur le téléphone : `cartes/*.mbtiles` (`base`, `territoire`, `facultative-<id>
 | `faune` | Habitat de dix mammifères : sources, trames, notes, zones, pour les recettes `faune-<animal>` |
 | `faune_modeles` | Un modèle par animal, sans lire de fichier |
 | `mycologie` | Grandes zones favorables aux champignons : feux, chaleur, notes par carré de 300 m, contours, pour les recettes `mycologie-<nom>`. Reprend les peuplements de `faune` |
-| `mycologie_modeles` | Un modèle par champignon, sans lire de fichier |
+| `mycologie_modeles` | Réglages de chaque champignon, et poids de ses arbres : études, étiquettes et cartes de `mycologie_est.json` |
+| `mycologie_endroits` | Petits endroits, à 30 m : prucheraies, chênaies, hêtraies, tourbières boisées, plantations, bords de chemins |
+| `mycologie_est` | À lancer à la main : arbres de chaque champignon dans l'est du Canada et le nord-est des États-Unis, écrits dans `mycologie_est.json` |
+| `mycologie_verification` | Réglages et contrôle avec les mentions d'autres champignons, écrits dans `mycologie_mesures.json` |
+| `mycologie_textes` | Tout le texte du bouton « ? » des champignons, sauf les études, avec les nombres de `mycologie_mesures.json` |
 | `fruits` | Grandes zones favorables aux fruits sauvages : placettes du ministère, notes par carré de 300 m, contours, pour les recettes `fruits-<nom>`. Reprend les peuplements de `faune` et les contours de `mycologie` |
 | `fruits_modeles` | Modèle appris des placettes, part des fruits selon la lumière, et choix des petits endroits de chaque fruit, sans lire de fichier |
 | `fruits_endroits` | Petits endroits, à 30 m : coupes et brûlis récents, roc, tourbières, aulnaies, bords de champs et de routes |
@@ -321,7 +325,7 @@ Les raisons sont dans `AGENTS.md`, « Decisions recorded during development ».
 | `./gradlew lintDebug` | Analyse statique |
 | `outils/paquets/test_paquets.py` | 80 tests du code Python |
 | `python3 -I outils/paquets/test_faune.py` | 41 tests des modèles de faune, avec le Python de Homebrew : demande GDAL et numpy, donc absent des vérifications de GitHub |
-| `python3 -I outils/paquets/test_mycologie.py` | 16 tests des modèles de champignons, avec le même Python |
+| `python3 -I outils/paquets/test_mycologie.py` | 27 tests des modèles de champignons, de leurs petits endroits et de leurs textes, avec le même Python |
 | `python3 -I outils/paquets/test_fruits.py` | 28 tests du modèle des fruits sauvages, de ses petits endroits et de ses textes, avec le même Python |
 
 `.github/workflows/verifications.yml` lance le tout à chaque demande de fusion, et après la fusion. L'application n'est vérifiée que si `outils/application-changee.sh` trouve un fichier qui peut la toucher. Les tests suivent les mêmes paquets que le code. `statut/TuileEssai.kt` fabrique des tuiles d'essai.

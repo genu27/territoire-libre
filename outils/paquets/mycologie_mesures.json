@@ -1,0 +1,919 @@
+{
+ "etiquettes": 13219,
+ "mailles": 12204,
+ "etats": 12,
+ "champignons": {
+  "chanterelle": {
+   "arbres": {
+    "epinette_rouge": 1.0,
+    "sapin": 0.65,
+    "hetre": 0.52,
+    "epinette_blanche": 0.51,
+    "pin_gris": 0.47,
+    "epinette_noire": 0.46,
+    "pruche": 0.4,
+    "bouleau_blanc": 0.4,
+    "frene": 0.35,
+    "tremble": 0.34,
+    "chene": 0.34,
+    "bouleau_jaune": 0.32,
+    "pin_rouge": 0.3,
+    "pin_blanc": 0.29,
+    "thuya": 0.2,
+    "epinette_norvege": 0.14,
+    "peuplier": 0.14
+   },
+   "etiquettes": 143,
+   "recoltes": 70,
+   "age": [
+    0.3,
+    10,
+    40
+   ],
+   "drainage": [
+    1,
+    1,
+    1,
+    0.7,
+    0.5,
+    0.3
+   ],
+   "sable": 1,
+   "lande": 1,
+   "organique": true,
+   "chaleur": [],
+   "part": "moitié",
+   "cote": 900,
+   "endroits": {
+    "route": []
+   },
+   "territoire": 49.3,
+   "lieux": 42,
+   "zone": 19.0,
+   "temoin": 14.8,
+   "mieux": false,
+   "petits": {
+    "lieux": 42,
+    "zone": 4.8,
+    "temoin": 5.1,
+    "mieux": false
+   },
+   "genres": {
+    "route": {
+     "lieux": 42,
+     "zone": 4.8,
+     "temoin": 5.1,
+     "mieux": false
+    }
+   }
+  },
+  "tubulaire": {
+   "arbres": {
+    "pruche": 1.0,
+    "epinette_rouge": 0.8,
+    "meleze": 0.7,
+    "epinette_noire": 0.65,
+    "sapin": 0.47,
+    "thuya": 0.41,
+    "pin_blanc": 0.3,
+    "epinette_blanche": 0.28,
+    "pin_gris": 0.28,
+    "bouleau_blanc": 0.25,
+    "bouleau_jaune": 0.22
+   },
+   "etiquettes": 72,
+   "recoltes": 49,
+   "age": [
+    0.3,
+    40,
+    120
+   ],
+   "drainage": [
+    0.2,
+    0.25,
+    0.5,
+    0.9,
+    1,
+    1
+   ],
+   "sable": 1,
+   "lande": 1,
+   "organique": true,
+   "chaleur": [],
+   "part": "moitié",
+   "cote": 900,
+   "endroits": {
+    "pruche": [
+     20,
+     30
+    ],
+    "tourbiere": [
+     40,
+     30
+    ]
+   },
+   "territoire": 47.7,
+   "lieux": 15,
+   "zone": 60.0,
+   "temoin": 8.9,
+   "mieux": true,
+   "petits": {
+    "lieux": 15,
+    "zone": 46.7,
+    "temoin": 5.7,
+    "mieux": true
+   },
+   "genres": {
+    "pruche": {
+     "lieux": 15,
+     "zone": 40.0,
+     "temoin": 4.5,
+     "mieux": true
+    },
+    "tourbiere": {
+     "lieux": 15,
+     "zone": 6.7,
+     "temoin": 1.2,
+     "mieux": false
+    }
+   }
+  },
+  "trompette": {
+   "arbres": {
+    "chene": 1.0,
+    "pruche": 0.94,
+    "hetre": 0.66,
+    "bouleau_jaune": 0.43,
+    "pin_blanc": 0.39,
+    "bouleau_blanc": 0.34,
+    "pin_rouge": 0.23,
+    "tilleul": 0.17
+   },
+   "etiquettes": 56,
+   "recoltes": 127,
+   "age": [
+    0.3,
+    10,
+    40
+   ],
+   "drainage": [
+    1,
+    1,
+    1,
+    0.4,
+    0.2,
+    0.1
+   ],
+   "sable": 1,
+   "lande": 1,
+   "organique": true,
+   "chaleur": [
+    0.5,
+    14,
+    16.5
+   ],
+   "part": "tiers",
+   "cote": 900,
+   "endroits": {
+    "pruche": [
+     20,
+     30
+    ],
+    "noix": [
+     30,
+     30
+    ]
+   },
+   "territoire": 17.3,
+   "lieux": 17,
+   "zone": 58.8,
+   "temoin": 47.4,
+   "mieux": false,
+   "petits": {
+    "lieux": 17,
+    "zone": 35.3,
+    "temoin": 10.4,
+    "mieux": true
+   },
+   "genres": {
+    "pruche": {
+     "lieux": 17,
+     "zone": 23.5,
+     "temoin": 5.2,
+     "mieux": false
+    },
+    "noix": {
+     "lieux": 17,
+     "zone": 11.8,
+     "temoin": 5.3,
+     "mieux": false
+    }
+   }
+  },
+  "cepe": {
+   "arbres": {
+    "epinette_norvege": 1.0,
+    "epinette_blanche": 0.5,
+    "pin_rouge": 0.35,
+    "hetre": 0.35,
+    "pin_gris": 0.34,
+    "pruche": 0.33,
+    "chene": 0.33,
+    "sapin": 0.29,
+    "epinette_noire": 0.25,
+    "bouleau_blanc": 0.25,
+    "epinette_rouge": 0.24,
+    "pin_blanc": 0.23,
+    "bouleau_jaune": 0.18
+   },
+   "etiquettes": 142,
+   "recoltes": 56,
+   "age": [
+    0.3,
+    10,
+    40
+   ],
+   "drainage": [
+    1,
+    1,
+    1,
+    0.8,
+    0.6,
+    0.6
+   ],
+   "sable": 1,
+   "lande": 1,
+   "organique": true,
+   "chaleur": [],
+   "part": "moitié",
+   "cote": 900,
+   "endroits": {
+    "plantation": [
+     40,
+     15
+    ]
+   },
+   "territoire": 47.7,
+   "lieux": 50,
+   "zone": 10.0,
+   "temoin": 10.2,
+   "mieux": false,
+   "petits": {
+    "lieux": 50,
+    "zone": 2.0,
+    "temoin": 0.6,
+    "mieux": false
+   },
+   "genres": {
+    "plantation": {
+     "lieux": 50,
+     "zone": 2.0,
+     "temoin": 0.6,
+     "mieux": false
+    }
+   }
+  },
+  "bolet": {
+   "arbres": {
+    "tremble": 1.0,
+    "bouleau_blanc": 0.97,
+    "bouleau_jaune": 0.76,
+    "epinette_noire": 0.59,
+    "peuplier": 0.57,
+    "pin_gris": 0.56,
+    "epinette_blanche": 0.54,
+    "sapin": 0.53,
+    "pin_rouge": 0.5,
+    "epinette_rouge": 0.39,
+    "meleze": 0.33,
+    "epinette_norvege": 0.24
+   },
+   "etiquettes": 767,
+   "recoltes": 77,
+   "age": [
+    0.3,
+    10,
+    40
+   ],
+   "drainage": [
+    1,
+    1,
+    1,
+    0.8,
+    0.7,
+    0.6
+   ],
+   "sable": 1,
+   "lande": 1,
+   "organique": true,
+   "chaleur": [],
+   "part": "moitié",
+   "cote": 900,
+   "endroits": {},
+   "territoire": 48.4,
+   "lieux": 38,
+   "zone": 26.3,
+   "temoin": 22.9,
+   "mieux": false
+  },
+  "matsutake": {
+   "arbres": {
+    "pin_gris": 1.0,
+    "pin_rouge": 0.53,
+    "epinette_noire": 0.34,
+    "pruche": 0.2,
+    "epinette_rouge": 0.17,
+    "pin_blanc": 0.17
+   },
+   "etiquettes": 28,
+   "recoltes": 4,
+   "age": [
+    0.08,
+    25,
+    60
+   ],
+   "drainage": [
+    1,
+    1,
+    1,
+    0,
+    0,
+    0
+   ],
+   "sable": 0.2,
+   "lande": 0.75,
+   "organique": false,
+   "chaleur": [],
+   "part": "tiers",
+   "cote": 900,
+   "endroits": {
+    "pruche": [
+     20,
+     30
+    ],
+    "pinede": [
+     40,
+     30
+    ]
+   },
+   "territoire": 20.4,
+   "lieux": 7,
+   "zone": 57.1,
+   "temoin": 10.8,
+   "mieux": false,
+   "petits": {
+    "lieux": 7,
+    "zone": 42.9,
+    "temoin": 6.0,
+    "mieux": false
+   },
+   "genres": {
+    "pruche": {
+     "lieux": 7,
+     "zone": 28.6,
+     "temoin": 4.0,
+     "mieux": false
+    },
+    "pinede": {
+     "lieux": 7,
+     "zone": 14.3,
+     "temoin": 2.0,
+     "mieux": false
+    }
+   }
+  },
+  "homard": {
+   "arbres": {
+    "pruche": 1.0,
+    "pin_blanc": 0.9,
+    "pin_gris": 0.83,
+    "bouleau_blanc": 0.77,
+    "tilleul": 0.74,
+    "tremble": 0.66,
+    "peuplier": 0.57,
+    "sapin": 0.49,
+    "epinette_noire": 0.45,
+    "epinette_rouge": 0.43,
+    "epinette_blanche": 0.42,
+    "frene": 0.38,
+    "bouleau_jaune": 0.36,
+    "pin_rouge": 0.31,
+    "chene": 0.31,
+    "hetre": 0.15,
+    "epinette_norvege": 0.14
+   },
+   "etiquettes": 62,
+   "recoltes": 130,
+   "age": [
+    0.3,
+    10,
+    40
+   ],
+   "drainage": [
+    1,
+    1,
+    1,
+    0.6,
+    0.4,
+    0.2
+   ],
+   "sable": 0.5,
+   "lande": 1,
+   "organique": true,
+   "chaleur": [],
+   "part": "tiers",
+   "cote": 900,
+   "endroits": {
+    "pinede": [
+     40,
+     30
+    ]
+   },
+   "territoire": 32.2,
+   "lieux": 154,
+   "zone": 36.4,
+   "temoin": 23.2,
+   "mieux": true,
+   "petits": {
+    "lieux": 154,
+    "zone": 6.5,
+    "temoin": 3.3,
+    "mieux": false
+   },
+   "genres": {
+    "pinede": {
+     "lieux": 154,
+     "zone": 6.5,
+     "temoin": 3.3,
+     "mieux": false
+    }
+   }
+  },
+  "hydne": {
+   "arbres": {
+    "sapin": 1.0,
+    "pruche": 0.97,
+    "epinette_blanche": 0.9,
+    "pin_blanc": 0.9,
+    "epinette_noire": 0.79,
+    "hetre": 0.74,
+    "bouleau_blanc": 0.65,
+    "epinette_rouge": 0.62,
+    "bouleau_jaune": 0.57,
+    "pin_rouge": 0.53,
+    "pin_gris": 0.47,
+    "chene": 0.45,
+    "meleze": 0.34,
+    "tilleul": 0.32,
+    "epinette_norvege": 0.21
+   },
+   "etiquettes": 227,
+   "recoltes": 39,
+   "age": [
+    0.3,
+    10,
+    40
+   ],
+   "drainage": [
+    1,
+    1,
+    1,
+    0.8,
+    0.8,
+    0.8
+   ],
+   "sable": 1,
+   "lande": 1,
+   "organique": true,
+   "chaleur": [],
+   "part": "moitié",
+   "cote": 900,
+   "endroits": {
+    "pruche": [
+     20,
+     30
+    ]
+   },
+   "territoire": 48.9,
+   "lieux": 8,
+   "zone": 12.5,
+   "temoin": 7.2,
+   "mieux": false,
+   "petits": {
+    "lieux": 8,
+    "zone": 12.5,
+    "temoin": 4.2,
+    "mieux": false
+   },
+   "genres": {
+    "pruche": {
+     "lieux": 8,
+     "zone": 12.5,
+     "temoin": 4.2,
+     "mieux": false
+    }
+   }
+  },
+  "lactaire": {
+   "arbres": {
+    "epinette_norvege": 1.0,
+    "sapin": 0.82,
+    "epinette_blanche": 0.73,
+    "thuya": 0.72,
+    "epinette_rouge": 0.44,
+    "epinette_noire": 0.4,
+    "meleze": 0.33,
+    "pruche": 0.3,
+    "tremble": 0.21,
+    "bouleau_blanc": 0.19
+   },
+   "etiquettes": 134,
+   "recoltes": 46,
+   "age": [
+    0.3,
+    10,
+    40
+   ],
+   "drainage": [
+    0.6,
+    0.8,
+    1,
+    1,
+    1,
+    1
+   ],
+   "sable": 1,
+   "lande": 1,
+   "organique": true,
+   "chaleur": [],
+   "part": "moitié",
+   "cote": 900,
+   "endroits": {
+    "cedriere": [
+     20,
+     30
+    ],
+    "plantation": [
+     40,
+     15
+    ]
+   },
+   "territoire": 47.7,
+   "lieux": 39,
+   "zone": 20.5,
+   "temoin": 13.1,
+   "mieux": false,
+   "petits": {
+    "lieux": 39,
+    "zone": 5.1,
+    "temoin": 1.3,
+    "mieux": false
+   },
+   "genres": {
+    "cedriere": {
+     "lieux": 39,
+     "zone": 5.1,
+     "temoin": 0.7,
+     "mieux": false
+    },
+    "plantation": {
+     "lieux": 39,
+     "zone": 0.0,
+     "temoin": 0.6,
+     "mieux": false
+    }
+   }
+  },
+  "morille": {
+   "arbres": {
+    "orme": 1.0,
+    "frene": 0.73,
+    "peuplier": 0.56,
+    "tremble": 0.38,
+    "erable_sucre": 0.29,
+    "tilleul": 0.29,
+    "bouleau_blanc": 0.18,
+    "thuya": 0.16,
+    "pin_blanc": 0.13
+   },
+   "etiquettes": 103,
+   "recoltes": 97,
+   "age": [
+    0.3,
+    10,
+    40
+   ],
+   "drainage": [
+    1,
+    1,
+    1,
+    0.7,
+    0.5,
+    0.2
+   ],
+   "sable": 1,
+   "lande": 1,
+   "organique": true,
+   "chaleur": [],
+   "part": "moitié",
+   "cote": 300,
+   "endroits": {
+    "frenaie": [
+     20,
+     30
+    ]
+   },
+   "territoire": 33.0,
+   "lieux": 16,
+   "zone": 50.0,
+   "temoin": 49.6,
+   "mieux": false,
+   "petits": {
+    "lieux": 16,
+    "zone": 12.5,
+    "temoin": 2.7,
+    "mieux": false
+   },
+   "genres": {
+    "frenaie": {
+     "lieux": 16,
+     "zone": 12.5,
+     "temoin": 2.7,
+     "mieux": false
+    }
+   }
+  },
+  "chaga": {
+   "arbres": {
+    "bouleau_jaune": 1.0,
+    "bouleau_blanc": 0.98
+   },
+   "etiquettes": 218,
+   "recoltes": 103,
+   "age": [
+    0.3,
+    40,
+    120
+   ],
+   "drainage": [
+    1,
+    1,
+    1,
+    0.3,
+    0.3,
+    0.3
+   ],
+   "sable": 1,
+   "lande": 1,
+   "organique": true,
+   "chaleur": [],
+   "part": "tiers",
+   "cote": 300,
+   "endroits": {
+    "betulaie": [
+     50,
+     60
+    ]
+   },
+   "territoire": 26.2,
+   "lieux": 106,
+   "zone": 35.8,
+   "temoin": 24.5,
+   "mieux": true,
+   "petits": {
+    "lieux": 106,
+    "zone": 15.1,
+    "temoin": 9.3,
+    "mieux": false
+   },
+   "genres": {
+    "betulaie": {
+     "lieux": 106,
+     "zone": 15.1,
+     "temoin": 9.3,
+     "mieux": false
+    }
+   }
+  },
+  "pleurote": {
+   "arbres": {
+    "tremble": 1.0,
+    "peuplier": 0.69,
+    "orme": 0.67,
+    "erable_sucre": 0.59,
+    "tilleul": 0.59,
+    "frene": 0.53,
+    "erable_rouge": 0.47,
+    "hetre": 0.36,
+    "bouleau_jaune": 0.27,
+    "bouleau_blanc": 0.24
+   },
+   "etiquettes": 208,
+   "recoltes": 185,
+   "age": [
+    0.3,
+    10,
+    40
+   ],
+   "drainage": [
+    1,
+    1,
+    1,
+    0.7,
+    0.5,
+    0.2
+   ],
+   "sable": 1,
+   "lande": 1,
+   "organique": true,
+   "chaleur": [],
+   "part": "tiers",
+   "cote": 300,
+   "endroits": {},
+   "territoire": 28.1,
+   "lieux": 44,
+   "zone": 75.0,
+   "temoin": 56.0,
+   "mieux": true
+  },
+  "herisson": {
+   "arbres": {
+    "hetre": 1.0,
+    "erable_sucre": 0.42,
+    "tilleul": 0.25,
+    "erable_rouge": 0.22,
+    "pruche": 0.18,
+    "peuplier": 0.18,
+    "chene": 0.18,
+    "frene": 0.17,
+    "bouleau_jaune": 0.13
+   },
+   "etiquettes": 329,
+   "recoltes": 230,
+   "age": [
+    0.3,
+    40,
+    120
+   ],
+   "drainage": [
+    1,
+    1,
+    1,
+    0.6,
+    0.4,
+    0.2
+   ],
+   "sable": 1,
+   "lande": 1,
+   "organique": true,
+   "chaleur": [],
+   "part": "tiers",
+   "cote": 300,
+   "endroits": {
+    "hetraie": [
+     20,
+     60
+    ]
+   },
+   "territoire": 15.9,
+   "lieux": 126,
+   "zone": 63.5,
+   "temoin": 40.5,
+   "mieux": true,
+   "petits": {
+    "lieux": 126,
+    "zone": 4.8,
+    "temoin": 1.7,
+    "mieux": false
+   },
+   "genres": {
+    "hetraie": {
+     "lieux": 126,
+     "zone": 4.8,
+     "temoin": 1.7,
+     "mieux": false
+    }
+   }
+  },
+  "soufre": {
+   "arbres": {
+    "chene": 1.0,
+    "frene": 0.39,
+    "pruche": 0.3,
+    "erable_sucre": 0.24,
+    "erable_rouge": 0.22,
+    "hetre": 0.19,
+    "pin_blanc": 0.13,
+    "bouleau_jaune": 0.09
+   },
+   "etiquettes": 272,
+   "recoltes": 392,
+   "age": [
+    0.3,
+    40,
+    120
+   ],
+   "drainage": [
+    1,
+    1,
+    1,
+    0.6,
+    0.4,
+    0.2
+   ],
+   "sable": 1,
+   "lande": 1,
+   "organique": true,
+   "chaleur": [
+    0.4,
+    14.5,
+    17
+   ],
+   "part": "tiers",
+   "cote": 300,
+   "endroits": {
+    "chenaie": [
+     20,
+     60
+    ]
+   },
+   "territoire": 11.0,
+   "lieux": 130,
+   "zone": 68.5,
+   "temoin": 41.5,
+   "mieux": true,
+   "petits": {
+    "lieux": 130,
+    "zone": 21.5,
+    "temoin": 7.5,
+    "mieux": true
+   },
+   "genres": {
+    "chenaie": {
+     "lieux": 130,
+     "zone": 21.5,
+     "temoin": 7.5,
+     "mieux": true
+    }
+   }
+  },
+  "maitake": {
+   "arbres": {
+    "chene": 1.0,
+    "orme": 0.3,
+    "hetre": 0.24,
+    "erable_sucre": 0.11
+   },
+   "etiquettes": 105,
+   "recoltes": 145,
+   "age": [
+    0.3,
+    40,
+    120
+   ],
+   "drainage": [
+    1,
+    1,
+    1,
+    0.6,
+    0.4,
+    0.2
+   ],
+   "sable": 1,
+   "lande": 1,
+   "organique": true,
+   "chaleur": [
+    0.4,
+    14.5,
+    17
+   ],
+   "part": "tiers",
+   "cote": 300,
+   "endroits": {
+    "chenaie": [
+     20,
+     60
+    ]
+   },
+   "territoire": 8.9,
+   "lieux": 11,
+   "zone": 54.5,
+   "temoin": 22.4,
+   "mieux": false,
+   "petits": {
+    "lieux": 11,
+    "zone": 9.1,
+    "temoin": 6.3,
+    "mieux": false
+   },
+   "genres": {
+    "chenaie": {
+     "lieux": 11,
+     "zone": 9.1,
+     "temoin": 6.3,
+     "mieux": false
+    }
+   }
+  }
+ }
+}

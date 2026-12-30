@@ -6,18 +6,10 @@ geometrie = "surface"
 zooms = [8, 11]
 avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
 
-# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+# Milieu du texte « ? ». Le reste vient de mycologie_textes.py, avec les réglages et les mesures de mycologie_mesures.json.
 methode = """
-## Ce qui compte
-- Arbres : chênes 100 %, frênes 45 %, pruche 25 %, hêtre 20 %, érable à sucre 20 %, érable rouge 15 %, pin blanc 10 %, bouleau jaune 10 %. Chaque arbre compte selon sa part de la forêt.
-- Âge de la forêt : 15 % de la note jusqu'à 20 ans, puis de plus en plus, jusqu'à 100 % à 110 ans.
-- Sol mal drainé (drainage imparfait, mauvais ou très mauvais) : 70 % de moins.
-- Température moyenne de juin à septembre : jusqu'à 60 % de moins à 14,5 °C et moins, aucune baisse à 17 °C et plus. Ces températures sont notre choix.
-- Zone colorée : le meilleur tiers des endroits où poussent ces arbres.
 ## Études
-Filière mycologique de la Mauricie : sur les feuillus à bois dur, vivants ou morts, principalement les chênes; aussi dans les érablières. Guide du Service des forêts des États-Unis (Ostry et autres, 2011) : très commun sur le chêne rouge; une espèce voisine pousse sur la pruche.
-## Vérification
-Sur 129 lieux de découverte connus, 70 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 52 % du temps. Presque tous ces lieux sont dans le sud du Québec.
+Guide du Service des forêts des États-Unis (Ostry et autres, 2011) : très commun sur le chêne rouge; une espèce voisine pousse sur la pruche. Filière mycologique de la Mauricie : sur les feuillus à bois dur, vivants ou morts, principalement les chênes; aussi dans les érablières.
 """
 
 source = "MRNF et MELCCFP"
@@ -38,7 +30,17 @@ classes_commutables = false
 masquee = true
 fiche = []
 
+# Petits endroits d'abord : la première classe est dessinée sur les autres.
 # Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 6
+codes = ["6"]
+nom = "Vieille forêt avec des chênes"
+couleur = "#8A2B00"
+couleur_sombre = "#FF9E80"
+motif = "plein"
+opacite = 75
+
 [[classes]]
 valeur = 1
 codes = ["1"]

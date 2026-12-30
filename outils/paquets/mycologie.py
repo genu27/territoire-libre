@@ -1,11 +1,13 @@
 """Grandes zones dont la forêt convient à des champignons comestibles, pour les couches « mycologie ». Reprend la carte des peuplements de faune.py.
 
-Un modèle (mycologie_modeles.py) donne une note à chaque peuplement. La note d'un endroit est la moyenne de la forêt des environs, et les
-mieux notés des endroits où poussent les arbres du champignon deviennent une zone : le meilleur tiers, ou plus pour ceux de LARGES.
+Un modèle (mycologie_modeles.py) donne une note à chaque peuplement. La note d'un endroit est la moyenne de la forêt des environs, et le
+meilleur tiers des endroits où poussent les arbres du champignon devient une zone. mycologie_endroits.py ajoute les petits endroits que cette
+moyenne cache.
 """
 import hashlib
 import inspect
 import multiprocessing
+import shutil
 import tempfile
 import urllib.request
 from concurrent.futures import ProcessPoolExecutor
@@ -20,21 +22,21 @@ from faune import ATTRIBUTS, MODELE_TERRAIN, PIXEL, PROJECTION, TRAME, gdal, np
 
 DOSSIER = TRAVAIL / "mycologie"
 CLIMAT, FEUX, NOTES, OUVERT = DOSSIER / "climat.npz", DOSSIER / "feux.gpkg", DOSSIER / "notes.tif", DOSSIER / "ouvert.tif"
+ENDROITS = DOSSIER / "endroits.tif"
 NORMALES = faune.SOURCES / "normales.csv"
 NBAC = "https://cwfis.cfs.nrcan.gc.ca/downloads/nbac/"
 # Superficies brûlées du Canada, une archive par année. Leur nom change à chaque publication, en novembre.
 ANNEES_FEUX = {2024: "NBAC_2024_R3_20261027", 2025: "NBAC_2025_R3_20261027", 2026: "NBAC_2026_R1_20261027"}
 BLOC = 1000  # pixels de 30 m lus à la fois
 MAILLE = 10  # pixels de 30 m : les notes sont gardées par carrés de 300 m
-VOISINES = 2  # carrés de chaque côté : la moyenne porte sur 1,5 km. Un brûlis a ses propres limites : il n'est pas étalé
 PRESENT = .05  # note à partir de laquelle un endroit a des arbres du champignon
 PART = 1 / 3  # de ces endroits, les mieux notés
-# Ceux-ci acceptent presque toutes les forêts. Leur meilleur tiers ne contient pas plus de découvertes que le reste : la carte écarte
-# seulement les endroits les moins favorables. Pour la morille de feu, elle écarte les feux trop vieux.
-LARGES = {"chanterelle": .85, "tubulaire": .85, "cepe": .85, "bolet": .85, "hydne": .85, "lactaire": .85, "morillefeu": .6}
+# Ceux-ci acceptent beaucoup de forêts : à un tiers, presque tout le sud du Québec restait sans couleur. Choisi sur la moitié « choix » des
+# découvertes. Pour la morille de feu, la part écarte les feux trop vieux.
+LARGES = {**dict.fromkeys(("chanterelle", "tubulaire", "cepe", "bolet", "hydne", "lactaire", "morille"), .5), "morillefeu": .6}
 FIN = 2  # pixels de 30 m dans un pixel des contours, de 60 m
 TACHE_MIN = 70  # pixels de 60 m, environ 25 ha : un lac ou un champ plus grand n'est pas coloré
-ZONE_MIN = 1_000_000  # mètres carrés
+ZONE_MIN = 250_000  # mètres carrés
 TOLERANCE = 120  # mètres
 ECHELLE = 10_000  # note × échelle tient dans un entier de 16 bits
 
@@ -116,7 +118,7 @@ def _lire_bloc(coin, taille):
             _sommes(_partage["ouvert"][numeros], FIN) > FIN * FIN / 2)
 
 
-def des_environs(sommes, foret, n=VOISINES):
+def des_environs(sommes, foret, n):
     """Note moyenne de la forêt à la ronde. Avec moins de la moitié de forêt, la note baisse : un boisé isolé n'est pas une grande zone."""
     def autour(valeurs):
         cumul = np.pad(valeurs.astype("f8"), ((n + 1, n), (n + 1, n))).cumsum(0).cumsum(1)
@@ -138,16 +140,19 @@ def _ecrire(fichier, bandes, pixel, genre):
 
 def _ecarter_perimees():
     """Efface les notes et les zones calculées avec d'autres modèles ou d'autres données."""
+    import fruits_endroits  # ces modules reprennent celui-ci
+    import mycologie_endroits
     empreinte = hashlib.sha256()
-    for module in (modeles, faune_modeles):
+    for module in (modeles, faune_modeles, mycologie_endroits, fruits_endroits):
         empreinte.update(Path(module.__file__).read_bytes())
+    empreinte.update(modeles.EST.read_bytes())
     empreinte.update(inspect.getsource(inspect.getmodule(_ouvrir)).encode())
-    for fichier in (ATTRIBUTS, TRAME, CLIMAT, FEUX):
+    for fichier in (ATTRIBUTS, TRAME, CLIMAT, FEUX, fruits_endroits.ROUTES):
         empreinte.update(f"{fichier.name} {fichier.stat().st_mtime_ns}".encode())
     temoin = DOSSIER / "empreinte.txt"
     if temoin.exists() and temoin.read_text() == empreinte.hexdigest():
         return
-    for fichier in (NOTES, OUVERT, *TRAVAIL.glob("mycologie-*.gpkg")):
+    for fichier in (NOTES, OUVERT, ENDROITS, *DOSSIER.glob("zones-*.gpkg"), *TRAVAIL.glob("mycologie-*.gpkg")):
         fichier.unlink(missing_ok=True)
     temoin.write_text(empreinte.hexdigest())
 
@@ -175,8 +180,8 @@ def noter_tout(processus=9):
     avant = np.minimum(milieux[0].astype(int), len(colonne) - 2)
     reste = (milieux[0] - avant)[:, None]
     chaleur = colonne[avant] * (1 - reste) + colonne[avant + 1] * reste
-    notes = np.stack([modeles.corriger(nom, des_environs(s, f, 0 if nom == "morillefeu" else VOISINES), chaleur)
-                      for nom, s, f in zip(modeles.MODELES, sommes, foret)])
+    notes = np.stack([modeles.corriger(nom, des_environs(s, f, m.voisines if m else 0), chaleur)
+                      for (nom, m), s, f in zip(modeles.MODELES.items(), sommes, foret)])
     _ecrire(OUVERT, ouvert[None], PIXEL * FIN, gdal.GDT_Byte)
     _ecrire(NOTES, np.rint(notes.clip(0, 1) * ECHELLE).astype("u2"), PIXEL * MAILLE, gdal.GDT_UInt16)
 
@@ -223,14 +228,26 @@ def _delimiter(numero, nom, sortie):
     return nom, minimum / ECHELLE
 
 
-def delimiter(processus=5):
-    """Zones de chaque champignon, plusieurs à la fois."""
+def delimiter(processus=8):
+    """Zones de chaque champignon, plusieurs à la fois, puis ses petits endroits."""
+    import fruits_endroits  # ces modules reprennent celui-ci
+    import mycologie_endroits
     sorties = {nom: TRAVAIL / f"mycologie-{nom}.gpkg" for nom in modeles.MODELES}
-    contexte = multiprocessing.get_context("spawn")
-    with Avancement(DOSSIER / "avancement.json").etape("champignons:zones"), ProcessPoolExecutor(processus, contexte) as calculs:
-        taches = [calculs.submit(_delimiter, i, nom, sortie) for i, (nom, sortie) in enumerate(sorties.items(), 1) if not sortie.exists()]
+    grandes = {nom: DOSSIER / f"zones-{nom}.gpkg" for nom in modeles.MODELES}
+    avancement, contexte = Avancement(DOSSIER / "avancement.json"), multiprocessing.get_context("spawn")
+    with avancement.etape("champignons:zones"), ProcessPoolExecutor(processus, contexte) as calculs:
+        taches = [calculs.submit(_delimiter, i, nom, sortie) for i, (nom, sortie) in enumerate(grandes.items(), 1) if not sortie.exists()]
         for tache in taches:
             print("Zones de {} : note minimale {:.2f}".format(*tache.result()), flush=True)
+    if not ENDROITS.exists():
+        with avancement.etape("champignons:endroits"):
+            mycologie_endroits.classer(ENDROITS, DOSSIER)
+    with avancement.etape("champignons:dessin"):
+        fruits_endroits.dessiner(ENDROITS, modeles.ENDROITS, grandes, sorties, DOSSIER)
+    for nom in grandes.keys() - modeles.ENDROITS.keys():
+        if not sorties[nom].exists():
+            with nouveau(sorties[nom]) as partiel:
+                shutil.copyfile(grandes[nom], partiel)
 
 
 def preparer(champignon):
@@ -242,4 +259,6 @@ def preparer(champignon):
     _ecarter_perimees()
     noter_tout()
     delimiter()
+    import mycologie_verification  # ce module reprend celui-ci
+    mycologie_verification.mesurer()
     return TRAVAIL / f"mycologie-{champignon}.gpkg"

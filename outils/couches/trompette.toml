@@ -1,23 +1,15 @@
 # Recette de la couche « Trompette des morts ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/mycologie_modeles.py.
 nom = "Trompette des morts"
 latin = "Craterellus fallax"
-description = "De la fin de juillet à septembre. Vieilles forêts de hêtres, de chênes et de pruches"
+description = "De la fin de juillet à septembre. Forêts de hêtres, de chênes et de pruches"
 geometrie = "surface"
 zooms = [8, 11]
 avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
 
-# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+# Milieu du texte « ? ». Le reste vient de mycologie_textes.py, avec les réglages et les mesures de mycologie_mesures.json.
 methode = """
-## Ce qui compte
-- Arbres : hêtre 100 %, chênes 95 %, pruche 75 %, bouleau jaune 45 %, tilleul 30 %, bouleau blanc 25 %. Chaque arbre compte selon sa part de la forêt.
-- Âge de la forêt : 15 % de la note jusqu'à 20 ans, puis de plus en plus, jusqu'à 100 % à 110 ans.
-- Sol mal drainé (drainage imparfait, mauvais ou très mauvais) : 70 % de moins.
-- Température moyenne de juin à septembre : jusqu'à 50 % de moins à 14 °C et moins, aucune baisse à 16,5 °C et plus. Ces températures sont notre choix.
-- Zone colorée : le meilleur tiers des endroits où poussent ces arbres.
 ## Études
-Filière mycologique de la Mauricie : surtout sous les chênes rouges, et dans beaucoup d'autres forêts de feuillus ou de transition. Fondation Miron-Royer : forêts de feuillus ou mélangées.
-## Vérification
-Sur 39 lieux de découverte connus, 72 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 50 % du temps. Ces lieux sont peu nombreux, et tous dans le sud du Québec.
+Filière mycologique de la Mauricie : surtout sous les chênes rouges, et dans beaucoup d'autres forêts de feuillus ou de transition. Fondation Miron-Royer : forêts de feuillus ou mélangées. Étiquettes d'herbier de l'Est : le chêne et la pruche y sont nommés deux fois plus souvent que pour les autres champignons.
 """
 
 source = "MRNF et MELCCFP"
@@ -38,7 +30,26 @@ classes_commutables = false
 masquee = true
 fiche = []
 
+# Petits endroits d'abord : la première classe est dessinée sur les autres.
 # Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 3
+codes = ["3"]
+nom = "Forêt avec des pruches"
+couleur = "#1F5C2E"
+couleur_sombre = "#8FE0A0"
+motif = "plein"
+opacite = 75
+
+[[classes]]
+valeur = 4
+codes = ["4"]
+nom = "Forêt de hêtres ou de chênes"
+couleur = "#A34700"
+couleur_sombre = "#FFB27A"
+motif = "plein"
+opacite = 75
+
 [[classes]]
 valeur = 1
 codes = ["1"]

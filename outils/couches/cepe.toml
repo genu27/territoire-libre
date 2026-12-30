@@ -6,18 +6,10 @@ geometrie = "surface"
 zooms = [8, 11]
 avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
 
-# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+# Milieu du texte « ? ». Le reste vient de mycologie_textes.py, avec les réglages et les mesures de mycologie_mesures.json.
 methode = """
-## Ce qui compte
-- Arbres : épinette de Norvège 100 %, épinette blanche 80 %, sapin 45 %, chênes 45 %, pin rouge 40 %, pruche 35 %, pin gris 35 %, hêtre 30 %, épinette rouge 30 %, pin blanc 20 %, épinette noire 20 %, bouleau blanc 20 %, bouleau jaune 15 %. Chaque arbre compte selon sa part de la forêt.
-- Âge de la forêt : 15 % de la note jusqu'à 20 ans, puis de plus en plus, jusqu'à 100 % à 110 ans.
-- Plantation de 20 ans ou plus : au moins 85 % pour l'âge.
-- Sol mal drainé (drainage imparfait, mauvais ou très mauvais) : 70 % de moins.
-- Zone colorée : 85 % des endroits où poussent ces arbres, sans les moins favorables.
 ## Études
-Gévry (2010), en Gaspésie et au Bas-Saint-Laurent : présent dans toutes les plantations d'épinettes étudiées et dans 71 % des anciens pâturages à épinette blanche. Mont-Louis (2008), en Gaspésie : 35 kg à l'hectare sous les épinettes de Norvège, 23 sous les épinettes blanches, 6 en sapinière. Filière mycologique de la Mauricie : aussi sous le pin gris.
-## Vérification
-Sur 84 lieux de découverte connus, 63 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 66 % du temps. La carte écarte les forêts les moins favorables, mais elle n'aide pas encore à choisir entre les autres. Cherchez d'abord les plantations d'épinettes.
+Gévry (2010), en Gaspésie et au Bas-Saint-Laurent : présent dans toutes les plantations d'épinettes étudiées et dans 71 % des anciens pâturages à épinette blanche. Mont-Louis (2008), en Gaspésie : 35 kg à l'hectare sous les épinettes de Norvège, 23 sous les épinettes blanches, 6 en sapinière. Guide du Service des forêts des États-Unis (Ostry et autres, 2011) : aussi avec les pins, les chênes et les bouleaux. Étiquettes d'herbier de l'Est : une plantation y est nommée près de six fois plus souvent que pour les autres champignons.
 """
 
 source = "MRNF"
@@ -38,7 +30,17 @@ classes_commutables = false
 masquee = true
 fiche = []
 
+# Petits endroits d'abord : la première classe est dessinée sur les autres.
 # Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 10
+codes = ["10"]
+nom = "Plantation d'épinettes"
+couleur = "#00594C"
+couleur_sombre = "#6FE3CB"
+motif = "plein"
+opacite = 75
+
 [[classes]]
 valeur = 1
 codes = ["1"]

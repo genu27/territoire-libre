@@ -1,22 +1,15 @@
 # Recette de la couche « Chaga ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/mycologie_modeles.py.
 nom = "Chaga"
 latin = "Inonotus obliquus"
-description = "Toute l'année, plus facile à voir sans les feuilles. Vieux bouleaux jaunes et blancs"
+description = "Toute l'année, plus facile à voir sans les feuilles. Bouleaux jaunes et blancs, surtout les vieux"
 geometrie = "surface"
 zooms = [8, 11]
 avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
 
-# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+# Milieu du texte « ? ». Le reste vient de mycologie_textes.py, avec les réglages et les mesures de mycologie_mesures.json.
 methode = """
-## Ce qui compte
-- Arbres : bouleau jaune 100 %, bouleau blanc 55 %. Chaque arbre compte selon sa part de la forêt.
-- Âge de la forêt : 15 % de la note jusqu'à 20 ans, puis de plus en plus, jusqu'à 100 % à 110 ans.
-- Sol mal drainé (drainage imparfait, mauvais ou très mauvais) : 70 % de moins.
-- Zone colorée : le meilleur tiers des endroits où poussent ces arbres.
 ## Études
-Filière mycologique de la Mauricie et Fondation Miron-Royer : sur les bouleaux blancs et jaunes vivants, rarement sur un autre arbre. Brydon-Williams (2019), au New Hampshire : sur 2 % des bouleaux, mais dans 56 % des forêts, surtout sur les vieux et gros bouleaux jaunes. Slowik (2020), dans les Grands Lacs : davantage en forêt mûre.
-## Vérification
-Sur 157 lieux de découverte connus, 38 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 22 % du temps. Presque tous ces lieux sont dans le sud du Québec.
+Brydon-Williams (2019), au New Hampshire : sur 2 % des bouleaux, mais dans 56 % des forêts, surtout sur les vieux et gros bouleaux jaunes. Slowik (2020), dans les Grands Lacs : davantage en forêt mûre. Filière mycologique de la Mauricie et Fondation Miron-Royer : sur les bouleaux blancs et jaunes vivants, rarement sur un autre arbre.
 """
 
 source = "MRNF"
@@ -37,7 +30,17 @@ classes_commutables = false
 masquee = true
 fiche = []
 
+# Petits endroits d'abord : la première classe est dessinée sur les autres.
 # Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 7
+codes = ["7"]
+nom = "Vieille forêt de bouleaux"
+couleur = "#C2185B"
+couleur_sombre = "#FF8DB4"
+motif = "plein"
+opacite = 75
+
 [[classes]]
 valeur = 1
 codes = ["1"]

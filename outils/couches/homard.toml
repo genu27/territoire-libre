@@ -6,18 +6,10 @@ geometrie = "surface"
 zooms = [8, 11]
 avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
 
-# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+# Milieu du texte « ? ». Le reste vient de mycologie_textes.py, avec les réglages et les mesures de mycologie_mesures.json.
 methode = """
-## Ce qui compte
-- Arbres : pin blanc 100 %, peuplier faux-tremble 85 %, pin gris 85 %, autres peupliers 85 %, épinette rouge 85 %, sapin 80 %, pruche 80 %, bouleau blanc 65 %, tilleul 55 %, pin rouge 55 %, frênes 45 %, chênes 45 %, épinette de Norvège 35 %, épinette blanche 35 %, hêtre 30 %, épinette noire 30 %, bouleau jaune 30 %. Chaque arbre compte selon sa part de la forêt.
-- Âge de la forêt : 15 % de la note jusqu'à 20 ans, puis de plus en plus, jusqu'à 100 % à 110 ans.
-- Sol mal drainé (drainage imparfait, mauvais ou très mauvais) : 70 % de moins.
-- Sol : jusqu'à 50 % de moins sans dépôt de sable.
-- Zone colorée : le meilleur tiers des endroits où poussent ces arbres.
 ## Études
-Filière mycologique de la Mauricie et Fondation Miron-Royer : sur un terrain sableux, avec des pins ou d'autres conifères. Mont-Louis (2008), en Gaspésie : forêts mêlées de bouleaux, de peupliers et de conifères. Université du Québec à Chicoutimi (2013), plus au nord : toujours sur du sable, sous des pins gris ou des peupliers 7 fois sur 8. Il pousse sur des russules, liées aux mêmes arbres.
-## Vérification
-Sur 258 lieux de découverte connus, 41 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 27 % du temps. Au nord du 48e parallèle et demi, peu de découvertes sont connues : la carte y est moins sûre.
+Filière mycologique de la Mauricie et Fondation Miron-Royer : sur un terrain sableux, avec des pins ou d'autres conifères. Mont-Louis (2008), en Gaspésie : forêts mêlées de bouleaux, de peupliers et de conifères. Rochon (2009), dans des pinèdes grises : plus abondant près des petites trouées et sur les sentiers. Université du Québec à Chicoutimi (2013), plus au nord : toujours sur du sable. Il pousse sur des russules, liées aux mêmes arbres.
 """
 
 source = "MRNF"
@@ -38,7 +30,17 @@ classes_commutables = false
 masquee = true
 fiche = []
 
+# Petits endroits d'abord : la première classe est dessinée sur les autres.
 # Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 11
+codes = ["11"]
+nom = "Pinède sur sable"
+couleur = "#B34700"
+couleur_sombre = "#FFB066"
+motif = "plein"
+opacite = 75
+
 [[classes]]
 valeur = 1
 codes = ["1"]

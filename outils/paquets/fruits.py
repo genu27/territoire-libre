@@ -275,7 +275,7 @@ def delimiter(processus=8):
         with avancement.etape("fruits:endroits"):
             print("Notes minimales des petits endroits :", endroits.classer(MODELE, _chaleur_ligne, ENDROITS), flush=True)
     with avancement.etape("fruits:dessin"):
-        endroits.dessiner(ENDROITS, grandes, sorties)
+        endroits.dessiner(ENDROITS, modeles.ENDROITS, grandes, sorties, DOSSIER)
     for nom in grandes.keys() - modeles.ENDROITS.keys():
         if not sorties[nom].exists():
             with nouveau(sorties[nom]) as partiel:

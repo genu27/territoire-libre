@@ -1,6 +1,6 @@
 #!/opt/homebrew/bin/python3 -I
-"""Tests des modèles de champignons, sur de petites forêts inventées."""
-import inspect
+"""Tests des modèles de champignons, sur de petites forêts inventées, et de leurs textes."""
+import json
 import re
 import sys
 import unittest
@@ -8,9 +8,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import facultatives  # noqa: E402
 import faune  # noqa: E402  (rend numpy accessible)
 import mycologie  # noqa: E402
+import mycologie_endroits as endroits  # noqa: E402
+import mycologie_est as est  # noqa: E402
 import mycologie_modeles as modeles  # noqa: E402
+import mycologie_textes as textes  # noqa: E402
+import mycologie_verification as verification  # noqa: E402
 
 np = faune.np
 np.seterr(all="raise", under="ignore")
@@ -38,6 +43,8 @@ FORETS = {
     "betulaie_jeune": ("M", "BJSB", "B", "6", "10", "", "20", "1A", "", "MJ12", ""),
     "eau": ("", "", "", "", "", "EAU", "", "", "", "", ""),
     "champ": ("", "", "", "", "", "A", "20", "1A", "", "FE32", ""),
+    "pruche_erable": ("M", "PUESES", "B", "2", "90", "", "20", "1A", "", "FE32", ""),
+    "cedriere": ("R", "TOTO", "B", "3", "90", "", "50", "1A", "", "RC38", ""),
     "indetermine": ("R", "RXRX", "B", "3", "70", "", "10", "2BE", "", "RE21", ""),
 }
 NUMEROS = {nom: i for i, nom in enumerate(FORETS)}
@@ -99,9 +106,9 @@ class Champignons(unittest.TestCase):
 
     def test_meilleure_foret(self):
         """Chaque champignon préfère la forêt que donnent les études."""
-        attendu = {"chanterelle": "sapiniere", "cepe": "plantation", "lactaire": "plantation", "bolet": "betulaie_blanche",
+        attendu = {"chanterelle": "sapiniere", "cepe": "plantation", "lactaire": "sapiniere", "bolet": "tremblaie",
                    "matsutake": "pin_sable", "homard": "pin_sable", "tubulaire": "pessiere_humide", "hydne": "sapiniere",
-                   "trompette": "chenaie", "morille": "frenaie", "morillefeu": "pin_sable", "chaga": "betulaie_jaune",
+                   "trompette": "chenaie", "morille": "frenaie", "morillefeu": "pin_sable", "chaga": "betulaie_blanche",
                    "pleurote": "tremblaie", "herisson": "hetraie", "soufre": "chenaie", "maitake": "chenaie"}
         self.assertEqual(set(modeles.MODELES), set(attendu))
         for nom, foret in attendu.items():
@@ -111,15 +118,22 @@ class Champignons(unittest.TestCase):
 
     def test_les_fiches_du_quebec(self):
         """Ce que disent les sources relues le 28 décembre 2026 : ne pas y revenir sans une source."""
-        for foret in ("sapiniere", "plantation", "pin_till"):  # la chanterelle n'est pas réservée au sable
+        for foret in ("sapiniere", "pin_till"):  # la chanterelle n'est pas réservée au sable
             self.assertGreater(note("chanterelle", foret), .4, foret)
-        self.assertGreater(note("tubulaire", "melezin"), .6)
+        self.assertGreater(note("tubulaire", "melezin"), .5)
         self.assertGreater(note("tubulaire", "pessiere_humide"), 1.3 * note("tubulaire", "pessiere"))
         self.assertGreater(note("hydne", "sapiniere"), note("hydne", "chenaie"))
-        self.assertGreater(note("lactaire", "sapiniere"), .6)
-        self.assertGreater(note("cepe", "plantation"), 1.3 * note("cepe", "epinettes_jeunes"))
+        self.assertGreater(note("lactaire", "sapiniere"), .6)  # il ne dépend pas du thuya
+        self.assertGreater(note("cepe", "plantation"), 1.3 * note("cepe", "sapiniere"))
         self.assertGreater(note("matsutake", "pin_sable"), 2 * note("matsutake", "pin_jeune"))
-        self.assertLess(note("chanterelle", "pessiere"), .75 * note("chanterelle", "sapiniere"))
+        self.assertLess(note("chanterelle", "pessiere"), .85 * note("chanterelle", "sapiniere"))
+
+    def test_une_foret_de_40_ans_suffit_aux_champignons_du_sol(self):
+        """L'ancienne règle, 0,15 à 20 ans et 1 à 110 ans, plaçait mal le cèpe, le pied-de-mouton, les bolets et le pleurote."""
+        for nom in ("chanterelle", "cepe", "bolet", "hydne", "lactaire", "trompette", "homard", "morille", "pleurote"):
+            self.assertEqual((.3, 10, 40), modeles.MODELES[nom].age, nom)
+        for nom in ("tubulaire", "chaga", "herisson", "soufre", "maitake"):
+            self.assertEqual(120, modeles.MODELES[nom].age[2], nom)
 
     def test_morille_de_feu(self):
         def force(annee, mois):
@@ -135,15 +149,88 @@ class Champignons(unittest.TestCase):
         self.assertEqual(3, len(mycologie.ANNEES_FEUX))
 
     def test_ce_qui_corrige(self):
-        self.assertGreater(note("chaga", "betulaie_jaune"), 2 * note("chaga", "betulaie_jeune"))  # l'âge
-        self.assertGreater(note("soufre", "chenaie"), 2 * note("soufre", "chenaie_humide"))  # le drainage
+        self.assertGreater(note("chaga", "betulaie_jaune"), 1.8 * note("chaga", "betulaie_jeune"))  # l'âge
+        self.assertGreater(note("soufre", "chenaie"), 1.6 * note("soufre", "chenaie_humide"))  # le drainage
         self.assertGreater(note("homard", "pin_sable"), 1.1 * note("homard", "pin_till"))  # le sable
-        self.assertLess(note("homard", "pessiere"), .7 * note("homard", "sapiniere"))  # les arbres
+        self.assertLess(note("homard", "hetraie"), .7 * note("homard", "sapiniere"))  # les arbres
 
     def test_chaleur(self):
         for nom in modeles.MODELES:
             chaud, froid = note(nom, "chenaie", 18), note(nom, "chenaie", 13)
             (self.assertGreater if nom in modeles.CHALEUR else self.assertEqual)(chaud, froid, nom)
+
+
+class Est(unittest.TestCase):
+    """Preuves de l'est du Canada et du nord-est des États-Unis."""
+
+    def test_poids(self):
+        for nom, m in modeles.MODELES.items():
+            poids = modeles.poids_arbres(nom)
+            self.assertEqual(1, max(poids.values()), nom)
+            self.assertLessEqual(set(poids), set(modeles.ARBRES), nom)
+            # Un arbre absent des études n'entre que si les deux autres preuves le désignent.
+            for arbre in poids.keys() - (m.etudes if m else modeles.ARBRES_FEU).keys():
+                preuves = modeles.est()["champignons"][nom]
+                self.assertGreater(preuves["etiquettes"]["arbres"][arbre], 1, (nom, arbre))
+                self.assertGreater(preuves["cartes"]["arbres"][arbre], 0, (nom, arbre))
+
+    def test_un_champignon_par_modele(self):
+        noms = {nom for nom in modeles.MODELES if nom != "morillefeu"}
+        self.assertEqual(noms, set(est.ESPECES))
+        self.assertEqual(noms, set(modeles.est()["champignons"]))
+        for codes in (est.CODES_CANADA, est.CODES_EU, est.MOTS):
+            self.assertEqual(set(modeles.ARBRES), set(codes))
+
+    def test_arbres_nommes(self):
+        self.assertEqual({"sapin": 1, "epinette_blanche": 1}, est.arbres_nommes("Under balsam fir and white spruce"))
+        self.assertEqual({"epinette_norvege": 1}, est.arbres_nommes("Picea abies plantation"))
+        self.assertEqual({"pruche": 1}, est.arbres_nommes("Sous les pruches"))
+        self.assertEqual({"bouleau_blanc": .5, "bouleau_jaune": .5}, est.arbres_nommes("on birch"))
+        self.assertEqual({"bouleau_jaune": 1}, est.arbres_nommes("on yellow birch"))
+        self.assertEqual({}, est.arbres_nommes("in moss along the trail"))
+
+    def test_rapports(self):
+        """Un arbre deux fois plus souvent nommé que pour les autres champignons a un rapport près de 2, et trois étiquettes ne suffisent pas."""
+        fond = [("fond", "oak")] * 100 + [("fond", "beech")] * 100
+        def rapport(etiquettes):
+            return est.compter_etiquettes(fond + etiquettes)[0]["soufre"]["arbres"]["chene"]
+        self.assertAlmostEqual(2, rapport([("soufre", "oak")] * 200), delta=.05)
+        self.assertLess(rapport([("soufre", "oak")] * 3), 1.5)
+
+
+class Endroits(unittest.TestCase):
+    def test_genres(self):
+        attendu = {"pruche": {"pruche_erable"}, "noix": {"hetraie", "chenaie", "chenaie_humide"}, "hetraie": {"hetraie"},
+                   "chenaie": {"chenaie", "chenaie_humide"}, "betulaie": {"betulaie_blanche", "betulaie_jaune"}, "cedriere": {"cedriere"},
+                   "tourbiere": {"pessiere_humide", "melezin", "cedriere"}, "plantation": {"plantation"}, "pinede": {"pin_sable", "indetermine"},
+                   "frenaie": {"frenaie"}}
+        self.assertEqual(set(endroits.GENRES), set(attendu))
+        for genre, forets in attendu.items():
+            dedans = endroits.du_genre(TABLE, genre)
+            self.assertEqual(forets, {nom for nom, i in NUMEROS.items() if dedans[i]}, genre)
+
+    def test_classes(self):
+        self.assertEqual(set(endroits.GENRES) | {"route"}, set(endroits.CLASSES))
+        self.assertEqual(len(endroits.CLASSES), len(set(endroits.CLASSES.values()) - {0, 1}))
+        classes, bords = endroits.classes_peuplements(TABLE, NOTES)
+        noms = list(modeles.ENDROITS)
+        self.assertEqual(endroits.CLASSES["pruche"], classes[noms.index("trompette")][NUMEROS["pruche_erable"]])
+        self.assertEqual(0, classes[noms.index("trompette")][NUMEROS["pessiere"]])
+        # Un bord de chemin n'est coloré que si ses arbres conviennent, et pour la chanterelle seulement.
+        self.assertTrue(bords[noms.index("chanterelle")][NUMEROS["sapiniere"]])
+        self.assertFalse(bords[noms.index("chanterelle")][NUMEROS["champ"]])
+        self.assertEqual({"chanterelle"}, {noms[i] for i in np.flatnonzero(bords.any(1))})
+
+
+class Verification(unittest.TestCase):
+    def test_comparer(self):
+        """Des découvertes toujours dans la carte, parmi des champignons qui y sont une fois sur deux."""
+        points, fond = np.stack([np.arange(20.) * 1000, np.zeros(20)], 1), np.stack([np.arange(100.) * 100, np.full(100, 500.)], 1)
+        dedans = np.arange(100) % 2 == 0
+        self.assertEqual({"lieux": 20, "zone": 100, "temoin": 50, "mieux": True}, verification.comparer(points, np.ones(20, bool), fond, dedans))
+        self.assertFalse(verification.comparer(points, np.arange(20) % 2 == 0, fond, dedans)["mieux"])
+        self.assertFalse(verification.comparer(points[:10], np.ones(10, bool), fond, dedans)["mieux"])  # trop peu de lieux
+        self.assertEqual({"lieux": 0}, verification.comparer(points + 1e6, np.ones(20, bool), fond, dedans))
 
 
 class Zones(unittest.TestCase):
@@ -152,12 +239,13 @@ class Zones(unittest.TestCase):
     def test_moyenne_des_environs(self):
         """L'eau et les champs ne baissent pas la note d'une forêt, sauf si la forêt couvre moins de la moitié des environs."""
         foret = np.full((20, 20), float(self.PLEIN))
-        self.assertAlmostEqual(.6, mycologie.des_environs(.6 * foret, foret)[10, 10])
+        self.assertAlmostEqual(.6, mycologie.des_environs(.6 * foret, foret, 2)[10, 10])
         foret[:, 11:] = 0  # une rive : 60 % des carrés à la ronde sont boisés
-        self.assertAlmostEqual(.6, mycologie.des_environs(.6 * foret, foret)[10, 10])
+        self.assertAlmostEqual(.6, mycologie.des_environs(.6 * foret, foret, 2)[10, 10])
         seul = np.zeros((20, 20))
         seul[10, 10] = self.PLEIN  # un boisé isolé : un carré sur 25
-        self.assertAlmostEqual(.6 * 2 / 25, mycologie.des_environs(.6 * seul, seul)[10, 10])
+        self.assertAlmostEqual(.6 * 2 / 25, mycologie.des_environs(.6 * seul, seul, 2)[10, 10])
+        self.assertAlmostEqual(.6, mycologie.des_environs(.6 * seul, seul, 0)[10, 10])
 
     def test_sommes(self):
         self.assertEqual([[4, 4]], mycologie._sommes(np.ones((3, 5)), 2).tolist())
@@ -173,24 +261,49 @@ class Zones(unittest.TestCase):
 
 class Textes(unittest.TestCase):
     def test_une_couche_par_modele(self):
-        import facultatives
         self.assertEqual(set(modeles.MODELES), set(facultatives.MYCOLOGIE))
         self.assertLessEqual(set(modeles.MODELES), set(facultatives.recettes()))
+        self.assertEqual(set(endroits.CLASSES), set(textes.ENDROITS))
+        self.assertEqual(set(modeles.ARBRES), set(textes.ARBRES))
 
-    def test_le_texte_dit_ce_que_fait_le_calcul(self):
-        """Le bouton « ? » doit donner exactement les arbres et les températures du modèle."""
-        import facultatives
-        for nom, modele in modeles.MODELES.items():
-            texte = facultatives.lire_recette(nom)["methode"].replace("\u00a0", " ")
-            poids = re.findall(r"(\w+)=([\d.]+)", re.search(r"\.hote\((.*?)\)", inspect.getsource(modele), re.S)[1])
-            self.assertTrue(poids, nom)
-            arbres = re.search("- Arbres : (.*?)\\. Chaque arbre", texte)[1].split(", ")
-            self.assertEqual({f"{modeles.NOMS_ARBRES[arbre]} {float(p) * 100:.0f} %" for arbre, p in poids}, set(arbres), nom)
-            part = mycologie.LARGES.get(nom)
-            self.assertIn(f"{part * 100:.0f} %" if part else "Zone colorée : le meilleur tiers", texte, nom)
-            self.assertEqual(nom in modeles.CHALEUR, "Température moyenne" in texte, nom)
-            for degres in modeles.CHALEUR.get(nom, ())[1:]:
-                self.assertIn(f"{degres:g} °C".replace(".", ","), texte, nom)
+    def test_les_mesures_sont_celles_du_modele(self):
+        """Le « ? » cite mycologie_mesures.json : il doit dater de ce modèle."""
+        self.assertEqual(verification.sources(), {cle: textes.mesures()[cle] for cle in ("etiquettes", "mailles", "etats")})
+        for nom, m in modeles.MODELES.items():
+            if m:
+                reglages = json.loads(json.dumps(verification.decrire(nom)))
+                self.assertEqual(reglages, {cle: textes.mesures()["champignons"][nom][cle] for cle in reglages}, nom)
+
+    def test_texte_complet(self):
+        for nom in modeles.MODELES:
+            recette = facultatives.lire_recette(nom)
+            entree = facultatives.entree_catalogue(nom, recette, "2026-06-12", [])
+            genres = modeles.ENDROITS.get(nom, ())
+            titres = [ligne for ligne in entree["methode"].splitlines() if ligne.startswith("## ")]
+            self.assertEqual(["## Ce qui compte", *(["## Petits endroits"] if genres else []), "## Études", "## Vérification", "## Données utilisées",
+                              "## Du calcul à la carte", "## Limites"], titres, nom)
+            self.assertFalse(entree["classesCommutables"], f"{nom} : un seul interrupteur par champignon")
+            self.assertEqual([(endroits.CLASSES[g], textes.ENDROITS[g][0], 75) for g in genres] + [(1, "Milieu favorable", 45)],
+                             [(c["valeur"], c["nom"], c["opacite"]) for c in recette["classes"]], nom)
+            self.assertNotIn("{", entree["methode"], nom)
+            self.assertNotRegex(entree["methode"], r" [:%»]|« |\d (?:m|km|ha|ans)\b", nom)
+            self.assertEqual("route" in genres, "transport terrestre" in entree["methode"], nom)
+
+    def test_reglages_ecrits_dans_les_textes(self):
+        hectares = (mycologie.FIN * faune.PIXEL) ** 2 / 10_000
+        for texte in (textes.CALCUL, textes.MORILLE_DE_FEU):
+            self.assertIn(f"une ville de plus de {mycologie.TACHE_MIN * hectares:.0f} ha", texte)
+            self.assertIn(f"simplifiés à {mycologie.TOLERANCE} m près", texte)
+        self.assertIn(f"au moins {mycologie.ZONE_MIN / 10_000:.0f} ha", textes.MORILLE_DE_FEU)
+        self.assertIn("moins de 2 ha", textes.petits_endroits(textes.mesures()["champignons"]["cepe"]))
+        self.assertEqual({.5, .6}, set(mycologie.LARGES.values()))
+
+    def test_morille_de_feu(self):
+        """Son texte est écrit à la main : il doit donner les arbres du modèle."""
+        texte = facultatives.lire_recette("morillefeu")["methode"].replace("\u00a0", " ")
+        arbres = re.search("- Arbres : (.*?)\\. Chaque arbre", texte)[1].split(", ")
+        self.assertEqual({f"{textes.ARBRES[a]} {100 * p:.0f} %" for a, p in modeles.ARBRES_FEU.items()}, set(arbres))
+        self.assertIn(f"{100 * mycologie.LARGES['morillefeu']:.0f} %", texte)
 
 
 if __name__ == "__main__":

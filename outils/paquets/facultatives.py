@@ -17,6 +17,7 @@ import courbes
 import foret
 import fruits_textes
 import mvt
+import mycologie_textes
 import portes
 import sources
 import zones
@@ -82,16 +83,23 @@ def _faune(animal, _source):
     return faune.preparer(animal)
 
 
+def _telecharger_routes():
+    """Source de la couche « chemins », pour les bords de routes."""
+    import fruits_endroits
+    if not fruits_endroits.ROUTES.exists():
+        chemins = lire_recette("chemins")
+        _telecharger("chemins", dossier_source("chemins", chemins), chemins, chemins["licence"])
+
+
 def _mycologie(champignon, _source):
     import mycologie
+    _telecharger_routes()
     return mycologie.preparer(champignon)
 
 
 def _fruits(fruit, _source):
     import fruits
-    if not fruits.endroits.ROUTES.exists():
-        chemins = lire_recette("chemins")
-        _telecharger("chemins", dossier_source("chemins", chemins), chemins, chemins["licence"])
+    _telecharger_routes()
     return fruits.preparer(fruit)
 
 
@@ -137,21 +145,6 @@ Chaque animal n'utilise que les données nommées plus haut, en plus de son aire
 - Une petite tache prend la couleur de ses voisines : moins de 14 ha pour le lièvre, le lapin, la marmotte et le raton laveur, moins de 70 ha pour les animaux qui se déplacent davantage. Les contours sont simplifiés à 120 m près.
 ## Limites
 La note compare des endroits entre eux. Ce n'est ni une probabilité de voir l'animal, ni un nombre d'animaux. Rien n'a été vérifié sur le terrain. Les statistiques de piégeage dépendent aussi du nombre de trappeurs."""
-
-# Suite du texte « ? » des champignons, calculés ensemble par mycologie.py.
-METHODE_MYCOLOGIE = """## Données utilisées
-- Carte écoforestière du Québec : arbres, âge, drainage et sol de chaque forêt. Si elle dit seulement « résineux » ou « feuillus », les arbres sont ceux des forêts mieux connues du même type écologique.
-- Normales climatiques du Québec, de 1991 à 2020 : température de juin à septembre, estimée entre 244 stations, seulement si elle est nommée plus haut.
-- Superficies brûlées du Canada, de 2024 à 2026, pour la morille de feu seulement.
-- Étiquettes d'herbiers de licence libre, du Québec, de l'Ontario, des Maritimes et du nord-est des États-Unis : 11 434 récoltes de champignons qui nomment des arbres. Le pourcentage de chaque arbre combine ces étiquettes et les études.
-## Du calcul à la carte
-- Chaque forêt reçoit une note de 0 à 100 : les pourcentages décrits plus haut sont multipliés, puis adoucis pour que plusieurs petites baisses n'effacent pas un bon endroit.
-- La note d'un endroit est la moyenne de la forêt dans un carré de 1,5 km. Elle baisse si la forêt couvre moins de la moitié de ce carré.
-- « Milieu favorable » : les mieux notés des endroits où poussent les arbres du champignon, soit ceux qui ont une note de 5 ou plus. La part gardée est donnée plus haut, et la note minimale est la même partout au Québec.
-- Un lac, un champ ou une ville de plus de 25 ha n'est pas coloré. Une zone couvre au moins 1 km². Les contours sont simplifiés à 120 m près.
-- La saison n'entre pas dans le calcul : elle est écrite dans la description.
-## Limites
-Une zone colorée a la forêt qui convient au champignon. Ce n'est pas une preuve qu'il y pousse, et il peut aussi pousser ailleurs. La pluie des dernières semaines, la mousse et le bois mort ne sont pas sur la carte. Une partie des lieux de découverte connus a servi à régler l'effet de l'âge et du drainage. Rien n'a été vérifié sur le terrain. La carte n'identifie aucun champignon, et plusieurs espèces comestibles ont un sosie toxique."""
 
 
 def _luminance(couleur):
@@ -380,8 +373,8 @@ def entree_catalogue(nom, recette, date, paquets, recueil=None):
     if famille := recette.get("famille"):
         groupe["famille"] = famille
     if methode := recette.get("methode", "").strip():
-        suite = METHODE_FAUNE if nom in FAUNE else METHODE_MYCOLOGIE if nom in MYCOLOGIE else ""
-        groupe["methode"] = fruits_textes.methode(nom, methode) if nom in FRUITS else f"{methode}\n{suite}".strip()
+        textes = fruits_textes if nom in FRUITS else mycologie_textes if nom in MYCOLOGIE else None
+        groupe["methode"] = textes.methode(nom, methode) if textes else f"{methode}\n{METHODE_FAUNE if nom in FAUNE else ''}".strip()
     if latin := recette.get("latin"):
         groupe["latin"] = latin
     return {"id": nom, **groupe, **{cle: recette[cle] for cle in repris}, "incluse": recette.get("incluse", False),

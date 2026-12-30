@@ -6,17 +6,10 @@ geometrie = "surface"
 zooms = [8, 11]
 avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
 
-# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+# Milieu du texte « ? ». Le reste vient de mycologie_textes.py, avec les réglages et les mesures de mycologie_mesures.json.
 methode = """
-## Ce qui compte
-- Arbres : peuplier faux-tremble 100 %, autres peupliers 100 %, ormes 70 %, érable à sucre 70 %, tilleul 65 %, hêtre 45 %, frênes 45 %, érable rouge 40 %, bouleau jaune 35 %, bouleau blanc 20 %. Chaque arbre compte selon sa part de la forêt.
-- Âge de la forêt : 15 % de la note jusqu'à 20 ans, puis de plus en plus, jusqu'à 100 % à 110 ans.
-- Sol mal drainé (drainage imparfait, mauvais ou très mauvais) : 70 % de moins.
-- Zone colorée : le meilleur tiers des endroits où poussent ces arbres.
 ## Études
-Filière mycologique de la Mauricie et Fondation Miron-Royer : une espèce surtout sur les peupliers, à la fin du printemps; les autres sur beaucoup de feuillus, dans les érablières et les frênaies. Fallu, en Estrie : 3,1 kg à l'hectare en jeune forêt mélangée. Aucune carte ne montre le bois mort : l'âge de la forêt la remplace.
-## Vérification
-Sur 92 lieux de découverte connus, 66 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 56 % du temps. Presque tous ces lieux sont dans le sud du Québec.
+Guide du Service des forêts des États-Unis (Ostry et autres, 2011) : une espèce sur les trembles seulement, à la fin du printemps, et deux sur d'autres feuillus. Filière mycologique de la Mauricie et Fondation Miron-Royer : aussi dans les érablières et les frênaies. Fallu, en Estrie : 3,1 kg à l'hectare en jeune forêt mélangée. Aucune carte ne montre le bois mort.
 """
 
 source = "MRNF"

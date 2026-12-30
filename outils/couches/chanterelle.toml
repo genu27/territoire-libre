@@ -1,23 +1,15 @@
 # Recette de la couche « Chanterelle commune ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/mycologie_modeles.py.
 nom = "Chanterelle commune"
 latin = "Cantharellus spp."
-description = "De juillet à septembre. Forêts de sapins, d'épinettes, de pins, de pruches et de bouleaux, sur sol bien drainé"
+description = "De juillet à septembre. Forêts de sapins, d'épinettes, de pins, de pruches et de bouleaux, sur sol bien drainé, et bords de chemins"
 geometrie = "surface"
 zooms = [8, 11]
 avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
 
-# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+# Milieu du texte « ? ». Le reste vient de mycologie_textes.py, avec les réglages et les mesures de mycologie_mesures.json.
 methode = """
-## Ce qui compte
-- Arbres : épinette rouge 100 %, sapin 90 %, pruche 90 %, pin gris 70 %, épinette blanche 65 %, hêtre 55 %, pin blanc 50 %, frênes 45 %, bouleau jaune 45 %, bouleau blanc 45 %, pin rouge 40 %, épinette de Norvège 40 %, chênes 40 %, peuplier faux-tremble 25 %, autres peupliers 25 %, épinette noire 25 %, thuya 20 %. Chaque arbre compte selon sa part de la forêt.
-- Âge de la forêt : 15 % de la note jusqu'à 20 ans, puis de plus en plus, jusqu'à 100 % à 110 ans.
-- Plantation de 20 ans ou plus : au moins 85 % pour l'âge.
-- Sol mal drainé (drainage imparfait, mauvais ou très mauvais) : 70 % de moins.
-- Zone colorée : 85 % des endroits où poussent ces arbres, sans les moins favorables.
 ## Études
-Filière mycologique de la Mauricie : dans quinze sortes de forêts, surtout avec des conifères, et dans les plantations dès 15 ans. Fondation Miron-Royer : là où il y a des bouleaux. Thorn et autres (2017) : l'espèce de l'Est vit avec le sapin, l'épinette et le pin blanc. Fallu, en Estrie : liée au sapin, mais elle pousse un peu partout. Gévry (2010) : pessière à mousses et pinède grise.
-## Vérification
-Sur 79 lieux de découverte connus, 77 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 72 % du temps. Elle accepte presque toutes les forêts : la carte écarte surtout celles qui lui conviennent le moins.
+Filière mycologique de la Mauricie : dans quinze sortes de forêts, surtout avec des conifères, et dans les plantations dès 15 ans. Thorn et autres, à Terre-Neuve et dans les Maritimes : sous les épinettes blanches mûres, moins souvent sous le sapin, sur un sol sableux qui s'égoutte bien, et davantage à la lisière qu'au cœur de la forêt. Zhao et autres (2022), à Terre-Neuve : avec le sapin et les épinettes blanche et noire. Fallu, en Estrie : liée au sapin, mais elle pousse un peu partout.
 """
 
 source = "MRNF"
@@ -38,7 +30,17 @@ classes_commutables = false
 masquee = true
 fiche = []
 
+# Petits endroits d'abord : la première classe est dessinée sur les autres.
 # Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 2
+codes = ["2"]
+nom = "Bord de route ou de chemin"
+couleur = "#5E1FA8"
+couleur_sombre = "#D2A8FF"
+motif = "plein"
+opacite = 75
+
 [[classes]]
 valeur = 1
 codes = ["1"]

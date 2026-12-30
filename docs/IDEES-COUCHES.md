@@ -519,7 +519,7 @@ Le moteur lit une seule source par recette : un ensemble demande donc de l'adapt
 
 ## 28. Mycologie : améliorations possibles
 
-Écrit le 29 décembre 2026, après la première version. Rien n'est commencé. Méthode et résultats actuels : [DONNEES.md](DONNEES.md), « Mycologie ».
+Écrit le 29 décembre 2026, et mis à jour le 30 décembre, après la deuxième version, qui utilise les données de tout l'est du Canada et du nord-est des États-Unis. Méthode et résultats actuels : [DONNEES.md](DONNEES.md), « Mycologie ».
 
 **Ce qui bloque.** Les arbres, l'âge et le drainage viennent d'une carte qui décrit des peuplements entiers. Pour la chanterelle, le cèpe, les bolets, le pied-de-mouton, la chanterelle en tube et les lactaires, presque toute la forêt convient. Ce qui décide de l'endroit exact (mousse, bois mort, petit creux humide, pluie récente) n'y est pas. Un modèle qui apprenait directement des découvertes, jugé sur des lieux jamais vus, ne faisait pas mieux que le hasard pour la chanterelle et le pleurote.
 
@@ -528,10 +528,8 @@ Le moteur lit une seule source par recette : un ensemble demande donc de l'adapt
 | **Humidité tirée du lidar** du Québec (creux, bas de pente, indice d'humidité) | Chanterelle en tube, lactaires, trompette, chanterelle | Montre les petits creux que la carte forestière ne voit pas. Très gros téléchargement, gain non garanti : l'essayer d'abord sur un seul feuillet | G |
 | **Trouées et hauteur de la forêt**, aussi tirées du lidar | Pleurote, hydne coralloïde, polypore soufré | Indice de vieux arbres et de bois mort | G |
 | **Plus de découvertes libres et précises** (CC0, CC BY) | Matsutake, maïtaké, pied-de-mouton, chanterelle en tube, morilles | De 8 à 37 lieux connus seulement : trop peu pour régler ou vérifier | M |
-| **Refaire le pied-de-mouton** à partir des études | Pied-de-mouton | Le modèle qui apprenait des découvertes faisait mieux (46 à 57 % contre 33 % au hasard), mais sur 23 lieux seulement | P |
-| **Conifères dispersés parmi les feuillus** | Lactaires orangés | La moyenne sur 1,5 km efface quelques conifères dans une forêt de feuillus, là où sont plus de la moitié des découvertes | P |
 | **Force des feux** de l'année, dès qu'elle est publiée | Morille de feu | Un feu intense, qui met le sol à nu, donne plus de morilles | P |
-| **Vergers et lisières** | Morille du printemps | Nommés par les sources, absents du calcul | M |
+| **Vergers et lisières** | Morille du printemps | Nommés par les sources et par les étiquettes d'herbier (verger 24 fois plus souvent que pour les autres champignons), absents du calcul. Ses découvertes sont là où la forêt est rare | M |
 | **Indice de pluie récente**, sans réseau impossible | Tous | La pluie des dernières semaines décide de la récolte. Contraire à la règle « hors ligne » : à discuter | G |
 
 **Vos propres points** restent le meilleur guide : une chanterelle, un cèpe ou un maïtaké revient souvent au même endroit.

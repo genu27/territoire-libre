@@ -6,18 +6,10 @@ geometrie = "surface"
 zooms = [8, 11]
 avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
 
-# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+# Milieu du texte « ? ». Le reste vient de mycologie_textes.py, avec les réglages et les mesures de mycologie_mesures.json.
 methode = """
-## Ce qui compte
-- Arbres : chênes 100 %, ormes 20 %, érable à sucre 10 %, hêtre 10 %. Chaque arbre compte selon sa part de la forêt.
-- Âge de la forêt : 15 % de la note jusqu'à 20 ans, puis de plus en plus, jusqu'à 100 % à 110 ans.
-- Sol mal drainé (drainage imparfait, mauvais ou très mauvais) : 70 % de moins.
-- Température moyenne de juin à septembre : jusqu'à 60 % de moins à 14,5 °C et moins, aucune baisse à 17 °C et plus. Ces températures sont notre choix.
-- Zone colorée : le meilleur tiers des endroits où poussent ces arbres.
 ## Études
-Un cueilleur du Québec (Boileau) et le guide du Service des forêts des États-Unis (Ostry et autres, 2011) : au pied de feuillus, surtout de vieux chênes affaiblis, au même endroit d'année en année. Il est rare au Québec.
-## Vérification
-Sur 19 lieux de découverte connus, 37 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 29 % du temps. C'est trop peu pour conclure.
+Guide du Service des forêts des États-Unis (Ostry et autres, 2011) et Université du Massachusetts : au pied de feuillus, surtout de vieux chênes affaiblis, au même endroit d'année en année. Un cueilleur du Québec (Boileau) dit la même chose. Il est rare au Québec.
 """
 
 source = "MRNF et MELCCFP"
@@ -38,7 +30,17 @@ classes_commutables = false
 masquee = true
 fiche = []
 
+# Petits endroits d'abord : la première classe est dessinée sur les autres.
 # Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 6
+codes = ["6"]
+nom = "Vieille forêt avec des chênes"
+couleur = "#8A2B00"
+couleur_sombre = "#FF9E80"
+motif = "plein"
+opacite = 75
+
 [[classes]]
 valeur = 1
 codes = ["1"]

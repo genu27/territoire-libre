@@ -1,0 +1,1432 @@
+{
+ "etiquettes": 29861,
+ "avec_arbre": 13219,
+ "mailles": 12204,
+ "champignons": {
+  "chanterelle": {
+   "etiquettes": {
+    "n": 143,
+    "arbres": {
+     "epinette_noire": 1.52,
+     "epinette_blanche": 1.91,
+     "epinette_rouge": 2.57,
+     "epinette_norvege": 0.03,
+     "sapin": 2.55,
+     "pin_gris": 0.98,
+     "pin_blanc": 0.92,
+     "pin_rouge": 0.54,
+     "thuya": 0.29,
+     "pruche": 1.29,
+     "meleze": 0.87,
+     "bouleau_blanc": 1.15,
+     "bouleau_jaune": 1.46,
+     "tremble": 0.55,
+     "peuplier": 0.11,
+     "erable_sucre": 0.76,
+     "erable_rouge": 0.95,
+     "hetre": 1.32,
+     "chene": 0.75,
+     "frene": 1.13,
+     "orme": 0.23,
+     "tilleul": 0.03
+    },
+    "toutes": 374,
+    "milieux": {
+     "sphaigne": [
+      0.0,
+      0
+     ],
+     "mousse": [
+      1.9,
+      30
+     ],
+     "marecage": [
+      0.1,
+      1
+     ],
+     "plantation": [
+      1.5,
+      5
+     ],
+     "sentier": [
+      0.1,
+      1
+     ],
+     "lisiere": [
+      0.0,
+      0
+     ],
+     "verger": [
+      0.0,
+      0
+     ],
+     "sable": [
+      0.6,
+      6
+     ],
+     "bois_mort": [
+      0.0,
+      1
+     ]
+    }
+   },
+   "cartes": {
+    "n": 70,
+    "arbres": {
+     "epinette_noire": 1.25,
+     "epinette_blanche": -0.38,
+     "epinette_rouge": 2.15,
+     "epinette_norvege": -0.14,
+     "sapin": -0.22,
+     "pin_gris": 0.29,
+     "pin_blanc": -1.87,
+     "pin_rouge": -0.08,
+     "thuya": 0.05,
+     "pruche": -1.75,
+     "meleze": -0.09,
+     "bouleau_blanc": -0.21,
+     "bouleau_jaune": -1.96,
+     "tremble": 1.56,
+     "peuplier": -0.45,
+     "erable_sucre": 0.76,
+     "erable_rouge": 0.1,
+     "hetre": 0.7,
+     "chene": 0.02,
+     "frene": -0.92,
+     "orme": 0.24,
+     "tilleul": 0.04
+    }
+   }
+  },
+  "tubulaire": {
+   "etiquettes": {
+    "n": 72,
+    "arbres": {
+     "epinette_noire": 2.87,
+     "epinette_blanche": 0.95,
+     "epinette_rouge": 1.69,
+     "epinette_norvege": 0.05,
+     "sapin": 0.83,
+     "pin_gris": 0.97,
+     "pin_blanc": 0.85,
+     "pin_rouge": 1.12,
+     "thuya": 2.8,
+     "pruche": 4.49,
+     "meleze": 4.96,
+     "bouleau_blanc": 0.76,
+     "bouleau_jaune": 0.31,
+     "tremble": 0.05,
+     "peuplier": 0.22,
+     "erable_sucre": 0.34,
+     "erable_rouge": 0.44,
+     "hetre": 0.19,
+     "chene": 0.53,
+     "frene": 0.05,
+     "orme": 0.05,
+     "tilleul": 0.05
+    },
+    "toutes": 362,
+    "milieux": {
+     "sphaigne": [
+      10.4,
+      54
+     ],
+     "mousse": [
+      2.7,
+      41
+     ],
+     "marecage": [
+      4.4,
+      38
+     ],
+     "plantation": [
+      0.0,
+      0
+     ],
+     "sentier": [
+      0.2,
+      2
+     ],
+     "lisiere": [
+      0.7,
+      4
+     ],
+     "verger": [
+      0.0,
+      0
+     ],
+     "sable": [
+      0.0,
+      0
+     ],
+     "bois_mort": [
+      0.8,
+      32
+     ]
+    }
+   },
+   "cartes": {
+    "n": 49,
+    "arbres": {
+     "epinette_noire": -0.16,
+     "epinette_blanche": -0.6,
+     "epinette_rouge": 2.68,
+     "epinette_norvege": 0.43,
+     "sapin": 1.53,
+     "pin_gris": 0.71,
+     "pin_blanc": 0.93,
+     "pin_rouge": -0.21,
+     "thuya": -1.08,
+     "pruche": 2.1,
+     "meleze": -0.08,
+     "bouleau_blanc": 0.45,
+     "bouleau_jaune": 1.61,
+     "tremble": -0.29,
+     "peuplier": -1.38,
+     "erable_sucre": 0.36,
+     "erable_rouge": 0.39,
+     "hetre": 0.37,
+     "chene": -2.03,
+     "frene": -0.97,
+     "orme": 0.03,
+     "tilleul": -0.12
+    }
+   }
+  },
+  "trompette": {
+   "etiquettes": {
+    "n": 56,
+    "arbres": {
+     "epinette_noire": 0.23,
+     "epinette_blanche": 0.23,
+     "epinette_rouge": 0.31,
+     "epinette_norvege": 0.07,
+     "sapin": 0.26,
+     "pin_gris": 0.7,
+     "pin_blanc": 1.67,
+     "pin_rouge": 1.02,
+     "thuya": 0.7,
+     "pruche": 2.06,
+     "meleze": 0.07,
+     "bouleau_blanc": 0.68,
+     "bouleau_jaune": 1.29,
+     "tremble": 0.58,
+     "peuplier": 0.28,
+     "erable_sucre": 0.96,
+     "erable_rouge": 1.7,
+     "hetre": 1.48,
+     "chene": 2.1,
+     "frene": 0.31,
+     "orme": 0.07,
+     "tilleul": 0.07
+    },
+    "toutes": 403,
+    "milieux": {
+     "sphaigne": [
+      0.0,
+      0
+     ],
+     "mousse": [
+      0.6,
+      10
+     ],
+     "marecage": [
+      0.1,
+      1
+     ],
+     "plantation": [
+      0.3,
+      1
+     ],
+     "sentier": [
+      1.8,
+      21
+     ],
+     "lisiere": [
+      2.2,
+      13
+     ],
+     "verger": [
+      0.0,
+      0
+     ],
+     "sable": [
+      0.7,
+      7
+     ],
+     "bois_mort": [
+      0.1,
+      5
+     ]
+    }
+   },
+   "cartes": {
+    "n": 127,
+    "arbres": {
+     "epinette_noire": -0.8,
+     "epinette_blanche": -0.71,
+     "epinette_rouge": 0.02,
+     "epinette_norvege": -0.19,
+     "sapin": -0.98,
+     "pin_gris": 0.57,
+     "pin_blanc": 2.28,
+     "pin_rouge": 0.16,
+     "thuya": -1.91,
+     "pruche": 1.66,
+     "meleze": 0.18,
+     "bouleau_blanc": -0.03,
+     "bouleau_jaune": -1.13,
+     "tremble": 1.1,
+     "peuplier": -0.62,
+     "erable_sucre": 1.03,
+     "erable_rouge": -0.16,
+     "hetre": -0.42,
+     "chene": 1.52,
+     "frene": -1.51,
+     "orme": 0.0,
+     "tilleul": -0.05
+    }
+   }
+  },
+  "cepe": {
+   "etiquettes": {
+    "n": 142,
+    "arbres": {
+     "epinette_noire": 0.49,
+     "epinette_blanche": 1.39,
+     "epinette_rouge": 0.73,
+     "epinette_norvege": 53.61,
+     "sapin": 0.55,
+     "pin_gris": 1.72,
+     "pin_blanc": 0.39,
+     "pin_rouge": 1.3,
+     "thuya": 0.16,
+     "pruche": 0.77,
+     "meleze": 0.03,
+     "bouleau_blanc": 0.47,
+     "bouleau_jaune": 0.33,
+     "tremble": 0.88,
+     "peuplier": 0.11,
+     "erable_sucre": 0.42,
+     "erable_rouge": 0.43,
+     "hetre": 1.26,
+     "chene": 1.62,
+     "frene": 0.33,
+     "orme": 0.03,
+     "tilleul": 0.55
+    },
+    "toutes": 392,
+    "milieux": {
+     "sphaigne": [
+      0.0,
+      0
+     ],
+     "mousse": [
+      0.4,
+      6
+     ],
+     "marecage": [
+      0.3,
+      3
+     ],
+     "plantation": [
+      5.8,
+      21
+     ],
+     "sentier": [
+      0.8,
+      9
+     ],
+     "lisiere": [
+      1.0,
+      6
+     ],
+     "verger": [
+      0.0,
+      0
+     ],
+     "sable": [
+      1.2,
+      12
+     ],
+     "bois_mort": [
+      0.1,
+      2
+     ]
+    }
+   },
+   "cartes": {
+    "n": 56,
+    "arbres": {
+     "epinette_noire": 1.32,
+     "epinette_blanche": 0.5,
+     "epinette_rouge": -0.66,
+     "epinette_norvege": 0.28,
+     "sapin": 0.35,
+     "pin_gris": -0.55,
+     "pin_blanc": 1.15,
+     "pin_rouge": -0.19,
+     "thuya": -0.88,
+     "pruche": 0.93,
+     "meleze": 0.24,
+     "bouleau_blanc": 1.22,
+     "bouleau_jaune": 0.77,
+     "tremble": 0.62,
+     "peuplier": 0.4,
+     "erable_sucre": -0.97,
+     "erable_rouge": 1.05,
+     "hetre": 0.56,
+     "chene": -1.08,
+     "frene": 0.28,
+     "orme": -0.51,
+     "tilleul": 0.07
+    }
+   }
+  },
+  "bolet": {
+   "etiquettes": {
+    "n": 767,
+    "arbres": {
+     "epinette_noire": 0.83,
+     "epinette_blanche": 0.74,
+     "epinette_rouge": 0.77,
+     "epinette_norvege": 1.2,
+     "sapin": 0.66,
+     "pin_gris": 1.04,
+     "pin_blanc": 0.49,
+     "pin_rouge": 0.75,
+     "thuya": 0.79,
+     "pruche": 0.49,
+     "meleze": 0.97,
+     "bouleau_blanc": 2.08,
+     "bouleau_jaune": 2.56,
+     "tremble": 2.98,
+     "peuplier": 1.5,
+     "erable_sucre": 0.21,
+     "erable_rouge": 0.28,
+     "hetre": 0.18,
+     "chene": 0.22,
+     "frene": 0.02,
+     "orme": 0.04,
+     "tilleul": 0.15
+    },
+    "toutes": 2016,
+    "milieux": {
+     "sphaigne": [
+      0.6,
+      18
+     ],
+     "mousse": [
+      0.5,
+      40
+     ],
+     "marecage": [
+      1.1,
+      53
+     ],
+     "plantation": [
+      0.6,
+      11
+     ],
+     "sentier": [
+      0.5,
+      26
+     ],
+     "lisiere": [
+      0.6,
+      19
+     ],
+     "verger": [
+      0.0,
+      0
+     ],
+     "sable": [
+      0.5,
+      27
+     ],
+     "bois_mort": [
+      0.0,
+      8
+     ]
+    }
+   },
+   "cartes": {
+    "n": 77,
+    "arbres": {
+     "epinette_noire": 1.56,
+     "epinette_blanche": 1.56,
+     "epinette_rouge": 0.73,
+     "epinette_norvege": 0.09,
+     "sapin": 2.4,
+     "pin_gris": 0.07,
+     "pin_blanc": 1.65,
+     "pin_rouge": 1.86,
+     "thuya": 0.1,
+     "pruche": -1.62,
+     "meleze": 0.29,
+     "bouleau_blanc": 1.36,
+     "bouleau_jaune": 0.88,
+     "tremble": 1.04,
+     "peuplier": -0.93,
+     "erable_sucre": 1.17,
+     "erable_rouge": -1.25,
+     "hetre": -0.65,
+     "chene": -1.15,
+     "frene": -2.3,
+     "orme": -0.54,
+     "tilleul": 0.24
+    }
+   }
+  },
+  "matsutake": {
+   "etiquettes": {
+    "n": 28,
+    "arbres": {
+     "epinette_noire": 1.04,
+     "epinette_blanche": 1.03,
+     "epinette_rouge": 1.5,
+     "epinette_norvege": 0.12,
+     "sapin": 0.12,
+     "pin_gris": 10.03,
+     "pin_blanc": 0.35,
+     "pin_rouge": 3.99,
+     "thuya": 0.12,
+     "pruche": 0.47,
+     "meleze": 0.12,
+     "bouleau_blanc": 0.12,
+     "bouleau_jaune": 0.12,
+     "tremble": 0.12,
+     "peuplier": 0.12,
+     "erable_sucre": 0.12,
+     "erable_rouge": 0.12,
+     "hetre": 0.12,
+     "chene": 0.12,
+     "frene": 0.12,
+     "orme": 0.12,
+     "tilleul": 0.12
+    },
+    "toutes": 55,
+    "milieux": {
+     "sphaigne": [
+      0.1,
+      0
+     ],
+     "mousse": [
+      1.7,
+      4
+     ],
+     "marecage": [
+      0.1,
+      0
+     ],
+     "plantation": [
+      5.6,
+      3
+     ],
+     "sentier": [
+      0.1,
+      0
+     ],
+     "lisiere": [
+      0.1,
+      0
+     ],
+     "verger": [
+      0.1,
+      0
+     ],
+     "sable": [
+      4.5,
+      7
+     ],
+     "bois_mort": [
+      0.1,
+      0
+     ]
+    }
+   },
+   "cartes": {
+    "n": 4,
+    "arbres": {
+     "epinette_noire": 2.72,
+     "epinette_blanche": -0.01,
+     "epinette_rouge": 0.12,
+     "epinette_norvege": -0.0,
+     "sapin": 0.93,
+     "pin_gris": 0.87,
+     "pin_blanc": -0.51,
+     "pin_rouge": 0.04,
+     "thuya": -0.02,
+     "pruche": -0.24,
+     "meleze": -0.09,
+     "bouleau_blanc": -0.19,
+     "bouleau_jaune": -0.4,
+     "tremble": -0.2,
+     "peuplier": -0.23,
+     "erable_sucre": -0.94,
+     "erable_rouge": -0.92,
+     "hetre": -0.26,
+     "chene": -1.15,
+     "frene": -0.62,
+     "orme": -0.12,
+     "tilleul": -0.06
+    }
+   }
+  },
+  "homard": {
+   "etiquettes": {
+    "n": 62,
+    "arbres": {
+     "epinette_noire": 0.72,
+     "epinette_blanche": 0.94,
+     "epinette_rouge": 1.4,
+     "epinette_norvege": 0.06,
+     "sapin": 1.04,
+     "pin_gris": 1.6,
+     "pin_blanc": 2.54,
+     "pin_rouge": 0.78,
+     "thuya": 0.64,
+     "pruche": 2.04,
+     "meleze": 0.06,
+     "bouleau_blanc": 1.49,
+     "bouleau_jaune": 0.95,
+     "tremble": 2.88,
+     "peuplier": 1.21,
+     "erable_sucre": 0.73,
+     "erable_rouge": 1.22,
+     "hetre": 0.06,
+     "chene": 1.23,
+     "frene": 1.62,
+     "orme": 0.96,
+     "tilleul": 4.08
+    },
+    "toutes": 443,
+    "milieux": {
+     "sphaigne": [
+      0.0,
+      0
+     ],
+     "mousse": [
+      0.4,
+      8
+     ],
+     "marecage": [
+      0.1,
+      1
+     ],
+     "plantation": [
+      0.3,
+      1
+     ],
+     "sentier": [
+      1.2,
+      15
+     ],
+     "lisiere": [
+      0.5,
+      3
+     ],
+     "verger": [
+      0.0,
+      0
+     ],
+     "sable": [
+      0.2,
+      2
+     ],
+     "bois_mort": [
+      0.1,
+      3
+     ]
+    }
+   },
+   "cartes": {
+    "n": 130,
+    "arbres": {
+     "epinette_noire": 2.27,
+     "epinette_blanche": 0.94,
+     "epinette_rouge": -1.5,
+     "epinette_norvege": -0.1,
+     "sapin": 0.07,
+     "pin_gris": 2.26,
+     "pin_blanc": 1.5,
+     "pin_rouge": -1.42,
+     "thuya": 0.72,
+     "pruche": 5.26,
+     "meleze": 1.7,
+     "bouleau_blanc": 2.49,
+     "bouleau_jaune": 0.32,
+     "tremble": -0.34,
+     "peuplier": 0.58,
+     "erable_sucre": 0.81,
+     "erable_rouge": -0.47,
+     "hetre": 0.52,
+     "chene": -1.96,
+     "frene": -1.14,
+     "orme": -0.36,
+     "tilleul": 0.54
+    }
+   }
+  },
+  "hydne": {
+   "etiquettes": {
+    "n": 227,
+    "arbres": {
+     "epinette_noire": 1.28,
+     "epinette_blanche": 1.21,
+     "epinette_rouge": 1.26,
+     "epinette_norvege": 0.02,
+     "sapin": 1.22,
+     "pin_gris": 0.9,
+     "pin_blanc": 1.3,
+     "pin_rouge": 0.99,
+     "thuya": 1.09,
+     "pruche": 2.04,
+     "meleze": 0.29,
+     "bouleau_blanc": 0.99,
+     "bouleau_jaune": 0.76,
+     "tremble": 0.55,
+     "peuplier": 0.68,
+     "erable_sucre": 0.67,
+     "erable_rouge": 0.68,
+     "hetre": 1.21,
+     "chene": 0.77,
+     "frene": 0.59,
+     "orme": 0.79,
+     "tilleul": 1.33
+    },
+    "toutes": 827,
+    "milieux": {
+     "sphaigne": [
+      0.7,
+      8
+     ],
+     "mousse": [
+      0.7,
+      24
+     ],
+     "marecage": [
+      0.3,
+      6
+     ],
+     "plantation": [
+      0.0,
+      0
+     ],
+     "sentier": [
+      0.1,
+      2
+     ],
+     "lisiere": [
+      0.5,
+      6
+     ],
+     "verger": [
+      5.2,
+      6
+     ],
+     "sable": [
+      0.3,
+      6
+     ],
+     "bois_mort": [
+      0.8,
+      75
+     ]
+    }
+   },
+   "cartes": {
+    "n": 39,
+    "arbres": {
+     "epinette_noire": 0.35,
+     "epinette_blanche": 0.4,
+     "epinette_rouge": -0.12,
+     "epinette_norvege": -0.02,
+     "sapin": 1.33,
+     "pin_gris": -0.54,
+     "pin_blanc": 1.65,
+     "pin_rouge": -0.53,
+     "thuya": -0.51,
+     "pruche": 0.02,
+     "meleze": -0.24,
+     "bouleau_blanc": 0.21,
+     "bouleau_jaune": 1.39,
+     "tremble": 0.33,
+     "peuplier": -0.38,
+     "erable_sucre": 0.2,
+     "erable_rouge": 0.1,
+     "hetre": 0.59,
+     "chene": -0.4,
+     "frene": -0.01,
+     "orme": -0.12,
+     "tilleul": 0.07
+    }
+   }
+  },
+  "lactaire": {
+   "etiquettes": {
+    "n": 134,
+    "arbres": {
+     "epinette_noire": 1.93,
+     "epinette_blanche": 2.88,
+     "epinette_rouge": 2.1,
+     "epinette_norvege": 10.03,
+     "sapin": 2.12,
+     "pin_gris": 1.09,
+     "pin_blanc": 0.86,
+     "pin_rouge": 0.51,
+     "thuya": 3.89,
+     "pruche": 1.13,
+     "meleze": 1.38,
+     "bouleau_blanc": 1.1,
+     "bouleau_jaune": 0.67,
+     "tremble": 1.15,
+     "peuplier": 0.95,
+     "erable_sucre": 0.51,
+     "erable_rouge": 0.49,
+     "hetre": 0.41,
+     "chene": 0.09,
+     "frene": 0.35,
+     "orme": 0.03,
+     "tilleul": 0.03
+    },
+    "toutes": 325,
+    "milieux": {
+     "sphaigne": [
+      2.8,
+      13
+     ],
+     "mousse": [
+      1.6,
+      22
+     ],
+     "marecage": [
+      3.3,
+      26
+     ],
+     "plantation": [
+      2.3,
+      7
+     ],
+     "sentier": [
+      0.8,
+      7
+     ],
+     "lisiere": [
+      0.4,
+      2
+     ],
+     "verger": [
+      0.0,
+      0
+     ],
+     "sable": [
+      0.8,
+      7
+     ],
+     "bois_mort": [
+      0.1,
+      2
+     ]
+    }
+   },
+   "cartes": {
+    "n": 46,
+    "arbres": {
+     "epinette_noire": 1.15,
+     "epinette_blanche": 1.13,
+     "epinette_rouge": 0.16,
+     "epinette_norvege": 0.08,
+     "sapin": 3.63,
+     "pin_gris": -0.65,
+     "pin_blanc": -0.11,
+     "pin_rouge": 0.29,
+     "thuya": 1.56,
+     "pruche": -0.04,
+     "meleze": 0.59,
+     "bouleau_blanc": 0.54,
+     "bouleau_jaune": -0.61,
+     "tremble": 1.07,
+     "peuplier": 0.8,
+     "erable_sucre": -0.46,
+     "erable_rouge": -1.23,
+     "hetre": -0.5,
+     "chene": -2.51,
+     "frene": -1.03,
+     "orme": -0.15,
+     "tilleul": 0.02
+    }
+   }
+  },
+  "morille": {
+   "etiquettes": {
+    "n": 103,
+    "arbres": {
+     "epinette_noire": 0.9,
+     "epinette_blanche": 0.76,
+     "epinette_rouge": 1.14,
+     "epinette_norvege": 0.04,
+     "sapin": 0.97,
+     "pin_gris": 0.33,
+     "pin_blanc": 0.3,
+     "pin_rouge": 0.53,
+     "thuya": 0.22,
+     "pruche": 0.04,
+     "meleze": 1.2,
+     "bouleau_blanc": 0.76,
+     "bouleau_jaune": 0.82,
+     "tremble": 1.63,
+     "peuplier": 1.7,
+     "erable_sucre": 0.83,
+     "erable_rouge": 0.71,
+     "hetre": 0.43,
+     "chene": 0.72,
+     "frene": 2.09,
+     "orme": 5.61,
+     "tilleul": 1.1
+    },
+    "toutes": 533,
+    "milieux": {
+     "sphaigne": [
+      0.0,
+      0
+     ],
+     "mousse": [
+      0.0,
+      0
+     ],
+     "marecage": [
+      0.1,
+      1
+     ],
+     "plantation": [
+      0.4,
+      2
+     ],
+     "sentier": [
+      1.0,
+      15
+     ],
+     "lisiere": [
+      2.3,
+      18
+     ],
+     "verger": [
+      24.1,
+      18
+     ],
+     "sable": [
+      1.8,
+      25
+     ],
+     "bois_mort": [
+      0.1,
+      4
+     ]
+    }
+   },
+   "cartes": {
+    "n": 97,
+    "arbres": {
+     "epinette_noire": 0.69,
+     "epinette_blanche": -0.72,
+     "epinette_rouge": -1.97,
+     "epinette_norvege": -0.24,
+     "sapin": -1.96,
+     "pin_gris": -0.01,
+     "pin_blanc": 0.32,
+     "pin_rouge": 0.18,
+     "thuya": 1.26,
+     "pruche": -0.96,
+     "meleze": -0.07,
+     "bouleau_blanc": -0.42,
+     "bouleau_jaune": -3.29,
+     "tremble": -0.47,
+     "peuplier": 1.82,
+     "erable_sucre": 1.6,
+     "erable_rouge": 0.25,
+     "hetre": -0.41,
+     "chene": 0.23,
+     "frene": 2.21,
+     "orme": 2.03,
+     "tilleul": 0.02
+    }
+   }
+  },
+  "chaga": {
+   "etiquettes": {
+    "n": 218,
+    "arbres": {
+     "epinette_noire": 0.02,
+     "epinette_blanche": 0.02,
+     "epinette_rouge": 0.02,
+     "epinette_norvege": 0.02,
+     "sapin": 0.1,
+     "pin_gris": 0.02,
+     "pin_blanc": 0.02,
+     "pin_rouge": 0.02,
+     "thuya": 0.19,
+     "pruche": 0.07,
+     "meleze": 0.02,
+     "bouleau_blanc": 2.85,
+     "bouleau_jaune": 5.22,
+     "tremble": 0.09,
+     "peuplier": 0.13,
+     "erable_sucre": 0.07,
+     "erable_rouge": 0.09,
+     "hetre": 0.11,
+     "chene": 0.04,
+     "frene": 0.02,
+     "orme": 0.02,
+     "tilleul": 0.02
+    },
+    "toutes": 289,
+    "milieux": {
+     "sphaigne": [
+      0.0,
+      0
+     ],
+     "mousse": [
+      0.0,
+      0
+     ],
+     "marecage": [
+      0.6,
+      4
+     ],
+     "plantation": [
+      0.0,
+      0
+     ],
+     "sentier": [
+      0.8,
+      7
+     ],
+     "lisiere": [
+      0.2,
+      1
+     ],
+     "verger": [
+      0.0,
+      0
+     ],
+     "sable": [
+      0.0,
+      0
+     ],
+     "bois_mort": [
+      0.3,
+      8
+     ]
+    }
+   },
+   "cartes": {
+    "n": 103,
+    "arbres": {
+     "epinette_noire": 2.09,
+     "epinette_blanche": -0.34,
+     "epinette_rouge": 1.93,
+     "epinette_norvege": -0.12,
+     "sapin": 2.28,
+     "pin_gris": -0.94,
+     "pin_blanc": -1.3,
+     "pin_rouge": -1.44,
+     "thuya": -0.24,
+     "pruche": 1.24,
+     "meleze": 1.19,
+     "bouleau_blanc": 2.42,
+     "bouleau_jaune": 0.16,
+     "tremble": -0.08,
+     "peuplier": 1.87,
+     "erable_sucre": 2.42,
+     "erable_rouge": 4.15,
+     "hetre": 1.23,
+     "chene": -3.42,
+     "frene": -0.88,
+     "orme": -0.6,
+     "tilleul": -0.08
+    }
+   }
+  },
+  "pleurote": {
+   "etiquettes": {
+    "n": 208,
+    "arbres": {
+     "epinette_noire": 0.09,
+     "epinette_blanche": 0.09,
+     "epinette_rouge": 0.12,
+     "epinette_norvege": 0.02,
+     "sapin": 0.3,
+     "pin_gris": 0.14,
+     "pin_blanc": 0.24,
+     "pin_rouge": 0.18,
+     "thuya": 0.2,
+     "pruche": 0.17,
+     "meleze": 0.02,
+     "bouleau_blanc": 0.38,
+     "bouleau_jaune": 0.64,
+     "tremble": 3.09,
+     "peuplier": 2.41,
+     "erable_sucre": 1.27,
+     "erable_rouge": 0.94,
+     "hetre": 0.67,
+     "chene": 0.42,
+     "frene": 0.99,
+     "orme": 2.13,
+     "tilleul": 1.45
+    },
+    "toutes": 414,
+    "milieux": {
+     "sphaigne": [
+      0.0,
+      0
+     ],
+     "mousse": [
+      0.1,
+      1
+     ],
+     "marecage": [
+      0.0,
+      0
+     ],
+     "plantation": [
+      0.3,
+      1
+     ],
+     "sentier": [
+      0.3,
+      3
+     ],
+     "lisiere": [
+      0.7,
+      4
+     ],
+     "verger": [
+      0.0,
+      0
+     ],
+     "sable": [
+      0.0,
+      0
+     ],
+     "bois_mort": [
+      2.1,
+      97
+     ]
+    }
+   },
+   "cartes": {
+    "n": 185,
+    "arbres": {
+     "epinette_noire": -0.89,
+     "epinette_blanche": 0.72,
+     "epinette_rouge": -0.54,
+     "epinette_norvege": -0.08,
+     "sapin": -1.97,
+     "pin_gris": -0.83,
+     "pin_blanc": -2.78,
+     "pin_rouge": -2.88,
+     "thuya": 0.24,
+     "pruche": 0.77,
+     "meleze": 0.25,
+     "bouleau_blanc": -0.05,
+     "bouleau_jaune": -1.61,
+     "tremble": 1.0,
+     "peuplier": -0.74,
+     "erable_sucre": 0.34,
+     "erable_rouge": 0.64,
+     "hetre": -0.46,
+     "chene": 0.51,
+     "frene": 1.02,
+     "orme": 0.02,
+     "tilleul": 0.19
+    }
+   }
+  },
+  "herisson": {
+   "etiquettes": {
+    "n": 329,
+    "arbres": {
+     "epinette_noire": 0.03,
+     "epinette_blanche": 0.03,
+     "epinette_rouge": 0.03,
+     "epinette_norvege": 0.01,
+     "sapin": 0.08,
+     "pin_gris": 0.01,
+     "pin_blanc": 0.08,
+     "pin_rouge": 0.01,
+     "thuya": 0.01,
+     "pruche": 0.44,
+     "meleze": 0.01,
+     "bouleau_blanc": 0.18,
+     "bouleau_jaune": 0.35,
+     "tremble": 0.01,
+     "peuplier": 0.58,
+     "erable_sucre": 0.96,
+     "erable_rouge": 1.06,
+     "hetre": 4.91,
+     "chene": 0.67,
+     "frene": 0.23,
+     "orme": 1.0,
+     "tilleul": 0.92
+    },
+    "toutes": 663,
+    "milieux": {
+     "sphaigne": [
+      0.0,
+      0
+     ],
+     "mousse": [
+      0.0,
+      0
+     ],
+     "marecage": [
+      0.0,
+      0
+     ],
+     "plantation": [
+      0.0,
+      0
+     ],
+     "sentier": [
+      0.2,
+      3
+     ],
+     "lisiere": [
+      0.3,
+      3
+     ],
+     "verger": [
+      1.1,
+      1
+     ],
+     "sable": [
+      0.0,
+      0
+     ],
+     "bois_mort": [
+      2.8,
+      214
+     ]
+    }
+   },
+   "cartes": {
+    "n": 230,
+    "arbres": {
+     "epinette_noire": -1.63,
+     "epinette_blanche": -0.57,
+     "epinette_rouge": -0.66,
+     "epinette_norvege": -0.57,
+     "sapin": -1.22,
+     "pin_gris": -0.9,
+     "pin_blanc": -1.55,
+     "pin_rouge": 0.53,
+     "thuya": 1.2,
+     "pruche": 2.01,
+     "meleze": -0.52,
+     "bouleau_blanc": 1.58,
+     "bouleau_jaune": -0.76,
+     "tremble": -1.47,
+     "peuplier": 1.74,
+     "erable_sucre": 2.91,
+     "erable_rouge": -0.13,
+     "hetre": 3.33,
+     "chene": 0.01,
+     "frene": 2.42,
+     "orme": -0.9,
+     "tilleul": 0.2
+    }
+   }
+  },
+  "soufre": {
+   "etiquettes": {
+    "n": 272,
+    "arbres": {
+     "epinette_noire": 0.07,
+     "epinette_blanche": 0.12,
+     "epinette_rouge": 0.09,
+     "epinette_norvege": 0.01,
+     "sapin": 0.01,
+     "pin_gris": 0.24,
+     "pin_blanc": 0.22,
+     "pin_rouge": 0.19,
+     "thuya": 0.15,
+     "pruche": 0.57,
+     "meleze": 0.01,
+     "bouleau_blanc": 0.06,
+     "bouleau_jaune": 0.16,
+     "tremble": 0.07,
+     "peuplier": 0.2,
+     "erable_sucre": 0.23,
+     "erable_rouge": 0.31,
+     "hetre": 0.21,
+     "chene": 2.92,
+     "frene": 1.29,
+     "orme": 0.99,
+     "tilleul": 0.43
+    },
+    "toutes": 658,
+    "milieux": {
+     "sphaigne": [
+      0.0,
+      0
+     ],
+     "mousse": [
+      0.0,
+      0
+     ],
+     "marecage": [
+      0.2,
+      3
+     ],
+     "plantation": [
+      0.2,
+      1
+     ],
+     "sentier": [
+      0.9,
+      16
+     ],
+     "lisiere": [
+      0.5,
+      5
+     ],
+     "verger": [
+      5.4,
+      5
+     ],
+     "sable": [
+      0.0,
+      0
+     ],
+     "bois_mort": [
+      1.8,
+      135
+     ]
+    }
+   },
+   "cartes": {
+    "n": 392,
+    "arbres": {
+     "epinette_noire": -2.92,
+     "epinette_blanche": -2.77,
+     "epinette_rouge": -1.17,
+     "epinette_norvege": -0.76,
+     "sapin": -3.82,
+     "pin_gris": -1.3,
+     "pin_blanc": -1.1,
+     "pin_rouge": -1.05,
+     "thuya": 1.21,
+     "pruche": 0.11,
+     "meleze": -0.39,
+     "bouleau_blanc": 1.33,
+     "bouleau_jaune": -4.48,
+     "tremble": -1.23,
+     "peuplier": -1.13,
+     "erable_sucre": 1.06,
+     "erable_rouge": 0.55,
+     "hetre": -0.3,
+     "chene": 1.33,
+     "frene": -1.08,
+     "orme": 0.91,
+     "tilleul": -0.24
+    }
+   }
+  },
+  "maitake": {
+   "etiquettes": {
+    "n": 105,
+    "arbres": {
+     "epinette_noire": 0.08,
+     "epinette_blanche": 0.08,
+     "epinette_rouge": 0.1,
+     "epinette_norvege": 4.26,
+     "sapin": 0.04,
+     "pin_gris": 0.33,
+     "pin_blanc": 0.59,
+     "pin_rouge": 0.25,
+     "thuya": 0.04,
+     "pruche": 0.14,
+     "meleze": 0.04,
+     "bouleau_blanc": 0.07,
+     "bouleau_jaune": 0.08,
+     "tremble": 0.04,
+     "peuplier": 0.39,
+     "erable_sucre": 0.38,
+     "erable_rouge": 0.5,
+     "hetre": 0.81,
+     "chene": 3.4,
+     "frene": 0.84,
+     "orme": 1.13,
+     "tilleul": 1.08
+    },
+    "toutes": 167,
+    "milieux": {
+     "sphaigne": [
+      0.0,
+      0
+     ],
+     "mousse": [
+      0.0,
+      0
+     ],
+     "marecage": [
+      0.5,
+      2
+     ],
+     "plantation": [
+      0.0,
+      0
+     ],
+     "sentier": [
+      1.5,
+      7
+     ],
+     "lisiere": [
+      0.0,
+      0
+     ],
+     "verger": [
+      0.0,
+      0
+     ],
+     "sable": [
+      0.0,
+      0
+     ],
+     "bois_mort": [
+      1.2,
+      23
+     ]
+    }
+   },
+   "cartes": {
+    "n": 145,
+    "arbres": {
+     "epinette_noire": -2.58,
+     "epinette_blanche": -1.12,
+     "epinette_rouge": -1.24,
+     "epinette_norvege": -0.27,
+     "sapin": -2.0,
+     "pin_gris": -0.63,
+     "pin_blanc": -0.21,
+     "pin_rouge": -0.43,
+     "thuya": -0.41,
+     "pruche": -1.46,
+     "meleze": -0.03,
+     "bouleau_blanc": -0.76,
+     "bouleau_jaune": -1.83,
+     "tremble": -0.5,
+     "peuplier": -0.15,
+     "erable_sucre": -2.32,
+     "erable_rouge": -0.45,
+     "hetre": 0.7,
+     "chene": 1.89,
+     "frene": -0.21,
+     "orme": 0.02,
+     "tilleul": -0.03
+    }
+   }
+  }
+ }
+}

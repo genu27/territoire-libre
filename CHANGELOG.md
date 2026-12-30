@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## 0.1.43 (30 décembre 2026)
+
+### Modifié
+
+- « Mycologie (expérimental) » : les cartes des champignons sont refaites avec des données de tout l'est du Canada et du nord-est des États-Unis. Mettez vos cartes à jour pour les recevoir.
+- Pour la plupart des champignons, la carte montre maintenant aussi de petits endroits : forêts avec des pruches, vieilles forêts de chênes, tourbières boisées, plantations d'épinettes, ou bords de routes pour la chanterelle commune. Chaque genre d'endroit a sa couleur dans la légende.
+- Les zones sont plus fines et couvrent moins de territoire. Un endroit sans couleur peut aussi avoir des champignons, surtout les plus communs, comme le cèpe et la chanterelle commune.
+- Le bouton « ? » de chaque champignon donne les arbres qui comptent, les études et le résultat de la vérification, même quand la carte ne fait pas mieux que le hasard.
+- Ces cartes prennent plus d'espace : jusqu'à 24 Mo à télécharger par région pour tous les champignons.
+
 ## 0.1.42 (29 décembre 2026)
 
 ### Ajouté

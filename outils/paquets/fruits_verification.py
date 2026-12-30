@@ -51,7 +51,7 @@ def _lire(tableau, x, y, pas):
     return tableau[((nord - y) // pas).astype(int).clip(0, tableau.shape[0] - 1), ((x - ouest) // pas).astype(int).clip(0, tableau.shape[1] - 1)]
 
 
-def _lieux(mentions, precision, maille):
+def lieux_uniques(mentions, precision, maille):
     """Colonnes x et y, en mètres. Dix photos du même arbuste sont un seul lieu."""
     degres, metres = osr.SpatialReference(), osr.SpatialReference()
     degres.ImportFromEPSG(4326)
@@ -112,7 +112,7 @@ def mesurer():
             mesure["territoire"] = _pourcent(couverte[carte])
             if nom in mentions:
                 precision, maille = (60, 100) if nom in modeles.ENDROITS else (250, 300)
-                lieux, temoins = (_lieux(mentions[cle], precision, maille) for cle in (nom, "_temoin"))
+                lieux, temoins = (lieux_uniques(mentions[cle], precision, maille) for cle in (nom, "_temoin"))
                 if nom in modeles.ENDROITS:
                     lieux, temoins = lieux[reservee(lieux)], temoins[reservee(temoins)]
                 dedans = [_lire(zone, *p.T, cote) | (_lire(endroits, *p.T, fruits.PIXEL) if endroits is not None else False) for p in (lieux, temoins)]
