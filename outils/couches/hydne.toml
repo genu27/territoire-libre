@@ -1,22 +1,15 @@
 # Recette de la couche « Pied-de-mouton ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/mycologie_modeles.py.
 nom = "Pied-de-mouton"
 latin = "Hydnum spp."
-description = "De la mi-août à octobre. Épinettes, sapins et pruches"
+description = "De la mi-août à octobre. Sapins, pruches et épinettes"
 geometrie = "surface"
 zooms = [8, 11]
 avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
 
-# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+# Milieu du texte « ? ». Le reste vient de mycologie_textes.py, avec les réglages et les mesures de mycologie_mesures.json.
 methode = """
-## Ce qui compte
-- Arbres : épinette blanche 100 %, pruche 90 %, sapin 85 %, épinette noire 65 %, pin blanc 50 %, hêtre 50 %, bouleau blanc 50 %, pin rouge 40 %, épinette rouge 40 %, épinette de Norvège 40 %, pin gris 30 %, mélèze 30 %, chênes 30 %, bouleau jaune 25 %. Chaque arbre compte selon sa part de la forêt.
-- Âge de la forêt : 15 % de la note jusqu'à 20 ans, puis de plus en plus, jusqu'à 100 % à 110 ans.
-- Sol mal drainé : 50 % de moins si le drainage est imparfait ou mauvais, 60 % s'il est très mauvais.
-- Zone colorée : 85 % des endroits où poussent ces arbres, sans les moins favorables.
 ## Études
-Filière mycologique de la Mauricie : sous l'épinette blanche, l'épinette de Norvège, le sapin et les pins, peu présent sous les feuillus; une espèce voisine pousse dans la sphaigne. Gévry (2010) : présent dans 43 % des anciens pâturages à épinette blanche, 36 à 38 % des sapinières à bouleau et 25 % des pessières humides.
-## Vérification
-Sur 23 lieux de découverte connus, 70 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 60 % du temps. Il accepte beaucoup de forêts : la carte écarte surtout celles qui lui conviennent le moins.
+Swenie et autres (2018), dans l'est de l'Amérique du Nord : sous la pruche, le hêtre, les épinettes, les chênes et le sapin, dans la mousse ou la sphaigne. Victoroff, au New Hampshire : surtout dans les forêts d'âge moyen. Filière mycologique de la Mauricie : sous les épinettes, le sapin et les pins, peu présent sous les feuillus. Gévry (2010) : présent dans 43 % des anciens pâturages à épinette blanche, 36 à 38 % des sapinières à bouleau et 25 % des pessières humides.
 """
 
 source = "MRNF"
@@ -37,7 +30,17 @@ classes_commutables = false
 masquee = true
 fiche = []
 
+# Petits endroits d'abord : la première classe est dessinée sur les autres.
 # Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 3
+codes = ["3"]
+nom = "Forêt avec des pruches"
+couleur = "#1F5C2E"
+couleur_sombre = "#8FE0A0"
+motif = "plein"
+opacite = 75
+
 [[classes]]
 valeur = 1
 codes = ["1"]

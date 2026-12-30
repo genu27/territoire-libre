@@ -6,17 +6,10 @@ geometrie = "surface"
 zooms = [8, 11]
 avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
 
-# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+# Milieu du texte « ? ». Le reste vient de mycologie_textes.py, avec les réglages et les mesures de mycologie_mesures.json.
 methode = """
-## Ce qui compte
-- Arbres : bouleau blanc 100 %, peuplier faux-tremble 90 %, autres peupliers 90 %, pin gris 75 %, épinette noire 50 %, bouleau jaune 50 %, épinette blanche 45 %, sapin 30 %, pin rouge 30 %, épinette rouge 25 %, mélèze 15 %. Chaque arbre compte selon sa part de la forêt.
-- Âge de la forêt : 15 % de la note jusqu'à 20 ans, puis de plus en plus, jusqu'à 100 % à 110 ans.
-- Sol mal drainé : 50 % de moins si le drainage est imparfait ou mauvais, 60 % s'il est très mauvais.
-- Zone colorée : 85 % des endroits où poussent ces arbres, sans les moins favorables.
 ## Études
-Filière mycologique de la Mauricie : une quinzaine d'espèces, sous les peupliers, les bouleaux et les conifères de plus de 15 ans. Mont-Louis (2008), en Gaspésie : des espèces des peupliers et des épinettes. Gévry (2010) : présent dans toutes les plantations de pins gris étudiées, 86 % des sapinières à bouleau et 57 à 75 % des pessières.
-## Vérification
-Sur 73 lieux de découverte connus, 64 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 66 % du temps. Ils acceptent presque toutes les forêts : la carte écarte surtout celles qui leur conviennent le moins.
+Filière mycologique de la Mauricie : une quinzaine d'espèces, sous les peupliers, les bouleaux et les conifères de plus de 15 ans. Mont-Louis (2008), en Gaspésie : des espèces des peupliers et des épinettes. Gévry (2010) : présent dans toutes les plantations de pins gris étudiées, 86 % des sapinières à bouleau et 57 à 75 % des pessières. Guide du Service des forêts des États-Unis (Ostry et autres, 2011) : avec les trembles et les bouleaux.
 """
 
 source = "MRNF"

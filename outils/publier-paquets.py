@@ -40,7 +40,7 @@ This product was in part produced using Copernicus WorldDEM-30 © DLR e.V. 2010-
 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of \
 the Copernicus program by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
 - Milieux favorables aux mammifères, aux champignons et aux fruits sauvages : calcul à partir de données du ministère des Ressources naturelles et \
-des Forêts et du ministère de l'Environnement du Québec (CC BY 4.0). Superficies brûlées : Ressources naturelles Canada. Cultures : Agriculture et \
+des Forêts et du ministère de l'Environnement du Québec (CC BY 4.0). Superficies brûlées et arbres du Canada : Ressources naturelles Canada. Cultures : Agriculture et \
 Agroalimentaire Canada. Contient de l'information visée par la \
 [Licence du gouvernement ouvert – Canada](https://ouvert.canada.ca/fr/licence-du-gouvernement-ouvert-canada).
 - Couverture cellulaire (9-1-1) : © Gouvernement du Québec, ministère de la Sécurité intérieure (CC BY 4.0)

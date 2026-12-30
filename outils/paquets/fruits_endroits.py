@@ -192,17 +192,17 @@ def _dessiner(trame, bande, coin, taille, dossier):
     return zones
 
 
-def dessiner(trame, grandes, sorties, processus=9):
-    """Écrit { c } : les petits endroits, sur les [grandes] zones s'il y en a. Une seule forme par réseau de chemins serait trop longue à
+def dessiner(trame, noms, grandes, sorties, dossier, processus=9):
+    """Écrit { c } : les petits endroits de [noms], un par bande de la trame, sur les [grandes] zones s'il y en a. Une seule forme par réseau de chemins serait trop longue à
     simplifier : la carte est dessinée par carrés, plusieurs à la fois."""
     *_, colonnes, rangees = faune._grille()
     cadres = [((x, y), (min(FENETRE, colonnes - x), min(FENETRE, rangees - y))) for y in range(0, rangees, FENETRE) for x in range(0, colonnes, FENETRE)]
-    with tempfile.TemporaryDirectory(dir=DOSSIER) as dossier, ProcessPoolExecutor(processus, multiprocessing.get_context("spawn")) as calculs:
-        taches = {fruit: [calculs.submit(_dessiner, trame, bande, *cadre, dossier) for cadre in cadres]
-                  for bande, fruit in enumerate(modeles.ENDROITS, 1) if not sorties[fruit].exists()}
-        for fruit, morceaux in taches.items():
-            fichiers = ([grandes[fruit]] if fruit in grandes else []) + [f for t in morceaux if (f := t.result())]
-            with nouveau(sorties[fruit]) as partiel:
+    with tempfile.TemporaryDirectory(dir=dossier) as dossier, ProcessPoolExecutor(processus, multiprocessing.get_context("spawn")) as calculs:
+        taches = {nom: [calculs.submit(_dessiner, trame, bande, *cadre, dossier) for cadre in cadres]
+                  for bande, nom in enumerate(noms, 1) if not sorties[nom].exists()}
+        for nom, morceaux in taches.items():
+            fichiers = ([grandes[nom]] if nom in grandes else []) + [f for t in morceaux if (f := t.result())]
+            with nouveau(sorties[nom]) as partiel:
                 executer("gdal", "vector", "concat", "-q", "--mode", "single", "--input-layer", "zones", "--output-layer", "zones", "-f", "GPKG",
                          *fichiers, partiel)
 

@@ -1,22 +1,15 @@
 # Recette de la couche « Chanterelle en tube ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md. Modèle : outils/paquets/mycologie_modeles.py.
 nom = "Chanterelle en tube"
 latin = "Craterellus tubaeformis"
-description = "De la mi-août à octobre. Forêts de conifères humides et moussues, tourbières boisées"
+description = "De la mi-août à octobre. Pruches, et forêts de conifères humides et moussues, dont les tourbières boisées"
 geometrie = "surface"
 zooms = [8, 11]
 avertissement = "Milieu favorable selon un calcul : le champignon peut être absent."
 
-# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+# Milieu du texte « ? ». Le reste vient de mycologie_textes.py, avec les réglages et les mesures de mycologie_mesures.json.
 methode = """
-## Ce qui compte
-- Arbres : épinette noire 100 %, pruche 75 %, épinette rouge 75 %, mélèze 70 %, sapin 55 %, thuya 40 %, épinette blanche 30 %, pin blanc 20 %, pin gris 15 %, bouleau jaune 15 %, bouleau blanc 15 %. Chaque arbre compte selon sa part de la forêt.
-- Âge de la forêt : 15 % de la note jusqu'à 20 ans, puis de plus en plus, jusqu'à 100 % à 110 ans.
-- Humidité : un sol mal drainé et une tourbière boisée comptent en entier. Baisse de 25 % si le drainage est modéré, de 65 % s'il est bon ou rapide.
-- Zone colorée : 85 % des endroits où poussent ces arbres, sans les moins favorables.
 ## Études
-Fondation Miron-Royer : dans la mousse, en milieu humide, surtout sous l'épinette noire et le mélèze, rarement au sec. Filière mycologique de la Mauricie : dans la sphaigne et les tourbières. Université du Québec à Chicoutimi (2013) : en milieu humide 15 fois sur 16. En Oregon, absente des forêts de moins de 80 ans.
-## Vérification
-Sur 37 lieux de découverte connus, 49 % sont dans une zone colorée. Des endroits pris au hasard dans la forêt, à moins de 60 km, y seraient 41 % du temps. Environ la moitié sont hors des zones, souvent dans un petit coin humide que la carte ne montre pas.
+Fondation Miron-Royer : dans la mousse, en milieu humide, surtout sous l'épinette noire et le mélèze, rarement au sec. Filière mycologique de la Mauricie : dans la sphaigne et les tourbières. Université du Québec à Chicoutimi (2013) : en milieu humide 15 fois sur 16. Étiquettes d'herbier de l'Est : la sphaigne y est nommée dix fois plus souvent que pour les autres champignons, et la pruche quatre fois et demie. En Oregon, absente des forêts de moins de 80 ans.
 """
 
 source = "MRNF"
@@ -37,7 +30,26 @@ classes_commutables = false
 masquee = true
 fiche = []
 
+# Petits endroits d'abord : la première classe est dessinée sur les autres.
 # Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 3
+codes = ["3"]
+nom = "Forêt avec des pruches"
+couleur = "#1F5C2E"
+couleur_sombre = "#8FE0A0"
+motif = "plein"
+opacite = 75
+
+[[classes]]
+valeur = 9
+codes = ["9"]
+nom = "Tourbière boisée"
+couleur = "#8A1F6B"
+couleur_sombre = "#F5A3E6"
+motif = "plein"
+opacite = 75
+
 [[classes]]
 valeur = 1
 codes = ["1"]

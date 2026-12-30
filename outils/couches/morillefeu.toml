@@ -6,7 +6,7 @@ geometrie = "surface"
 zooms = [8, 11]
 avertissement = "Vaut pour le printemps 2027, selon un calcul : le champignon peut être absent."
 
-# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La partie commune est dans facultatives.py.
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul. La fin est dans mycologie_textes.py.
 methode = """
 ## Ce qui compte
 - Arbres : pin gris 100 %, pin rouge 70 %, pin blanc 60 %, peuplier faux-tremble 50 %, épinette noire 45 %, épinette blanche 45 %, épinette rouge 40 %, autres peupliers 40 %, sapin 35 %, bouleau blanc 35 %. Chaque arbre compte selon sa part de la forêt.
@@ -14,7 +14,7 @@ methode = """
 - Mois du feu : juin et juillet comptent en entier, août pour 75 %, mai pour 55 %, septembre pour 40 %, avril pour 30 %, les autres pour 20 %. Mois inconnu : 60 %.
 - Drainage : bon ou rapide. Baisse de 20 % s'il est modéré, de 60 % s'il est imparfait, de 85 % s'il est mauvais. Note de 0 sur un sol organique.
 - Forêt brûlée dont la carte ne nomme plus les arbres : 70 % dans une station sèche à lichens ou à éricacées, 50 % ailleurs.
-- Zone colorée : les 60 % les mieux notés des endroits brûlés. Le feu garde ses propres limites, sans moyenne de 1,5 km.
+- Zone colorée : les 60 % les mieux notés des endroits brûlés. Le feu garde ses propres limites, sans moyenne des environs.
 ## Études
 Bourdon (Université Laval, entrevues de 2016 à 2024) : au Québec, elle pousse un an après un feu intense de juin ou de juillet qui met le sol à nu, surtout dans les pinèdes grises. Fondation Miron-Royer : sous les pins, sur un sol sableux. Guide des Territoires du Nord-Ouest : surtout la première année, puis de moins en moins. La force des feux de 2026 n'est pas encore publiée : une partie des endroits colorés a peu brûlé.
 ## Vérification

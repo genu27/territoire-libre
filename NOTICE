@@ -67,6 +67,9 @@ sa propre licence, que toute redistribution doit respecter.
   https://ouvert.canada.ca/fr/licence-du-gouvernement-ouvert-canada
   Poids des arbres : étiquettes de récoltes CC0 et CC BY publiées sur GBIF.org, dont celles de l'Herbier national
   mycologique du Canada et du Musée royal de l'Ontario. Aucune étiquette n'est copiée. Liste dans docs/DONNEES.md.
+  Arbres du Canada : attributs forestiers de 2011, Service canadien des forêts, Ressources naturelles Canada, même
+  licence que les feux. Arbres des États-Unis : BIGMAP 2018, USDA Forest Service, domaine public (CC0).
+  Bords de routes : Référentiel québécois du transport terrestre, © Gouvernement du Québec, CC BY 4.0.
 
 - Milieu favorable à des fruits sauvages comestibles, calculé à partir des points d'observation écologique, de la carte
   écoforestière, du Référentiel québécois du transport terrestre et des normales climatiques :
