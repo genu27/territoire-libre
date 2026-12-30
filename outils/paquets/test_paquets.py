@@ -14,6 +14,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import adresses  # noqa: E402
+import arbres  # noqa: E402
 import base  # noqa: E402
 import courbes  # noqa: E402
 import facultatives  # noqa: E402
@@ -579,6 +580,47 @@ class Portes(unittest.TestCase):
         cumul = portes.distances(points)
         self.assertEqual(14, portes.mesure(points, cumul, (10, 4)))
         self.assertEqual((10, 4), portes.endroit(points, cumul, 14))
+
+
+class Arbres(unittest.TestCase):
+    SEUIL = {"CET": 40}
+
+    def placette(self, *liste, date="2018-07-01T00:00:00.000Z"):
+        return arbres.Placette(-72, 47, date, [arbres.Arbre(*a) for a in liste])
+
+    def test_visite_la_plus_recente(self):
+        """Une placette vide plus récente efface l'ancienne : ses arbres n'y sont plus."""
+        visites = [self.placette(("PIB", 80, None), date="2008-07-01"), self.placette(date="2019-07-01"), self.placette(date="2010-07-01")]
+        self.assertEqual([1, 2], sorted(arbres.plus_recentes(visites, [(0, 0), (11, 0), (30, 0)])))
+        # De part et d'autre d'une limite entre deux cases.
+        self.assertEqual([1], arbres.plus_recentes(visites[:2], [(-1, -1), (1, 1)]))
+
+    def test_age_peu_vraisemblable(self):
+        self.assertEqual(arbres.Arbre("SAB", 14, None), arbres._nettoyer("SAB", 140, 373.0))
+        self.assertEqual(arbres.Arbre("PRU", 51.3, 395), arbres._nettoyer("PRU", 513, 395.0))
+
+    def test_seuils(self):
+        nombreux = [arbres.Arbre("CET", 25 + i / 10, None) for i in range(arbres.COMMUNE)]
+        rares = [arbres.Arbre("CAF", 40, None)] * (arbres.COMMUNE - 1)
+        plantes = [arbres.Arbre("EPO", 30, None)] * arbres.COMMUNE
+        self.assertEqual({"CET": 30}, arbres.seuils(nombreux + rares + plantes))
+
+    def test_arbres_retenus(self):
+        for retenu, arbre in ((True, ("PIB", 50, None)), (False, ("PIB", 49.9, 199)), (True, ("EPN", 15, 200)),
+                              (True, ("CET", 40, None)), (False, ("CET", 39.9, None)), (False, ("CAF", 45, None))):
+            self.assertEqual(retenu, arbres.attributs(self.placette(arbre), self.SEUIL, None) is not None, arbre)
+
+    def test_fiche(self):
+        placette = self.placette(("PIB", 62.4, None), ("PRU", 51.3, 395), ("CET", 42, 90), ("SAB", 20, 60))
+        self.assertEqual({"arbre": "Pruche de l'Est", "diametre": 51, "age": 395, "raison": "Sa grosseur et son âge", "annee": 2018,
+                          "depuis": "Coupe partielle en 2021", "autres": "Pin blanc, 62 cm; Cerisier tardif, 42 cm, 90 ans"},
+                         arbres.attributs(placette, self.SEUIL, "Coupe partielle en 2021"))
+        self.assertEqual("Sa grosseur pour cette essence", arbres.raison(arbres.Arbre("CET", 42, 90), self.SEUIL))
+
+    def test_suite(self):
+        self.assertEqual(["Coupe partielle en 2020", "Chablis partiel en 2020", None, None],
+                         [arbres.suite(2010, code, 2020) for code in ("CJ", "CHP", "CHL", "EL")])
+        self.assertIsNone(arbres.suite(2010, "CJ", 2010))
 
 
 class Affectation(unittest.TestCase):

@@ -1,0 +1,75 @@
+# Recette de la couche « Arbres remarquables ». Format décrit dans .claude/skills/ajouter-couche/SKILL.md.
+nom = "Arbres remarquables"
+description = "Gros et vieux arbres mesurés en forêt"
+geometrie = "point"
+zooms = [10, 13] # De plus loin, les icônes se couvrent : jusqu'à plusieurs centaines par écran.
+avertissement = "L'arbre a pu tomber ou être coupé depuis sa mesure."
+
+# Texte du bouton « ? ». « ## » : titre; « - » : puce. À corriger avec le calcul (outils/paquets/arbres.py).
+methode = """
+## Données utilisées
+- Placettes-échantillons permanentes, et placettes temporaires des quatrième et cinquième inventaires forestiers du ministère des Ressources naturelles et des Forêts. Une placette est un cercle de 400 m² où chaque arbre a été mesuré.
+- Carte écoforestière du Québec : coupes, feux et chablis.
+## Arbres retenus
+- Tronc de 50 cm de diamètre ou plus, à hauteur de poitrine.
+- Ou 200 ans ou plus, selon les cernes d'une carotte de bois. Seuls quelques arbres par placette ont été carottés.
+- Ou parmi les 50 plus gros mesurés de son essence, pour les essences indigènes dont le tronc reste mince.
+- Seulement les arbres vivants à la dernière visite. Un endroit coupé, brûlé ou renversé en entier depuis cette visite est retiré. Après une coupe ou un chablis partiel, il reste, et sa fiche le dit.
+## Sur la carte
+- Une icône par placette. S'il y a plusieurs arbres remarquables, la fiche les nomme tous.
+- L'icône est au centre de la placette : l'arbre est à environ 11 m ou moins, plus l'erreur du GPS de l'époque.
+## Limites
+- Les placettes couvrent une très petite partie de la forêt. La plupart des arbres remarquables du Québec ne sont donc pas sur la carte.
+- L'âge est celui de la carotte, l'année de la mesure. L'arbre est un peu plus vieux : la carotte est prise au-dessus du sol, et le centre du tronc y manque parfois.
+- Un âge de plus de 200 ans n'est pas repris pour un sapin baumier, car il est peu vraisemblable.
+"""
+
+source = "MRNF"
+licence = "CC BY 4.0"
+# Un seul interrupteur et une seule icône, au choix de l'utilisateur.
+classes_commutables = false
+
+# Cinquième inventaire. Les deux autres sources sont dans outils/paquets/arbres.py, qui les réunit.
+jeu = "placettes-echantillons-temporaires-du-cinquieme-inventaire"
+adresse = "https://diffusion.mffp.gouv.qc.ca/Diffusion/DonneeGratuite/Foret/DONNEES_FOR_ECO_SUD/Placettes_temporaires_5e/02-Donnees/PROV/PET5_GPKG.zip"
+fichier = "PET5.gpkg"
+preparation = "arbres"
+requete = "SELECT geometry AS geom, 'arbre' AS classe, arbre, diametre, age, raison, annee, depuis, autres FROM \"arbres-points\""
+minimum = 5_000
+
+# Ne jamais renuméroter une valeur : les paquets installés deviendraient faux.
+[[classes]]
+valeur = 1
+codes = ["arbre"]
+nom = "Arbre remarquable"
+couleur = "#2E7D32"
+couleur_sombre = "#9BE58F"
+motif = "arbre"
+
+[[fiche]]
+champ = "arbre"
+nom = "Essence"
+
+[[fiche]]
+champ = "diametre"
+nom = "Diamètre du tronc (cm)"
+
+[[fiche]]
+champ = "age"
+nom = "Âge à la mesure (ans)"
+
+[[fiche]]
+champ = "raison"
+nom = "Remarquable par"
+
+[[fiche]]
+champ = "annee"
+nom = "Mesuré en"
+
+[[fiche]]
+champ = "depuis"
+nom = "Depuis la mesure"
+
+[[fiche]]
+champ = "autres"
+nom = "Au même endroit"

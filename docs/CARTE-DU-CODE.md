@@ -257,6 +257,7 @@ Sur le téléphone : `cartes/*.mbtiles` (`base`, `territoire`, `facultative-<id>
 | `fruits_textes` | Tout le texte du bouton « ? » des fruits, avec les nombres de `fruits_mesures.json` |
 | `avancement` | Avancement d'un long calcul, écrit dans des fichiers |
 | `portes` | Calcul des portes d'entrée, appelé par la recette `portes` (`preparation`) |
+| `arbres` | Arbres remarquables : réunit trois inventaires de placettes, pour la recette `arbres`. Reprend les peuplements de `faune` |
 | `mvt` | Lecture et écriture de tuiles, projection (`monde`, `degres`) |
 | `codes.json` | Codes partagés avec l'application |
 

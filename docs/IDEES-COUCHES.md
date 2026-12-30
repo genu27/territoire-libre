@@ -314,7 +314,7 @@ Ici, l'application créerait une information **qui n'existe nulle part**. Tout s
 | 177 ★ | **Chutes cachées** | Trouver les chutes sans nom que personne ne signale | Croiser les ruisseaux et les fortes dénivellations du lidar | G |
 | 178 ★ | **Clairières en forêt publique** | Lieux de campement, d'observation ou d'atterrissage | Hauteur des arbres et statut | M |
 | 179 ★ | **Vieux chemins invisibles** | Le lidar voit sous les arbres un tracé oublié | Détection de rubans plats sur les pentes | G |
-| 180 | **Très grands arbres** | Les géants de chaque région, un but de sortie | Hauteur de canopée du lidar. Rester vague sur les plus fragiles | M |
+| 180 | **Très grands arbres**. Les gros et vieux arbres des placettes d'inventaire sont faits le 30 décembre 2026 (« Arbres remarquables »); la hauteur par lidar reste à faire | Les géants de chaque région, un but de sortie | Hauteur de canopée du lidar. Rester vague sur les plus fragiles | M |
 | 181 | **Plages de sable en lac** | Le meilleur accès pour se baigner et camper | Imagerie de 20 à 30 cm, ou satellite | G |
 | 182 | **Rochers plats au bord de l'eau** | Le campement classique du canoteur | Lidar et imagerie | G |
 | 183 | **Étangs de castor** | Orignal, truite et chemins inondés | Comparer deux années d'images satellites | M |

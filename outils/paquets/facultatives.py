@@ -13,6 +13,7 @@ import tomllib
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
+import arbres
 import courbes
 import foret
 import fruits_textes
@@ -32,8 +33,8 @@ ZOOM_MAX = 13
 # Couches réunies en un seul téléchargement, et sous un même titre dans le menu, dans l'ordre de la légende. Elles gardent chacune leurs
 # paquets.
 GROUPES = {
-    "forets": {"nom": "Forêts et tourbières", "description": "Type de forêt, vieilles forêts, chablis et tourbières",
-               "couches": ["foret", "vieillesforets", "chablis", "tourbieres"]},
+    "forets": {"nom": "Forêts et tourbières", "description": "Type de forêt, vieilles forêts, arbres remarquables, chablis et tourbières",
+               "couches": ["foret", "vieillesforets", "arbres", "chablis", "tourbieres"]},
     "faune": {"nom": "Faune (expérimental)", "description": "Habitat favorable à des mammifères, dans le sud du Québec",
               "couches": ["orignal", "cerf", "lievre", "ours", "renard", "raton", "marmotte", "lapin", "coyote", "loup"]},
     "mycologie": {"nom": "Mycologie (expérimental)", "description": "Milieu favorable à des champignons comestibles, dans le sud du Québec",
@@ -54,7 +55,7 @@ LICENCES = {
 }
 
 # Vocabulaire que l'application sait dessiner (donnees/Catalogue.kt). Elle ignore une couche qui en sort.
-MOTIFS = {"ligne": {"plein", "tirets", "pointilles", "fin", "filet"}, "surface": {"plein"}, "point": {"plein", "triangle", "triangle_creux", "balise", "balise_creuse"}}
+MOTIFS = {"ligne": {"plein", "tirets", "pointilles", "fin", "filet"}, "surface": {"plein"}, "point": {"plein", "triangle", "triangle_creux", "balise", "balise_creuse", "arbre"}}
 # Sapin dans un rond dont la pointe suit l'attribut « cap » (de 0 à 15, depuis le nord), que la requête doit donner.
 MOTIFS_ORIENTES = {"balise", "balise_creuse"}
 CHAMPS = {"nom", "description", "geometrie", "zooms", "avertissement", "source", "licence", "jeu", "adresse", "fichier",
@@ -103,7 +104,14 @@ def _fruits(fruit, _source):
     return fruits.preparer(fruit)
 
 
-PREPARATIONS = {"courbes": courbes.preparer, "foret": foret.preparer, "portes": portes.preparer,
+def _arbres(source):
+    """Les deux autres inventaires ont chacun leur fiche de Données Québec, et leur licence à vérifier."""
+    licence = lire_recette("arbres")["licence"]
+    return arbres.preparer(source, **{nom: _telecharger(f"arbres ({nom})", BRUT / f"arbres-{nom}", fiche, licence)
+                                      for nom, fiche in arbres.AUTRES.items()})
+
+
+PREPARATIONS = {"arbres": _arbres, "courbes": courbes.preparer, "foret": foret.preparer, "portes": portes.preparer,
                 **{f"faune-{animal}": functools.partial(_faune, animal) for animal in FAUNE},
                 **{f"mycologie-{champignon}": functools.partial(_mycologie, champignon) for champignon in MYCOLOGIE},
                 **{f"fruits-{fruit}": functools.partial(_fruits, fruit) for fruit in FRUITS}}

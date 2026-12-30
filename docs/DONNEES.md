@@ -15,6 +15,7 @@ Sources, structure et pièges connus. Renseignements vérifiés le 24 décembre 
 | [Référentiel québécois du transport terrestre](https://www.donneesquebec.ca/recherche/dataset/referentiel-quebecois-du-transport-terrestre) (RQTT) | Chemins multiusages, sentiers de motoneige et de quad, portes d'entrée (couches facultatives) | 409 Mo, chaque trimestre | CC BY 4.0 |
 | [Droits fonciers (baux)](https://www.donneesquebec.ca/recherche/dataset/couche-des-droits-fonciers-baux) | Baux de villégiature et d'abri sommaire | SHP, 4,3 Mo, chaque mois | CC BY 4.0 |
 | [Points d'observation écologique](https://www.donneesquebec.ca/recherche/dataset/points-observation-ecologique) | Où pousse chaque fruit sauvage (couches facultatives) | GPKG, 22 Mo, relevés de 1986 à 2000 | CC BY 4.0 |
+| Placettes d'inventaire forestier : [permanentes](https://www.donneesquebec.ca/recherche/dataset/placettes-echantillons-permanentes-1970-a-aujourd-hui), [quatrième](https://www.donneesquebec.ca/recherche/dataset/placettes-echantillons-temporaires-4e-inventaire-2004-a-aujourd-hui) et [cinquième](https://www.donneesquebec.ca/recherche/dataset/placettes-echantillons-temporaires-du-cinquieme-inventaire) inventaires | Arbres remarquables (couche facultative) | GPKG, 129, 664 et 479 Mo, chaque année | CC BY 4.0 |
 | [Protomaps](https://build.protomaps.com) | Carte de base OpenStreetMap | PMTiles, extraction par région | ODbL 1.0 |
 | [ESA WorldCover](https://esa-worldcover.org) 2021 | Imagerie satellite | GeoTIFF, carreaux d'un degré | CC BY 4.0 |
 
@@ -294,6 +295,15 @@ Dans les tuiles, tout est dans la couche `objets`. L'attribut `c` est la `valeur
 - **[Atlas du Canada](https://open.canada.ca/data/en/dataset/16ec36d1-b320-4dcd-b71f-94670a59095a)** (Licence du gouvernement ouvert – Canada, données du CRTC de 2024) : LTE 322 563 km², 19 %, et 5G 158 931 km², presque toute à l'intérieur du LTE. En grands carrés. Il ajoute 84 909 km² à la carte du 9-1-1, qui n'en a que 1 226 de plus que lui. 0,3 Mo.
 - **Écartés :** la carte de l'Opération couverture cellulaire, seule à donner la force du signal, n'a pas de licence ouverte, et Québec exige une autorisation. Les antennes (ISDE) ont été laissées de côté par l'utilisateur.
 - Aucune des deux ne nomme les fournisseurs. Dans les tuiles, l'écart avec la source est de 0,3 % au plus.
+
+**Arbres remarquables** (`arbres.py`). Un point par placette d'inventaire où un arbre vivant a un tronc de 50 cm ou plus, ou 200 ans ou plus, ou est parmi les 50 plus gros mesurés de son essence. Résultat du 30 décembre 2026 : 9 038 arbres dans 6 831 placettes, mesurés de 1992 à 2025, 0,5 Mo pour tout le Québec.
+
+- **Même placette, plusieurs inventaires :** les fichiers des quatrième et cinquième inventaires reprennent des placettes l'un de l'autre et des permanentes, à moins de 1 m. 164 142 visites donnent 153 612 endroits. Seule la plus récente compte, même vide : dans 718 des 12 834 placettes permanentes, la dernière visite n'a noté aucun arbre vivant. Une visite reportée (`SR`, refus du propriétaire surtout) est ignorée. Une placette abandonnée (`AB`, 535) est devenue une route ou un champ, le plus souvent.
+- **Depuis la mesure :** la carte écoforestière donne l'année de la dernière perturbation. Totale et plus récente que la mesure, elle retire l'endroit (270). Partielle, elle est écrite dans la fiche (398).
+- **« Parmi les plus gros » :** seulement pour une essence indigène d'au moins 100 arbres de 25 cm ou plus. Sans cela, de jeunes épinettes de Norvège de plantation, de 31 cm, étaient remarquables. Le seuil va de 35 cm (cerisier tardif) à 81 cm (pin blanc) : il n'ajoute rien aux essences dont il dépasse 50 cm.
+- **Âges :** lus sur une carotte, pour quelques arbres par placette. Le sapin n'en garde aucun de plus de 200 ans, peu vraisemblable : un sapin de 14 cm était noté à 373 ans.
+- **Hauteurs :** laissées de côté. Le quatrième inventaire donne 50 m à des érables.
+- **Arbres des villes :** laissés de côté. Québec offre 685 arbres « potentiellement remarquables », presque tous sur des terrains privés, et Montréal a un champ « Remarquable ».
 
 **Type de forêt** (`foret.py`). La carte écoforestière pèse 12,4 Go, 36 une fois extraite, et ses polygones décrivent chaque peuplement. Essais sur le feuillet 31P (La Tuque), 285 000 polygones, taille compressée et part de la forêt qui garde son type :
 
